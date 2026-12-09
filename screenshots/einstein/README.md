@@ -4,13 +4,13 @@
 
 Profile: `EINSTEIN`
 
-## existing-basic
-
-[![Einstein TC-01](existing-basic.png)](existing-basic.png)
-
 ## existing-boot
 
 [![Einstein TC-01](existing-boot.png)](existing-boot.png)
+
+## existing-basic
+
+[![Einstein TC-01](existing-basic.png)](existing-basic.png)
 
 ## existing-game
 

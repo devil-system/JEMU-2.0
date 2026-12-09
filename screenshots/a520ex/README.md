@@ -12,13 +12,13 @@ Profile: `A520EX`
 
 [![Aleste 520 EX](existing-aleste_boot_current-vkiller.png)](existing-aleste_boot_current-vkiller.png)
 
-## existing-aleste_oem-cpc-basic
-
-[![Aleste 520 EX](existing-aleste_oem-cpc-basic.png)](existing-aleste_oem-cpc-basic.png)
-
 ## extra-01-boot
 
 [![Aleste 520 EX](extra-01-boot.png)](extra-01-boot.png)
+
+## existing-aleste_oem-cpc-basic
+
+[![Aleste 520 EX](existing-aleste_oem-cpc-basic.png)](existing-aleste_oem-cpc-basic.png)
 
 ## extra-02-screen
 
