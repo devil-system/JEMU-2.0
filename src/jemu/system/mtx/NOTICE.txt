@@ -1,0 +1,21 @@
+Memotech MTX reference and ROM provenance
+=======================================
+Original MTX OS/BASIC/assembler ROMs are Memotech firmware. Availability
+in an emulator repository is not a declaration that these firmware or
+the included historical programs are in the public domain.
+
+Byte listings used to reconstruct the unpatched UK ROM images:
+https://github.com/Memotech-Bill/MEMU/tree/main/src/memu
+rom_os.c, rom_basic.c, rom_assem.c
+
+MTX tape timing and memory/keyboard hardware were checked against MEMU
+(Andy Key, Bill Brendling) and MAME. MEMU-specific code is released under
+the Unlicense; other components in its repository have separate licenses.
+The MTX Java implementation is independently implemented for JEMU.
+
+MAME MTX hardware reference: Lee Ward, Dirk Best, Curt Coder, BSD-3-Clause.
+https://github.com/mamedev/mame/tree/master/src/mame/memotech
+No MAME CPU or device implementation was imported.
+
+Shared devices in JEMU retain their existing copyright/license notices,
+including TMS9918 rendering and the JKCEMU-derived Z80 CTC.

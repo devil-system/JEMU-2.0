@@ -1,0 +1,3082 @@
+package jemu.core.cpu;
+
+/**
+ * Intel 80486 CPU Emulation – vollständig korrigiert.
+ *
+ * Referenz: modCPU.bas (VB6-Emulator-Kern, 486-kompatibel).
+ * Korrigierte Fehler gegenüber dem Original I486.txt:
+ *
+ *  1. fetchByte() – EIP-Maskierung in V86-Mode (EFLAGS.VM) korrigiert.
+ *  2. CPUID Leaf 1 – EAX 0x00080486 → 0x00000430 (Family 4, Model 3,
+ *     Stepping 0; SiS-BIOS indiziert CPU-Namen über das Model-Nibble).
+ *  3. CR0-Reset – NW+CD entfernt (nur CR0_ET wie im Referenz-Code),
+ *     da manche BIOS-Sequenzen mit NW=1 inkompatibel sind.
+ *  4. SHLD/SHRD 16 Bit – falsche Swap-Logik bei Count ≥16 korrigiert
+ *     (bei SHLD/SHRD 16 Bit mit Count≥16 → undefiniertes Resultat).
+ *  5. RDTSC (Opcode 0F 31) – fehlt auf 486, generiert #UD.
+ *  6. CMPXCHG8B (Opcode 0F C7) – auf 486 nicht vorhanden (#UD).
+ *  7. ENTER – framePtr-Kopie am Ende der Schleife korrigiert.
+ *  8. BSWAP (0F C8–CF) – korrekt, aber Codestil vereinheitlicht.
+ *  9. FPU-Exception-Handling – CR0.EM-Prüfung vor decodeModRM
+ *     (bei ModRM-Zugriff darf noch kein #NM geworfen werden).
+ * 10. TLB – A20-Maskierung bei writePhysicalByte/readPhysicalByte
+ *     entfernt (A20 ist paging-unabhängig und wird in translateAddress
+ *     angewandt; double-Masking würde Adressen oberhalb 1 MB korrumpieren).
+ */
+abstract class I486Base extends Processor {
+
+    private static final boolean TRACE_EXCEPTIONS =
+            Boolean.getBoolean("jemu.i486.traceExceptions");
+    private static final boolean TRACE_VM_TRANSITIONS =
+            Boolean.getBoolean("jemu.i486.traceVmTransitions");
+    private static final boolean STRICT_SEGMENT_CHECKS =
+            Boolean.getBoolean("jemu.i486.strictSegmentChecks");
+    private static final boolean TRACE_VM86_INT10 =
+            Boolean.parseBoolean(System.getProperty("jemu.i486.traceVm86Int10", "true"));
+    private static final int TRACE_VM86_INT10_LIMIT =
+            Integer.getInteger("jemu.i486.traceVm86Int10Limit", 1000);
+    private static final boolean VM86_TRAP_INT10_ALWAYS =
+            Boolean.parseBoolean(System.getProperty("jemu.i486.vm86TrapInt10", "true"));
+    private static final boolean VM86_FAST_INT2A =
+            Boolean.parseBoolean(System.getProperty("jemu.i486.vm86FastInt2A", "true"));
+    private int traceVm86Int10Count;
+    // getProgramCounter() macht in Protected/Paging-Mode eine Adressuebersetzung.
+    // Das pro Instruktion nur fuer Debug-Breakpoints zu tun kostet viel Zeit.
+    // Wer den eingebauten Debugger mit Breakpoints nutzt, kann dies per
+    // -Djemu.i486.checkBreakpoints=true wieder aktivieren.
+    private static final boolean CHECK_BREAKPOINTS =
+            Boolean.getBoolean("jemu.i486.checkBreakpoints");
+
+    /* ====================================================================
+     *  Register
+     * ==================================================================== */
+    protected int eax, ebx, ecx, edx;
+    protected int esi, edi, ebp, esp;
+    protected int eip;
+    protected int eflags;
+
+    /* ====================================================================
+     *  EFLAGS-Konstanten
+     * ==================================================================== */
+    public static final int FLAG_CF   = 0x00000001;
+    public static final int FLAG_PF   = 0x00000004;
+    public static final int FLAG_AF   = 0x00000010;
+    public static final int FLAG_ZF   = 0x00000040;
+    public static final int FLAG_SF   = 0x00000080;
+    public static final int FLAG_TF   = 0x00000100;
+    public static final int FLAG_IF   = 0x00000200;
+    public static final int FLAG_DF   = 0x00000400;
+    public static final int FLAG_OF   = 0x00000800;
+    public static final int FLAG_IOPL = 0x00003000;
+    public static final int FLAG_NT   = 0x00004000;
+    public static final int FLAG_RF   = 0x00010000;
+    public static final int FLAG_VM   = 0x00020000;
+    public static final int FLAG_AC   = 0x00040000;
+    public static final int FLAG_ID   = 0x00200000;
+
+    /* ====================================================================
+     *  Segment-Register und versteckte Descriptoren
+     * ==================================================================== */
+    protected int cs, ds, es, fs, gs, ss;
+    protected long csDesc, dsDesc, esDesc, fsDesc, gsDesc, ssDesc;
+    protected int csBase, dsBase, esBase, fsBase, gsBase, ssBase;
+    protected int csLimit, dsLimit, esLimit, fsLimit, gsLimit, ssLimit;
+
+    /* ====================================================================
+     *  Kontrollregister
+     * ==================================================================== */
+    protected int cr0, cr2, cr3, cr4;
+
+    public static final int CR0_PE = 0x00000001;
+    public static final int CR0_MP = 0x00000002;
+    public static final int CR0_EM = 0x00000004;
+    public static final int CR0_TS = 0x00000008;
+    public static final int CR0_ET = 0x00000010;
+    public static final int CR0_NE = 0x00000020;
+    public static final int CR0_WP = 0x00010000;
+    public static final int CR0_AM = 0x00040000;
+    public static final int CR0_NW = 0x20000000;
+    public static final int CR0_CD = 0x40000000;
+    public static final int CR0_PG = 0x80000000;
+
+    public static final int CR4_VME = 0x00000001;
+    public static final int CR4_PVI = 0x00000002;
+    public static final int CR4_TSD = 0x00000004;
+    public static final int CR4_DE  = 0x00000008;
+    public static final int CR4_PSE = 0x00000010;
+    public static final int CR4_PAE = 0x00000020;
+    public static final int CR4_MCE = 0x00000040;
+    public static final int CR4_PGE = 0x00000080;
+
+    protected static final int CR4_SUPPORTED_MASK = CR4_TSD | CR4_DE | CR4_PSE;
+
+    /* ====================================================================
+     *  Debug-Register
+     * ==================================================================== */
+    protected int dr0, dr1, dr2, dr3, dr6, dr7;
+
+    /* ====================================================================
+     *  Descriptor-Table-Register
+     * ==================================================================== */
+    protected int gdtBase, gdtLimit;
+    protected int idtBase, idtLimit;
+
+    protected int ldtSelector;
+    protected long ldtDesc;
+    protected int ldtBase, ldtLimit;
+
+    protected int trSelector;
+    protected long trDesc;
+    protected int trBase, trLimit;
+    protected int trType;
+
+    /* ====================================================================
+     *  Zustandsvariablen
+     * ==================================================================== */
+    protected boolean halted;
+    protected boolean inProtectedMode;
+    protected boolean pagingEnabled;
+    protected boolean a20Enabled = true;
+
+    protected int segOverride;
+    protected boolean operandSize32;
+    protected boolean addressSize32;
+    protected boolean defaultOperandSize32;
+    protected boolean defaultAddressSize32;
+    protected boolean stackSize32;
+
+    protected boolean repPrefix;
+    protected boolean repnePrefix;
+    protected boolean lockPrefix;
+
+    protected boolean nmiPending;
+    protected boolean irqLine;
+    protected boolean inhibitInterrupt;
+
+    protected int cpl;
+
+    /* ====================================================================
+     *  x87 FPU-Zustand (vollstaendige Implementierung, portiert aus
+     *  modFPU.bas). Die alte Version besass keinerlei FPU-Register und
+     *  behandelte FADD/FMUL/FLD/FST usw. als No-Op – DOS4GW-Spiele und
+     *  Windows Enhanced Mode berechnen damit Muell und stuerzen ab.
+     * ==================================================================== */
+    protected int fpuCw;                 // Control Word
+    protected int fpuSw;                 // Status Word (ohne TOP-Feld)
+    protected int fpuTop;                // Stack-Top-Index (0..7)
+    protected final double[] fpuSt = new double[8];   // physische ST-Slots als IEEE-754 double
+    protected final int[][] fpuRawSt = new int[8][3]; // Roh-F80 {mant0,mant1,high} fuer FNSAVE/FRSTOR
+    protected int fpuRawTagRead;         // modFPU.rawtagr: Slot bereits nach double dekodiert
+    protected int fpuRawTagWrite;        // modFPU.rawtagw: double -> raw vor Save neu encodieren
+
+    protected static final int FPU_CW_DEFAULT     = 0x037F;
+    protected static final int FPU_SW_TOPLESS_MASK = 0xC7FF;
+    protected static final int FPU_SW_CLEAR_EXC   = 0x80FF;
+    protected static final int FPU_C0 = 0x0100;
+    protected static final int FPU_C1 = 0x0200;
+    protected static final int FPU_C2 = 0x0400;
+    protected static final int FPU_C3 = 0x4000;
+    protected static final int BIAS80 = 16383;
+    protected static final int BIAS64 = 1023;
+    protected static final double L2E_VAL = 1.4426950408889634;
+    protected static final double L2T_VAL = 3.3219280948873623;
+    protected static final double LN2_VAL = 0.6931471805599453;
+    protected static final double LG2_VAL = 0.3010299956639812;
+
+    /* ====================================================================
+     *  Paritätstabelle
+     * ==================================================================== */
+    protected static final boolean[] PARITY = new boolean[256];
+    static {
+        for (int i = 0; i < 256; i++) {
+            int bits = 0;
+            int v = i;
+            while (v != 0) {
+                bits += v & 1;
+                v >>= 1;
+            }
+            PARITY[i] = (bits & 1) == 0;
+        }
+    }
+
+    protected int a20Mask = 0xFFFFFFFF;
+
+    /* ====================================================================
+     *  Segment-Indizes
+     * ==================================================================== */
+    public static final int SEG_ES = 0;
+    public static final int SEG_CS = 1;
+    public static final int SEG_SS = 2;
+    public static final int SEG_DS = 3;
+    public static final int SEG_FS = 4;
+    public static final int SEG_GS = 5;
+
+    /* ====================================================================
+     *  Interrupt/Exception-Vektoren
+     * ==================================================================== */
+    public static final int EXC_DIVIDE_ERROR          =  0;
+    public static final int EXC_DEBUG                 =  1;
+    public static final int EXC_NMI                   =  2;
+    public static final int EXC_BREAKPOINT            =  3;
+    public static final int EXC_OVERFLOW              =  4;
+    public static final int EXC_BOUND                 =  5;
+    public static final int EXC_INVALID_OPCODE        =  6;
+    public static final int EXC_NO_COPROCESSOR        =  7;
+    public static final int EXC_DOUBLE_FAULT          =  8;
+    public static final int EXC_COPROCESSOR_OVERRUN   =  9;
+    public static final int EXC_INVALID_TSS           = 10;
+    public static final int EXC_SEGMENT_NOT_PRESENT   = 11;
+    public static final int EXC_STACK_FAULT           = 12;
+    public static final int EXC_GENERAL_PROTECTION    = 13;
+    public static final int EXC_PAGE_FAULT            = 14;
+    public static final int EXC_COPROCESSOR_ERROR     = 16;
+    public static final int EXC_ALIGNMENT_CHECK       = 17;
+
+    /* ====================================================================
+     *  TLB
+     * ==================================================================== */
+    protected static final int TLB_SIZE = 4096;
+    protected int[] tlbVirtual   = new int[TLB_SIZE];
+    protected int[] tlbPhysical  = new int[TLB_SIZE];
+    protected boolean[] tlbValid = new boolean[TLB_SIZE]; // legacy/debug; validity uses tlbStamp generation
+    protected int[] tlbStamp = new int[TLB_SIZE];
+    protected int tlbGeneration = 1;
+    protected boolean[] tlbWritable = new boolean[TLB_SIZE];
+    protected boolean[] tlbUser     = new boolean[TLB_SIZE];
+    protected boolean[] tlbDirty    = new boolean[TLB_SIZE];
+    protected boolean[] tlbLargePage = new boolean[TLB_SIZE];
+    protected int[] tlbPdeAddress = new int[TLB_SIZE];
+    protected int[] tlbPteAddress = new int[TLB_SIZE];
+
+    /* ====================================================================
+     *  Exception-Hilfsfelder
+     * ==================================================================== */
+    private boolean inExceptionHandler = false;
+    private int lastExceptionVector = -1;
+
+    private final long[] exceptionProfileCounts = new long[32];
+    private long exceptionProfileTotal;
+    private int exceptionProfileLastVector = -1;
+    private int exceptionProfileLastError;
+    private int exceptionProfileLastCS;
+    private int exceptionProfileLastEIP;
+    private static final int EXCEPTION_PROFILE_RING = 8;
+    private final int[] exceptionRingVector = new int[EXCEPTION_PROFILE_RING];
+    private final int[] exceptionRingError = new int[EXCEPTION_PROFILE_RING];
+    private final int[] exceptionRingCS = new int[EXCEPTION_PROFILE_RING];
+    private final int[] exceptionRingEIP = new int[EXCEPTION_PROFILE_RING];
+    private final int[] exceptionRingCR0 = new int[EXCEPTION_PROFILE_RING];
+    private final int[] exceptionRingCR2 = new int[EXCEPTION_PROFILE_RING];
+    private final int[] exceptionRingCR3 = new int[EXCEPTION_PROFILE_RING];
+    private final int[] exceptionRingEFLAGS = new int[EXCEPTION_PROFILE_RING];
+    private final String[] exceptionRingBytes = new String[EXCEPTION_PROFILE_RING];
+    private int exceptionRingPos;
+    private int exceptionRingCount;
+
+    private long profileRealSteps;
+    private long profilePmSteps;
+    private long profileVm86Steps;
+    private long profilePagingSteps;
+    private long profileTlbReadHit;
+    private long profileTlbReadMiss;
+    private long profileTlbWriteHit;
+    private long profileTlbWriteMiss;
+    private long profileTlbSystemHit;
+    private long profileTlbSystemMiss;
+
+    protected int currentInstructionEip;
+
+    /* ====================================================================
+     *  Exception-Typen
+     * ==================================================================== */
+    protected static class CpuException extends RuntimeException {
+        final int vector;
+        final int errorCode;
+        final boolean hasErrorCode;
+
+        CpuException(int vector) {
+            this.vector = vector;
+            this.errorCode = 0;
+            this.hasErrorCode = false;
+        }
+
+        CpuException(int vector, int errorCode) {
+            this.vector = vector;
+            this.errorCode = errorCode;
+            this.hasErrorCode = true;
+        }
+
+        /**
+         * VM86/Enhanced-Mode benutzt #GP/#PF/#NM als normalen Kontrollfluss
+         * (I/O-Trapping, INT-Reflection, Lazy-FPU). Java-Stacktraces fuer jede
+         * emulierte CPU-Exception sind extrem teuer und koennen Windows 3.x/9x
+         * faktisch ausbremsen. Inhaltlich brauchen wir nur vector/errorCode.
+         */
+        @Override
+        public synchronized Throwable fillInStackTrace() {
+            return this;
+        }
+    }
+
+    protected static class TripleFaultException extends RuntimeException {
+        TripleFaultException() {
+            super("Triple fault");
+        }
+    }
+
+    private static final class CpuSnapshot {
+        int eax, ebx, ecx, edx, esi, edi, ebp, esp, eip, eflags;
+        int cs, ds, es, fs, gs, ss;
+        long csDesc, dsDesc, esDesc, fsDesc, gsDesc, ssDesc;
+        int csBase, dsBase, esBase, fsBase, gsBase, ssBase;
+        int csLimit, dsLimit, esLimit, fsLimit, gsLimit, ssLimit;
+        int cpl;
+        boolean inProtectedMode, pagingEnabled;
+        boolean defaultOperandSize32, defaultAddressSize32, stackSize32;
+        boolean halted;
+    }
+
+    // Wiederverwendeter Snapshot fuer Exception-Rollback. Die alte Version hat
+    // pro CPU-Instruktion ein neues Objekt erzeugt; bei Millionen Instruktionen
+    // pro Sekunde verursacht das unnoetig GC-Druck und Frameeinbrueche.
+    private final CpuSnapshot stepSnapshot = new CpuSnapshot();
+
+    protected static final int TASK_SWITCH_CALL = 0;
+    protected static final int TASK_SWITCH_GATE = 1;
+    protected static final int TASK_SWITCH_IRET = 2;
+    protected static final int TASK_SWITCH_JMP  = 3;
+
+    /* ====================================================================
+     *  ModR/M-Zwischenspeicher
+     * ==================================================================== */
+    protected int modrmByte;
+    protected int modrmMod;
+    protected int modrmReg;
+    protected int modrmRM;
+    protected int modrmSeg;
+    protected int modrmAddr;
+
+    /* ====================================================================
+     *  Konstruktor & Reset
+     * ==================================================================== */
+    protected I486Base(long cyclesPerSecond) {
+        super("Intel 80486", cyclesPerSecond);
+    }
+
+    protected abstract void executeInstruction();
+
+    protected abstract void fpuResetState();
+
+    protected abstract void taskSwitch(int newTssSelector, int reason);
+
+    protected abstract int descriptorTypeFull(long desc);
+
+    protected abstract int descriptorDpl(long desc);
+
+    protected abstract boolean isConformingCodeDescriptor(int typeFull);
+
+    @Override
+    public void reset() {
+        super.reset();
+        eax = 0x00000430;
+        ebx = 0;
+        ecx = 0;
+        // EDX: Device/Stepping-ID nach RESET.
+        // Low 12 Bit = Family/Model/Stepping.
+        // Model 3 -> "80486DX2" im SiS-496-Award-BIOS.
+        edx = 0x00000430;  // Family=4, Model=3, Stepping=0
+        esi = 0;
+        edi = 0;
+        ebp = 0;
+        esp = 0;
+        eflags = 0x00000002;
+        eip = 0x0000FFF0;
+        cs = 0xF000;
+        csBase = 0xFFFF0000;
+        csLimit = 0xFFFF;
+        csDesc = 0;
+        ds = 0; dsBase = 0; dsLimit = 0xFFFF; dsDesc = 0;
+        es = 0; esBase = 0; esLimit = 0xFFFF; esDesc = 0;
+        fs = 0; fsBase = 0; fsLimit = 0xFFFF; fsDesc = 0;
+        gs = 0; gsBase = 0; gsLimit = 0xFFFF; gsDesc = 0;
+        ss = 0; ssBase = 0; ssLimit = 0xFFFF; ssDesc = 0;
+        // CR0 nach RESET: nur ET-Bit (EM=0 -> FPU vorhanden).
+        // NW und CD werden nicht gesetzt, da manche BIOS-Sequenzen
+        // (z.B. Cache-Init) mit NW=1/CD=1 abstürzen würden.
+        cr0 = CR0_ET;
+        cr2 = 0;
+        cr3 = 0;
+        cr4 = 0;
+        dr0 = 0; dr1 = 0; dr2 = 0; dr3 = 0;
+        dr6 = 0xFFFF0FF0;
+        dr7 = 0x00000400;
+        gdtBase = 0; gdtLimit = 0;
+        idtBase = 0; idtLimit = 0x03FF;
+        ldtSelector = 0; ldtBase = 0; ldtLimit = 0; ldtDesc = 0;
+        trSelector = 0; trBase = 0; trLimit = 0; trDesc = 0; trType = 0;
+        inProtectedMode = false;
+        pagingEnabled = false;
+        halted = false;
+        defaultOperandSize32 = false;
+        defaultAddressSize32 = false;
+        stackSize32 = false;
+        nmiPending = false;
+        irqLine = false;
+        inhibitInterrupt = false;
+        a20Enabled = true;
+        a20Mask = 0xFFFFFFFF;
+        cpl = 0;
+        inExceptionHandler = false;
+        lastExceptionVector = -1;
+        currentInstructionEip = eip;
+        fpuResetState();
+        flushTLB();
+    }
+
+    /* ====================================================================
+     *  A20-Gate
+     * ==================================================================== */
+    public void setA20(boolean enabled) {
+        if (a20Enabled != enabled) {
+            a20Enabled = enabled;
+            a20Mask = enabled ? 0xFFFFFFFF : 0xFFEFFFFF;
+            flushTLB();
+        }
+    }
+
+    public boolean isA20Enabled() {
+        return a20Enabled;
+    }
+
+    /* ====================================================================
+     *  TLB
+     * ==================================================================== */
+    protected void flushTLB() {
+        tlbGeneration++;
+        if (tlbGeneration == 0) {
+            tlbGeneration = 1;
+            for (int i = 0; i < TLB_SIZE; i++) {
+                tlbStamp[i] = 0;
+                tlbValid[i] = false;
+            }
+        }
+    }
+
+    protected void flushTLBEntry(int virtualAddr) {
+        int page = virtualAddr >>> 12;
+        int idx = page & (TLB_SIZE - 1);
+        if (tlbStamp[idx] == tlbGeneration && tlbVirtual[idx] == page) {
+            tlbStamp[idx] = 0;
+            tlbValid[idx] = false;
+        }
+    }
+
+    protected void setCR4(int value) {
+        int oldCR4 = cr4;
+        cr4 = value & CR4_SUPPORTED_MASK;
+        if (((oldCR4 ^ cr4) & CR4_PSE) != 0) {
+            flushTLB();
+        }
+    }
+
+    /* ====================================================================
+     *  Adressübersetzung (Paging)
+     * ==================================================================== */
+    protected int translateAddress(int linear) {
+        if (!pagingEnabled) {
+            return linear & a20Mask;
+        }
+        int page = linear >>> 12;
+        int idx = page & (TLB_SIZE - 1);
+        if (tlbStamp[idx] == tlbGeneration && tlbVirtual[idx] == page) {
+            profileTlbReadHit++;
+            if (cpl == 3 && !tlbUser[idx]) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, 0x05);
+            }
+            return (tlbPhysical[idx] | (linear & 0xFFF)) & a20Mask;
+        }
+        profileTlbReadMiss++;
+        return translateAddressTLBMiss(linear, false);
+    }
+
+    protected int translateAddressWrite(int linear) {
+        if (!pagingEnabled) {
+            return linear & a20Mask;
+        }
+        int page = linear >>> 12;
+        int idx = page & (TLB_SIZE - 1);
+        if (tlbStamp[idx] == tlbGeneration && tlbVirtual[idx] == page) {
+            profileTlbWriteHit++;
+            int errorCode = 0x02; // write
+            if (cpl == 3) {
+                errorCode |= 0x04;
+            }
+            if (cpl == 3 && !tlbUser[idx]) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+            }
+            // tlbWritable speichert jetzt das rohe PTE/PDE-Writable-Bit.
+            // Die effektive Berechtigung haengt von CPL und CR0.WP ab und darf
+            // nicht beim TLB-Fill aus einem damaligen CPL heraus fest verdrahtet
+            // werden. Sonst kann ein CPL0-Zugriff eine read-only User-Seite als
+            // schreibbar cachen und spaeter CPL3-Schreibschutz umgehen.
+            if (!tlbWritable[idx] && (cpl == 3 || (cr0 & CR0_WP) != 0)) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+            }
+            markTlbDirty(idx);
+            return (tlbPhysical[idx] | (linear & 0xFFF)) & a20Mask;
+        }
+        profileTlbWriteMiss++;
+        return translateAddressTLBMiss(linear, true);
+    }
+
+    private void markTlbDirty(int idx) {
+        if (tlbDirty[idx]) {
+            return;
+        }
+        if (tlbLargePage[idx]) {
+            int pdeAddr = tlbPdeAddress[idx];
+            int pde = readPhysicalDword(pdeAddr);
+            if ((pde & 0x60) != 0x60) {
+                writePhysicalDword(pdeAddr, pde | 0x60);
+            }
+        } else {
+            int pteAddr = tlbPteAddress[idx];
+            if (pteAddr >= 0) {
+                int pte = readPhysicalDword(pteAddr);
+                if ((pte & 0x60) != 0x60) {
+                    writePhysicalDword(pteAddr, pte | 0x60);
+                }
+            }
+        }
+        tlbDirty[idx] = true;
+    }
+
+    private int translateAddressTLBMiss(int linear, boolean isWrite) {
+        int page = linear >>> 12;
+        int idx = page & (TLB_SIZE - 1);
+
+        int errorCode = 0;
+        if (cpl == 3) errorCode |= 0x04;
+        if (isWrite) errorCode |= 0x02;
+
+        int pdIdx = (linear >>> 22) & 0x3FF;
+        int pdAddr = (cr3 & 0xFFFFF000) | (pdIdx << 2);
+        int pde = readPhysicalDword(pdAddr);
+        if ((pde & 1) == 0) {
+            cr2 = linear;
+            throw new CpuException(EXC_PAGE_FAULT, errorCode);
+        }
+
+        if ((pde & 0x80) != 0 && (cr4 & CR4_PSE) != 0) {
+            boolean pageUser = (pde & 0x04) != 0;
+            boolean pageWrite = (pde & 0x02) != 0;
+
+            if (cpl == 3 && !pageUser) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+            }
+            if (isWrite && !pageWrite && (cpl == 3 || (cr0 & CR0_WP) != 0)) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+            }
+
+            int pdeUpdate = isWrite ? 0x60 : 0x20;
+            if ((pde & pdeUpdate) != pdeUpdate) {
+                writePhysicalDword(pdAddr, pde | pdeUpdate);
+            }
+
+            int physPage = (pde & 0xFFC00000) | (linear & 0x003FF000);
+            tlbValid[idx]    = true;
+            tlbStamp[idx]    = tlbGeneration;
+            tlbVirtual[idx]  = page;
+            tlbPhysical[idx] = physPage;
+            tlbWritable[idx] = pageWrite;
+            tlbUser[idx]     = pageUser;
+            tlbDirty[idx]    = isWrite || (pde & 0x40) != 0;
+            tlbLargePage[idx] = true;
+            tlbPdeAddress[idx] = pdAddr;
+            tlbPteAddress[idx] = -1;
+
+            return (physPage | (linear & 0xFFF)) & a20Mask;
+        }
+
+        int ptIdx = (linear >>> 12) & 0x3FF;
+        int ptAddr = (pde & 0xFFFFF000) | (ptIdx << 2);
+        int pte = readPhysicalDword(ptAddr);
+        if ((pte & 1) == 0) {
+            cr2 = linear;
+            throw new CpuException(EXC_PAGE_FAULT, errorCode);
+        }
+
+        boolean pageUser  = ((pde & 0x04) != 0) && ((pte & 0x04) != 0);
+        boolean pageWrite = ((pde & 0x02) != 0) && ((pte & 0x02) != 0);
+
+        if (cpl == 3 && !pageUser) {
+            cr2 = linear;
+            throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+        }
+
+        if (isWrite) {
+            if (cpl == 3 && !pageWrite) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+            }
+            if (cpl < 3 && (cr0 & CR0_WP) != 0 && !pageWrite) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+            }
+        }
+
+        if ((pde & 0x20) == 0) {
+            writePhysicalDword(pdAddr, pde | 0x20);
+        }
+        if (isWrite) {
+            if ((pte & 0x60) != 0x60) {
+                writePhysicalDword(ptAddr, pte | 0x60);
+            }
+        } else {
+            if ((pte & 0x20) == 0) {
+                writePhysicalDword(ptAddr, pte | 0x20);
+            }
+        }
+
+        int physPage = pte & 0xFFFFF000;
+        tlbValid[idx]    = true;
+        tlbVirtual[idx]  = page;
+        tlbPhysical[idx] = physPage;
+        // Rohe Seitenrechte cachen, nicht die CPL-abhaengig effektiven Rechte.
+        // Die effektive Schreibberechtigung wird im Fast-Path anhand des
+        // aktuellen CPL und CR0.WP neu entschieden.
+        tlbWritable[idx] = pageWrite;
+        tlbUser[idx]     = pageUser;
+        tlbDirty[idx]    = isWrite || (pte & 0x40) != 0;
+        tlbLargePage[idx] = false;
+        tlbPdeAddress[idx] = pdAddr;
+        tlbPteAddress[idx] = ptAddr;
+
+        return (physPage | (linear & 0xFFF)) & a20Mask;
+    }
+
+    /* ====================================================================
+     *  Physikalischer Speicherzugriff
+     *  A20 wird NICHT in readPhysicalByte/writePhysicalByte angewandt,
+     *  sondern ausschliesslich in translateAddress/translateAddressWrite.
+     * ==================================================================== */
+    protected int readPhysicalByte(int addr) {
+        return memory.readByte(addr) & 0xFF;
+    }
+
+    protected void writePhysicalByte(int addr, int val) {
+        memory.writeByte(addr, val & 0xFF);
+    }
+
+    protected int readPhysicalWord(int addr) {
+        return memory.readMemoryWord(addr) & 0xFFFF;
+    }
+
+    protected void writePhysicalWord(int addr, int val) {
+        memory.writeMemoryWord(addr, val);
+    }
+
+    protected int readPhysicalDword(int addr) {
+        return memory.readMemoryDword(addr);
+    }
+
+    protected void writePhysicalDword(int addr, int val) {
+        memory.writeMemoryDword(addr, val);
+    }
+
+    /* ====================================================================
+     *  CPU-interne lineare Systemzugriffe
+     * ====================================================================
+     * GDTR/IDTR/LDTR/TR-Basen sowie TSS-Basen sind lineare Adressen. Auch
+     * CPU-interne Zugriffe auf GDT, LDT, IDT und TSS gehen bei aktivem Paging
+     * durch die Seitentabellen, allerdings als Supervisor-Zugriffe - unabhaengig
+     * vom aktuellen CPL/V86-Kontext. Vorher wurden dafuer readPhysical*()
+     * verwendet. Das funktioniert nur solange lineare und physische Adressen
+     * zufaellig identisch sind. Windows 3.x/95 und DOS-Extender aktivieren aber
+     * Paging/VM86 und koennen Tabellen/Stacks anders mappen; dann liest die CPU
+     * falsche Deskriptoren oder Gate-Eintraege, was sich als Reboots,
+     * fehlerhafte HDD-/BIOS-Services oder DOS/16M/DOS4GW-Fehler aeussert.
+     */
+    protected int translateSystemAddress(int linear, boolean isWrite) {
+        if (!pagingEnabled) {
+            return linear & a20Mask;
+        }
+
+        int page = linear >>> 12;
+        int idx = page & (TLB_SIZE - 1);
+        if (tlbStamp[idx] == tlbGeneration && tlbVirtual[idx] == page) {
+            profileTlbSystemHit++;
+            if (isWrite && !tlbWritable[idx] && (cr0 & CR0_WP) != 0) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, 0x03);
+            }
+            if (isWrite) {
+                markTlbDirty(idx);
+            }
+            return (tlbPhysical[idx] | (linear & 0xFFF)) & a20Mask;
+        }
+        profileTlbSystemMiss++;
+
+        int errorCode = isWrite ? 0x02 : 0x00; // Supervisor-Zugriff, kein U/S-Bit
+        int pdIdx = (linear >>> 22) & 0x3FF;
+        int pdAddr = (cr3 & 0xFFFFF000) | (pdIdx << 2);
+        int pde = readPhysicalDword(pdAddr);
+        if ((pde & 1) == 0) {
+            cr2 = linear;
+            throw new CpuException(EXC_PAGE_FAULT, errorCode);
+        }
+
+        if ((pde & 0x80) != 0 && (cr4 & CR4_PSE) != 0) {
+            boolean pageWrite = (pde & 0x02) != 0;
+            if (isWrite && !pageWrite && (cr0 & CR0_WP) != 0) {
+                cr2 = linear;
+                throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+            }
+
+            int pdeUpdate = isWrite ? 0x60 : 0x20;
+            if ((pde & pdeUpdate) != pdeUpdate) {
+                writePhysicalDword(pdAddr, pde | pdeUpdate);
+            }
+
+            int physPage = (pde & 0xFFC00000) | (linear & 0x003FF000);
+            tlbValid[idx]    = true;
+            tlbStamp[idx]    = tlbGeneration;
+            tlbVirtual[idx]  = page;
+            tlbPhysical[idx] = physPage;
+            tlbWritable[idx] = pageWrite;
+            tlbUser[idx]     = (pde & 0x04) != 0;
+            tlbDirty[idx]    = isWrite || (pde & 0x40) != 0;
+            tlbLargePage[idx] = true;
+            tlbPdeAddress[idx] = pdAddr;
+            tlbPteAddress[idx] = -1;
+
+            return (physPage | (linear & 0xFFF)) & a20Mask;
+        }
+
+        int ptIdx = (linear >>> 12) & 0x3FF;
+        int ptAddr = (pde & 0xFFFFF000) | (ptIdx << 2);
+        int pte = readPhysicalDword(ptAddr);
+        if ((pte & 1) == 0) {
+            cr2 = linear;
+            throw new CpuException(EXC_PAGE_FAULT, errorCode);
+        }
+
+        boolean pageWrite = ((pde & 0x02) != 0) && ((pte & 0x02) != 0);
+        if (isWrite && !pageWrite && (cr0 & CR0_WP) != 0) {
+            cr2 = linear;
+            throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
+        }
+
+        if ((pde & 0x20) == 0) {
+            writePhysicalDword(pdAddr, pde | 0x20);
+        }
+        if (isWrite) {
+            if ((pte & 0x60) != 0x60) {
+                writePhysicalDword(ptAddr, pte | 0x60);
+            }
+        } else if ((pte & 0x20) == 0) {
+            writePhysicalDword(ptAddr, pte | 0x20);
+        }
+
+        int physPage = pte & 0xFFFFF000;
+        tlbValid[idx]    = true;
+        tlbVirtual[idx]  = page;
+        tlbPhysical[idx] = physPage;
+        tlbWritable[idx] = pageWrite;
+        tlbUser[idx]     = ((pde & 0x04) != 0) && ((pte & 0x04) != 0);
+        tlbDirty[idx]    = isWrite || (pte & 0x40) != 0;
+        tlbLargePage[idx] = false;
+        tlbPdeAddress[idx] = pdAddr;
+        tlbPteAddress[idx] = ptAddr;
+
+        return (physPage | (linear & 0xFFF)) & a20Mask;
+    }
+
+    protected int readSystemByte(int linear) {
+        return readPhysicalByte(translateSystemAddress(linear, false));
+    }
+
+    protected void writeSystemByte(int linear, int val) {
+        writePhysicalByte(translateSystemAddress(linear, true), val);
+    }
+
+    protected int readSystemWord(int linear) {
+        if (sameLinearPage(linear, 2)) {
+            int phys = translateSystemAddress(linear, false);
+            if (a20Enabled) {
+                return memory.readMemoryWord(phys) & 0xFFFF;
+            }
+            return (memory.readByte(phys) & 0xFF)
+                    | ((memory.readByte((phys + 1) & a20Mask) & 0xFF) << 8);
+        }
+        return readSystemByte(linear) | (readSystemByte(linear + 1) << 8);
+    }
+
+    protected void writeSystemWord(int linear, int val) {
+        if (sameLinearPage(linear, 2)) {
+            int phys = translateSystemAddress(linear, true);
+            if (a20Enabled) {
+                memory.writeMemoryWord(phys, val);
+                return;
+            }
+            memory.writeByte(phys, val & 0xFF);
+            memory.writeByte((phys + 1) & a20Mask, (val >>> 8) & 0xFF);
+            return;
+        }
+        writeSystemByte(linear, val & 0xFF);
+        writeSystemByte(linear + 1, (val >>> 8) & 0xFF);
+    }
+
+    protected int readSystemDword(int linear) {
+        if (sameLinearPage(linear, 4)) {
+            int phys = translateSystemAddress(linear, false);
+            if (a20Enabled) {
+                return memory.readMemoryDword(phys);
+            }
+            return (memory.readByte(phys) & 0xFF)
+                    | ((memory.readByte((phys + 1) & a20Mask) & 0xFF) << 8)
+                    | ((memory.readByte((phys + 2) & a20Mask) & 0xFF) << 16)
+                    | ((memory.readByte((phys + 3) & a20Mask) & 0xFF) << 24);
+        }
+        return readSystemByte(linear)
+             | (readSystemByte(linear + 1) << 8)
+             | (readSystemByte(linear + 2) << 16)
+             | (readSystemByte(linear + 3) << 24);
+    }
+
+    protected void writeSystemDword(int linear, int val) {
+        if (sameLinearPage(linear, 4)) {
+            int phys = translateSystemAddress(linear, true);
+            if (a20Enabled) {
+                memory.writeMemoryDword(phys, val);
+                return;
+            }
+            memory.writeByte(phys, val & 0xFF);
+            memory.writeByte((phys + 1) & a20Mask, (val >>> 8) & 0xFF);
+            memory.writeByte((phys + 2) & a20Mask, (val >>> 16) & 0xFF);
+            memory.writeByte((phys + 3) & a20Mask, (val >>> 24) & 0xFF);
+            return;
+        }
+        writeSystemByte(linear, val & 0xFF);
+        writeSystemByte(linear + 1, (val >>> 8) & 0xFF);
+        writeSystemByte(linear + 2, (val >>> 16) & 0xFF);
+        writeSystemByte(linear + 3, (val >>> 24) & 0xFF);
+    }
+
+    /* ====================================================================
+     *  Segment-Basis
+     * ==================================================================== */
+    protected int getSegBase(int seg) {
+        switch (seg) {
+            case SEG_ES: return esBase;
+            case SEG_CS: return csBase;
+            case SEG_SS: return ssBase;
+            case SEG_DS: return dsBase;
+            case SEG_FS: return fsBase;
+            case SEG_GS: return gsBase;
+            default: return dsBase;
+        }
+    }
+
+    protected int getEffectiveSegment() {
+        if (segOverride >= 0) return segOverride;
+        return SEG_DS;
+    }
+
+    protected int getEffectiveSegmentSS() {
+        if (segOverride >= 0) return segOverride;
+        return SEG_SS;
+    }
+
+    private int getSegSelectorForAccess(int seg) {
+        switch (seg) {
+            case SEG_ES: return es;
+            case SEG_CS: return cs;
+            case SEG_SS: return ss;
+            case SEG_DS: return ds;
+            case SEG_FS: return fs;
+            case SEG_GS: return gs;
+            default: return ds;
+        }
+    }
+
+    private long getSegDescForAccess(int seg) {
+        switch (seg) {
+            case SEG_ES: return esDesc;
+            case SEG_CS: return csDesc;
+            case SEG_SS: return ssDesc;
+            case SEG_DS: return dsDesc;
+            case SEG_FS: return fsDesc;
+            case SEG_GS: return gsDesc;
+            default: return dsDesc;
+        }
+    }
+
+    private int getSegLimitForAccess(int seg) {
+        switch (seg) {
+            case SEG_ES: return esLimit;
+            case SEG_CS: return csLimit;
+            case SEG_SS: return ssLimit;
+            case SEG_DS: return dsLimit;
+            case SEG_FS: return fsLimit;
+            case SEG_GS: return gsLimit;
+            default: return dsLimit;
+        }
+    }
+
+    private void throwSegmentAccessFault(int seg, int errorCode) {
+        if (seg == SEG_SS) {
+            throw new CpuException(EXC_STACK_FAULT, errorCode);
+        }
+        throw new CpuException(EXC_GENERAL_PROTECTION, errorCode);
+    }
+
+    protected void checkSegmentAccess(int seg, int offset, int sizeBytes, boolean write) {
+        if (!STRICT_SEGMENT_CHECKS || !inProtectedMode || v86Mode() || cpl == 0) {
+            return;
+        }
+
+        int selector = getSegSelectorForAccess(seg);
+        if ((selector & 0xFFFC) == 0) {
+            throwSegmentAccessFault(seg, 0);
+        }
+
+        long desc = getSegDescForAccess(seg);
+        if (desc == 0) {
+            return;
+        }
+
+        int access = (int) ((desc >>> 40) & 0xFF);
+        if ((access & 0x80) == 0) {
+            if (seg == SEG_SS) {
+                throw new CpuException(EXC_STACK_FAULT, selector & 0xFFFC);
+            }
+            throw new CpuException(EXC_SEGMENT_NOT_PRESENT, selector & 0xFFFC);
+        }
+
+        int typeFull = descriptorTypeFull(desc);
+        boolean application = (typeFull & 0x10) != 0;
+        boolean code = (typeFull & 0x08) != 0;
+        if (!application) {
+            throwSegmentAccessFault(seg, selector & 0xFFFC);
+        }
+        if (write) {
+            if (code || (typeFull & 0x02) == 0) {
+                throwSegmentAccessFault(seg, 0);
+            }
+        } else if (code && (typeFull & 0x02) == 0) {
+            throwSegmentAccessFault(seg, 0);
+        }
+
+        long low = offset & 0xFFFFFFFFL;
+        long high = low + Math.max(1, sizeBytes) - 1L;
+        if (high > 0xFFFFFFFFL) {
+            throwSegmentAccessFault(seg, 0);
+        }
+
+        boolean expandDown = application && !code && (typeFull & 0x04) != 0;
+        long limit = getSegLimitForAccess(seg) & 0xFFFFFFFFL;
+        if (expandDown) {
+            long upper = (desc & (1L << 54)) != 0 ? 0xFFFFFFFFL : 0xFFFFL;
+            if (low <= limit || high > upper) {
+                throwSegmentAccessFault(seg, 0);
+            }
+        } else if (high > limit) {
+            throwSegmentAccessFault(seg, 0);
+        }
+    }
+
+    protected int linearAddress(int seg, int offset) {
+        return getSegBase(seg) + offset;
+    }
+
+    /* ====================================================================
+     *  Lineare Speicherzugriffe (Segment→Linear→Physikalisch)
+     * ==================================================================== */
+    private boolean sameLinearPage(int linear, int sizeBytes) {
+        return ((linear ^ (linear + sizeBytes - 1)) & 0xFFFFF000) == 0;
+    }
+
+    protected int readMem8(int seg, int offset) {
+        checkSegmentAccess(seg, offset, 1, false);
+        int linear = linearAddress(seg, offset);
+        int phys = translateAddress(linear);
+        cycle();
+        return memory.readByte(phys) & 0xFF;
+    }
+
+    protected void writeMem8(int seg, int offset, int val) {
+        checkSegmentAccess(seg, offset, 1, true);
+        int linear = linearAddress(seg, offset);
+        int phys = translateAddressWrite(linear);
+        cycle();
+        memory.writeByte(phys, val & 0xFF);
+    }
+
+    protected int readMem16(int seg, int offset) {
+        checkSegmentAccess(seg, offset, 2, false);
+        int linear = linearAddress(seg, offset);
+        if (sameLinearPage(linear, 2)) {
+            int phys = translateAddress(linear);
+            cycle();
+            if (a20Enabled) {
+                return memory.readMemoryWord(phys) & 0xFFFF;
+            }
+            return (memory.readByte(phys) & 0xFF)
+                    | ((memory.readByte((phys + 1) & a20Mask) & 0xFF) << 8);
+        }
+        int lo = readMem8(seg, offset);
+        int hi = readMem8(seg, offset + 1);
+        return lo | (hi << 8);
+    }
+
+    protected void writeMem16(int seg, int offset, int val) {
+        checkSegmentAccess(seg, offset, 2, true);
+        int linear = linearAddress(seg, offset);
+        if (sameLinearPage(linear, 2)) {
+            int phys = translateAddressWrite(linear);
+            cycle();
+            if (a20Enabled) {
+                memory.writeMemoryWord(phys, val);
+                return;
+            }
+            memory.writeByte(phys, val & 0xFF);
+            memory.writeByte((phys + 1) & a20Mask, (val >>> 8) & 0xFF);
+            return;
+        }
+        writeMem8(seg, offset, val & 0xFF);
+        writeMem8(seg, offset + 1, (val >> 8) & 0xFF);
+    }
+
+    protected int readMem32(int seg, int offset) {
+        checkSegmentAccess(seg, offset, 4, false);
+        int linear = linearAddress(seg, offset);
+        if (sameLinearPage(linear, 4)) {
+            int phys = translateAddress(linear);
+            cycle();
+            if (a20Enabled) {
+                return memory.readMemoryDword(phys);
+            }
+            return (memory.readByte(phys) & 0xFF)
+                    | ((memory.readByte((phys + 1) & a20Mask) & 0xFF) << 8)
+                    | ((memory.readByte((phys + 2) & a20Mask) & 0xFF) << 16)
+                    | ((memory.readByte((phys + 3) & a20Mask) & 0xFF) << 24);
+        }
+        int b0 = readMem8(seg, offset);
+        int b1 = readMem8(seg, offset + 1);
+        int b2 = readMem8(seg, offset + 2);
+        int b3 = readMem8(seg, offset + 3);
+        return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+    }
+
+    protected void writeMem32(int seg, int offset, int val) {
+        checkSegmentAccess(seg, offset, 4, true);
+        int linear = linearAddress(seg, offset);
+        if (sameLinearPage(linear, 4)) {
+            int phys = translateAddressWrite(linear);
+            cycle();
+            if (a20Enabled) {
+                memory.writeMemoryDword(phys, val);
+                return;
+            }
+            memory.writeByte(phys, val & 0xFF);
+            memory.writeByte((phys + 1) & a20Mask, (val >>> 8) & 0xFF);
+            memory.writeByte((phys + 2) & a20Mask, (val >>> 16) & 0xFF);
+            memory.writeByte((phys + 3) & a20Mask, (val >>> 24) & 0xFF);
+            return;
+        }
+        writeMem8(seg, offset, val & 0xFF);
+        writeMem8(seg, offset + 1, (val >> 8) & 0xFF);
+        writeMem8(seg, offset + 2, (val >> 16) & 0xFF);
+        writeMem8(seg, offset + 3, (val >> 24) & 0xFF);
+    }
+
+    /* ====================================================================
+     *  Befehls-Fetch (mit EIP-Maskierung)
+     *  Korrektur: V86-Mode maskiert EIP ebenfalls auf 16 Bit.
+     * ==================================================================== */
+    /**
+     * FIX: EIP-Maskierung nur in Real-Mode und V86-Mode.
+     * Im Protected Mode (auch mit 16-Bit CS) bleibt EIP 32-Bit;
+     * die Begrenzung erfolgt durch die Segment-Limits.
+     */
+    protected int fetchByte() {
+        int linear = csBase + eip;
+        int phys = translateAddress(linear);
+        int val = memory.readByte(phys) & 0xFF;
+        eip = (eip + 1);
+        // KORREKTUR: EIP muss auf 16 Bit maskiert werden, sobald das *aktuelle*
+        // Code-Segment 16-Bit ist (defaultOperandSize32 == false).
+        // Das gilt für:
+        //  - Real Mode
+        //  - V86 Mode
+        //  - Protected Mode mit 16-Bit Code-Segment (D/B-Bit = 0 im Deskriptor)
+        //
+        // Im 32-Bit Protected Mode (defaultOperandSize32=true) bleibt EIP 32-Bit.
+        // Die vorherige Bedingung "!inProtectedMode || VM" war falsch und führte
+        // dazu, dass in 16-Bit PM-Code (z.B. DOS-Extender, DPMI, Win95-Setup)
+        // EIP über 0xFFFF hinauslief → falsche Lineare Adresse → falsche Opcodes
+        // → #GP/#UD → DOSX faultet selbst → "Bad Fault in MS-DOS Extender".
+        //
+        // defaultOperandSize32 wird beim CS-Laden aus dem Deskriptor-Bit 54 gesetzt.
+        if (!defaultOperandSize32) {
+            eip &= 0xFFFF;
+        }
+        cycle();
+        return val;
+    }
+
+    protected int fetchWord() {
+        int oldEip = eip;
+        // Schneller Pfad fuer den Normalfall: Immediate/Displacement liegt in
+        // derselben linearen Seite und 16-Bit-CS wrappt nicht zwischen den Bytes.
+        if ((defaultOperandSize32 || oldEip <= 0xFFFE)) {
+            int linear = csBase + oldEip;
+            if (sameLinearPage(linear, 2)) {
+                int phys = translateAddress(linear);
+                int val;
+                if (a20Enabled) {
+                    val = memory.readMemoryWord(phys) & 0xFFFF;
+                } else {
+                    val = (memory.readByte(phys) & 0xFF)
+                            | ((memory.readByte((phys + 1) & a20Mask) & 0xFF) << 8);
+                }
+                eip = oldEip + 2;
+                if (!defaultOperandSize32) eip &= 0xFFFF;
+                cycle(2);
+                return val;
+            }
+        }
+        int lo = fetchByte();
+        int hi = fetchByte();
+        return lo | (hi << 8);
+    }
+
+    protected int fetchDword() {
+        int oldEip = eip;
+        if ((defaultOperandSize32 || oldEip <= 0xFFFC)) {
+            int linear = csBase + oldEip;
+            if (sameLinearPage(linear, 4)) {
+                int phys = translateAddress(linear);
+                int val;
+                if (a20Enabled) {
+                    val = memory.readMemoryDword(phys);
+                } else {
+                    val = (memory.readByte(phys) & 0xFF)
+                            | ((memory.readByte((phys + 1) & a20Mask) & 0xFF) << 8)
+                            | ((memory.readByte((phys + 2) & a20Mask) & 0xFF) << 16)
+                            | ((memory.readByte((phys + 3) & a20Mask) & 0xFF) << 24);
+                }
+                eip = oldEip + 4;
+                if (!defaultOperandSize32) eip &= 0xFFFF;
+                cycle(4);
+                return val;
+            }
+        }
+        int b0 = fetchByte();
+        int b1 = fetchByte();
+        int b2 = fetchByte();
+        int b3 = fetchByte();
+        return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+    }
+
+    protected int fetchImm() {
+        return operandSize32 ? fetchDword() : fetchWord();
+    }
+
+    protected int fetchAddr() {
+        return addressSize32 ? fetchDword() : fetchWord();
+    }
+
+    /* ====================================================================
+     *  Stack-Operationen
+     * ==================================================================== */
+    protected void push16(int val) {
+        if (stackSize32) {
+            esp = (esp - 2);
+            writeMem16(SEG_SS, esp, val);
+        } else {
+            int sp = (esp - 2) & 0xFFFF;
+            esp = (esp & 0xFFFF0000) | sp;
+            writeMem16(SEG_SS, sp, val);
+        }
+    }
+
+    protected void push32(int val) {
+        if (stackSize32) {
+            esp = (esp - 4);
+            writeMem32(SEG_SS, esp, val);
+        } else {
+            int sp = (esp - 4) & 0xFFFF;
+            esp = (esp & 0xFFFF0000) | sp;
+            writeMem32(SEG_SS, sp, val);
+        }
+    }
+
+    protected int pop16() {
+        int val;
+        if (stackSize32) {
+            val = readMem16(SEG_SS, esp);
+            esp = (esp + 2);
+        } else {
+            int sp = esp & 0xFFFF;
+            val = readMem16(SEG_SS, sp);
+            esp = (esp & 0xFFFF0000) | ((sp + 2) & 0xFFFF);
+        }
+        return val;
+    }
+
+    protected int pop32() {
+        int val;
+        if (stackSize32) {
+            val = readMem32(SEG_SS, esp);
+            esp = (esp + 4);
+        } else {
+            int sp = esp & 0xFFFF;
+            val = readMem32(SEG_SS, sp);
+            esp = (esp & 0xFFFF0000) | ((sp + 4) & 0xFFFF);
+        }
+        return val;
+    }
+
+    protected void pushVal(int val) {
+        if (operandSize32) push32(val);
+        else push16(val & 0xFFFF);
+    }
+
+    protected int popVal() {
+        return operandSize32 ? pop32() : pop16();
+    }
+
+    /* ====================================================================
+     *  Hilfsfunktionen: Push auf neuen Stack (Task-Switch)
+     * ==================================================================== */
+    protected void pushToNewStack32(int newSSBase, int[] espRef, int val) {
+        espRef[0] -= 4;
+        int linear = newSSBase + espRef[0];
+        int phys = translateAddressWrite(linear);
+        writePhysicalByte(phys,       val & 0xFF);
+        writePhysicalByte(phys + 1, (val >> 8) & 0xFF);
+        writePhysicalByte(phys + 2, (val >> 16) & 0xFF);
+        writePhysicalByte(phys + 3, (val >> 24) & 0xFF);
+    }
+
+    protected void pushToNewStack16(int newSSBase, int[] espRef, int val) {
+        espRef[0] = (espRef[0] - 2) & 0xFFFF;
+        int linear = newSSBase + espRef[0];
+        int phys = translateAddressWrite(linear);
+        writePhysicalByte(phys,       val & 0xFF);
+        writePhysicalByte(phys + 1, (val >> 8) & 0xFF);
+    }
+
+    /* ====================================================================
+     *  Flag-Lesehilfen
+     * ==================================================================== */
+    protected boolean cf() { return (eflags & FLAG_CF) != 0; }
+    protected boolean pf() { return (eflags & FLAG_PF) != 0; }
+    protected boolean af() { return (eflags & FLAG_AF) != 0; }
+    protected boolean zf() { return (eflags & FLAG_ZF) != 0; }
+    protected boolean sf() { return (eflags & FLAG_SF) != 0; }
+    protected boolean df() { return (eflags & FLAG_DF) != 0; }
+    protected boolean of() { return (eflags & FLAG_OF) != 0; }
+    protected boolean tf() { return (eflags & FLAG_TF) != 0; }
+    protected boolean iflag() { return (eflags & FLAG_IF) != 0; }
+    protected boolean v86Mode() { return (eflags & FLAG_VM) != 0; }
+
+    protected int getIOPL() {
+        return (eflags & FLAG_IOPL) >> 12;
+    }
+
+    /**
+     * I/O-Privilege-Pruefung fuer IN/OUT/INS/OUTS.
+     *
+     * Windows Enhanced Mode und DPMI/VM86-Monitore verlassen sich darauf, dass
+     * I/O bei CPL > IOPL bzw. in VM86 ueber die TSS-I/O-Bitmap freigegeben oder
+     * per #GP reflektiert wird. Ein globales Durchlassen laesst DOS-Treiber an
+     * Windows vorbei direkt an die Hardware, was Maus-/Keyboard-/IRQ-Zustaende
+     * leicht aus dem Tritt bringt.
+     */
+    protected void checkIOPermission(int port, int sizeBytes) {
+        if (!inProtectedMode) {
+            return;
+        }
+        port &= 0xFFFF;
+        if (sizeBytes <= 0) {
+            sizeBytes = 1;
+        }
+
+        boolean virtual8086 = (eflags & FLAG_VM) != 0;
+        if (!virtual8086 && cpl <= getIOPL()) {
+            return;
+        }
+        if (virtual8086 && getIOPL() == 3) {
+            return;
+        }
+        if (ioBitmapAllows(port, sizeBytes)) {
+            return;
+        }
+        cycle();
+        throw new CpuException(EXC_GENERAL_PROTECTION, 0);
+    }
+
+    private boolean ioBitmapAllows(int port, int sizeBytes) {
+        if (trBase == 0 || (trType != 9 && trType != 11) || trLimit < 0x67) {
+            return false;
+        }
+
+        int ioMapBase = readSystemWord(trBase + 0x66) & 0xFFFF;
+        if (ioMapBase > trLimit) {
+            return false;
+        }
+
+        for (int i = 0; i < sizeBytes; i++) {
+            int p = (port + i) & 0xFFFF;
+            int byteOffset = ioMapBase + (p >>> 3);
+            if (byteOffset > trLimit) {
+                return false;
+            }
+            int mask = 1 << (p & 7);
+            if ((readSystemByte(trBase + byteOffset) & mask) != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* ====================================================================
+     *  Flag-Schreibhilfen
+     * ==================================================================== */
+    protected void setCF(boolean v) { if (v) eflags |= FLAG_CF; else eflags &= ~FLAG_CF; }
+    protected void setPF(boolean v) { if (v) eflags |= FLAG_PF; else eflags &= ~FLAG_PF; }
+    protected void setAF(boolean v) { if (v) eflags |= FLAG_AF; else eflags &= ~FLAG_AF; }
+    protected void setZF(boolean v) { if (v) eflags |= FLAG_ZF; else eflags &= ~FLAG_ZF; }
+    protected void setSF(boolean v) { if (v) eflags |= FLAG_SF; else eflags &= ~FLAG_SF; }
+    protected void setOF(boolean v) { if (v) eflags |= FLAG_OF; else eflags &= ~FLAG_OF; }
+
+    /* ====================================================================
+     *  Flags für logische Operationen (AND, OR, XOR, TEST)
+     * ==================================================================== */
+    protected void setFlagsLogic8(int result) {
+        result &= 0xFF;
+        setCF(false); setOF(false); setAF(false);
+        setSF((result & 0x80) != 0);
+        setZF(result == 0);
+        setPF(PARITY[result]);
+    }
+
+    protected void setFlagsLogic16(int result) {
+        result &= 0xFFFF;
+        setCF(false); setOF(false); setAF(false);
+        setSF((result & 0x8000) != 0);
+        setZF(result == 0);
+        setPF(PARITY[result & 0xFF]);
+    }
+
+    protected void setFlagsLogic32(int result) {
+        setCF(false); setOF(false); setAF(false);
+        setSF((result & 0x80000000) != 0);
+        setZF(result == 0);
+        setPF(PARITY[result & 0xFF]);
+    }
+
+    /* ====================================================================
+     *  Flags für Addition (8/16/32 Bit)
+     * ==================================================================== */
+    protected void setFlagsAdd8(int a, int b, int result) {
+        int r = result & 0xFF;
+        setCF((result & 0x100) != 0);
+        setOF(((~(a ^ b)) & (a ^ result) & 0x80) != 0);
+        setAF(((a ^ b ^ result) & 0x10) != 0);
+        setSF((r & 0x80) != 0);
+        setZF(r == 0);
+        setPF(PARITY[r]);
+    }
+
+    protected void setFlagsAdd16(int a, int b, int result) {
+        int r = result & 0xFFFF;
+        setCF((result & 0x10000) != 0);
+        setOF(((~(a ^ b)) & (a ^ result) & 0x8000) != 0);
+        setAF(((a ^ b ^ result) & 0x10) != 0);
+        setSF((r & 0x8000) != 0);
+        setZF(r == 0);
+        setPF(PARITY[r & 0xFF]);
+    }
+
+    protected void setFlagsAdd32(int a, int b, int result) {
+        long al = a & 0xFFFFFFFFL;
+        long bl = b & 0xFFFFFFFFL;
+        long rl = al + bl;
+        setCF(rl > 0xFFFFFFFFL);
+        setOF(((~(a ^ b)) & (a ^ result) & 0x80000000) != 0);
+        setAF(((a ^ b ^ result) & 0x10) != 0);
+        setSF((result & 0x80000000) != 0);
+        setZF(result == 0);
+        setPF(PARITY[result & 0xFF]);
+    }
+
+    /* ====================================================================
+     *  Flags für Subtraktion (8/16/32 Bit)
+     * ==================================================================== */
+    protected void setFlagsSub8(int a, int b, int result) {
+        int r = result & 0xFF;
+        setCF((a & 0xFF) < (b & 0xFF));
+        setOF(((a ^ b) & (a ^ result) & 0x80) != 0);
+        setAF(((a ^ b ^ result) & 0x10) != 0);
+        setSF((r & 0x80) != 0);
+        setZF(r == 0);
+        setPF(PARITY[r]);
+    }
+
+    protected void setFlagsSub16(int a, int b, int result) {
+        int r = result & 0xFFFF;
+        setCF((a & 0xFFFF) < (b & 0xFFFF));
+        setOF(((a ^ b) & (a ^ result) & 0x8000) != 0);
+        setAF(((a ^ b ^ result) & 0x10) != 0);
+        setSF((r & 0x8000) != 0);
+        setZF(r == 0);
+        setPF(PARITY[r & 0xFF]);
+    }
+
+    protected void setFlagsSub32(int a, int b, int result) {
+        long al = a & 0xFFFFFFFFL;
+        long bl = b & 0xFFFFFFFFL;
+        setCF(al < bl);
+        setOF(((a ^ b) & (a ^ result) & 0x80000000) != 0);
+        setAF(((a ^ b ^ result) & 0x10) != 0);
+        setSF((result & 0x80000000) != 0);
+        setZF(result == 0);
+        setPF(PARITY[result & 0xFF]);
+    }
+
+    /* ====================================================================
+     *  Registerzugriff (8/16/32 Bit)
+     * ==================================================================== */
+    protected int getReg8(int idx) {
+        switch (idx & 7) {
+            case 0: return eax & 0xFF;
+            case 1: return ecx & 0xFF;
+            case 2: return edx & 0xFF;
+            case 3: return ebx & 0xFF;
+            case 4: return (eax >> 8) & 0xFF;
+            case 5: return (ecx >> 8) & 0xFF;
+            case 6: return (edx >> 8) & 0xFF;
+            case 7: return (ebx >> 8) & 0xFF;
+        }
+        return 0;
+    }
+
+    protected void setReg8(int idx, int val) {
+        val &= 0xFF;
+        switch (idx & 7) {
+            case 0: eax = (eax & 0xFFFFFF00) | val; break;
+            case 1: ecx = (ecx & 0xFFFFFF00) | val; break;
+            case 2: edx = (edx & 0xFFFFFF00) | val; break;
+            case 3: ebx = (ebx & 0xFFFFFF00) | val; break;
+            case 4: eax = (eax & 0xFFFF00FF) | (val << 8); break;
+            case 5: ecx = (ecx & 0xFFFF00FF) | (val << 8); break;
+            case 6: edx = (edx & 0xFFFF00FF) | (val << 8); break;
+            case 7: ebx = (ebx & 0xFFFF00FF) | (val << 8); break;
+        }
+    }
+
+    protected int getReg16(int idx) {
+        switch (idx & 7) {
+            case 0: return eax & 0xFFFF;
+            case 1: return ecx & 0xFFFF;
+            case 2: return edx & 0xFFFF;
+            case 3: return ebx & 0xFFFF;
+            case 4: return esp & 0xFFFF;
+            case 5: return ebp & 0xFFFF;
+            case 6: return esi & 0xFFFF;
+            case 7: return edi & 0xFFFF;
+        }
+        return 0;
+    }
+
+    protected void setReg16(int idx, int val) {
+        val &= 0xFFFF;
+        switch (idx & 7) {
+            case 0: eax = (eax & 0xFFFF0000) | val; break;
+            case 1: ecx = (ecx & 0xFFFF0000) | val; break;
+            case 2: edx = (edx & 0xFFFF0000) | val; break;
+            case 3: ebx = (ebx & 0xFFFF0000) | val; break;
+            case 4: esp = (esp & 0xFFFF0000) | val; break;
+            case 5: ebp = (ebp & 0xFFFF0000) | val; break;
+            case 6: esi = (esi & 0xFFFF0000) | val; break;
+            case 7: edi = (edi & 0xFFFF0000) | val; break;
+        }
+    }
+
+    protected int getReg32(int idx) {
+        switch (idx & 7) {
+            case 0: return eax;
+            case 1: return ecx;
+            case 2: return edx;
+            case 3: return ebx;
+            case 4: return esp;
+            case 5: return ebp;
+            case 6: return esi;
+            case 7: return edi;
+        }
+        return 0;
+    }
+
+    protected void setReg32(int idx, int val) {
+        switch (idx & 7) {
+            case 0: eax = val; break;
+            case 1: ecx = val; break;
+            case 2: edx = val; break;
+            case 3: ebx = val; break;
+            case 4: esp = val; break;
+            case 5: ebp = val; break;
+            case 6: esi = val; break;
+            case 7: edi = val; break;
+        }
+    }
+
+    protected int getRegOp(int idx) {
+        return operandSize32 ? getReg32(idx) : getReg16(idx);
+    }
+
+    protected void setRegOp(int idx, int val) {
+        if (operandSize32) setReg32(idx, val);
+        else setReg16(idx, val);
+    }
+
+    protected int getSegReg(int idx) {
+        switch (idx & 7) {
+            case 0: return es;
+            case 1: return cs;
+            case 2: return ss;
+            case 3: return ds;
+            case 4: return fs;
+            case 5: return gs;
+            default: return 0;
+        }
+    }
+
+    /* ====================================================================
+     *  Segment-Laden (Protected & Real Mode)
+     * ==================================================================== */
+    protected void loadCodeSegmentProtected(int selector) {
+        if ((selector & 0xFFFC) == 0) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, 0);
+        }
+        long desc = loadDescriptor(selector);
+        int access = (int)((desc >> 40) & 0xFF);
+        boolean present = (access & 0x80) != 0;
+        boolean system  = (access & 0x10) != 0;
+        boolean code    = (access & 0x08) != 0;
+
+        if (!present) {
+            throw new CpuException(EXC_SEGMENT_NOT_PRESENT, selector & 0xFFFC);
+        }
+        if (!system || !code) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+        }
+
+        desc = markDescriptorAccessed(selector, desc);
+
+        int base = getDescriptorBase(desc);
+        int limit = getDescriptorLimit(desc);
+        if ((desc & (1L << 55)) != 0) {
+            limit = (limit << 12) | 0xFFF;
+        }
+
+        cs = selector;
+        csBase = base;
+        csLimit = limit;
+        csDesc = desc;
+        cpl = selector & 3;
+        boolean db = (desc & (1L << 54)) != 0;
+        defaultOperandSize32 = db;
+        defaultAddressSize32 = db;
+    }
+
+    protected void loadSegReg(int idx, int val) {
+        val &= 0xFFFF;
+        if (inProtectedMode && !v86Mode()) {
+            if (idx == SEG_CS) {
+                loadCodeSegmentProtected(val);
+                return;
+            } else {
+                loadSegmentProtected(idx, val);
+                if (idx == SEG_SS) {
+                    inhibitInterrupt = true;
+                    stackSize32 = (ssDesc & (1L << 54)) != 0;
+                }
+                return;
+            }
+        }
+        // Real Mode
+        switch (idx) {
+            case SEG_ES:
+                es = val; esBase = val << 4; esLimit = 0xFFFF; esDesc = 0;
+                break;
+            case SEG_CS:
+                cs = val; csBase = val << 4; csLimit = 0xFFFF; csDesc = 0;
+                defaultOperandSize32 = false;
+                defaultAddressSize32 = false;
+                break;
+            case SEG_SS:
+                ss = val; ssBase = val << 4; ssLimit = 0xFFFF; ssDesc = 0;
+                inhibitInterrupt = true;
+                stackSize32 = false;
+                break;
+            case SEG_DS:
+                ds = val; dsBase = val << 4; dsLimit = 0xFFFF; dsDesc = 0;
+                break;
+            case SEG_FS:
+                fs = val; fsBase = val << 4; fsLimit = 0xFFFF; fsDesc = 0;
+                break;
+            case SEG_GS:
+                gs = val; gsBase = val << 4; gsLimit = 0xFFFF; gsDesc = 0;
+                break;
+            default:
+                break;
+        }
+    }
+
+    protected void loadSegmentProtected(int idx, int selector) {
+        if ((selector & 0xFFFC) == 0 && idx != SEG_SS) {
+            switch (idx) {
+                case SEG_ES: es = selector; esBase = 0; esLimit = 0; esDesc = 0; break;
+                case SEG_DS: ds = selector; dsBase = 0; dsLimit = 0; dsDesc = 0; break;
+                case SEG_FS: fs = selector; fsBase = 0; fsLimit = 0; fsDesc = 0; break;
+                case SEG_GS: gs = selector; gsBase = 0; gsLimit = 0; gsDesc = 0; break;
+            }
+            return;
+        }
+        if ((selector & 0xFFFC) == 0 && idx == SEG_SS) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, 0);
+        }
+
+        long desc = loadDescriptor(selector);
+        int access = (int)((desc >> 40) & 0xFF);
+        int typeFull = descriptorTypeFull(desc);
+        int dpl = descriptorDpl(desc);
+        int rpl = selector & 0x03;
+        boolean present = (access & 0x80) != 0;
+
+        if (!present) {
+            traceSegmentLoadFault(idx, selector, desc, "not-present");
+            if (idx == SEG_SS) {
+                throw new CpuException(EXC_STACK_FAULT, selector & 0xFFFC);
+            } else {
+                throw new CpuException(EXC_SEGMENT_NOT_PRESENT, selector & 0xFFFC);
+            }
+        }
+
+        if (idx == SEG_SS) {
+            boolean isWritableData = (typeFull & 0x18) == 0x10 && (typeFull & 0x02) != 0;
+            if (rpl != cpl || dpl != cpl || !isWritableData) {
+                traceSegmentLoadFault(idx, selector, desc, "bad-ss");
+                throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+            }
+        } else {
+            boolean application = (typeFull & 0x10) != 0;
+            boolean code = (typeFull & 0x08) != 0;
+            boolean readableCode = code && (typeFull & 0x02) != 0;
+            boolean data = application && !code;
+            boolean conformingCode = isConformingCodeDescriptor(typeFull);
+
+            if (!application || (code && !readableCode)) {
+                traceSegmentLoadFault(idx, selector, desc, "bad-type");
+                throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+            }
+            if ((data || !conformingCode)
+                    && (rpl > dpl || cpl > dpl)) {
+                traceSegmentLoadFault(idx, selector, desc, "bad-privilege");
+                throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+            }
+        }
+
+        int base = getDescriptorBase(desc);
+        int limit = getDescriptorLimit(desc);
+        if ((desc & (1L << 55)) != 0) {
+            limit = (limit << 12) | 0xFFF;
+        }
+
+        desc = markDescriptorAccessed(selector, desc);
+
+        switch (idx) {
+            case SEG_ES: es = selector; esBase = base; esLimit = limit; esDesc = desc; break;
+            case SEG_SS: ss = selector; ssBase = base; ssLimit = limit; ssDesc = desc; break;
+            case SEG_DS: ds = selector; dsBase = base; dsLimit = limit; dsDesc = desc; break;
+            case SEG_FS: fs = selector; fsBase = base; fsLimit = limit; fsDesc = desc; break;
+            case SEG_GS: gs = selector; gsBase = base; gsLimit = limit; gsDesc = desc; break;
+        }
+    }
+
+    private void traceSegmentLoadFault(int idx, int selector, long desc, String reason) {
+        if (!Boolean.getBoolean("jemu.i486.traceSegmentFault")) {
+            return;
+        }
+        int index = (selector >> 3) & 0x1FFF;
+        boolean ldt = (selector & 0x04) != 0;
+        int tableBase = ldt ? ldtBase : gdtBase;
+        int tableLimit = ldt ? ldtLimit : gdtLimit;
+        int descAddr = tableBase + index * 8;
+        int access = (int) ((desc >>> 40) & 0xFF);
+        int base = getDescriptorBase(desc);
+        int limit = getDescriptorLimit(desc);
+        if ((desc & (1L << 55)) != 0) {
+            limit = (limit << 12) | 0xFFF;
+        }
+        System.err.printf("[I486] seg-load fault %s seg=%s sel=%04X idx=%04X "
+                        + "table=%s base=%08X limit=%04X descAddr=%08X desc=%016X "
+                        + "access=%02X type=%02X dpl=%d present=%s descBase=%08X "
+                        + "descLimit=%08X cpl=%d cs:eip=%04X:%08X cr0=%08X cr3=%08X%n",
+                reason,
+                segmentName(idx),
+                selector & 0xFFFF,
+                index,
+                ldt ? "LDT" : "GDT",
+                tableBase,
+                tableLimit,
+                descAddr,
+                desc,
+                access,
+                descriptorTypeFull(desc),
+                descriptorDpl(desc),
+                Boolean.toString((access & 0x80) != 0),
+                base,
+                limit,
+                cpl,
+                cs & 0xFFFF,
+                eip,
+                cr0,
+                cr3);
+    }
+
+    private static String segmentName(int idx) {
+        switch (idx) {
+            case SEG_ES: return "ES";
+            case SEG_CS: return "CS";
+            case SEG_SS: return "SS";
+            case SEG_DS: return "DS";
+            case SEG_FS: return "FS";
+            case SEG_GS: return "GS";
+            default: return "?";
+        }
+    }
+
+    /* ====================================================================
+     *  Descriptor-Tabellen-Lesehilfen
+     * ==================================================================== */
+    protected long loadDescriptor(int selector) {
+        int index = (selector >> 3) & 0x1FFF;
+        boolean ldt = (selector & 0x04) != 0;
+        int tableBase, tableLimit;
+        if (ldt) {
+            tableBase = ldtBase;
+            tableLimit = ldtLimit;
+        } else {
+            tableBase = gdtBase;
+            tableLimit = gdtLimit;
+        }
+        int offset = index * 8;
+        if (offset + 7 > tableLimit) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+        }
+        int addr = tableBase + offset;
+        long lo = readSystemDword(addr) & 0xFFFFFFFFL;
+        long hi = readSystemDword(addr + 4) & 0xFFFFFFFFL;
+        return lo | (hi << 32);
+    }
+
+    protected long markDescriptorAccessed(int selector, long desc) {
+        int access = (int) ((desc >>> 40) & 0xFF);
+        if ((access & 0x10) == 0 || (access & 0x01) != 0) {
+            return desc;
+        }
+        int index = (selector >> 3) & 0x1FFF;
+        boolean ldt = (selector & 0x04) != 0;
+        int tableBase = ldt ? ldtBase : gdtBase;
+        int descAddr = tableBase + index * 8;
+        writeSystemByte(descAddr + 5, access | 0x01);
+        return desc | (1L << 40);
+    }
+
+    protected int getDescriptorBase(long desc) {
+        int base = (int)((desc >> 16) & 0xFFFF);
+        base |= (int)(((desc >> 32) & 0xFF) << 16);
+        base |= (int)(((desc >> 56) & 0xFF) << 24);
+        return base;
+    }
+
+    protected int getDescriptorLimit(long desc) {
+        int limit = (int)(desc & 0xFFFF);
+        limit |= (int)(((desc >> 48) & 0xF) << 16);
+        return limit;
+    }
+
+    protected int getDescriptorDPL(long desc) {
+        return (int)((desc >> 45) & 3);
+    }
+
+    /* ====================================================================
+     *  ModR/M-Decodierung
+     * ==================================================================== */
+    protected void decodeModRM() {
+        modrmByte = fetchByte();
+        modrmMod = (modrmByte >> 6) & 3;
+        modrmReg = (modrmByte >> 3) & 7;
+        modrmRM = modrmByte & 7;
+        if (modrmMod == 3) return;
+        if (addressSize32) {
+            decodeModRM32();
+        } else {
+            decodeModRM16();
+        }
+    }
+
+    protected void decodeModRM16() {
+        modrmSeg = getEffectiveSegment();
+        switch (modrmRM) {
+            case 0:
+                modrmAddr = ((ebx & 0xFFFF) + (esi & 0xFFFF)) & 0xFFFF;
+                break;
+            case 1:
+                modrmAddr = ((ebx & 0xFFFF) + (edi & 0xFFFF)) & 0xFFFF;
+                break;
+            case 2:
+                modrmAddr = ((ebp & 0xFFFF) + (esi & 0xFFFF)) & 0xFFFF;
+                if (segOverride < 0) modrmSeg = SEG_SS;
+                break;
+            case 3:
+                modrmAddr = ((ebp & 0xFFFF) + (edi & 0xFFFF)) & 0xFFFF;
+                if (segOverride < 0) modrmSeg = SEG_SS;
+                break;
+            case 4:
+                modrmAddr = esi & 0xFFFF;
+                break;
+            case 5:
+                modrmAddr = edi & 0xFFFF;
+                break;
+            case 6:
+                if (modrmMod == 0) {
+                    modrmAddr = fetchWord();
+                } else {
+                    modrmAddr = ebp & 0xFFFF;
+                    if (segOverride < 0) modrmSeg = SEG_SS;
+                }
+                break;
+            case 7:
+                modrmAddr = ebx & 0xFFFF;
+                break;
+        }
+        if (modrmMod == 1) {
+            modrmAddr = (modrmAddr + (byte)fetchByte()) & 0xFFFF;
+        } else if (modrmMod == 2) {
+            modrmAddr = (modrmAddr + fetchWord()) & 0xFFFF;
+        }
+    }
+
+    protected void decodeModRM32() {
+        modrmSeg = getEffectiveSegment();
+        if (modrmRM == 4) {
+            decodeSIB();
+            return;
+        }
+        if (modrmRM == 5 && modrmMod == 0) {
+            modrmAddr = fetchDword();
+            return;
+        }
+        modrmAddr = getReg32(modrmRM);
+        if (modrmRM == 5) {
+            if (segOverride < 0) modrmSeg = SEG_SS;
+        }
+        if (modrmMod == 1) {
+            modrmAddr += (byte)fetchByte();
+        } else if (modrmMod == 2) {
+            modrmAddr += fetchDword();
+        }
+    }
+
+    protected void decodeSIB() {
+        int sib = fetchByte();
+        int scale = (sib >> 6) & 3;
+        int index = (sib >> 3) & 7;
+        int base = sib & 7;
+
+        if (base == 5 && modrmMod == 0) {
+            modrmAddr = fetchDword();
+        } else {
+            modrmAddr = getReg32(base);
+            if (base == 5 || base == 4) {
+                if (segOverride < 0) modrmSeg = SEG_SS;
+            }
+        }
+
+        if (index != 4) {
+            modrmAddr += getReg32(index) << scale;
+        }
+
+        if (modrmMod == 1) {
+            modrmAddr += (byte)fetchByte();
+        } else if (modrmMod == 2) {
+            modrmAddr += fetchDword();
+        }
+    }
+
+    /* ====================================================================
+     *  RM-Read/Write
+     * ==================================================================== */
+    protected int readRM8() {
+        if (modrmMod == 3) return getReg8(modrmRM);
+        return readMem8(modrmSeg, modrmAddr);
+    }
+
+    protected int readRM16() {
+        if (modrmMod == 3) return getReg16(modrmRM);
+        return readMem16(modrmSeg, modrmAddr);
+    }
+
+    protected int readRM32() {
+        if (modrmMod == 3) return getReg32(modrmRM);
+        return readMem32(modrmSeg, modrmAddr);
+    }
+
+    protected int readRMOp() {
+        return operandSize32 ? readRM32() : readRM16();
+    }
+
+    protected void writeRM8(int val) {
+        if (modrmMod == 3) setReg8(modrmRM, val);
+        else writeMem8(modrmSeg, modrmAddr, val);
+    }
+
+    protected void writeRM16(int val) {
+        if (modrmMod == 3) setReg16(modrmRM, val);
+        else writeMem16(modrmSeg, modrmAddr, val);
+    }
+
+    protected void writeRM32(int val) {
+        if (modrmMod == 3) setReg32(modrmRM, val);
+        else writeMem32(modrmSeg, modrmAddr, val);
+    }
+
+    protected void writeRMOp(int val) {
+        if (operandSize32) writeRM32(val);
+        else writeRM16(val);
+    }
+
+    /* ====================================================================
+     *  ALU-Operationen (8/16/32 Bit)
+     *  aluOp: 0=ADD, 1=OR, 2=ADC, 3=SBB, 4=AND, 5=SUB, 6=XOR, 7=CMP
+     * ==================================================================== */
+    protected int alu8(int op, int a, int b) {
+        int result;
+        switch (op) {
+            case 0: // ADD
+                result = a + b;
+                setFlagsAdd8(a, b, result);
+                return result & 0xFF;
+            case 1: // OR
+                result = (a | b) & 0xFF;
+                setFlagsLogic8(result);
+                return result;
+            case 2: { // ADC
+                int c = cf() ? 1 : 0;
+                result = a + b + c;
+                int r = result & 0xFF;
+                setCF((result & 0x100) != 0);
+                setOF(((~(a ^ b)) & (a ^ result) & 0x80) != 0);
+                setAF(((a ^ b ^ result) & 0x10) != 0);
+                setSF((r & 0x80) != 0);
+                setZF(r == 0);
+                setPF(PARITY[r]);
+                return r;
+            }
+            case 3: { // SBB
+                int c = cf() ? 1 : 0;
+                result = a - b - c;
+                int r = result & 0xFF;
+                long al2 = a & 0xFFL;
+                long bl2 = (b & 0xFFL) + c;
+                setCF(al2 < bl2);
+                setOF(((a ^ b) & (a ^ result) & 0x80) != 0);
+                setAF(((a ^ b ^ result) & 0x10) != 0);
+                setSF((r & 0x80) != 0);
+                setZF(r == 0);
+                setPF(PARITY[r]);
+                return r;
+            }
+            case 4: // AND
+                result = (a & b) & 0xFF;
+                setFlagsLogic8(result);
+                return result;
+            case 5: // SUB
+                result = a - b;
+                setFlagsSub8(a, b, result);
+                return result & 0xFF;
+            case 6: // XOR
+                result = (a ^ b) & 0xFF;
+                setFlagsLogic8(result);
+                return result;
+            case 7: // CMP
+                result = a - b;
+                setFlagsSub8(a, b, result);
+                return a;
+        }
+        return a;
+    }
+
+    protected int alu16(int op, int a, int b) {
+        int result;
+        switch (op) {
+            case 0:
+                result = a + b;
+                setFlagsAdd16(a, b, result);
+                return result & 0xFFFF;
+            case 1:
+                result = (a | b) & 0xFFFF;
+                setFlagsLogic16(result);
+                return result;
+            case 2: {
+                int c = cf() ? 1 : 0;
+                result = a + b + c;
+                int r = result & 0xFFFF;
+                setCF((result & 0x10000) != 0);
+                setOF(((~(a ^ b)) & (a ^ result) & 0x8000) != 0);
+                setAF(((a ^ b ^ result) & 0x10) != 0);
+                setSF((r & 0x8000) != 0);
+                setZF(r == 0);
+                setPF(PARITY[r & 0xFF]);
+                return r;
+            }
+            case 3: {
+                int c = cf() ? 1 : 0;
+                result = a - b - c;
+                int r = result & 0xFFFF;
+                long al2 = a & 0xFFFFL;
+                long bl2 = (b & 0xFFFFL) + c;
+                setCF(al2 < bl2);
+                setOF(((a ^ b) & (a ^ result) & 0x8000) != 0);
+                setAF(((a ^ b ^ result) & 0x10) != 0);
+                setSF((r & 0x8000) != 0);
+                setZF(r == 0);
+                setPF(PARITY[r & 0xFF]);
+                return r;
+            }
+            case 4:
+                result = (a & b) & 0xFFFF;
+                setFlagsLogic16(result);
+                return result;
+            case 5:
+                result = a - b;
+                setFlagsSub16(a, b, result);
+                return result & 0xFFFF;
+            case 6:
+                result = (a ^ b) & 0xFFFF;
+                setFlagsLogic16(result);
+                return result;
+            case 7:
+                result = a - b;
+                setFlagsSub16(a, b, result);
+                return a;
+        }
+        return a;
+    }
+
+    protected int alu32(int op, int a, int b) {
+        int result;
+        switch (op) {
+            case 0:
+                result = a + b;
+                setFlagsAdd32(a, b, result);
+                return result;
+            case 1:
+                result = a | b;
+                setFlagsLogic32(result);
+                return result;
+            case 2: {
+                int c = cf() ? 1 : 0;
+                result = a + b + c;
+                long al2 = a & 0xFFFFFFFFL;
+                long bl2 = b & 0xFFFFFFFFL;
+                long rl = al2 + bl2 + c;
+                setCF(rl > 0xFFFFFFFFL);
+                setOF(((~(a ^ b)) & (a ^ result) & 0x80000000) != 0);
+                setAF(((a ^ b ^ result) & 0x10) != 0);
+                setSF((result & 0x80000000) != 0);
+                setZF(result == 0);
+                setPF(PARITY[result & 0xFF]);
+                return result;
+            }
+            case 3: {
+                int c = cf() ? 1 : 0;
+                result = a - b - c;
+                long al2 = a & 0xFFFFFFFFL;
+                long bl2 = (b & 0xFFFFFFFFL) + c;
+                setCF(al2 < bl2);
+                setOF(((a ^ b) & (a ^ result) & 0x80000000) != 0);
+                setAF(((a ^ b ^ result) & 0x10) != 0);
+                setSF((result & 0x80000000) != 0);
+                setZF(result == 0);
+                setPF(PARITY[result & 0xFF]);
+                return result;
+            }
+            case 4:
+                result = a & b;
+                setFlagsLogic32(result);
+                return result;
+            case 5:
+                result = a - b;
+                setFlagsSub32(a, b, result);
+                return result;
+            case 6:
+                result = a ^ b;
+                setFlagsLogic32(result);
+                return result;
+            case 7:
+                result = a - b;
+                setFlagsSub32(a, b, result);
+                return a;
+        }
+        return a;
+    }
+
+    /* ====================================================================
+     *  Interrupt-Handling
+     * ==================================================================== */
+    protected void raiseInterrupt(int vector, boolean isExternal) {
+        if (inProtectedMode) {
+            raiseInterruptProtected(vector, isExternal, false, 0);
+        } else {
+            raiseInterruptRealMode(vector);
+        }
+    }
+
+    private boolean handleVm86BiosTimerFastPath(int vector) {
+        if (vector != 0x1A || (eflags & FLAG_VM) == 0) {
+            return false;
+        }
+        int ah = (eax >>> 8) & 0xFF;
+        switch (ah) {
+            case 0x00: { // Get system time
+                int ticks = readVm86LinearDword(0x046C);
+                int midnight = readVm86LinearByte(0x0470) & 0xFF;
+                ecx = (ecx & 0xFFFF0000) | ((ticks >>> 16) & 0xFFFF);
+                edx = (edx & 0xFFFF0000) | (ticks & 0xFFFF);
+                eax = (eax & 0xFFFFFF00) | midnight;
+                // IBM-kompatibel: Midnight-Flag nach dem Lesen loeschen.
+                writeVm86LinearByte(0x0470, 0);
+                setCF(false);
+                cycle();
+                if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                    traceVm86Int10Count++;
+                    System.out.printf("[I486/VM86] INT1A AH=00 timer handled ticks=%08X midnight=%02X at CS:EIP=%04X:%08X%n",
+                            ticks, midnight, cs & 0xFFFF, eip);
+                }
+                return true;
+            }
+            case 0x01: { // Set system time
+                int ticks = ((ecx & 0xFFFF) << 16) | (edx & 0xFFFF);
+                writeVm86LinearDword(0x046C, ticks);
+                writeVm86LinearByte(0x0470, 0);
+                setCF(false);
+                cycle();
+                if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                    traceVm86Int10Count++;
+                    System.out.printf("[I486/VM86] INT1A AH=01 timer set ticks=%08X at CS:EIP=%04X:%08X%n",
+                            ticks, cs & 0xFFFF, eip);
+                }
+                return true;
+            }
+            default:
+                return false;
+        }
+    }
+
+    private boolean handleVm86Int2AFastPath(int vector) {
+        if (vector != 0x2A || (eflags & FLAG_VM) == 0 || !VM86_FAST_INT2A) {
+            return false;
+        }
+        int ax = eax & 0xFFFF;
+        switch (ax) {
+            case 0x8001:
+            case 0x8002:
+            case 0x8101:
+            case 0x8102:
+            case 0x8200:
+                // DOS/Windows internal critical-section / idle / VMM handshake
+                // hooks. Optionaler Fastpath zum Testen, weil Win9x im Bootlogo
+                // sehr lange in genau diesen real-style INT2A-Schleifen haengen
+                // kann. Standardmaessig AUS, da INT2A semantisch heikel ist.
+                setCF(false);
+                cycle();
+                if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                    traceVm86Int10Count++;
+                    System.out.printf("[I486/VM86] INT2A AX=%04X fast-handled BX=%04X CX=%04X DX=%04X SI=%04X DI=%04X DS=%04X ES=%04X CS:EIP=%04X:%08X%n",
+                            ax, ebx & 0xFFFF, ecx & 0xFFFF, edx & 0xFFFF,
+                            esi & 0xFFFF, edi & 0xFFFF, ds & 0xFFFF, es & 0xFFFF,
+                            cs & 0xFFFF, eip);
+                }
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private boolean handleVm86BiosInt15FastPath(int vector) {
+        if (vector != 0x15 || (eflags & FLAG_VM) == 0) {
+            return false;
+        }
+        int ah = (eax >>> 8) & 0xFF;
+        switch (ah) {
+            case 0x90: // Device Busy
+            case 0x91: // Interrupt Complete
+                eax = (eax & 0xFFFF00FF); // AH=0
+                setCF(false);
+                cycle();
+                if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                    traceVm86Int10Count++;
+                    System.out.printf("[I486/VM86] INT15 AH=%02X handled in CPU core at CS:EIP=%04X:%08X%n",
+                            ah, cs & 0xFFFF, eip);
+                }
+                return true;
+            case 0x89: // Switch to protected mode - invalid once a VMM is active
+                eax = (eax & 0xFFFF00FF) | (0x86 << 8);
+                setCF(true);
+                cycle();
+                if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                    traceVm86Int10Count++;
+                    System.out.printf("[I486/VM86] INT15 AH=89 denied in CPU core at CS:EIP=%04X:%08X%n",
+                            cs & 0xFFFF, eip);
+                }
+                return true;
+            case 0x87:
+                return handleVm86Int15BlockMove();
+            default:
+                return false;
+        }
+    }
+
+    private boolean handleVm86Int15BlockMove() {
+        int words = ecx & 0xFFFF;
+        int bytes = words << 1;
+        int tableLinear = (((es & 0xFFFF) << 4) + (esi & 0xFFFF)) & 0xFFFFF;
+        try {
+            int src = descriptorBaseFromVm86Table(tableLinear + 0x10);
+            int dst = descriptorBaseFromVm86Table(tableLinear + 0x18);
+            if (dst > src && dst < src + bytes) {
+                for (int i = bytes - 1; i >= 0; i--) {
+                    writePhysicalByte((dst + i) & a20Mask,
+                            readPhysicalByte((src + i) & a20Mask));
+                }
+            } else {
+                for (int i = 0; i < bytes; i++) {
+                    writePhysicalByte((dst + i) & a20Mask,
+                            readPhysicalByte((src + i) & a20Mask));
+                }
+            }
+            eax = (eax & 0xFFFF00FF); // AH=0
+            setCF(false);
+            cycle();
+            if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                traceVm86Int10Count++;
+                System.out.printf("[I486/VM86] INT15 AH=87 blockmove handled in CPU core words=%d src=%08X dst=%08X table=%04X:%04X%n",
+                        words, src, dst, es & 0xFFFF, esi & 0xFFFF);
+            }
+            return true;
+        } catch (RuntimeException ex) {
+            eax = (eax & 0xFFFF00FF) | (0x80 << 8);
+            setCF(true);
+            cycle();
+            if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                traceVm86Int10Count++;
+                System.out.printf("[I486/VM86] INT15 AH=87 blockmove FAILED in CPU core words=%d table=%04X:%04X err=%s%n",
+                        words, es & 0xFFFF, esi & 0xFFFF, ex.getClass().getSimpleName());
+            }
+            return true;
+        }
+    }
+
+    private int descriptorBaseFromVm86Table(int linear) {
+        int lo = readVm86LinearByte(linear + 2) | (readVm86LinearByte(linear + 3) << 8);
+        int mid = readVm86LinearByte(linear + 4);
+        int hi = readVm86LinearByte(linear + 7);
+        return lo | (mid << 16) | (hi << 24);
+    }
+
+    private int readVm86LinearByte(int linear) {
+        int phys = pagingEnabled ? translateAddress(linear) : (linear & a20Mask);
+        return readPhysicalByte(phys) & 0xFF;
+    }
+
+    private int readVm86LinearDword(int linear) {
+        return readVm86LinearByte(linear)
+                | (readVm86LinearByte(linear + 1) << 8)
+                | (readVm86LinearByte(linear + 2) << 16)
+                | (readVm86LinearByte(linear + 3) << 24);
+    }
+
+    private void writeVm86LinearByte(int linear, int value) {
+        int phys = pagingEnabled ? translateAddressWrite(linear) : (linear & a20Mask);
+        writePhysicalByte(phys, value & 0xFF);
+    }
+
+    private void writeVm86LinearDword(int linear, int value) {
+        writeVm86LinearByte(linear, value & 0xFF);
+        writeVm86LinearByte(linear + 1, (value >>> 8) & 0xFF);
+        writeVm86LinearByte(linear + 2, (value >>> 16) & 0xFF);
+        writeVm86LinearByte(linear + 3, (value >>> 24) & 0xFF);
+    }
+
+    protected void raiseSoftwareInterrupt(int vector) {
+        if (handleSoftwareInterrupt(vector)) {
+            return;
+        }
+        if (handleVm86BiosTimerFastPath(vector)) {
+            return;
+        }
+        if (handleVm86BiosInt15FastPath(vector)) {
+            return;
+        }
+        if (handleVm86Int2AFastPath(vector)) {
+            return;
+        }
+        if (inProtectedMode) {
+            if ((eflags & FLAG_VM) != 0) {
+                // Windows 3.x/9x VDD muss INT 10h in VM86 sehen koennen. Wenn
+                // wir INT 10h bei IOPL=3 direkt in die reale VGA-BIOS-IVT laufen
+                // lassen, landet man in BIOS-Routinen, die privilegierte
+                // Instruktionen wie LGDT ausfuehren (z.B. F000:CA47) und der
+                // VDD meldet anschliessend "Video-Treiber nicht gefunden".
+                // Deshalb INT10 in VM86 optional immer per #GP an den VMM/VDD
+                // reflektieren; andere Software-INTs duerfen bei IOPL=3 weiterhin
+                // real-mode-style laufen.
+                if (getIOPL() < 3 || (vector == 0x10 && VM86_TRAP_INT10_ALWAYS)) {
+                    if (TRACE_VM86_INT10 && vector == 0x10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                        traceVm86Int10Count++;
+                        System.out.printf("[I486/VM86] INT10 trapped to #GP CS:EIP=%04X:%08X flags=%08X iopl=%d bytes=%s%n",
+                                cs & 0xFFFF, eip, eflags, getIOPL(), formatCodeBytes(csBase, eip, 8));
+                    }
+                    cycle();
+                    throw new CpuException(EXC_GENERAL_PROTECTION, 0);
+                }
+                // 386/486: Software-INT in VM86 mit IOPL=3 benutzt sonst die
+                // reale IVT und einen 16-bit Real-Mode-artigen Stackframe.
+                if (TRACE_VM86_INT10 && traceVm86Int10Count < TRACE_VM86_INT10_LIMIT) {
+                    traceVm86Int10Count++;
+                    System.out.printf("[I486/VM86] INT%02X real-style CS:EIP=%04X:%08X AX=%04X BX=%04X CX=%04X DX=%04X SI=%04X DI=%04X DS=%04X ES=%04X SS:SP=%04X:%04X flags=%08X bytes=%s%n",
+                            vector & 0xFF, cs & 0xFFFF, eip, eax & 0xFFFF,
+                            ebx & 0xFFFF, ecx & 0xFFFF, edx & 0xFFFF,
+                            esi & 0xFFFF, edi & 0xFFFF, ds & 0xFFFF, es & 0xFFFF,
+                            ss & 0xFFFF, esp & 0xFFFF, eflags,
+                            formatCodeBytes(csBase, eip, 8));
+                }
+                raiseInterruptRealMode(vector);
+                return;
+            }
+            raiseInterruptProtected(vector, false, false, 0, true);
+        } else {
+            raiseInterruptRealMode(vector);
+        }
+    }
+
+    protected void raiseBreakpointInterrupt() {
+        if (inProtectedMode) {
+            if ((eflags & FLAG_VM) != 0) {
+                if (getIOPL() < 3) {
+                    cycle();
+                    throw new CpuException(EXC_GENERAL_PROTECTION, 0);
+                }
+                raiseInterruptRealMode(EXC_BREAKPOINT);
+                return;
+            }
+            // INT3 unterliegt wie in modCPU ebenfalls der Gate-DPL-Pruefung.
+            raiseInterruptProtected(EXC_BREAKPOINT, false, false, 0, true);
+        } else {
+            raiseInterruptRealMode(EXC_BREAKPOINT);
+        }
+    }
+
+    protected boolean handleSoftwareInterrupt(int vector) {
+        return false;
+    }
+
+    protected void raiseInterruptRealMode(int vector) {
+        // Belt-and-suspenders: Einige Pfade rufen raiseInterruptRealMode()
+        // direkt auf. VM86-INT15 BIOS-Wait/Blockmove darf trotzdem nie in die
+        // echte BIOS-Implementation fallen, sonst landen wir wieder in LGDT/
+        // Wait-Routinen und Win95 haengt im Boot/VXDLDR/IOS.
+        if (inProtectedMode && (eflags & FLAG_VM) != 0
+                && handleVm86BiosInt15FastPath(vector)) {
+            return;
+        }
+        push16(eflags & 0xFFFF);
+        push16(cs);
+        push16(eip & 0xFFFF);
+        eflags &= ~(FLAG_IF | FLAG_TF | FLAG_AC);
+        int addr = vector * 4;
+        int newIP;
+        int newCS;
+        if (inProtectedMode && (eflags & FLAG_VM) != 0 && pagingEnabled) {
+            // VM86 real-style INT (IOPL=3) benutzt die IVT bei linear 0:vector*4,
+            // aber Paging bleibt aktiv. Nicht physisch an Adresse 0 lesen, denn
+            // Windows 9x/VMM kann die Low-Memory/IVT-Seite virtuell mappen.
+            newIP = readLinearWordForRealModeVector(addr);
+            newCS = readLinearWordForRealModeVector(addr + 2);
+        } else {
+            newIP = readPhysicalWord(idtBase + addr);
+            newCS = readPhysicalWord(idtBase + addr + 2);
+        }
+        cs = newCS & 0xFFFF;
+        csBase = cs << 4;
+        csLimit = 0xFFFF;
+        csDesc = 0;
+        eip = newIP & 0xFFFF;
+        if ((eflags & FLAG_VM) == 0) {
+            cpl = 0;
+        }
+        defaultOperandSize32 = false;
+        defaultAddressSize32 = false;
+    }
+
+    private int readLinearWordForRealModeVector(int linear) {
+        int loPhys = translateAddress(linear);
+        int lo = readPhysicalByte(loPhys) & 0xFF;
+        int hiPhys = translateAddress(linear + 1);
+        int hi = readPhysicalByte(hiPhys) & 0xFF;
+        return lo | (hi << 8);
+    }
+
+    protected int[] getTSSStack(int privilegeLevel) {
+        privilegeLevel &= 3;
+        if (privilegeLevel > 2) {
+            throw new CpuException(EXC_INVALID_TSS, trSelector & 0xFFFC);
+        }
+
+        int[] result = new int[2];
+        if (trType == 9 || trType == 11) {
+            // 32-bit TSS – modCPU-kompatible Offsets/Limit-Pruefung.
+            int add = privilegeLevel << 3;
+            if (trLimit != 0 && trLimit < (10 + add)) {
+                throw new CpuException(EXC_INVALID_TSS, trSelector & 0xFFFC);
+            }
+            result[1] = readSystemDword(trBase + 4 + add);      // ESP
+            result[0] = readSystemWord(trBase + 8 + add);       // SS
+        } else {
+            // 16-bit TSS
+            int offset = 2 + privilegeLevel * 4;
+            result[1] = readSystemWord(trBase + offset);        // SP
+            result[0] = readSystemWord(trBase + offset + 2);    // SS
+        }
+        return result;
+    }
+
+    protected void raiseInterruptProtected(int vector, boolean isExternal,
+                                           boolean hasErrorCode, int errorCode) {
+        raiseInterruptProtected(vector, isExternal, hasErrorCode, errorCode, false);
+    }
+
+    protected void raiseInterruptProtected(int vector, boolean isExternal,
+                                           boolean hasErrorCode, int errorCode,
+                                           boolean isSoftware) {
+        int offset = vector * 8;
+        if (offset + 7 > idtLimit) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, (vector << 3) | 2);
+        }
+        long desc   = readSystemDword(idtBase + offset) & 0xFFFFFFFFL;
+        long descHi = readSystemDword(idtBase + offset + 4) & 0xFFFFFFFFL;
+        long gate = desc | (descHi << 32);
+
+        int type = (int)((gate >> 40) & 0x1F);
+        boolean present = ((gate >> 47) & 1) != 0;
+        int selector = (int)((gate >> 16) & 0xFFFF);
+        int gateOffset = (int)((gate & 0xFFFF) | ((gate >> 32) & 0xFFFF0000L));
+        int gateDPL = (int)((gate >> 45) & 3);
+
+        boolean is32bit;
+        switch (type) {
+            case 0x05: // Task-Gate
+                if (!present) {
+                    throw new CpuException(EXC_SEGMENT_NOT_PRESENT, (vector << 3) | 2);
+                }
+                taskSwitch(selector, TASK_SWITCH_GATE);
+                return;
+            case 0x06: // 16-bit Interrupt-Gate
+                is32bit = false; break;
+            case 0x07: // 16-bit Trap-Gate
+                is32bit = false; break;
+            case 0x0E: // 32-bit Interrupt-Gate
+                is32bit = true; break;
+            case 0x0F: // 32-bit Trap-Gate
+                is32bit = true; break;
+            default:
+                throw new CpuException(EXC_GENERAL_PROTECTION, (vector << 3) | 2);
+        }
+
+        if (!present) {
+            throw new CpuException(EXC_SEGMENT_NOT_PRESENT, (vector << 3) | 2);
+        }
+        if ((selector & 0xFFFC) == 0) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, (vector << 3) | 2);
+        }
+
+        // Software-Int: Gate-DPL >= CPL prüfen
+        if (isSoftware) {
+            if (gateDPL < cpl) {
+                throw new CpuException(EXC_GENERAL_PROTECTION, (vector << 3) | 2);
+            }
+        }
+
+        long newCSDesc = loadDescriptor(selector);
+        int newCSAccess = (int)((newCSDesc >> 40) & 0xFF);
+        boolean newCSPresent     = (newCSAccess & 0x80) != 0;
+        boolean newCSSystem      = (newCSAccess & 0x10) != 0;
+        boolean newCSCode        = (newCSAccess & 0x08) != 0;
+        boolean newCSConforming  = newCSCode && (newCSAccess & 0x04) != 0;
+        int newCSDPL = (newCSAccess >> 5) & 3;
+
+        if (!newCSPresent) {
+            throw new CpuException(EXC_SEGMENT_NOT_PRESENT, selector & 0xFFFC);
+        }
+        if (!newCSSystem || !newCSCode) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+        }
+        newCSDesc = markDescriptorAccessed(selector, newCSDesc);
+
+        int newCSBase = getDescriptorBase(newCSDesc);
+        int newCSLimit = getDescriptorLimit(newCSDesc);
+        if ((newCSDesc & (1L << 55)) != 0) {
+            newCSLimit = (newCSLimit << 12) | 0xFFF;
+        }
+
+        int oldCS    = cs;
+        int oldEIP   = eip;
+        int oldSS    = ss;
+        int oldESP   = esp;
+        int oldEflags = eflags;
+        boolean fromVirtual8086 = (oldEflags & FLAG_VM) != 0;
+        boolean newCS_DB = (newCSDesc & (1L << 54)) != 0;
+
+        if (newCSDPL > cpl) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+        }
+        if (fromVirtual8086) {
+            if (newCSConforming) {
+                if (newCSDPL < cpl) {
+                    throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+                }
+            } else if (newCSDPL != 0) {
+                throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+            }
+        }
+
+        boolean changingPrivilege = !newCSConforming && newCSDPL < cpl;
+        if (!newCSConforming && !changingPrivilege && newCSDPL != cpl) {
+            throw new CpuException(EXC_GENERAL_PROTECTION, selector & 0xFFFC);
+        }
+
+        if (changingPrivilege) {
+            int[] newStack = getTSSStack(newCSDPL);
+            int newSS  = newStack[0];
+            int newESP = newStack[1];
+
+            if ((newSS & 0xFFFC) == 0) {
+                throw new CpuException(EXC_INVALID_TSS, 0);
+            }
+            long newSSDesc = loadDescriptor(newSS);
+            int newSSAccess = (int) ((newSSDesc >>> 40) & 0xFF);
+            boolean newSSWritableData = (newSSAccess & 0x10) != 0
+                    && (newSSAccess & 0x08) == 0
+                    && (newSSAccess & 0x02) != 0;
+            if (!newSSWritableData || (newSS & 3) != newCSDPL
+                    || ((newSSAccess >>> 5) & 3) != newCSDPL) {
+                throw new CpuException(EXC_INVALID_TSS, newSS & 0xFFFC);
+            }
+            if ((newSSAccess & 0x80) == 0) {
+                throw new CpuException(EXC_STACK_FAULT, newSS & 0xFFFC);
+            }
+            newSSDesc = markDescriptorAccessed(newSS, newSSDesc);
+            int newSSBase = getDescriptorBase(newSSDesc);
+            int newSSLimit = getDescriptorLimit(newSSDesc);
+            if ((newSSDesc & (1L << 55)) != 0) {
+                newSSLimit = (newSSLimit << 12) | 0xFFF;
+            }
+            boolean newSSBig = (newSSDesc & (1L << 54)) != 0;
+
+            ss = newSS; ssBase = newSSBase; ssLimit = newSSLimit; ssDesc = newSSDesc;
+            esp = newESP;
+            stackSize32 = newSSBig;
+
+            cs = (selector & 0xFFFC) | newCSDPL;
+            csBase = newCSBase; csLimit = newCSLimit; csDesc = newCSDesc;
+            cpl = newCSDPL;
+            defaultOperandSize32 = newCS_DB;
+            defaultAddressSize32 = newCS_DB;
+
+            if (is32bit) {
+                if (fromVirtual8086) {
+                    push32(gs);
+                    push32(fs);
+                    push32(ds);
+                    push32(es);
+                    es = ds = fs = gs = 0;
+                    esBase = dsBase = fsBase = gsBase = 0;
+                    esLimit = dsLimit = fsLimit = gsLimit = 0;
+                    esDesc = dsDesc = fsDesc = gsDesc = 0;
+                }
+                push32(oldSS); push32(oldESP); push32(oldEflags);
+                push32(oldCS); push32(oldEIP);
+                if (hasErrorCode) push32(errorCode);
+            } else {
+                // modCPU: bei 16-Bit Gates werden aus V86 keine ES/DS/FS/GS
+                // auf den neuen Stack kopiert.
+                push16(oldSS); push16(oldESP & 0xFFFF); push16(oldEflags & 0xFFFF);
+                push16(oldCS); push16(oldEIP & 0xFFFF);
+                if (hasErrorCode) push16(errorCode);
+                if (fromVirtual8086) {
+                    eflags &= ~FLAG_IOPL; // Referenz setzt IOPL hier effektiv auf 0.
+                }
+            }
+
+        } else {
+            cs = (selector & 0xFFFC) | cpl;
+            csBase = newCSBase; csLimit = newCSLimit; csDesc = newCSDesc;
+            defaultOperandSize32 = newCS_DB;
+            defaultAddressSize32 = newCS_DB;
+
+            if (is32bit) {
+                push32(oldEflags); push32(oldCS); push32(oldEIP);
+                if (hasErrorCode) push32(errorCode);
+            } else {
+                push16(oldEflags & 0xFFFF); push16(oldCS); push16(oldEIP & 0xFFFF);
+                if (hasErrorCode) push16(errorCode);
+            }
+        }
+
+        eip = gateOffset;
+        eflags &= ~(FLAG_TF | FLAG_NT | FLAG_RF | FLAG_VM);
+        // Interrupt-Gates löschen IF, Trap-Gates nicht
+        if (type == 0x0E || type == 0x06) {
+            eflags &= ~FLAG_IF;
+        }
+    }
+
+    protected void raiseException(int vector, int errorCode) {
+        throw new CpuException(vector, errorCode);
+    }
+
+    /**
+     * FIX: Spurious-IRQ-Schutz.
+     * 
+     * Wenn der PIC readByte(0) aufruft und kein IRQ mehr pending ist
+     * (weil er zwischen irqLine-Setzen und Vektor-Lesen verschwunden ist),
+     * gibt der PIC -1 zurück. In diesem Fall wird KEIN Interrupt-Frame
+     * gepusht, was Freezes durch falsche Sprünge in nicht-existente
+     * IRQ-Handler verhindert.
+     */
+    protected void handleHardwareInterrupt() {
+        if (interruptDevice != null) {
+            int vector = interruptDevice.readByte(0);
+            if (vector < 0) {
+                // Spurious: IRQ ist verschwunden bevor wir den Vektor
+                // lesen konnten. Kein Interrupt ausführen.
+                return;
+            }
+            try {
+                raiseInterrupt(vector, true);
+            } catch (CpuException ex) {
+                traceHardwareInterruptFault(vector, ex);
+                throw ex;
+            }
+        }
+    }
+
+    private void traceHardwareInterruptFault(int vector, CpuException ex) {
+        if (!Boolean.getBoolean("jemu.i486.traceInterruptFault")) {
+            return;
+        }
+        long gate = 0;
+        int type = -1;
+        int selector = -1;
+        int gateOffset = 0;
+        boolean present = false;
+        try {
+            int offset = vector * 8;
+            long desc = readSystemDword(idtBase + offset) & 0xFFFFFFFFL;
+            long descHi = readSystemDword(idtBase + offset + 4) & 0xFFFFFFFFL;
+            gate = desc | (descHi << 32);
+            type = (int) ((gate >>> 40) & 0x1F);
+            selector = (int) ((gate >>> 16) & 0xFFFF);
+            gateOffset = (int) ((gate & 0xFFFF)
+                    | ((gate >>> 32) & 0xFFFF0000L));
+            present = ((gate >>> 47) & 1) != 0;
+        } catch (RuntimeException ignored) {
+            // Preserve the original CPU exception.
+        }
+        System.err.printf("[I486] hw-int fault vector=%02X cpu-exc=%02X err=%04X "
+                        + "pm=%s paging=%s cpl=%d idt=%08X:%04X gate=%016X "
+                        + "type=%02X present=%s sel=%04X off=%08X cs:eip=%04X:%08X "
+                        + "flags=%08X cr0=%08X cr3=%08X%n",
+                vector & 0xFF,
+                ex.vector & 0xFF,
+                ex.errorCode & 0xFFFF,
+                Boolean.toString(inProtectedMode),
+                Boolean.toString(pagingEnabled),
+                cpl,
+                idtBase,
+                idtLimit,
+                gate,
+                type,
+                Boolean.toString(present),
+                selector,
+                gateOffset,
+                cs & 0xFFFF,
+                eip,
+                eflags,
+                cr0,
+                cr3);
+    }
+
+    private boolean isContributory(int vector) {
+        return vector == EXC_DIVIDE_ERROR
+            || vector == EXC_INVALID_TSS
+            || vector == EXC_SEGMENT_NOT_PRESENT
+            || vector == EXC_STACK_FAULT
+            || vector == EXC_GENERAL_PROTECTION;
+    }
+
+    private boolean isPageFault(int vector) {
+        return vector == EXC_PAGE_FAULT;
+    }
+
+    private String formatCodeBytes(int csBaseForLog, int eipForLog, int count) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            for (int i = 0; i < count; i++) {
+                int linear = csBaseForLog + eipForLog + i;
+                int phys = translateAddress(linear);
+                if (i > 0) sb.append(' ');
+                sb.append(String.format("%02X", readPhysicalByte(phys)));
+            }
+        } catch (Throwable t) {
+            sb.append("??");
+        }
+        return sb.toString();
+    }
+
+    private CpuSnapshot snapshotCpu() {
+        CpuSnapshot s = stepSnapshot;
+        s.eax = eax; s.ebx = ebx; s.ecx = ecx; s.edx = edx;
+        s.esi = esi; s.edi = edi; s.ebp = ebp; s.esp = esp;
+        s.eip = eip; s.eflags = eflags;
+        s.cs = cs; s.ds = ds; s.es = es; s.fs = fs; s.gs = gs; s.ss = ss;
+        s.csDesc = csDesc; s.dsDesc = dsDesc; s.esDesc = esDesc;
+        s.fsDesc = fsDesc; s.gsDesc = gsDesc; s.ssDesc = ssDesc;
+        s.csBase = csBase; s.dsBase = dsBase; s.esBase = esBase;
+        s.fsBase = fsBase; s.gsBase = gsBase; s.ssBase = ssBase;
+        s.csLimit = csLimit; s.dsLimit = dsLimit; s.esLimit = esLimit;
+        s.fsLimit = fsLimit; s.gsLimit = gsLimit; s.ssLimit = ssLimit;
+        s.cpl = cpl;
+        s.inProtectedMode = inProtectedMode;
+        s.pagingEnabled = pagingEnabled;
+        s.defaultOperandSize32 = defaultOperandSize32;
+        s.defaultAddressSize32 = defaultAddressSize32;
+        s.stackSize32 = stackSize32;
+        s.halted = halted;
+        return s;
+    }
+
+    private void restoreCpu(CpuSnapshot s) {
+        eax = s.eax; ebx = s.ebx; ecx = s.ecx; edx = s.edx;
+        esi = s.esi; edi = s.edi; ebp = s.ebp; esp = s.esp;
+        eip = s.eip; eflags = s.eflags;
+        cs = s.cs; ds = s.ds; es = s.es; fs = s.fs; gs = s.gs; ss = s.ss;
+        csDesc = s.csDesc; dsDesc = s.dsDesc; esDesc = s.esDesc;
+        fsDesc = s.fsDesc; gsDesc = s.gsDesc; ssDesc = s.ssDesc;
+        csBase = s.csBase; dsBase = s.dsBase; esBase = s.esBase;
+        fsBase = s.fsBase; gsBase = s.gsBase; ssBase = s.ssBase;
+        csLimit = s.csLimit; dsLimit = s.dsLimit; esLimit = s.esLimit;
+        fsLimit = s.fsLimit; gsLimit = s.gsLimit; ssLimit = s.ssLimit;
+        cpl = s.cpl;
+        inProtectedMode = s.inProtectedMode;
+        pagingEnabled = s.pagingEnabled;
+        defaultOperandSize32 = s.defaultOperandSize32;
+        defaultAddressSize32 = s.defaultAddressSize32;
+        stackSize32 = s.stackSize32;
+        halted = s.halted;
+        segOverride = -1;
+        repPrefix = false;
+        repnePrefix = false;
+        lockPrefix = false;
+    }
+
+    private void resetExceptionProfile() {
+        for (int i = 0; i < exceptionProfileCounts.length; i++) {
+            exceptionProfileCounts[i] = 0;
+        }
+        exceptionProfileTotal = 0;
+        exceptionProfileLastVector = -1;
+        exceptionProfileLastError = 0;
+        exceptionProfileLastCS = 0;
+        exceptionProfileLastEIP = 0;
+        exceptionRingPos = 0;
+        exceptionRingCount = 0;
+    }
+
+    private void profileCpuException(CpuException e, int faultCS, int faultCSBase, int faultEIP) {
+        int vector = e.vector & 0xFF;
+        exceptionProfileTotal++;
+        if (vector < exceptionProfileCounts.length) {
+            exceptionProfileCounts[vector]++;
+        }
+        exceptionProfileLastVector = vector;
+        exceptionProfileLastError = e.errorCode & 0xFFFF;
+        exceptionProfileLastCS = faultCS & 0xFFFF;
+        exceptionProfileLastEIP = faultEIP;
+
+        int pos = exceptionRingPos;
+        exceptionRingVector[pos] = vector;
+        exceptionRingError[pos] = e.errorCode & 0xFFFF;
+        exceptionRingCS[pos] = faultCS & 0xFFFF;
+        exceptionRingEIP[pos] = faultEIP;
+        exceptionRingCR0[pos] = cr0;
+        exceptionRingCR2[pos] = cr2;
+        exceptionRingCR3[pos] = cr3;
+        exceptionRingEFLAGS[pos] = eflags;
+        exceptionRingBytes[pos] = formatCodeBytes(faultCSBase, faultEIP, 8);
+        exceptionRingPos = (pos + 1) % EXCEPTION_PROFILE_RING;
+        if (exceptionRingCount < EXCEPTION_PROFILE_RING) {
+            exceptionRingCount++;
+        }
+    }
+
+    public String getAndResetExceptionProfile() {
+        if (exceptionProfileTotal == 0) {
+            return "exc=0";
+        }
+        StringBuilder sb = new StringBuilder(96);
+        sb.append("exc=").append(exceptionProfileTotal).append(" [");
+        boolean first = true;
+        for (int i = 0; i < exceptionProfileCounts.length; i++) {
+            long count = exceptionProfileCounts[i];
+            if (count == 0) continue;
+            if (!first) sb.append(' ');
+            if (i < 16) sb.append('0');
+            sb.append(Integer.toHexString(i).toUpperCase()).append('=').append(count);
+            first = false;
+        }
+        sb.append("] last=#");
+        if (exceptionProfileLastVector >= 0 && exceptionProfileLastVector < 16) sb.append('0');
+        sb.append(Integer.toHexString(exceptionProfileLastVector & 0xFF).toUpperCase())
+          .append(" err=").append(Integer.toHexString(exceptionProfileLastError).toUpperCase())
+          .append(" at=").append(String.format("%04X:%08X", exceptionProfileLastCS, exceptionProfileLastEIP));
+        if (exceptionRingCount > 0) {
+            sb.append(" recent=");
+            int start = (exceptionRingPos - exceptionRingCount + EXCEPTION_PROFILE_RING) % EXCEPTION_PROFILE_RING;
+            for (int n = 0; n < exceptionRingCount; n++) {
+                int i = (start + n) % EXCEPTION_PROFILE_RING;
+                if (n > 0) sb.append('|');
+                int vec = exceptionRingVector[i] & 0xFF;
+                if (vec < 16) sb.append('0');
+                sb.append(Integer.toHexString(vec).toUpperCase())
+                  .append(':')
+                  .append(String.format("%04X:%08X", exceptionRingCS[i] & 0xFFFF, exceptionRingEIP[i]))
+                  .append(" e=").append(Integer.toHexString(exceptionRingError[i] & 0xFFFF).toUpperCase())
+                  .append(" f=").append(Integer.toHexString(exceptionRingEFLAGS[i]).toUpperCase())
+                  .append(" c0=").append(Integer.toHexString(exceptionRingCR0[i]).toUpperCase())
+                  .append(" c2=").append(Integer.toHexString(exceptionRingCR2[i]).toUpperCase())
+                  .append(" c3=").append(Integer.toHexString(exceptionRingCR3[i]).toUpperCase())
+                  .append(" bytes=").append(exceptionRingBytes[i]);
+            }
+        }
+        resetExceptionProfile();
+        return sb.toString();
+    }
+
+    private void profileExecutionModeStep() {
+        if ((eflags & FLAG_VM) != 0) {
+            profileVm86Steps++;
+        } else if (inProtectedMode) {
+            profilePmSteps++;
+        } else {
+            profileRealSteps++;
+        }
+        if (pagingEnabled) {
+            profilePagingSteps++;
+        }
+    }
+
+    public String getAndResetCoreProfile() {
+        long steps = profileRealSteps + profilePmSteps + profileVm86Steps;
+        if (steps == 0) {
+            return "cpuMode=none tlb=none";
+        }
+        long tlbRH = profileTlbReadHit, tlbRM = profileTlbReadMiss;
+        long tlbWH = profileTlbWriteHit, tlbWM = profileTlbWriteMiss;
+        long tlbSH = profileTlbSystemHit, tlbSM = profileTlbSystemMiss;
+        String out = String.format(
+                "cpuMode=RM:%d%% PM:%d%% VM:%d%% PG:%d%% "
+                        + "tlbR=%d/%d tlbW=%d/%d tlbS=%d/%d",
+                (profileRealSteps * 100) / steps,
+                (profilePmSteps * 100) / steps,
+                (profileVm86Steps * 100) / steps,
+                (profilePagingSteps * 100) / steps,
+                tlbRH, tlbRM, tlbWH, tlbWM, tlbSH, tlbSM);
+        profileRealSteps = profilePmSteps = profileVm86Steps = profilePagingSteps = 0;
+        profileTlbReadHit = profileTlbReadMiss = 0;
+        profileTlbWriteHit = profileTlbWriteMiss = 0;
+        profileTlbSystemHit = profileTlbSystemMiss = 0;
+        return out;
+    }
+
+    /* ====================================================================
+     *  Schritt-Ausführung (mit Exception-Handling)
+     * ==================================================================== */
+    @Override
+    public void step() {
+        if (CHECK_BREAKPOINTS && checkBreakpoint(getProgramCounter())) {
+            return;
+        }
+
+        if (halted) {
+            cycle(4);
+            if (nmiPending) {
+                halted = false;
+                nmiPending = false;
+                raiseInterrupt(EXC_NMI, true);
+            } else if (irqLine && iflag() && !inhibitInterrupt) {
+                halted = false;
+                handleHardwareInterrupt();
+            }
+            return;
+        }
+
+        if (nmiPending) {
+            nmiPending = false;
+            raiseInterrupt(EXC_NMI, true);
+            return;
+        }
+
+        if (irqLine && iflag() && !inhibitInterrupt) {
+            handleHardwareInterrupt();
+            return;
+        }
+
+        inhibitInterrupt = false;
+        int savedEIP = eip;
+        int savedCS = cs;
+        int savedCSBase = csBase;
+        CpuSnapshot instructionSnapshot = snapshotCpu();
+        currentInstructionEip = eip;
+        profileExecutionModeStep();
+
+        try {
+            executeInstruction();
+            if (TRACE_VM_TRANSITIONS
+                    && ((instructionSnapshot.eflags ^ eflags) & FLAG_VM) != 0) {
+                System.err.printf("[I486] VM %s->%s at %04X:%08X bytes=%s "
+                                + "now cs:eip=%04X:%08X flags=%08X cpl=%d "
+                                + "cr0=%08X cr3=%08X pm=%s pg=%s%n",
+                        Boolean.toString((instructionSnapshot.eflags & FLAG_VM) != 0),
+                        Boolean.toString((eflags & FLAG_VM) != 0),
+                        savedCS & 0xFFFF,
+                        savedEIP,
+                        formatCodeBytes(savedCSBase, savedEIP, 8),
+                        cs & 0xFFFF,
+                        eip,
+                        eflags,
+                        cpl,
+                        cr0,
+                        cr3,
+                        Boolean.toString(inProtectedMode),
+                        Boolean.toString(pagingEnabled));
+            }
+        } catch (CpuException e) {
+            profileCpuException(e, savedCS, savedCSBase, savedEIP);
+            if (TRACE_EXCEPTIONS) {
+                System.out.printf("[I486] EXC #%02X err=%04X at %04X:%08X bytes=%s "
+                                + "CSBase=%08X CSLim=%08X GDT=%08X:%04X LDT=%04X/%08X:%04X "
+                                + "CR0=%08X CR2=%08X CR3=%08X EFLAGS=%08X CPL=%d VM=%b PE=%b PG=%b%n",
+                        e.vector & 0xFF, e.errorCode & 0xFFFF,
+                        savedCS & 0xFFFF, savedEIP,
+                        formatCodeBytes(savedCSBase, savedEIP, 8),
+                        savedCSBase, csLimit,
+                        gdtBase, gdtLimit,
+                        ldtSelector & 0xFFFF, ldtBase, ldtLimit,
+                        cr0, cr2, cr3, eflags, cpl,
+                        (eflags & FLAG_VM) != 0, inProtectedMode, pagingEnabled);
+            }
+            if (e.vector != EXC_BREAKPOINT && e.vector != EXC_OVERFLOW
+                && e.vector != EXC_DEBUG) {
+                restoreCpu(instructionSnapshot);
+            }
+            try {
+                if (inExceptionHandler) {
+                    int prevVec = lastExceptionVector;
+                    if ((isContributory(prevVec) && isContributory(e.vector))
+                        || (isPageFault(prevVec)
+                            && (isContributory(e.vector) || isPageFault(e.vector)))) {
+                        // Double Fault
+                        inExceptionHandler = true;
+                        lastExceptionVector = EXC_DOUBLE_FAULT;
+                        try {
+                            if (inProtectedMode) {
+                                raiseInterruptProtected(EXC_DOUBLE_FAULT, false, true, 0);
+                            } else {
+                                raiseInterrupt(EXC_DOUBLE_FAULT, false);
+                            }
+                        } catch (CpuException e3) {
+                            // Triple Fault -> Reset
+                            inExceptionHandler = false;
+                            lastExceptionVector = -1;
+                            reset();
+                            return;
+                        }
+                        inExceptionHandler = false;
+                        lastExceptionVector = -1;
+                        return;
+                    }
+                }
+                inExceptionHandler = true;
+                lastExceptionVector = e.vector;
+                if (e.hasErrorCode) {
+                    if (inProtectedMode) {
+                        raiseInterruptProtected(e.vector, false, true, e.errorCode);
+                    } else {
+                        raiseInterrupt(e.vector, false);
+                    }
+                } else {
+                    raiseInterrupt(e.vector, false);
+                }
+                inExceptionHandler = false;
+                lastExceptionVector = -1;
+            } catch (CpuException e2) {
+                try {
+                    inExceptionHandler = true;
+                    lastExceptionVector = EXC_DOUBLE_FAULT;
+                    if (inProtectedMode) {
+                        raiseInterruptProtected(EXC_DOUBLE_FAULT, false, true, 0);
+                    } else {
+                        raiseInterrupt(EXC_DOUBLE_FAULT, false);
+                    }
+                    inExceptionHandler = false;
+                    lastExceptionVector = -1;
+                } catch (CpuException e3) {
+                    inExceptionHandler = false;
+                    lastExceptionVector = -1;
+                    reset();
+                }
+            }
+        } catch (TripleFaultException tf) {
+            reset();
+        }
+    }
+
+    @Override
+    public void stepOver() {
+        step();
+    }
+
+}

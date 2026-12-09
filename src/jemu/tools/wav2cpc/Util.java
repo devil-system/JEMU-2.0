@@ -1,0 +1,1 @@
+package jemu.tools.wav2cpc; final class Util {static void putWord(byte[] b,int p,int v){b[p]=(byte)v;b[p+1]=(byte)(v>>>8);}static void put24Bit(byte[] b,int p,int v){putWord(b,p,v);b[p+2]=(byte)(v>>>16);}}

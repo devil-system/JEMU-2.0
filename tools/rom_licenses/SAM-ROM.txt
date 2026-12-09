@@ -1,0 +1,8 @@
+SAM Coupe system ROM copyright Andrew J. A. Wright.
+
+Andrew Wright expressly permitted free redistribution of his SAM titles, including ROMs, on 16 April 2008. Copyright is retained.
+https://www.worldofsam.org/products/rom
+https://www.worldofsam.org/copyrights/andy-wright
+
+The bundled 3.1 image is the documented ROM30 variant: offset 000F: 1E -> 1F; offsets 75F8..75FA: plc -> PLC. No JEMU modification was made. This permission does not cover SAMDOS or speech-chip ROMs.
+A reference ROM30 source archive is in firmware_sources/samrom-source.zip; its GPL license remains attached to that source.

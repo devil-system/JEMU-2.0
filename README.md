@@ -1,0 +1,53 @@
+# JEMU 2.0
+
+A Java platform for emulating classic computers and consoles, maintained by **devil-system** and based on Richard Wilson's original JEMU.
+
+**Initial public preview:** system compatibility varies. Several machines and expansion devices are still experimental. This release is not a claim that every supported title or hardware configuration has been verified.
+
+## Run
+
+1. Download **JEMU-2.0.0-portable.zip** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).
+2. Extract the complete archive to a writable directory. Keep `JEMU.jar` and `system/` together.
+3. Use **Start_JEMU.bat** on Windows or `sh start_jemu.sh` on Linux/macOS. Java 8 or newer is required.
+4. The default computer is **Amstrad CPC 6128 Plus**. On the system cartridge, press F1 / emulated keypad-1 for BASIC.
+
+Alternatively, run `java -jar JEMU.jar`. The original firmware for many other machines must be installed separately. The current native Neo Geo Pocket library is supplied for Windows x86-64; other platforms need a suitable native build.
+
+## ROM installation and copyright
+
+- [Quick list: system → folder → filenames](ROM_LIST_EN.md)
+- [Detailed installation guide](ROM_SETUP_EN.txt), including official Cloanto ROM filenames and `rom.key`
+- [Per-system instructions and rights review](ROM_REVIEW_EN.md)
+- [Firmware redistribution notes](ROM_RIGHTS_EN.txt)
+
+All firmware is **external to the JAR**. Only approved exact firmware images are included. Additional verified free images include **EmuTOS 1.0**, **Open80**, **Open81** and the **SAM Coupe system ROM**. Their source directories and license notices accompany the release.
+
+Original Amiga/Commodore ROMs, proprietary PC/video BIOS images, personal media and Cloanto keys are not distributed. A freely redistributable ROM can still be copyrighted: its original notices and license conditions remain in force.
+
+AROS is an open-source Amiga replacement, but JEMU does not yet support its separate extension-ROM mapping as a tested fallback. It is documented, not advertised as a working built-in replacement.
+
+## Sources and builds
+
+Java source and resources are under `src/`. NGP JNI source and its CMake recipe are under `native/ngp/`. `firmware_sources/` contains the preferred source for the newly supplied GPL firmware; these archives do not install game media.
+
+This initial snapshot retains the application's existing **incremental build** arrangement: `tools/build_external_release.py` uses the supplied `JEMU.jar` as a bootstrap/classpath while compiling the release loader/UI changes and packaging a new ROM-free JAR. It is not yet a reproducible clean build of every system from an empty classpath. Source and build integration can be improved in subsequent releases.
+
+From the repository root, with Python 3 and a Java 8-compatible JDK:
+
+```text
+python tools/build_external_release.py --output build/release --jdk "path/to/jdk"
+```
+
+The private development archive is not part of this repository. Therefore the packager can only bundle the firmware available in this public checkout; it does not download missing proprietary images.
+
+## License and credits
+
+JEMU 2.0 contributions are GPL-3.0-or-later; existing component notices and licenses remain attached. See [LICENSE](LICENSE), [component notes](LICENSE-NOTICE.md), `licenses/`, and the corresponding source-file headers. Firmware permissions are separate from the emulator's code license.
+
+Credits include Richard Wilson (original JEMU), Markus Hohmann / Devil-System, and the upstream authors identified in each component, including Virtual Jaguar, JKCEMU, zx_go and NgpCraft. Original author credits have been retained.
+
+The complete Plus system cartridge includes **Burnin' Rubber** at the maintainer's request. The game remains **copyright 1990 Ocean Software**; it is not open source or public domain and is separate from the Amstrad/Locomotive firmware permission. JEMU's GPL does not cover the game. See ROM_RIGHTS_EN.txt.
+
+## Report problems
+
+Please include the machine model, JEMU version, Java version, operating system, settings and reproduction steps. Screenshots or logs are helpful. **Do not attach ROMs, games, disk/HDD images, keys, credentials or other private files.**

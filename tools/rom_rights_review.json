@@ -1,0 +1,691 @@
+{
+  "reviewed": "2026-12-09",
+  "scope": "Release packaging assessment, exact hashes; not a certification of ownership or all possible uses",
+  "systems": {
+    "a5105": {
+      "title": "Robotron systems (a5105)",
+      "copyright": "VEB Messelektronik Dresden / original firmware authors; current rights ownership unresolved.",
+      "assessment": "JKCEMU's README explicitly excludes ROM and disk contents from the emulator software GPL. No separate grant for these original firmware dumps was verified; they remain withheld.",
+      "sources": [
+        "https://github.com/lipro-pkgs/jkcemu/blob/master/README.txt"
+      ]
+    },
+    "a520ex": {
+      "title": "Aleste 520EX (a520ex)",
+      "copyright": "Original CPC firmware authors and Aleste / third-party extension authors.",
+      "assessment": "Any byte-identical permitted Amstrad firmware is already included by its approved hash. No independent blanket permission for BDOS, SYM-ROMs or other Aleste modifications was verified.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "ace": {
+      "title": "Jupiter Ace (ace)",
+      "copyright": "Jupiter Cantab / successor rights claimants; current rights chain unresolved in this review.",
+      "assessment": "The archive contains a historical informal 1998 reply encouraging one emulator. Its software-permissions page warns that site permissions are generally non-transferable. This was not treated as a blanket firmware redistribution grant for JEMU.",
+      "sources": [
+        "https://www.jupiter-ace.co.uk/roms.html",
+        "https://www.jupiter-ace.co.uk/index_permissions.html"
+      ]
+    },
+    "amiga": {
+      "title": "Commodore Amiga / AROS review (amiga)",
+      "copyright": "Commodore / Amiga original ROMs and their licensed publishers; AROS Development Team for independent AROS code.",
+      "assessment": "Original Kickstart images remain withheld. Owning an Amiga Forever installation enables licensed personal use under its terms, not inclusion of its ROMs or key in a public GitHub repository. AROS has an independent open-source license, but its additional ROM mapping is not currently supported as a tested fallback.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122",
+        "https://www.amigaforever.com/kb/16-128",
+        "https://aros.sourceforge.io/license.html",
+        "https://github.com/aros-development-team/AROS"
+      ]
+    },
+    "amiga1200": {
+      "title": "Commodore Amiga / AROS review (amiga1200)",
+      "copyright": "Commodore / Amiga original ROMs and their licensed publishers; AROS Development Team for independent AROS code.",
+      "assessment": "Original Kickstart images remain withheld. Owning an Amiga Forever installation enables licensed personal use under its terms, not inclusion of its ROMs or key in a public GitHub repository. AROS has an independent open-source license, but its additional ROM mapping is not currently supported as a tested fallback.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122",
+        "https://www.amigaforever.com/kb/16-128",
+        "https://aros.sourceforge.io/license.html",
+        "https://github.com/aros-development-team/AROS"
+      ]
+    },
+    "amiga1200_030": {
+      "title": "Commodore Amiga / AROS review (amiga1200_030)",
+      "copyright": "Commodore / Amiga original ROMs and their licensed publishers; AROS Development Team for independent AROS code.",
+      "assessment": "Original Kickstart images remain withheld. Owning an Amiga Forever installation enables licensed personal use under its terms, not inclusion of its ROMs or key in a public GitHub repository. AROS has an independent open-source license, but its additional ROM mapping is not currently supported as a tested fallback.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122",
+        "https://www.amigaforever.com/kb/16-128",
+        "https://aros.sourceforge.io/license.html",
+        "https://github.com/aros-development-team/AROS"
+      ]
+    },
+    "amiga1200_040": {
+      "title": "Commodore Amiga / AROS review (amiga1200_040)",
+      "copyright": "Commodore / Amiga original ROMs and their licensed publishers; AROS Development Team for independent AROS code.",
+      "assessment": "Original Kickstart images remain withheld. Owning an Amiga Forever installation enables licensed personal use under its terms, not inclusion of its ROMs or key in a public GitHub repository. AROS has an independent open-source license, but its additional ROM mapping is not currently supported as a tested fallback.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122",
+        "https://www.amigaforever.com/kb/16-128",
+        "https://aros.sourceforge.io/license.html",
+        "https://github.com/aros-development-team/AROS"
+      ]
+    },
+    "amiga500": {
+      "title": "Commodore Amiga / AROS review (amiga500)",
+      "copyright": "Commodore / Amiga original ROMs and their licensed publishers; AROS Development Team for independent AROS code.",
+      "assessment": "Original Kickstart images remain withheld. Owning an Amiga Forever installation enables licensed personal use under its terms, not inclusion of its ROMs or key in a public GitHub repository. AROS has an independent open-source license, but its additional ROM mapping is not currently supported as a tested fallback.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122",
+        "https://www.amigaforever.com/kb/16-128",
+        "https://aros.sourceforge.io/license.html",
+        "https://github.com/aros-development-team/AROS"
+      ]
+    },
+    "amiga600": {
+      "title": "Commodore Amiga / AROS review (amiga600)",
+      "copyright": "Commodore / Amiga original ROMs and their licensed publishers; AROS Development Team for independent AROS code.",
+      "assessment": "Original Kickstart images remain withheld. Owning an Amiga Forever installation enables licensed personal use under its terms, not inclusion of its ROMs or key in a public GitHub repository. AROS has an independent open-source license, but its additional ROM mapping is not currently supported as a tested fallback.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122",
+        "https://www.amigaforever.com/kb/16-128",
+        "https://aros.sourceforge.io/license.html",
+        "https://github.com/aros-development-team/AROS"
+      ]
+    },
+    "aquarius": {
+      "title": "Mattel / Radofin systems (aquarius)",
+      "copyright": "Mattel, Radofin, Microsoft and General Instrument / Microchip according to the particular component.",
+      "assessment": "System, BASIC, graphics and speech data have distinct authors. No applicable public redistribution grant was verified. A GPL emulator core does not relicense separate original EXEC/GROM or speech ROMs.",
+      "sources": [
+        "https://docs.libretro.com/library/freeintv/",
+        "https://github.com/GmEsoft/SP0256_CTS256A-AL2"
+      ]
+    },
+    "archimedes": {
+      "title": "Acorn computers (archimedes)",
+      "copyright": "Acorn Computers, BASIC authors and third-party filesystem/expansion authors.",
+      "assessment": "No grant covering the exact historical ROM revisions was verified. Modern Apache-licensed RISC OS 5 sources do not automatically relicense older RISC OS 2/3 binaries, BBC MOS/BASIC, character ROMs or proprietary expansion ROMs.",
+      "sources": [
+        "https://www.riscosopen.org/content/downloads",
+        "https://chrisacorns.computinghistory.org.uk/docs/Acorn/Tech/Acorn_RISCOS_EULC.pdf"
+      ]
+    },
+    "atari2600": {
+      "title": "Cartridge consoles without separate boot firmware (atari2600)",
+      "copyright": "Game authors retain rights to their cartridge images.",
+      "assessment": "No separate original system BIOS is required by these JEMU models. Game/cartridge files are not included; absence of a BIOS requirement does not license games.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "atari_st": {
+      "title": "Atari ST / EmuTOS (atari_st)",
+      "copyright": "Atari original TOS; EmuTOS contributors and historical GEM authors for the independent replacement.",
+      "assessment": "emutos.img is exactly the official EmuTOS 1.0 512K image and is included under GPL-2.0-or-later with its full version-matched source and license. Original Atari TOS images remain withheld; the EmuTOS permission does not apply to them.",
+      "sources": [
+        "https://emutos.sourceforge.io/",
+        "https://github.com/emutos/emutos/tree/VERSION_1_0"
+      ],
+      "notes": [
+        "Sources: ../../firmware_sources/emutos-1.0-source/. License: ../../licenses/EmuTOS-GPL-2.0.txt. If no original TOS is installed, JEMU tries emutos.img automatically. Compatibility with all software written for Atari TOS is not guaranteed."
+      ]
+    },
+    "atarilynx": {
+      "title": "Atari 8-bit / Lynx (atarilynx)",
+      "copyright": "Atari and original firmware authors.",
+      "assessment": "Historical Xformer bundling permissions are not assumed transferable to all Atari images in JEMU. No grant covering the exact files was verified. Original ROMs remain withheld; the Atari Lynx implementation can use its existing fallback without an original boot ROM.",
+      "sources": [
+        "https://github.com/atari800/atari800/blob/master/DOC/INSTALL",
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "axl": {
+      "title": "Atari 8-bit / Lynx (axl)",
+      "copyright": "Atari and original firmware authors.",
+      "assessment": "Historical Xformer bundling permissions are not assumed transferable to all Atari images in JEMU. No grant covering the exact files was verified. Original ROMs remain withheld; the Atari Lynx implementation can use its existing fallback without an original boot ROM.",
+      "sources": [
+        "https://github.com/atari800/atari800/blob/master/DOC/INSTALL",
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "bbc": {
+      "title": "Acorn computers (bbc)",
+      "copyright": "Acorn Computers, BASIC authors and third-party filesystem/expansion authors.",
+      "assessment": "No grant covering the exact historical ROM revisions was verified. Modern Apache-licensed RISC OS 5 sources do not automatically relicense older RISC OS 2/3 binaries, BBC MOS/BASIC, character ROMs or proprietary expansion ROMs.",
+      "sources": [
+        "https://www.riscosopen.org/content/downloads",
+        "https://chrisacorns.computinghistory.org.uk/docs/Acorn/Tech/Acorn_RISCOS_EULC.pdf"
+      ]
+    },
+    "c128": {
+      "title": "Commodore 8-bit (c128)",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ]
+    },
+    "c16": {
+      "title": "Commodore 8-bit (c16)",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ]
+    },
+    "c64": {
+      "title": "Commodore 8-bit (c64)",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ]
+    },
+    "cc64": {
+      "title": "Commodore 8-bit (cc64)",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ]
+    },
+    "cobra2": {
+      "title": "Turbo Spectrum (cobra2)",
+      "copyright": "The Cismas Foundation (2022), MIT boot firmware; Sinclair/Amstrad original Spectrum ROM.",
+      "assessment": "ts_boot.bin is included with its MIT notice. ts_spectrum.bin matches the permitted ZX48 ROM. The hardware is Turbo Spectrum, not an actual CoBra 2.",
+      "sources": [
+        "https://cobrasov.org/download/",
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt"
+      ]
+    },
+    "coco": {
+      "title": "Tandy / Dragon / VTech systems (coco)",
+      "copyright": "Tandy / Radio Shack, Microsoft, Dragon Data / Eurohard, VTech / Dick Smith and component authors as applicable.",
+      "assessment": "No general redistribution grant was verified for these original BASIC, system, disk and font images. Emulator licenses and disassemblies are not treated as grants from the original firmware authors.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/6809/dragonlib",
+        "https://www.vz200.org/"
+      ]
+    },
+    "cpc": {
+      "title": "Amstrad CPC / Plus (cpc)",
+      "copyright": "Amstrad plc and Locomotive Software; third-party game and extension authors retain their own rights.",
+      "assessment": "Original CPC system firmware is retained under the documented Amstrad/Locomotive permissions, with unchanged notices and acknowledgement. At the maintainer's explicit request, the complete Plus system cartridge, including Burnin' Rubber, is also supplied. Its game is copyright 1990 Ocean Software and is not open source or public domain. No independent general redistribution grant for the game has been verified; the Amstrad firmware permission is not asserted to cover it. Other third-party games and M4 firmware are not included by this exception.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
+        "https://cpc-emu.org/docu_e.html",
+        "https://www.spinpoint.org/"
+      ]
+    },
+    "dragon": {
+      "title": "Tandy / Dragon / VTech systems (dragon)",
+      "copyright": "Tandy / Radio Shack, Microsoft, Dragon Data / Eurohard, VTech / Dick Smith and component authors as applicable.",
+      "assessment": "No general redistribution grant was verified for these original BASIC, system, disk and font images. Emulator licenses and disassemblies are not treated as grants from the original firmware authors.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/6809/dragonlib",
+        "https://www.vz200.org/"
+      ]
+    },
+    "einstein": {
+      "title": "Tatung Einstein (einstein)",
+      "copyright": "Tatung (UK) original MOS firmware.",
+      "assessment": "The original MOS images are available from the specialist archive, but no explicit general redistribution grant for JEMU was found. Kept private; emulator software licensing is separate.",
+      "sources": [
+        "https://www.tatungbytes.co.uk/downloads/einstein-system-rom-mame",
+        "https://www.tatungbytes.co.uk/guides/albert-einstein-emulator-windows"
+      ]
+    },
+    "electron": {
+      "title": "Acorn computers (electron)",
+      "copyright": "Acorn Computers, BASIC authors and third-party filesystem/expansion authors.",
+      "assessment": "No grant covering the exact historical ROM revisions was verified. Modern Apache-licensed RISC OS 5 sources do not automatically relicense older RISC OS 2/3 binaries, BBC MOS/BASIC, character ROMs or proprietary expansion ROMs.",
+      "sources": [
+        "https://www.riscosopen.org/content/downloads",
+        "https://chrisacorns.computinghistory.org.uk/docs/Acorn/Tech/Acorn_RISCOS_EULC.pdf"
+      ]
+    },
+    "enterprise": {
+      "title": "Enterprise computers (enterprise)",
+      "copyright": "Intelligent Software / Enterprise and independent extension-ROM authors.",
+      "assessment": "The inventory mixes original EXOS/BASIC, community updates and third-party applications. No per-image grant was verified for the exact files. Public availability of the emulator ROM pack is not treated as a blanket license for all 68 resources.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/istvan-v/ep128emu"
+      ]
+    },
+    "famicom": {
+      "title": "Nintendo systems (famicom)",
+      "copyright": "Nintendo and individual enhancement-chip / firmware authors.",
+      "assessment": "Original firmware and enhancement-chip dumps remain withheld; no redistribution permission was verified. Built-in emulator HLE behavior is code, not a license to bundle the corresponding original ROM.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://docs.libretro.com/library/"
+      ]
+    },
+    "gamegear": {
+      "title": "Sega systems (gamegear)",
+      "copyright": "Sega original system/TMSS firmware.",
+      "assessment": "No firmware redistribution grant was verified for these exact BIOS images. Open-source Sega emulators do not automatically make Sega firmware redistributable.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/RetroPie/RetroPie-Docs/blob/master/docs/Mega-Drive-Genesis.md"
+      ]
+    },
+    "gb": {
+      "title": "Nintendo systems (gb)",
+      "copyright": "Nintendo and individual enhancement-chip / firmware authors.",
+      "assessment": "Original firmware and enhancement-chip dumps remain withheld; no redistribution permission was verified. Built-in emulator HLE behavior is code, not a license to bundle the corresponding original ROM.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://docs.libretro.com/library/"
+      ]
+    },
+    "gba": {
+      "title": "Nintendo systems (gba)",
+      "copyright": "Nintendo and individual enhancement-chip / firmware authors.",
+      "assessment": "Original firmware and enhancement-chip dumps remain withheld; no redistribution permission was verified. Built-in emulator HLE behavior is code, not a license to bundle the corresponding original ROM.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://docs.libretro.com/library/"
+      ]
+    },
+    "gbc": {
+      "title": "Nintendo systems (gbc)",
+      "copyright": "Nintendo and individual enhancement-chip / firmware authors.",
+      "assessment": "Original firmware and enhancement-chip dumps remain withheld; no redistribution permission was verified. Built-in emulator HLE behavior is code, not a license to bundle the corresponding original ROM.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://docs.libretro.com/library/"
+      ]
+    },
+    "genesis": {
+      "title": "Sega systems (genesis)",
+      "copyright": "Sega original system/TMSS firmware.",
+      "assessment": "No firmware redistribution grant was verified for these exact BIOS images. Open-source Sega emulators do not automatically make Sega firmware redistributable.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/RetroPie/RetroPie-Docs/blob/master/docs/Mega-Drive-Genesis.md"
+      ]
+    },
+    "gx4000": {
+      "title": "Amstrad CPC / Plus (gx4000)",
+      "copyright": "Amstrad plc and Locomotive Software; third-party game and extension authors retain their own rights.",
+      "assessment": "Original CPC system firmware is retained under the documented Amstrad/Locomotive permissions, with unchanged notices and acknowledgement. At the maintainer's explicit request, the complete Plus system cartridge, including Burnin' Rubber, is also supplied. Its game is copyright 1990 Ocean Software and is not open source or public domain. No independent general redistribution grant for the game has been verified; the Amstrad firmware permission is not asserted to cover it. Other third-party games and M4 firmware are not included by this exception.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
+        "https://cpc-emu.org/docu_e.html",
+        "https://www.spinpoint.org/"
+      ]
+    },
+    "hc85": {
+      "title": "Romanian HC-85 (hc85)",
+      "copyright": "ICE Felix / original modifications and Sinclair-derived firmware.",
+      "assessment": "The Amstrad permission for the original ZX48 image is not assumed to license every independently modified clone ROM. No separate grant for the exact HC85.ROM was verified.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "iie": {
+      "title": "IIE",
+      "copyright": "Original manufacturers and component authors; present-day ownership not established by this review.",
+      "assessment": "No file-specific redistribution permission was verified for the proprietary images in this folder. They remain withheld; an emulator/source-code license does not license separate ROM dumps.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "iiedrive": {
+      "title": "IIEDRIVE",
+      "copyright": "Original manufacturers and component authors; present-day ownership not established by this review.",
+      "assessment": "No file-specific redistribution permission was verified for the proprietary images in this folder. They remain withheld; an emulator/source-code license does not license separate ROM dumps.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "iigs": {
+      "title": "IIGS",
+      "copyright": "Original manufacturers and component authors; present-day ownership not established by this review.",
+      "assessment": "No file-specific redistribution permission was verified for the proprietary images in this folder. They remain withheld; an emulator/source-code license does not license separate ROM dumps.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "intellivision": {
+      "title": "Mattel / Radofin systems (intellivision)",
+      "copyright": "Mattel, Radofin, Microsoft and General Instrument / Microchip according to the particular component.",
+      "assessment": "System, BASIC, graphics and speech data have distinct authors. No applicable public redistribution grant was verified. A GPL emulator core does not relicense separate original EXEC/GROM or speech ROMs.",
+      "sources": [
+        "https://docs.libretro.com/library/freeintv/",
+        "https://github.com/GmEsoft/SP0256_CTS256A-AL2"
+      ]
+    },
+    "jaguar": {
+      "title": "Atari Jaguar (jaguar)",
+      "copyright": "Atari original boot ROM and waveform data; independent emulator authors have separate code licenses.",
+      "assessment": "Hasbro's open-platform announcement allows unlicensed development, but no clear file-specific copyright grant for these exact boot/waveform dumps was verified. Platform patents/development rights are not assumed to license every binary image.",
+      "sources": [
+        "https://www.atariage.com/Jaguar/faq/?SystemID=JAGUAR",
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "lynx": {
+      "title": "Camputers Lynx (lynx)",
+      "copyright": "Camputers and original firmware authors.",
+      "assessment": "The reference FPGA project explicitly distinguishes its GPL core from author-owned preservation ROMs. No transferable firmware grant was verified; preservation availability alone is insufficient for this public bundle.",
+      "sources": [
+        "https://github.com/Kyp069/lynx",
+        "https://docs.mamedev.org/initialsetup/mameintro.html"
+      ]
+    },
+    "msx": {
+      "title": "MSX computers (msx)",
+      "copyright": "Microsoft, ASCII and individual hardware/firmware publishers.",
+      "assessment": "Original BIOS, BASIC, disk, logo and Kanji images can have different owners. No applicable grant for the exact current binaries was verified. An open BIOS alternative is a separate component and has not been substituted or compatibility-tested here.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://www.msx.org/wiki/MSX-DOS"
+      ]
+    },
+    "msx2": {
+      "title": "MSX computers (msx2)",
+      "copyright": "Microsoft, ASCII and individual hardware/firmware publishers.",
+      "assessment": "Original BIOS, BASIC, disk, logo and Kanji images can have different owners. No applicable grant for the exact current binaries was verified. An open BIOS alternative is a separate component and has not been substituted or compatibility-tested here.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://www.msx.org/wiki/MSX-DOS"
+      ]
+    },
+    "mtx": {
+      "title": "Memotech MTX (mtx)",
+      "copyright": "Memotech / firmware authors; current rights chain not established.",
+      "assessment": "MEMU sources contain byte listings of original ROMs. MEMU's own Unlicense is not treated as a relicensing of Memotech firmware. No separate publisher grant for these exact dumps was verified.",
+      "sources": [
+        "https://memotech-bill.github.io/MEMU/",
+        "https://github.com/Memotech-Bill/MEMU/blob/main/src/memu/LICENSE.txt"
+      ]
+    },
+    "n64": {
+      "title": "Nintendo systems (n64)",
+      "copyright": "Nintendo and individual enhancement-chip / firmware authors.",
+      "assessment": "Original firmware and enhancement-chip dumps remain withheld; no redistribution permission was verified. Built-in emulator HLE behavior is code, not a license to bundle the corresponding original ROM.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://docs.libretro.com/library/"
+      ]
+    },
+    "nes": {
+      "title": "Cartridge consoles without separate boot firmware (nes)",
+      "copyright": "Game authors retain rights to their cartridge images.",
+      "assessment": "No separate original system BIOS is required by these JEMU models. Game/cartridge files are not included; absence of a BIOS requirement does not license games.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "next": {
+      "title": "ZX Spectrum Next (next)",
+      "copyright": "Garry Lancaster, Fabio Belavenuto and Victor Trucco for GPL loader code; Sinclair/Amstrad/Sky and other authors for system ROM components.",
+      "assessment": "The loader is GPL-3.0-or-later, distinct from proprietary NextZXOS ROMs. A firmware source tree was found, but a version-matched build/provenance for this exact historical loader binary has not been established; the loader remains withheld pending that match. NextZXOS and Multiface images remain withheld separately.",
+      "sources": [
+        "https://gitlab.com/thesmog358/tbblue/-/tree/master/src/firmware",
+        "https://www.specnext.com/latestdistro/"
+      ],
+      "notes": [
+        "This is a conditional source-provenance hold, not a claim that GPL firmware cannot be redistributed."
+      ]
+    },
+    "ngp": {
+      "title": "Neo Geo Pocket / Color (ngp)",
+      "copyright": "tixul (2026) for the MIT HLE replacement; SNK for original BIOS images.",
+      "assessment": "The bundled bios_hle.bin is replacement code under MIT, with the full notice preserved. This does not grant redistribution rights for original SNK ngp_bios.bin/ngpc_bios.bin dumps.",
+      "sources": [
+        "https://github.com/Tixul/Ngpcraft_emulator"
+      ],
+      "notes": [
+        "License: ../../licenses/NGP-HLE-MIT.txt. The HLE replacement is used if no original BIOS is installed."
+      ]
+    },
+    "oric": {
+      "title": "Oric systems (oric)",
+      "copyright": "Tangerine / Oric, Tansoft and individual disk-interface authors.",
+      "assessment": "The Oric archive explicitly states that a free download is not necessarily freeware. No transferable permission for these exact BASIC/Microdisc dumps was verified; they remain withheld.",
+      "sources": [
+        "https://www.oric.org/faq/",
+        "https://osdk.org/"
+      ]
+    },
+    "pc486": {
+      "title": "PC 486 (pc486)",
+      "copyright": "AMI, Award, Phoenix, motherboard/video vendors and other firmware authors as applicable.",
+      "assessment": "No redistribution license was verified for the installed proprietary motherboard and video BIOS dumps. These are not SeaBIOS/VGABIOS builds merely because they run in an open-source emulator. NVRAM/backups and artwork in the historical inventory are not required firmware.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://www.seabios.org/"
+      ]
+    },
+    "pcw": {
+      "title": "Amstrad PCW (pcw)",
+      "copyright": "Amstrad original bootstrap/printer-controller firmware; Locomotive, Digital Research and application authors for separate software.",
+      "assessment": "Original small controller/bootstrap resources are retained under the historical Amstrad firmware permission. This is not a license for LocoScript or arbitrary boot disks; disk images remain withheld.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
+        "https://simon.mooli.org.uk/LXF/Amstrad/Amstrad.html"
+      ]
+    },
+    "pcw16": {
+      "title": "Amstrad PcW16 (pcw16)",
+      "copyright": "Amstrad, Creative Technology / Rosanne component authors.",
+      "assessment": "No sufficiently specific redistribution permission for the combined pcw045.sys flash image was verified. The CPC/Spectrum grant is not treated as a blanket license for every third-party application embedded in a PCW16 image.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt"
+      ]
+    },
+    "pcw9512": {
+      "title": "Amstrad PCW (pcw9512)",
+      "copyright": "Amstrad original bootstrap/printer-controller firmware; Locomotive, Digital Research and application authors for separate software.",
+      "assessment": "Original small controller/bootstrap resources are retained under the historical Amstrad firmware permission. This is not a license for LocoScript or arbitrary boot disks; disk images remain withheld.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
+        "https://simon.mooli.org.uk/LXF/Amstrad/Amstrad.html"
+      ]
+    },
+    "pet": {
+      "title": "Commodore 8-bit (pet)",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ]
+    },
+    "plus": {
+      "title": "Amstrad CPC / Plus (plus)",
+      "copyright": "Amstrad plc and Locomotive Software; third-party game and extension authors retain their own rights.",
+      "assessment": "Original CPC system firmware is retained under the documented Amstrad/Locomotive permissions, with unchanged notices and acknowledgement. At the maintainer's explicit request, the complete Plus system cartridge, including Burnin' Rubber, is also supplied. Its game is copyright 1990 Ocean Software and is not open source or public domain. No independent general redistribution grant for the game has been verified; the Amstrad firmware permission is not asserted to cover it. Other third-party games and M4 firmware are not included by this exception.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
+        "https://cpc-emu.org/docu_e.html",
+        "https://www.spinpoint.org/"
+      ]
+    },
+    "plus4": {
+      "title": "Commodore 8-bit (plus4)",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ]
+    },
+    "riscpc": {
+      "title": "Acorn computers (riscpc)",
+      "copyright": "Acorn Computers, BASIC authors and third-party filesystem/expansion authors.",
+      "assessment": "No grant covering the exact historical ROM revisions was verified. Modern Apache-licensed RISC OS 5 sources do not automatically relicense older RISC OS 2/3 binaries, BBC MOS/BASIC, character ROMs or proprietary expansion ROMs.",
+      "sources": [
+        "https://www.riscosopen.org/content/downloads",
+        "https://chrisacorns.computinghistory.org.uk/docs/Acorn/Tech/Acorn_RISCOS_EULC.pdf"
+      ]
+    },
+    "samcoupe": {
+      "title": "SAM Coupe (samcoupe)",
+      "copyright": "Andrew J. A. Wright / Miles Gordon Technology for the system ROM; separate SAMDOS and speech-chip authors.",
+      "assessment": "The system ROM is included under Andrew Wright's express 16 April 2008 free-redistribution grant. The 3.1 image differs from the official 3.0 image only in the documented version byte and plc/PLC lettering. This grant does not cover SAMDOS or General Instrument speech data. JEMU now treats absent optional speech firmware as optional.",
+      "sources": [
+        "https://www.worldofsam.org/products/rom",
+        "https://www.worldofsam.org/copyrights/andy-wright",
+        "https://github.com/simonowen/samrom"
+      ],
+      "notes": [
+        "System-ROM notice: ../../licenses/SAM-ROM.txt. The accompanying source directory is a reference for ROM30; its README documents the four-byte 3.1 variant."
+      ]
+    },
+    "sega": {
+      "title": "Shared implementation / legacy support folder (sega)",
+      "copyright": "No separate firmware set selected by this support folder.",
+      "assessment": "Use the active model destinations in ROM_LIST_EN.md. This support directory is not an additional firmware installation target.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "sg1000": {
+      "title": "Cartridge consoles without separate boot firmware (sg1000)",
+      "copyright": "Game authors retain rights to their cartridge images.",
+      "assessment": "No separate original system BIOS is required by these JEMU models. Game/cartridge files are not included; absence of a BIOS requirement does not license games.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "sms": {
+      "title": "Sega systems (sms)",
+      "copyright": "Sega original system/TMSS firmware.",
+      "assessment": "No firmware redistribution grant was verified for these exact BIOS images. Open-source Sega emulators do not automatically make Sega firmware redistributable.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/RetroPie/RetroPie-Docs/blob/master/docs/Mega-Drive-Genesis.md"
+      ]
+    },
+    "snes": {
+      "title": "Nintendo systems (snes)",
+      "copyright": "Nintendo and individual enhancement-chip / firmware authors.",
+      "assessment": "Original firmware and enhancement-chip dumps remain withheld; no redistribution permission was verified. Built-in emulator HLE behavior is code, not a license to bundle the corresponding original ROM.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://docs.libretro.com/library/"
+      ]
+    },
+    "spectrum": {
+      "title": "Sinclair / Amstrad ZX Spectrum (spectrum)",
+      "copyright": "Sinclair Research / Amstrad for original 48K/128K/+ system code; separate interface authors.",
+      "assessment": "Original 48K/128K/+ system images are included without charging for the ROMs and with copyright retained. Interface 1/2 is explicitly outside the Amstrad grant; IF1-2.ROM has been withheld. Games and third-party interfaces require separate permission.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt"
+      ]
+    },
+    "spectrum+3": {
+      "title": "Sinclair / Amstrad ZX Spectrum (spectrum+3)",
+      "copyright": "Sinclair Research / Amstrad for original 48K/128K/+ system code; separate interface authors.",
+      "assessment": "Original 48K/128K/+ system images are included without charging for the ROMs and with copyright retained. Interface 1/2 is explicitly outside the Amstrad grant; IF1-2.ROM has been withheld. Games and third-party interfaces require separate permission.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt"
+      ]
+    },
+    "spectrum128k": {
+      "title": "Sinclair / Amstrad ZX Spectrum (spectrum128k)",
+      "copyright": "Sinclair Research / Amstrad for original 48K/128K/+ system code; separate interface authors.",
+      "assessment": "Original 48K/128K/+ system images are included without charging for the ROMs and with copyright retained. Interface 1/2 is explicitly outside the Amstrad grant; IF1-2.ROM has been withheld. Games and third-party interfaces require separate permission.",
+      "sources": [
+        "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt"
+      ]
+    },
+    "ti99": {
+      "title": "Texas Instruments TI-99/4A (ti99)",
+      "copyright": "Texas Instruments and individual cartridge/peripheral authors.",
+      "assessment": "Classic99 explicitly distributes named TI programs under its own TI license. Its manual does not establish a transferable general grant for JEMU. All current original TI images remain withheld; the JS99er emulator GPL does not independently license TI dumps.",
+      "sources": [
+        "https://github.com/tursilion/classic99",
+        "https://github.com/tursilion/classic99/blob/main/dist/Classic99%20Manual.pdf"
+      ],
+      "notes": [
+        "Primary license reference inspected: Classic99 Manual, page 3 (Copyrights)."
+      ]
+    },
+    "to8": {
+      "title": "Thomson TO8 (to8)",
+      "copyright": "Thomson and Microsoft / original firmware authors.",
+      "assessment": "Original monitor, BASIC and disk firmware remain withheld: no applicable publisher grant for these exact images was verified. Freely downloadable emulator source does not establish a license for its ROM package.",
+      "sources": [
+        "https://teoemulator.sourceforge.net/docs/teo_win_en.htm",
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "trs80": {
+      "title": "Tandy / Dragon / VTech systems (trs80)",
+      "copyright": "Tandy / Radio Shack, Microsoft, Dragon Data / Eurohard, VTech / Dick Smith and component authors as applicable.",
+      "assessment": "No general redistribution grant was verified for these original BASIC, system, disk and font images. Emulator licenses and disassemblies are not treated as grants from the original firmware authors.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/6809/dragonlib",
+        "https://www.vz200.org/"
+      ]
+    },
+    "vic20": {
+      "title": "Commodore 8-bit (vic20)",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ]
+    },
+    "vz": {
+      "title": "Tandy / Dragon / VTech systems (vz)",
+      "copyright": "Tandy / Radio Shack, Microsoft, Dragon Data / Eurohard, VTech / Dick Smith and component authors as applicable.",
+      "assessment": "No general redistribution grant was verified for these original BASIC, system, disk and font images. Emulator licenses and disassemblies are not treated as grants from the original firmware authors.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://github.com/6809/dragonlib",
+        "https://www.vz200.org/"
+      ]
+    },
+    "z9001": {
+      "title": "Robotron systems (z9001)",
+      "copyright": "VEB Messelektronik Dresden / original firmware authors; current rights ownership unresolved.",
+      "assessment": "JKCEMU's README explicitly excludes ROM and disk contents from the emulator software GPL. No separate grant for these original firmware dumps was verified; they remain withheld.",
+      "sources": [
+        "https://github.com/lipro-pkgs/jkcemu/blob/master/README.txt"
+      ]
+    },
+    "zx": {
+      "title": "Shared implementation / legacy support folder (zx)",
+      "copyright": "No separate firmware set selected by this support folder.",
+      "assessment": "Use the active model destinations in ROM_LIST_EN.md. This support directory is not an additional firmware installation target.",
+      "sources": [
+        "https://www.mamedev.org/legal.html"
+      ]
+    },
+    "zx80": {
+      "title": "Sinclair ZX / Open80 / Open81 (zx80)",
+      "copyright": "Nine Tiles Networks Ltd.; Open80 copyright 1979, Open81 copyright 1981.",
+      "assessment": "The provided images exactly match the GPL-2.0-or-later firmware in sz81 2.1.7. Corresponding assembly source, build instructions and GPL text are supplied. This is an independent GPL grant, not the Amstrad Spectrum permission.",
+      "sources": [
+        "https://sz81.sourceforge.net/",
+        "https://andrewowen.net/blog/reusing-code-reverse-engineering-and-collaboration/"
+      ],
+      "notes": [
+        "Sources: ../../firmware_sources/open80-open81-source/. License: ../../licenses/Open80-Open81-GPL-2.0.txt."
+      ]
+    },
+    "zx81": {
+      "title": "Sinclair ZX / Open80 / Open81 (zx81)",
+      "copyright": "Nine Tiles Networks Ltd.; Open80 copyright 1979, Open81 copyright 1981.",
+      "assessment": "The provided images exactly match the GPL-2.0-or-later firmware in sz81 2.1.7. Corresponding assembly source, build instructions and GPL text are supplied. This is an independent GPL grant, not the Amstrad Spectrum permission.",
+      "sources": [
+        "https://sz81.sourceforge.net/",
+        "https://andrewowen.net/blog/reusing-code-reverse-engineering-and-collaboration/"
+      ],
+      "notes": [
+        "Sources: ../../firmware_sources/open80-open81-source/. License: ../../licenses/Open80-Open81-GPL-2.0.txt."
+      ]
+    }
+  }
+}

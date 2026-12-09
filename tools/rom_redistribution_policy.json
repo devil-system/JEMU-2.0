@@ -1,0 +1,42 @@
+{
+  "default": "withhold unless exact hash explicitly permitted",
+  "permitted": {
+    "a26369eabba472dea453a763a2ad7e0705c8865811a5692101fdbf935af774bf": "The Cismas Foundation MIT notice / permitted original ZX48 ROM",
+    "40bafa09661908fd2e906f9d058866a92f0040e77b19e7409d717bf402d8cdeb": "The Cismas Foundation MIT notice / permitted original ZX48 ROM",
+    "f6d6fe37d907df713c32326314bc06348e14f2ea1397e11bb02d003588a58d2d": "The Cismas Foundation MIT notice / permitted original ZX48 ROM",
+    "d55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "ea65e0fb44ee93ede4b6c507509b7e5ddf497fb7155023bea91ef229469fa04d": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "4b650a78149b1c679224621473594c0e15b97a0113bbe73c0c8d51ef14bfb77e": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "bc3828a25dd8c528d2b000d6b9b3625dc9a152797552c484dcca372d8d03bc7a": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "58503070d553d7152a2dbce40976418281a8bf1f4a5a7ede75269f2e39275977": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "8cc52911a2edf650641ef09425e0ce1b284635973b981b703504954503b036d6": "JEMU/Devil-System CPCDOS project component",
+    "ce133ea170940147f6c73d6c9f9e7a05be81fc8ff9aae8386011c47e593852bf": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "edca8a0beddc281f2c72d74d783356fa670833cbdedda167c544264f1876c85d": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "07f854d62530fe4348c20853d0fc045f2394297886414d5aa5c6ed8cd3cfa8a5": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "4bb8a915c456bc4efb869eb607669d91af15849e02b4014b2c43317752a41dd9": "Replacement HLE BIOS, tixul MIT; see licenses/NGP-HLE-MIT.txt",
+    "addbbbf9d1e997004d10212f898c09438041dc0dd6209f8aebd3e182ebb5ca2c": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "24d530b5452a3564d5e907c5de71b5985cb05f5558e51679b56b8bbcda12bde3": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "c7f45d8c103b27d72e77e7b13ffc1414e50f3193c6e38bd220835f1c48f7205f": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "97d9bca8ac620bb3e9a4c09f913aee630c78574d9e93a0b24eb9d864e0f36284": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "8d1d4b423aedfe9470f6c9158c43ef2b4017fd7dc330a5c172cb4008f053dee8": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "9d8e3152a0181fe146c7172f9b0b59031a5fbe35580a28440d64693415e7be09": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "5a15b395a60f6cae87c80d560265d7f5ce3bf99f5ee8c57598d32918c106696d": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "32e44e9c622a8e50f1c46e88a1008df7c7583244c3d3736c9d5e406b98c8ff04": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "aa92f4e0c8ef1f324b9d565009d1f1b37079057ebc97c39a6def33209e29499e": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "4ded16ccbcaf8043ed9acec49556dd04e79910d2e32e4bda6e5f4dbbd8c25a09": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "3ba308f23b9471d13d9ba30c23030059a9ce5d4b317b85b86274b132651d1425": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "8d93c3342321e9d1e51d60afcd7d15f6a7afd978c231b43435a7c0757c60b9a3": "Original Amstrad/Sinclair firmware; redistribution permission, copyright retained",
+    "2d3a2f32ebc5675219784ee1aa0123cbe79c1a2ab8f3b5396143a3bc5763a460": "EmuTOS 1.0 GPL-2.0-or-later; exact official image matched; source and license in firmware_sources/ and licenses/",
+    "e7ec9cd06fb2d479a807cf1739e75f3ef4975c12869be3d3a991232c57d1688d": "Andrew Wright free redistribution grant 2008-04-16; ROM 3.1 variant verified against documented four-byte difference from ROM30",
+    "9374711cb6a5fd53c1c98d1d20ecb444d01d621a322f3d066ef216d515ac5161": "Open80 GPL-2.0-or-later, Nine Tiles Networks; exact sz81 image matched; corresponding source and license supplied",
+    "14ad84f4243efcd41587ff46ab932d11087043e8d455a1ed2a227b9657828dfa": "Open81 GPL-2.0-or-later, Nine Tiles Networks; exact sz81 image matched; corresponding source and license supplied",
+    "8aa7ca13d31f38105291185ac412dc995424bf3143d4bbc2bc0bae8380c25820": "Maintainer-requested complete Plus system cartridge; Amstrad/Locomotive firmware and separately copyrighted Ocean game; no independent game redistribution grant verified"
+  },
+  "inclusion_exceptions": {
+    "8aa7ca13d31f38105291185ac412dc995424bf3143d4bbc2bc0bae8380c25820": {
+      "copyright": "Ocean Software game / Amstrad and Locomotive firmware",
+      "game_permission_verified": false,
+      "basis": "Explicit maintainer request to retain complete original cartridge; not covered by emulator source license"
+    }
+  }
+}

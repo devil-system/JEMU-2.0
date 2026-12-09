@@ -1,0 +1,138 @@
+package jemu.util;
+
+import java.io.*;
+import java.net.URISyntaxException;
+import java.util.Arrays;
+
+/** External firmware beside JEMU.jar; bundled firmware remains a development fallback. */
+public final class RomFiles {
+    private RomFiles() {}
+
+    public static File applicationDirectory() {
+        try {
+            File source = new File(RomFiles.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            return source.isDirectory() ? source : source.getParentFile();
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException("Cannot locate JEMU directory", e);
+        }
+    }
+
+    /** New releases use full Amiga names; existing development folders still work. */
+    public static String systemName(String name) {
+        String canonical = name.replaceFirst("^a(500|600|1200)(.*)$", "amiga$1$2");
+        return new File(applicationDirectory(), "system/" + canonical).isDirectory()
+                || new File("system/" + canonical).isDirectory() ? canonical : name;
+    }
+
+    public static String systemDirectory(String name) { return "system/" + systemName(name); }
+
+    private static String externalPath(String name) {
+        String path = name.replace('\\', '/');
+        while (path.startsWith("/")) path = path.substring(1);
+        if (path.startsWith("jemu/")) path = path.substring(5);
+        path = path.replace("/roms/", "/rom/");
+        if (path.startsWith("system/")) {
+            int slash = path.indexOf('/', 7);
+            if (slash > 0) path = "system/" + systemName(path.substring(7, slash)) + path.substring(slash);
+        }
+        if (path.equals("system/ngp/bios_hle.bin")) path = "system/ngp/rom/bios_hle.bin";
+        if (path.equals("system/cpc/M4ROM.ROM")) path = "system/cpc/rom/M4ROM.ROM";
+        return path;
+    }
+
+    /** Official Amiga Forever filenames are accepted without renaming. */
+    private static String officialAmigaPath(String path) {
+        if (!path.startsWith("system/amiga/rom/")) return null;
+        String file = path.substring(path.lastIndexOf('/') + 1);
+        String alias = null;
+        if (file.equals("kick13.rom")) alias = "amiga-os-130.rom";
+        else if (file.equals("kick20.rom")) alias = "amiga-os-204.rom";
+        else if (file.equals("kick205.rom")) alias = "amiga-os-205-a600.rom";
+        else if (file.equals("kick30.rom")) alias = "amiga-os-300-a1200.rom";
+        else if (file.equals("kick31.rom")) alias = "amiga-os-310-a1200.rom";
+        return alias == null ? null : path.substring(0, path.lastIndexOf('/') + 1) + alias;
+    }
+
+    private static File externalFile(String name) {
+        String path = externalPath(name), alias = officialAmigaPath(path);
+        for (File base : new File[]{applicationDirectory(), new File(".")}) {
+            File file = new File(base, path);
+            if (file.isFile()) return file;
+            if (alias != null) {
+                file = new File(base, alias);
+                if (file.isFile()) return file;
+            }
+        }
+        String legacy = name.replace('\\', '/');
+        while (legacy.startsWith("/")) legacy = legacy.substring(1);
+        if (!legacy.startsWith("jemu/")) legacy = "jemu/" + legacy;
+        File file = new File(applicationDirectory(), legacy);
+        return file.isFile() ? file : null;
+    }
+
+    public static InputStream open(String name) throws IOException {
+        File file = externalFile(name);
+        if (file != null) return new FileInputStream(file);
+        String resource = name.replace('\\', '/');
+        while (resource.startsWith("/")) resource = resource.substring(1);
+        if (!resource.startsWith("jemu/")) resource = "jemu/" + resource;
+        return RomFiles.class.getResourceAsStream("/" + resource);
+    }
+
+    public static boolean exists(String name) {
+        try (InputStream in = open(name)) { return in != null; }
+        catch (IOException e) { return false; }
+    }
+
+    public static byte[] read(String name) throws IOException {
+        File file = externalFile(name);
+        try (InputStream in = file == null ? open(name) : new FileInputStream(file)) {
+            if (in == null) throw new FileNotFoundException("ROM not found: " + new File(applicationDirectory(), externalPath(name)));
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] block = new byte[8192];int count;
+            while ((count = in.read(block)) != -1) out.write(block, 0, count);
+            byte[] data = out.toByteArray();
+            byte[] header = "AMIROMTYPE1".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            if (data.length >= header.length && Arrays.equals(header, Arrays.copyOf(data, header.length))) {
+                if (file == null) throw new IOException("Encoded Cloanto ROM must be external, with rom.key in the same folder: " + name);
+                return decodeCloanto(data, file);
+            }
+            return data;
+        }
+    }
+
+    /** Decode only in memory using the user's key. Never persist decoded firmware. */
+    private static byte[] decodeCloanto(byte[] encoded, File rom) throws IOException {
+        File keyFile = new File(rom.getParentFile(), "rom.key");
+        if (!keyFile.isFile()) throw new IOException("Cloanto ROM requires rom.key in the same folder: " + keyFile);
+        byte[] key = java.nio.file.Files.readAllBytes(keyFile.toPath());
+        if (key.length == 0) throw new IOException("Cloanto rom.key is empty: " + keyFile);
+        int size = encoded.length - 11;
+        if (size != 262144 && size != 524288) {
+            Arrays.fill(key, (byte)0);
+            throw new IOException("Unsupported Cloanto Kickstart payload size: " + size + " bytes: " + rom);
+        }
+        byte[] decoded = new byte[size];
+        try {
+            for (int i = 0; i < size; i++) decoded[i] = (byte)(encoded[i + 11] ^ key[i % key.length]);
+        } finally { Arrays.fill(key, (byte)0); }
+        long sum = 0;
+        for (int i = 0; i < size; i += 4) {
+            long word = ((decoded[i] & 255L) << 24) | ((decoded[i + 1] & 255L) << 16)
+                    | ((decoded[i + 2] & 255L) << 8) | (decoded[i + 3] & 255L);
+            sum += word;
+            sum = (sum & 0xffffffffL) + (sum >>> 32);
+        }
+        if (sum != 0xffffffffL) {
+            Arrays.fill(decoded, (byte)0);
+            throw new IOException("Cloanto Kickstart checksum failed; rom.key does not match or ROM is damaged: " + rom);
+        }
+        return decoded;
+    }
+
+    public static byte[] read(String name, int size) throws IOException {
+        byte[] data = read(name);
+        if (data.length < size) throw new IOException("ROM size mismatch: " + name + ": expected " + size + " bytes, got " + data.length);
+        return data.length == size ? data : Arrays.copyOf(data, size);
+    }
+}

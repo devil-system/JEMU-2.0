@@ -1,0 +1,15 @@
+Firmware source directories supplied with this release:
+
+EmuTOS 1.0: https://github.com/emutos/emutos/tree/VERSION_1_0
+Source directory: firmware_sources/emutos-1.0-source/
+Official image source: https://sourceforge.net/projects/emutos/files/emutos/1.0/emutos-512k-1.0.zip
+The local image is byte-identical to etos512k.img. Full GPLv2-or-later source and license supplied.
+
+Open80/Open81: https://sz81.sourceforge.net/
+Source directory: firmware_sources/open80-open81-source/
+Original source distribution: https://sourceforge.net/projects/sz81/files/sz81/2.1.7/sz81-2.1.7-source.tar.gz
+The two images match data/zx80.rom and data/zx81.rom. Preferred assembly sources and build instructions in open8x/. GPLv2-or-later.
+
+SAM ROM30 source reference: https://github.com/simonowen/samrom
+Source directory: firmware_sources/samrom-source/
+ROM binaries stripped from source directory; only source, build files and GPL retained. The included ROM31 binary is separately covered by the author redistribution permission.

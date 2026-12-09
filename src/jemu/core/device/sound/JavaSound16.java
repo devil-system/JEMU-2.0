@@ -1,0 +1,12 @@
+package jemu.core.device.sound;
+import javax.sound.sampled.*;
+import java.util.Arrays;
+/** 44.1-kHz signed 16-bit stereo backend with JavaSound's existing frame clock. */
+public final class JavaSound16 extends JavaSound {
+    public JavaSound16(){super(44,true);}
+    @Override protected void init(){fallbackStartNanos=System.nanoTime();format=SoundUtil.PCM16;channels=2;data=new byte[samples*4];AudioFormat pcm=new AudioFormat(SAMPLE_RATE,16,2,true,false);try{line=AudioSystem.getSourceDataLine(pcm);line.open(pcm,SAMPLE_RATE/12*4);}catch(Exception e){line=null;System.err.println("JavaSound PCM16 unavailable: "+e.getMessage());}}
+    @Override public void writeStereo(int left,int right){writeStereo16((left-128)<<8,(right-128)<<8);}
+    @Override public void writeMono(int value){writeStereo(value,value);}
+    @Override public void writeStereo16(int left,int right){left=Math.max(-32768,Math.min(32767,left));right=Math.max(-32768,Math.min(32767,right));data[offset++]=(byte)left;data[offset++]=(byte)(left>>>8);data[offset++]=(byte)right;data[offset++]=(byte)(right>>>8);if(offset==data.length){if(line!=null&&line.isRunning())line.write(data,0,data.length);offset=0;}updates++;}
+    @Override public void resync(){offset=0;fallbackStartNanos=System.nanoTime();Arrays.fill(data,(byte)0);if(line==null)return;line.flush();startCount=line.getLongFramePosition();for(int remaining=SAMPLE_RATE/10*4;remaining>0;){int count=Math.min(data.length,remaining);line.write(data,0,count);remaining-=count;}}
+}

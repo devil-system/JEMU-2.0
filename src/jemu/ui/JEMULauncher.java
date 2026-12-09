@@ -1,0 +1,21 @@
+package jemu.ui;
+
+/** Applies Java2D options before the Swing launcher initializes AWT. */
+public final class JEMULauncher {
+    public static final String OPENGL_SETTING = "VIDEO_JAVA2D_OPENGL";
+
+    private JEMULauncher() {
+    }
+
+    static void configureGraphics() {
+        if (Settings.getBoolean(OPENGL_SETTING, false)
+                && System.getProperty("sun.java2d.opengl") == null) {
+            System.setProperty("sun.java2d.opengl", "True");
+        }
+    }
+
+    public static void main(String[] args) {
+        configureGraphics();
+        LauncherDialog.main(args);
+    }
+}

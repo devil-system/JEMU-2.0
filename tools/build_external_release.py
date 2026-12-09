@@ -1,0 +1,202 @@
+"""Create the portable JEMU release with firmware external to code and JAR."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+CHANGED = [
+    'jemu/util/RomFiles.java', 'jemu/core/device/Computer.java', 'jemu/ui/JEMU.java', 'jemu/ui_retro/RetroJEMU.java',
+    'jemu/system/pc486/PC486EGA.java', 'jemu/system/amiga/Amiga500.java',
+    'jemu/system/amiga/Amiga600.java', 'jemu/system/amiga/Amiga1200.java',
+    'jemu/system/amiga/SaveStateManager.java', 'jemu/system/amiga/ModuleRipper.java',
+    'jemu/system/cpc/M4Board.java', 'jemu/system/cpc/CPCDos.java',
+    'jemu/system/jaguar/java/JavaJaguarCore.java', 'jemu/system/ngp/NeoGeoPocket.java',
+    'jemu/system/n64/N64.java', 'jemu/system/ti99/TI99.java',
+    'jemu/system/intellivision/IntellivoiceSynthesizer.java',
+    'jemu/system/oric/Oric.java', 'jemu/system/atarilynx/AtariLynx.java',
+    'jemu/system/samcoupe/SamCoupe.java',
+]
+DOCS = {'.txt', '.md', '.py', '.asm', '.s', '.c', '.h'}
+MEDIA = {'file', 'files', 'state', 'save', 'saves', 'hdd', 'modules'}
+DIAGNOSTICS_FILE = ROOT / 'tools/excluded_diagnostics.json'
+DIAGNOSTICS = set(json.loads(DIAGNOSTICS_FILE.read_text(encoding='utf-8'))) if DIAGNOSTICS_FILE.is_file() else set()
+
+
+def binary_text(data):
+    if data.startswith((b'\xff\xfe', b'\xfe\xff')):
+        try:
+            data.decode('utf-16')
+            return False
+        except UnicodeError:
+            pass
+    return (data.startswith((b'PK\x03\x04', b'RIFF', b'7z\xbc\xaf\x27\x1c', b'Rar!', b'\x1f\x8b'))
+            or b'\0' in data
+            or (bool(data) and sum(b < 32 and b not in (9,10,12,13,27) for b in data) / len(data) > .02))
+
+
+def unused_resource(name, data):
+    path = Path(name)
+    normalized = path.as_posix()
+    if normalized in DIAGNOSTICS:
+        return True
+    if path.suffix == '.class':
+        outer = normalized.split('$', 1)[0].removesuffix('.class') + '.java'
+        if outer in DIAGNOSTICS:
+            return True
+    if path.name.lower() == 'rom.key' or path.suffix.lower() in {'.py', '.pyc', '.zip', '.7z', '.rar'}:
+        return True
+    if path.suffix.lower() == '.txt' and binary_text(data):
+        return True
+    return len(path.parts) == 1 and 'Probe' in path.name and path.suffix in {'.java', '.class'}
+
+
+def canonical(name):
+    return re.sub(r'^a(500|600|1200)(.*)$', r'amiga\1\2', name)
+
+
+def firmware_target(name):
+    parts = Path(name).parts
+    if len(parts) < 4 or parts[:2] != ('jemu', 'system'):
+        return None
+    system, rest = canonical(parts[2]), list(parts[3:])
+    if rest[0] in ('rom', 'roms'):
+        return Path('system', system, 'rom', *rest[1:])
+    if rest == ['bios_hle.bin'] or rest == ['M4ROM.ROM']:
+        return Path('system', system, 'rom', *rest)
+    return None
+
+
+def skip_media(name):
+    parts = Path(name).parts
+    return len(parts) > 3 and parts[:2] == ('jemu', 'system') and any(p.lower() in MEDIA for p in parts[3:-1])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, default=ROOT / 'release')
+    parser.add_argument('--jdk', type=Path, default=Path(os.environ.get('JAVA_HOME', r'C:\Program Files\Eclipse Foundation\jdk-8.0.302.8-hotspot')))
+    args = parser.parse_args()
+    out = args.output.resolve();out.mkdir(parents=True, exist_ok=True)
+    work = ROOT / 'build/release-work';classes = work / 'classes';classes.mkdir(parents=True, exist_ok=True)
+    empty = work / 'empty-source';empty.mkdir(exist_ok=True)
+    javac = args.jdk / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
+    subprocess.run([str(javac), '-encoding', 'UTF-8', '-source', '8', '-target', '8',
+        '-sourcepath', str(empty), '-cp', str(ROOT/'JEMU.jar'), '-d', str(classes),
+        *[str(ROOT/'src'/p) for p in CHANGED]], check=True)
+
+    firmware = {};conflicts = [];excluded = []
+    def collect(name, data, origin, priority):
+        target = firmware_target(name)
+        if target is None or unused_resource(name, data) or Path(name).name.startswith('.') or Path(name).suffix.lower() in {'.mdv', '.old'}:
+            return
+        key = target.as_posix().casefold()
+        old = firmware.get(key)
+        if old and old['data'] != data:
+            conflicts.append({'path': target.as_posix(), 'previous': old['origin'], 'candidate': origin})
+        if not old or priority >= old['priority']:
+            firmware[key] = dict(path=target, data=data, origin=origin, priority=priority)
+
+    with ZipFile(ROOT/'JEMU.jar') as jar:
+        compiled_entries = set(jar.namelist())
+        for entry in jar.infolist():
+            if not entry.is_dir():collect(entry.filename, jar.read(entry), 'JAR:'+entry.filename, 0)
+        for base, prefix, priority in [(ROOT/'src/jemu/system', 'jemu/system', 1), (ROOT/'system', 'jemu/system', 2)]:
+            for path in base.rglob('*'):
+                if path.is_file() and not any(p.startswith('.') for p in path.relative_to(base).parts):
+                    name = prefix+'/'+path.relative_to(base).as_posix()
+                    if firmware_target(name):collect(name, path.read_bytes(), str(path.relative_to(ROOT)), priority)
+
+        for item in firmware.values():
+            target = out/item['path'];target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(item['data'])
+
+        systems = {canonical(p.name) for p in (ROOT/'src/jemu/system').iterdir() if p.is_dir()}
+        systems.update({'amiga600', 'amiga1200_030', 'amiga1200_040'})
+        for name in sorted(systems):
+            for folder in ('rom', 'file', 'state', 'save'):(out/'system'/name/folder).mkdir(parents=True, exist_ok=True)
+            if name.startswith('amiga') or name == 'pc486':(out/'system'/name/'hdd').mkdir(exist_ok=True)
+
+        # A fresh JAR, not an update that could leave old firmware entries behind.
+        tmp = out/'JEMU.jar.tmp'
+        with ZipFile(tmp, 'w', compression=ZIP_DEFLATED, compresslevel=6) as result:
+            patched = {p.relative_to(classes).as_posix():p for p in classes.rglob('*.class')}
+            for entry in jar.infolist():
+                if entry.is_dir():continue
+                name = entry.filename
+                if unused_resource(name, jar.read(entry)) or firmware_target(name) or skip_media(name) or name.startswith('jemu/system/jaguar/native/') or (name.startswith('jemu/system/') and Path(name).suffix.lower() == '.mdv'):
+                    excluded.append(name);continue
+                result.writestr(entry, patched.pop(name).read_bytes() if name in patched else jar.read(entry))
+            for name,path in patched.items():result.writestr(name,path.read_bytes())
+    os.replace(tmp, out/'JEMU.jar')
+
+    copied = 0
+    copied_paths = set()
+    for path in (ROOT/'src').rglob('*'):
+        if not path.is_file():continue
+        relative = path.relative_to(ROOT/'src');name = relative.as_posix()
+        if unused_resource(name, path.read_bytes()):continue
+        if path.suffix == '.java' and relative.with_suffix('.class').as_posix() not in compiled_entries:continue
+        if path.name.lower() == 'rom.key' or any(p.startswith('.') for p in relative.parts) or skip_media(name) or path.suffix.lower() in {'.class','.dll','.exe','.old','.7z','.zip','.pyc'}:continue
+        if firmware_target(name):
+            if path.suffix.lower() not in DOCS:continue
+            try:path.read_bytes().decode('utf-8')
+            except UnicodeDecodeError:continue
+            if b'\x00' in path.read_bytes():continue
+        dest = out/'src'/relative
+        if dest.resolve()!=path.resolve():dest.parent.mkdir(parents=True, exist_ok=True);shutil.copy2(path,dest)
+        copied_paths.add(relative.as_posix())
+        copied += 1
+    # Remove stale generated source exports that no longer belong to the build.
+    for path in (out/'src').rglob('*'):
+        if path.is_file() and path.relative_to(out/'src').as_posix() not in copied_paths:
+            path.unlink()
+    (out/'tools').mkdir(exist_ok=True)
+    script = out/'tools'/Path(__file__).name
+    if script.resolve()!=Path(__file__).resolve():shutil.copy2(__file__,script)
+    if DIAGNOSTICS_FILE.is_file() and DIAGNOSTICS_FILE.resolve() != (out/'tools/excluded_diagnostics.json').resolve():
+        shutil.copy2(DIAGNOSTICS_FILE, out/'tools/excluded_diagnostics.json')
+    for name in ('LICENSE','LICENSE.txt','LICENSE.TXT','COPYING','COPYING.txt','NOTICE.txt'):
+        if (ROOT/name).is_file() and (ROOT/name).resolve()!=(out/name).resolve():shutil.copy2(ROOT/name,out/name)
+    (out/'Start_JEMU.bat').write_text('@echo off\ncd /d "%~dp0"\njava -jar JEMU.jar\n', encoding='ascii')
+    (out/'start_jemu.sh').write_text('#!/bin/sh\ncd -- "$(dirname -- "$0")" || exit 1\nexec java -jar JEMU.jar "$@"\n',encoding='utf-8')
+    (out/'README.txt').write_text('''JEMU - Release mit externen ROMs
+
+Start: Start_JEMU.bat (Windows), sh start_jemu.sh (Linux/macOS), oder
+       java -jar JEMU.jar aus diesem Ordner. Java 8 oder neuer.
+
+JEMU.jar: Programm ohne eingebettete ROM-Dateien oder Spielmedien.
+src/: Java-Sourcen und Programmressourcen ohne ROM-Dateien und Medien.
+system/<system>/rom/: externe ROMs; Unterordner, z.B. pc486/rom/video,
+muessen erhalten bleiben. ROMs werden zuerst neben dem JAR gesucht.
+system/<system>/file/: leerer Ordner fuer eigene Programme/Spiele.
+state/, save/ und ggf. hdd/: leer; keine persoenlichen Daten uebernommen.
+
+Amiga: Kickstarts liegen gemeinsam in system/amiga/rom/.
+Medien: system/amiga500/file/, system/amiga600/file/, system/amiga1200/file/.
+Speicherstaende und Festplatten werden unter diesen vollstaendigen
+Modellnamen abgelegt; 68030/68040 behalten eigene State-Ordner.
+Die alten Entwicklungsordner a500/a1200 bleiben im Arbeitsprojekt erhalten.
+
+Es wird keine persoenliche jemu.ini ausgeliefert; Einstellungen entstehen
+beim ersten Verwenden. ROM-manifest.json dokumentiert Dateien und Pruefsummen.
+Die ROMs sind absichtlich separat, nicht im Programm oder den Sourcen.
+
+Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
+python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
+Die portable Kopie allein ist kein eigenstaendiges Build-System.
+''',encoding='utf-8')
+    manifest = {'source_files':copied,'systems':sorted(systems),'excluded_jar_entries':excluded,'conflicts':conflicts,
+        'roms':[dict(path=i['path'].as_posix(),size=len(i['data']),sha256=hashlib.sha256(i['data']).hexdigest(),origin=i['origin']) for i in sorted(firmware.values(),key=lambda i:i['path'].as_posix())]}
+    (out/'ROM-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
+    from release_rom_setup import prepare_release
+    prepare_release(out, ROOT)
+    print('Release:',out,'ROM resources:',len(firmware),'source files:',copied,'excluded JAR entries:',len(excluded))
+
+
+if __name__ == '__main__':main()

@@ -1,0 +1,845 @@
+JEMU - EXTERNAL ROM INSTALLATION GUIDE (ENGLISH)
+================================================
+Prepared for this release on 9 December 2026.
+
+1. QUICK START
+--------------
+Keep JEMU.jar, system/ and the launch scripts together in one writable folder.
+Run Start_JEMU.bat on Windows, or sh start_jemu.sh on Linux/macOS.
+Java 8 or newer is required. The initial computer is Amstrad CPC 6128 Plus.
+Original CPC firmware is supplied externally; no ROM is embedded in JEMU.jar.
+On the Plus system cartridge, press F1 / the emulated keypad-1 key for BASIC.
+Use the Computer menu to select another machine after installing its firmware.
+A previously saved COMPUTER setting overrides the initial default.
+
+2. INSTALLING MISSING FIRMWARE
+----------------------------
+1) Close JEMU before installing/replacing firmware.
+2) Obtain a compatible ROM image you are entitled to use. Examples are a licensed
+   firmware product or your own lawful hardware dump, where permitted. A ROM
+   found in another emulator package is not automatically licensed for reuse.
+3) Extract the actual firmware bytes from any ZIP/7z download. Renaming a ZIP to
+   .rom does not extract it. JEMU expects raw bytes unless noted (Plus uses CPR).
+4) Find the destination below and create it if necessary. Paths are relative to
+   the folder containing THIS release's JEMU.jar, not the Java installation.
+5) Copy the image using the exact filename and subfolder shown. Preserve case:
+   Linux/macOS filesystems can distinguish BASIC.ROM from basic.rom.
+6) Start JEMU, select the matching computer and reset it. Install only firmware
+   for that model; a different ROM revision may have different requirements.
+
+Example layout (do not add an extra jemu/ or src/ directory):
+  JEMU.jar
+  system/
+    amiga/rom/kick13.rom
+    pc486/rom/sis496-1.awa
+    pc486/rom/video/86c764x1.bin
+    pc486/rom/video/ibm_ega.bin
+
+Firmware normally belongs in system/<name>/rom/ (singular). The release loader
+translates internal legacy roms/ references to this location. Files beside the
+JAR are checked before working-directory/legacy locations. Launching with the
+supplied scripts also keeps settings and user media in the release directory.
+Do not install firmware into JEMU.jar, Java's classpath or release/src/.
+
+3. AMIGA 500 / 600 / 1200 (INCLUDING CPU VARIANTS)
+------------------------------------------------
+All active Amiga models share system/amiga/rom/ for Kickstart firmware:
+  A500:  kick13.rom  - 262144 bytes (Kickstart 1.3, preferred).
+  A600:  kick205.rom - 524288 bytes (Kickstart 2.05, preferred).
+  A1200: kick30.rom  - 524288 bytes (Kickstart 3.0, default A1200 setup).
+The A500 loader also tries kick20.rom, kick30.rom and kick31.rom in that order
+after kick13.rom. A600 alternatives are kick20.rom then kick13.rom. These are
+fallbacks, not additional files that every machine needs. The A1200 loader can
+request kick13/kick205 with its model settings; match the selected configuration.
+A 68030/68040 CPU selection does not require another copy of Kickstart.
+
+Raw, correct-order ROM images and encoded Cloanto AMIROMTYPE1 Kickstart images
+are supported (256/512 KiB decoded size). For official Amiga Forever files,
+copy the appropriate file(s), plus your own rom.key if encoded, into
+system/amiga/rom/. You can KEEP these official filenames:
+  amiga-os-130.rom        -> A500 (alias for kick13.rom)
+  amiga-os-204.rom        -> Kickstart 2.04 (alias for kick20.rom)
+  amiga-os-205-a600.rom   -> A600 (alias for kick205.rom)
+  amiga-os-300-a1200.rom  -> A1200 (alias for kick30.rom)
+  amiga-os-310-a1200.rom  -> kick31.rom fallback; not the A1200 default selection
+The normal kick*.rom filename takes precedence if both names exist in that
+folder. To use the official alias instead, move the older kick*.rom elsewhere.
+The usual Windows installation has these files under
+  C:/Users/Public/Documents/Amiga Files/Shared/rom/
+or open File > Open Folder > Amiga Files in Amiga Forever, then Shared/rom.
+For encoded files, rom.key must be in the SAME directory as the selected ROM.
+Raw files do not need a key. The 11-byte AMIROMTYPE1 header makes encoded files
+11 bytes larger than their decoded sizes above. JEMU checks the decoded
+Kickstart checksum and reports a missing/empty/mismatched key or damaged image.
+Decoding happens only in memory. Original ROM files are not changed and no
+decoded copies are saved. The key is never bundled by the release builder.
+Do not use CD32 extended ROMs, PPC expansion ROMs, split or byte-swapped data
+as replacements for the A500/A600/A1200 system ROM. Those are different images.
+Official licensed product information: https://www.amigaforever.com/
+Official key/file information: https://www.amigaforever.com/kb/16-128
+
+Games, HDDs and states are separate from firmware:
+  system/amiga500/file/ and system/amiga500/hdd/
+  system/amiga600/file/ and system/amiga600/hdd/
+  system/amiga1200/file/ and system/amiga1200/hdd/
+State folders use the full model names, including amiga1200_030/state/ and
+amiga1200_040/state/. Old development names a500/a1200 are not the release layout.
+The catalogue also contains historical duplicate Amiga ROM folders/resources;
+they do not replace the shared system/amiga/rom/ location above.
+Workbench/HDD images are not included. Installing Kickstart alone does not
+install Workbench, an HDD filesystem or an operating-system disk.
+
+4. PC 486: THREE FIRMWARE FILES FOR THE DEFAULT CONFIGURATION
+-----------------------------------------------------------
+  system/pc486/rom/sis496-1.awa          - motherboard BIOS
+  system/pc486/rom/video/86c764x1.bin    - default S3 VGA BIOS
+  system/pc486/rom/video/ibm_ega.bin     - IBM EGA ROM, 16384 bytes
+The current VGA implementation constructs the EGA component too, so supply the
+EGA ROM even when using VGA. The EGA image must start with bytes 55 AA.
+The other video BIOS files in the catalogue are alternatives, not all required.
+Advanced users overriding jemu.pc486.videoBios must supply the matching file
+under system/pc486/rom/video/. Do not mix a random video BIOS with the emulated
+card. BIOS.MEM, .nvr and backup files in the historical inventory are saved
+configuration data, not replacements for the motherboard firmware.
+No DOS or Windows image is included. Put your own images in pc486/file/ or hdd/
+and select them in the emulator. No ROM needs to be put back inside the JAR.
+
+5. OTHER COMMON SYSTEMS
+----------------------
+Use the exact per-system destinations in section 8 for all filenames and sizes.
+Commodore C64: BASIC, KERNAL and character ROMs; disk-drive ROMs are additional
+  components for drive emulation. C128/PET/VIC20 use their own model ROM sets.
+  Licensed product information: https://www.c64forever.com/
+Atari Jaguar: system/jaguar/rom/jagboot.rom (131072 bytes) and jagwave.rom
+  (4096 bytes). jagboot_m.rom is an alternative boot image, not a second chip.
+Atari Lynx: optional system/atarilynx/rom/lynxboot.img (512 bytes); the current
+  implementation can start through its built-in fallback without this image.
+Neo Geo Pocket: the supplied system/ngp/rom/bios_hle.bin is an MIT-licensed
+  replacement. Optional original ngp_bios.bin / ngpc_bios.bin images are 65536
+  bytes and belong in that same folder; they are not included.
+Nintendo 64: system/n64/rom/pif_ntsc.bin or pif_pal.bin, 1984 bytes, for the
+  relevant region. These are PIF images, not game cartridges.
+GBA: system/gba/rom/gba_bios.bin, 16384 bytes. GB/GBC boot images are different
+  firmware and must not be renamed to act as a GBA BIOS.
+Tatung Einstein: system/einstein/rom/; Memotech MTX: system/mtx/rom/;
+  Jupiter Ace: system/ace/rom/ace.rom, 8192 bytes. See the catalogue for chip sets.
+TI-99/4A: console ROM/GROM are the base set; Extended BASIC, speech and disk
+  controller ROMs are separate optional components for their respective devices.
+MSX/MSX2: select the firmware set matching the emulated generation and machine;
+  extension/disk ROMs depend on the enabled hardware.
+Spectrum 128/+3: split 16384-byte banks are listed below. The loader also accepts
+  combined ZX128.ROM (32768 bytes) / PLUS3.ROM (65536 bytes) in the appropriate
+  model folder. Third-party interfaces have independent firmware rights.
+PCW: printer/bootstrap firmware and operating-system disks are different things.
+  LocoScript/CP/M boot disks are not supplied as part of the permitted ROM set;
+  provide your own compatible licensed system disks to boot the machine.
+Extensions: original Amstrad ROM permission does not automatically cover M4,
+  third-party expansion ROMs, cartridges, CP/M or applications. Enable an
+  extension only after installing its separately permitted firmware if required.
+
+6. CHECKS AND TROUBLESHOOTING
+---------------------------
+File not found / black screen: check the exact requested path, filename case,
+  selected machine, extracted bytes and restart. Windows may hide an extra .txt
+  or .bin extension. Also check that you launched release/JEMU.jar.
+Wrong size / corrupt display: compare the byte size below, not the download's
+  compressed size. A matching size alone does not establish a correct ROM.
+SHA-256: ROM-manifest.json records the reference images used during preparation.
+  A different legitimate revision can have another hash; do not overwrite or
+  pad/truncate firmware just to make a size/hash check pass.
+Windows examples (PowerShell, from the JAR folder):
+  (Get-Item .\system\amiga\rom\kick13.rom).Length
+  Get-FileHash .\system\amiga\rom\kick13.rom -Algorithm SHA256
+Linux/macOS: use sha256sum or shasum -a 256 on the installed file.
+No automatic ROM download is performed. Installing a game's image or loading a
+state does not supply missing system firmware. Some consoles do not need a
+separate original BIOS in their current JEMU implementation.
+
+7. PRIVATE ARCHIVE AND DISTRIBUTION
+---------------------------------
+system_copyrighted/ is a PRIVATE maintainer archive. It is not a ROM search path.
+Exclude the ENTIRE directory from every public ZIP, installer and source bundle.
+For your own authorized use, copy only the needed files from
+  system_copyrighted/<machine>/rom/<file>
+to
+  system/<machine>/rom/<file>
+Preserve nested subfolders. Do not copy all of the archive into a public release.
+Being archived means no suitable redistribution permission was verified for
+this release; it does not assert that every file is legally forbidden to use.
+See ROM_RIGHTS_EN.txt and licenses/ for the retained permissions and notices.
+
+8. PER-SYSTEM FILE CATALOGUE
+---------------------------
+This is the preparation inventory, NOT a checklist requiring every listed file.
+It includes alternate revisions, add-ons and historical support/media files.
+Install the base set described above and the components your chosen model uses.
+For less common models the matching source under src/jemu/system/ documents the
+model-specific ROM selection (getRom / RomFiles / setRomBasePath calls).
+Each section gives the exact destination and byte sizes. "Included" means the
+file is already present; "Not bundled" means you must provide it if needed.
+Files tagged support/media are historical auxiliary inventory, not boot ROMs.
+An empty model folder alone does not mean that an external BIOS is required.
+
+A5105
+  Destination: system/a5105/rom/
+  k1505_0000.bin | 40960 bytes | Not bundled
+  k5651_4000.bin | 16384 bytes | Not bundled
+
+A520EX
+  Destination: system/a520ex/rom/
+  #readme.txt | 1573 bytes | Not bundled; support/media, not a required boot ROM
+  AMSDOS.ROM | 16384 bytes | Included
+  bdos.rom | 16384 bytes | Not bundled
+  cpc6128.rom | 16384 bytes | Included
+  cpc6128u.rom | 16384 bytes | Included
+  sym-romA.rom | 16384 bytes | Not bundled
+  sym-romB.rom | 16384 bytes | Not bundled
+  sym-romC.rom | 16384 bytes | Not bundled
+  sym-romD.rom | 10496 bytes | Not bundled
+
+ACE
+  Destination: system/ace/rom/
+  ace.rom | 8192 bytes | Not bundled
+
+AMIGA
+  Destination: system/amiga/rom/
+  16V8-25.BIN | 2398 bytes | Not bundled
+  KS13.rom | 262144 bytes | Not bundled
+  Kickstart 1.3 (34.5) (A500-A2500-A3000-CDTV) (Commodore-Cloanto) (1987) [h].rom | 262144 bytes | Not bundled
+  Kickstart 1.3 (34.5) (A500-A2500-A3000-CDTV) (Guardian 1.2) (Commodore-Transactor) (1988) [h].rom | 262144 bytes | Not bundled
+  Protar500HD_ROM.bin | 32768 bytes | Not bundled
+  V1_05_01.BIN | 16384 bytes | Not bundled
+  V1_05_02.BIN | 16384 bytes | Not bundled
+  kick13.rom | 262144 bytes | Not bundled
+  kick14.rom | 262144 bytes | Not bundled
+  kick20.rom | 524288 bytes | Not bundled
+  kick205.rom | 524288 bytes | Not bundled
+  kick30.rom | 524288 bytes | Not bundled
+  kick31-a500.rom | 524288 bytes | Not bundled
+  kick31.rom | 524288 bytes | Not bundled
+
+AMIGA1200
+  Destination: system/amiga1200/rom/
+  kick13.rom | 262144 bytes | Not bundled
+  kick14.rom | 262144 bytes | Not bundled
+  kick20.rom | 524288 bytes | Not bundled
+  kick30.rom | 524288 bytes | Not bundled
+  kick31.rom | 524288 bytes | Not bundled
+
+AMIGA500
+  Destination: system/amiga500/rom/
+  KS13.rom | 262144 bytes | Not bundled
+  Kickstart 1.3 (34.5) (A500-A2500-A3000-CDTV) (Commodore-Cloanto) (1987) [h].rom | 262144 bytes | Not bundled
+  Kickstart 1.3 (34.5) (A500-A2500-A3000-CDTV) (Guardian 1.2) (Commodore-Transactor) (1988) [h].rom | 262144 bytes | Not bundled
+  Protar500HD_ROM.bin | 32768 bytes | Not bundled
+  kick13.rom | 262144 bytes | Not bundled
+  kick14.rom | 262144 bytes | Not bundled
+  kick20.rom | 524288 bytes | Not bundled
+  kick30.rom | 524288 bytes | Not bundled
+  kick31.rom | 524288 bytes | Not bundled
+  kick31a.rom | 524288 bytes | Not bundled
+
+AQUARIUS
+  Destination: system/aquarius/rom/
+  CHAR.ROM | 4096 bytes | Not bundled
+  aqfont.rom | 2048 bytes | Not bundled
+  aquarius.rom | 8192 bytes | Not bundled
+  aquarius_font.rom | 2048 bytes | Not bundled
+  chars.rom | 2048 bytes | Not bundled
+
+ARCHIMEDES
+  Destination: system/archimedes/rom/
+  ROM-SOURCES.txt | 550 bytes | Not bundled; support/media, not a required boot ROM
+  riscos200.rom | 524288 bytes | Not bundled
+  riscos311.rom | 2097152 bytes | Not bundled
+  ultimatecdrom.rom | 131072 bytes | Not bundled
+
+ATARI_ST
+  Destination: system/atari_st/rom/
+  TOS v1.04 (1989)(Atari Corp)(Mega ST)(DE)[a][Rainbow TOS].img | 196608 bytes | Not bundled
+  TOS v4.04 (1993)(Atari Corp)[a].img | 262144 bytes | Not bundled
+  TOS.ROM | 196608 bytes | Not bundled
+  TOS100UK.IMG | 196608 bytes | Not bundled
+  TOSB.ROM | 196608 bytes | Not bundled
+  TOSC.ROM | 196608 bytes | Not bundled
+  emutos.img | 524288 bytes | Included
+  st.img | 196608 bytes | Not bundled
+
+AXL
+  Destination: system/axl/rom/
+  5200.ROM | 2048 bytes | Not bundled
+  ATARIBAS.ROM | 8192 bytes | Not bundled
+  ATARIBAS1.ROM | 8192 bytes | Not bundled
+  ATARIOSA.ROM | 10240 bytes | Not bundled
+  ATARIOSB.ROM | 10240 bytes | Not bundled
+  ATARIXL.ROM | 16384 bytes | Not bundled
+  ATARIXL1.ROM | 16384 bytes | Not bundled
+  _axl1.txt | 106067 bytes | Not bundled; support/media, not a required boot ROM
+  _axl2.txt | 50507 bytes | Not bundled; support/media, not a required boot ROM
+
+BBC
+  Destination: system/bbc/rom/
+  SAA5050.fnt | 864 bytes | Not bundled
+  basic2.rom | 16384 bytes | Not bundled
+  os12.rom | 16384 bytes | Not bundled
+  wdfs.rom | 16384 bytes | Not bundled
+
+C128
+  Destination: system/c128/rom/
+  1541.rom | 16384 bytes | Not bundled
+  1571.rom | 32768 bytes | Not bundled
+  1571b.rom | 32768 bytes | Not bundled
+  1571cr-rom.318047-01.bin | 32768 bytes | Not bundled
+  DD3-1571.ROM | 32768 bytes | Not bundled
+  ai-image-realistic-1779043764198-0.png | 787 bytes | Not bundled
+  basic64.rom | 8192 bytes | Not bundled
+  basichi.rom | 16384 bytes | Not bundled
+  basiclo.rom | 16384 bytes | Not bundled
+  chargen.rom | 8192 bytes | Not bundled
+  dos1571.rom | 32768 bytes | Not bundled
+  floppy.rom | 16384 bytes | Not bundled
+  kernal.rom | 16384 bytes | Not bundled
+  kernal64.rom | 8192 bytes | Not bundled
+
+C64
+  Destination: system/c64/rom/
+  1541.ROM | 16384 bytes | Not bundled
+  1571.rom | 32768 bytes | Not bundled
+  BASIC.ROM | 8192 bytes | Not bundled
+  CHAR.ROM | 4096 bytes | Not bundled
+  FLOPPY.ROM | 16384 bytes | Not bundled
+  KERNAL.ROM | 8192 bytes | Not bundled
+  KERNALSX64.ROM | 8192 bytes | Not bundled
+
+CC64
+  Destination: system/cc64/rom/
+  1541.ROM | 16384 bytes | Not bundled
+  BASIC.ROM | 8192 bytes | Not bundled
+  CHAR.ROM | 4096 bytes | Not bundled
+  FLOPPY.ROM | 16384 bytes | Not bundled
+  KERNAL.ROM | 8192 bytes | Not bundled
+  KERNAL.SX64 | 8192 bytes | Not bundled
+
+COBRA2
+  Destination: system/cobra2/rom/
+  LICENSE.txt | 1119 bytes | Included; support/media, not a required boot ROM
+  README.txt | 270 bytes | Included; support/media, not a required boot ROM
+  ts_boot.bin | 16384 bytes | Included
+  ts_spectrum.bin | 16384 bytes | Included
+
+COCO
+  Destination: system/coco/rom/
+  BAS10.ROM | 8192 bytes | Not bundled
+  BAS11.ROM | 8192 bytes | Not bundled
+  BAS12.ROM | 8192 bytes | Not bundled
+  BAS13.ROM | 8192 bytes | Not bundled
+  COCO3.ROM | 32768 bytes | Not bundled
+  COCO3P.ROM | 32768 bytes | Not bundled
+  DISK11.ROM | 8192 bytes | Not bundled
+  EXTBAS10.ROM | 8192 bytes | Not bundled
+  EXTBAS11.ROM | 8192 bytes | Not bundled
+
+CPC
+  Destination: system/cpc/rom/
+  AMSDOS.ROM | 16384 bytes | Included
+  BASIC464.ROM | 16384 bytes | Included
+  BASIC664.ROM | 16384 bytes | Included
+  CPCBASIC.ROM | 16384 bytes | Included
+  CPCDOS.ROM | 1223 bytes | Included
+  CPCLOW.ROM | 16384 bytes | Included
+  ESPFIRM.BIN | 384436 bytes | Not bundled
+  M4FIRM.BIN | 117588 bytes | Not bundled
+  M4ROM.ROM | 16384 bytes | Not bundled
+  OS464.ROM | 16384 bytes | Included
+  OS664.ROM | 16384 bytes | Included
+
+DRAGON
+  Destination: system/dragon/rom/
+  8000.BIN | 16384 bytes | Not bundled
+  C000.BIN | 16384 bytes | Not bundled
+  DRAGON32.ROM | 16384 bytes | Not bundled
+  DRAGON64.ROM | 32768 bytes | Not bundled
+  DRAGON641.ROM | 32768 bytes | Not bundled
+  DRAGON64_1.ROM | 16384 bytes | Not bundled
+  DRAGON64_2.ROM | 16384 bytes | Not bundled
+
+EINSTEIN
+  Destination: system/einstein/rom/
+  README.txt | 319 bytes | Not bundled; support/media, not a required boot ROM
+  mos12.i023 | 8192 bytes | Not bundled
+  mos121.i023 | 8192 bytes | Not bundled
+
+ELECTRON
+  Destination: system/electron/rom/
+  Basic2.rom | 16384 bytes | Not bundled
+  ROM-SOURCES.txt | 587 bytes | Not bundled; support/media, not a required boot ROM
+  acp_dfs_2_20.rom | 16384 bytes | Not bundled
+  os100.rom | 16384 bytes | Not bundled
+  plus3_adfs.rom | 16384 bytes | Not bundled
+  pres_ap2_v1_23.rom | 16384 bytes | Not bundled
+
+ENTERPRISE
+  Destination: system/enterprise/rom/
+  asmon15.rom | 32768 bytes | Not bundled
+  basic20.rom | 16384 bytes | Not bundled
+  basic21.rom | 16384 bytes | Not bundled
+  brd.rom | 16384 bytes | Not bundled
+  cpc464.rom | 32768 bytes | Not bundled
+  cpc6128.rom | 32768 bytes | Not bundled
+  cpc664.rom | 32768 bytes | Not bundled
+  cpc_amsdos.rom | 16384 bytes | Included
+  cyrus.rom | 16384 bytes | Not bundled
+  edcw.rom | 16384 bytes | Not bundled
+  ep-plus.rom | 16384 bytes | Not bundled
+  epd17l12.rom | 32768 bytes | Not bundled
+  epd17z12.rom | 32768 bytes | Not bundled
+  epd19hft.rom | 32768 bytes | Not bundled
+  epd19uk.rom | 32768 bytes | Not bundled
+  epdos_z.rom | 32768 bytes | Not bundled
+  epfileio.rom | 16384 bytes | Not bundled
+  esb.rom | 16384 bytes | Not bundled
+  esp.rom | 16384 bytes | Not bundled
+  exdos10.rom | 16384 bytes | Not bundled
+  exdos13.rom | 32768 bytes | Not bundled
+  exdos13isdos10esp.rom | 32768 bytes | Not bundled
+  exdos13isdos10hun.rom | 32768 bytes | Not bundled
+  exdos14isdos10uk-brd.rom | 32768 bytes | Not bundled
+  exdos14isdos10uk-esp.rom | 32768 bytes | Not bundled
+  exdos14isdos10uk-hfont.rom | 32768 bytes | Not bundled
+  exdos14isdos10uk.rom | 32768 bytes | Not bundled
+  exos20.rom | 32768 bytes | Not bundled
+  exos21.rom | 32768 bytes | Not bundled
+  exos22.rom | 65536 bytes | Not bundled
+  exos23.rom | 65536 bytes | Not bundled
+  exos232esp.rom | 65536 bytes | Not bundled
+  exos232hun.rom | 65536 bytes | Not bundled
+  exos232uk.rom | 65536 bytes | Not bundled
+  exos24brd.rom | 65536 bytes | Not bundled
+  exos24es.rom | 65536 bytes | Not bundled
+  exos24hu.rom | 65536 bytes | Not bundled
+  exos24uk.rom | 65536 bytes | Not bundled
+  fenas12.rom | 32768 bytes | Not bundled
+  forth.rom | 16384 bytes | Not bundled
+  genmon.rom | 32768 bytes | Not bundled
+  heass10hfont.rom | 32768 bytes | Not bundled
+  heass10uk.rom | 32768 bytes | Not bundled
+  heassekn.rom | 32768 bytes | Not bundled
+  hun.rom | 16384 bytes | Not bundled
+  ide.rom | 16384 bytes | Not bundled
+  ide12.rom | 16384 bytes | Not bundled
+  iview.rom | 32768 bytes | Not bundled
+  lisp.rom | 16384 bytes | Not bundled
+  pascal11.rom | 32768 bytes | Not bundled
+  pascal12.rom | 16384 bytes | Not bundled
+  pasians.rom | 65536 bytes | Not bundled
+  paszians.rom | 32768 bytes | Not bundled
+  sdext05.rom | 16384 bytes | Not bundled
+  tpt.rom | 16384 bytes | Not bundled
+  zt18ekn.rom | 32768 bytes | Not bundled
+  zt18hfnt.rom | 32768 bytes | Not bundled
+  zt18hun.rom | 32768 bytes | Not bundled
+  zt18uk.rom | 32768 bytes | Not bundled
+  zt19ekn.rom | 32768 bytes | Not bundled
+  zt19hfnt.rom | 32768 bytes | Not bundled
+  zt19hun.rom | 32768 bytes | Not bundled
+  zt19uk.rom | 32768 bytes | Not bundled
+  zx128.rom | 32768 bytes | Not bundled
+  zx41.rom | 32768 bytes | Not bundled
+  zx41uk.rom | 32768 bytes | Not bundled
+  zx48.rom | 16384 bytes | Included
+  zx48gw03.rom | 16384 bytes | Not bundled
+
+FAMICOM
+  Destination: system/famicom/rom/
+  disksys.rom | 8192 bytes | Not bundled
+  sharp.rom | 8192 bytes | Not bundled
+
+GAMEGEAR
+  Destination: system/gamegear/rom/
+  GG.ROM | 1024 bytes | Not bundled
+
+GB
+  Destination: system/gb/rom/
+  dmg_boot.bin | 256 bytes | Not bundled
+  sgb2_boot.bin | 256 bytes | Not bundled
+  sgb_bios.bin | 256 bytes | Not bundled
+  sgb_boot.bin | 256 bytes | Not bundled
+
+GBA
+  Destination: system/gba/rom/
+  gba_bios.bin | 16384 bytes | Not bundled
+
+GBC
+  Destination: system/gbc/rom/
+  cgb_boot.bin | 2304 bytes | Not bundled
+
+GENESIS
+  Destination: system/genesis/rom/
+  32X_G_BIOS.BIN | 256 bytes | Not bundled
+  32X_M_BIOS.BIN | 2048 bytes | Not bundled
+  32X_S_BIOS.BIN | 1024 bytes | Not bundled
+  Genesis_OS_ROM.bin | 2048 bytes | Not bundled
+  bios_MD.bin | 16384 bytes | Not bundled
+  eu_mcd1_9210.bin | 131072 bytes | Not bundled
+  jp_mcd1_9112.bin | 131072 bytes | Not bundled
+  us_scd1_9210.bin | 131072 bytes | Not bundled
+
+GX4000
+  Destination: system/gx4000/rom/
+  SYSTEM.CPR | 131156 bytes | Included
+
+HC85
+  Destination: system/hc85/rom/
+  HC85.ROM | 16384 bytes | Not bundled
+  README.txt | 302 bytes | Not bundled; support/media, not a required boot ROM
+
+IIE
+  Destination: system/iie/rom/
+  APPLE2E.CHR | 8192 bytes | Not bundled
+  APPLE2E.ROM | 32768 bytes | Not bundled
+  DISK2.ROM | 256 bytes | Not bundled
+
+IIEDRIVE
+  Destination: system/iiedrive/rom/
+  APPLE2E.CHR | 8192 bytes | Not bundled
+  APPLE2E.ROM | 32768 bytes | Not bundled
+  DISK2.ROM | 256 bytes | Not bundled
+
+IIGS
+  Destination: system/iigs/rom/
+  APPLE2GS.ROM | 262144 bytes | Not bundled
+  APPLE2GS.ROM2 | 262144 bytes | Not bundled
+  DISK2.ROM | 256 bytes | Not bundled
+  ROM01.ROM | 131072 bytes | Not bundled
+  ROM03.ROM | 131072 bytes | Not bundled
+  Rom03gd | 262144 bytes | Not bundled
+  xgs.rom | 131072 bytes | Not bundled
+
+INTELLIVISION
+  Destination: system/intellivision/rom/
+  cmudict.dict | 3618488 bytes | Not bundled
+  ecs.bin | 24576 bytes | Not bundled
+  exec.bin | 8192 bytes | Not bundled
+  grom.bin | 2048 bytes | Not bundled
+  sp0256-012.bin | 2048 bytes | Not bundled
+  sp0256-al2.bin | 2048 bytes | Not bundled
+
+JAGUAR
+  Destination: system/jaguar/rom/
+  README.txt | 508 bytes | Not bundled; support/media, not a required boot ROM
+  jagboot.rom | 131072 bytes | Not bundled
+  jagboot_m.rom | 131072 bytes | Not bundled
+  jagwave.rom | 4096 bytes | Not bundled
+
+LYNX
+  Destination: system/lynx/rom/
+  dosrom.rom | 8192 bytes | Not bundled
+  lynx128-1.ic1 | 8192 bytes | Not bundled
+  lynx128-2.ic2 | 8192 bytes | Not bundled
+  lynx128-3.ic3 | 8192 bytes | Not bundled
+  lynx48-1.ic46 | 8192 bytes | Not bundled
+  lynx48-2.ic45 | 8192 bytes | Not bundled
+  lynx9644.ic44 | 4096 bytes | Not bundled
+  lynx9645.ic45 | 8192 bytes | Not bundled
+  lynx9646.ic46 | 8192 bytes | Not bundled
+
+MSX
+  Destination: system/msx/rom/
+  DISK.ROM | 16384 bytes | Not bundled
+  MSX.ROM | 32768 bytes | Not bundled
+
+MSX2
+  Destination: system/msx2/rom/
+  DISK.ROM | 16384 bytes | Not bundled
+  DiskPatch.rom | 16384 bytes | Not bundled
+  KanjiBasic2PLogo_NTSC.bios | 32768 bytes | Not bundled
+  KanjiBasic2PLogo_PAL.bios | 32768 bytes | Not bundled
+  MSX1_PAL.bios | 32768 bytes | Not bundled
+  MSX2.ROM | 32768 bytes | Not bundled
+  MSX2EXT.ROM | 16384 bytes | Not bundled
+  MSX2EXT_PAL.bios | 16384 bytes | Not bundled
+  MSX2P.ROM | 32768 bytes | Not bundled
+  MSX2PEXT.ROM | 16384 bytes | Not bundled
+  MSX2PEXT_JAP.bios | 16384 bytes | Not bundled
+  MSX2PEXT_PAL.bios | 16384 bytes | Not bundled
+  MSX2PLOGO.ROM | 32768 bytes | Not bundled
+  MSX2P_PAL.bios | 32768 bytes | Not bundled
+  MSX2_PAL.bios | 32768 bytes | Not bundled
+
+MTX
+  Destination: system/mtx/rom/
+  assem.rom | 8192 bytes | Not bundled
+  basic.rom | 8192 bytes | Not bundled
+  os.rom | 8192 bytes | Not bundled
+
+N64
+  Destination: system/n64/rom/
+  README.txt | 946 bytes | Not bundled; support/media, not a required boot ROM
+  pif_ntsc.bin | 1984 bytes | Not bundled
+  pif_pal.bin | 1984 bytes | Not bundled
+
+NEXT
+  Destination: system/next/rom/
+  GPL-3.0.txt | 35852 bytes | Not bundled; support/media, not a required boot ROM
+  enNextMf.rom | 8192 bytes | Not bundled
+  enNextZX.rom | 65536 bytes | Not bundled
+  enNxtmmc.rom | 8192 bytes | Not bundled
+  tbblue_loader-NOTICE.md | 2426 bytes | Not bundled; support/media, not a required boot ROM
+  tbblue_loader.rom | 8192 bytes | Not bundled
+
+NGP
+  Destination: system/ngp/rom/
+  bios_hle.bin | 65536 bytes | Included
+
+ORIC
+  Destination: system/oric/rom/
+  basic10.rom | 16384 bytes | Not bundled
+  basic11.rom | 16384 bytes | Not bundled
+  microdis.rom | 8192 bytes | Not bundled
+  test108k.rom | 16384 bytes | Not bundled
+
+PC486
+  Destination: system/pc486/rom/
+  486-AA008851.BIN | 131072 bytes | Not bundled
+  486-AB-PB4.BIN | 131072 bytes | Not bundled
+  486pi.bin | 131072 bytes | Not bundled
+  BIOS.MEM | 256 bytes | Not bundled; support/media, not a required boot ROM
+  G486IP.BIN | 131072 bytes | Not bundled
+  LS486E RevC.BIN | 131072 bytes | Not bundled
+  Micrografx Picture Publisher 8 Bild (neu).ppf | 119808 bytes | Not bundled; support/media, not a required boot ROM
+  PCI-I-486SP3G_0306.001 (Beta).bin | 131072 bytes | Not bundled
+  SIS401-2.AMI | 65536 bytes | Not bundled
+  SIS471A1.PHO | 65536 bytes | Not bundled
+  SIS471BE.AMI | 65536 bytes | Not bundled
+  SISBIOS.ROM | 131072 bytes | Not bundled
+  ali1429g.amw | 65536 bytes | Not bundled
+  ami486.bin | 65536 bytes | Not bundled
+  bios.bin | 65536 bytes | Not bundled
+  opt495s.awa | 65536 bytes | Not bundled
+  sis496-1.awa | 131072 bytes | Not bundled
+  sis496.nvr | 128 bytes | Not bundled; support/media, not a required boot ROM
+  sis496.nvr.bak | 128 bytes | Not bundled; support/media, not a required boot ROM
+  tf486v10.BIN | 131072 bytes | Not bundled
+  tg486g.bin | 262144 bytes | Not bundled
+  tg486gp.bin | 131072 bytes | Not bundled
+  video/86c375_5.bin | 32768 bytes | Not bundled
+  video/86c732p.bin | 32768 bytes | Not bundled
+  video/86c764x1.bin | 32768 bytes | Not bundled
+  video/86c775_2.bin | 65536 bytes | Not bundled
+  video/86c864p.bin | 65536 bytes | Not bundled
+  video/BIOS.BIN | 65536 bytes | Not bundled
+  video/Diamond Stealth VRAM BIOS v2.31 U14.BIN | 32768 bytes | Not bundled
+  video/S3924AMI.BIN | 32768 bytes | Not bundled
+  video/TRIO64 (Ver. 1.5-07) [VGA] (S3 Incorporated).bin | 32768 bytes | Not bundled
+  video/VBIOS.BIN | 32768 bytes | Not bundled
+  video/bahamas64.bin | 32768 bytes | Not bundled
+  video/elsaw20004m - Kopie.bin | 65536 bytes | Not bundled
+  video/elsaw20004m.BIN | 65536 bytes | Not bundled
+  video/et4000/ET4000.BIN | 32768 bytes | Not bundled
+  video/et4000/ET4000_V8_06.BIN | 32768 bytes | Not bundled
+  video/et4000/Tseng_Labs_VGA-4000_BIOS_V1.1.bin | 32768 bytes | Not bundled
+  video/et4000/Tseng_Labs_VGA-4000_BIOS_V1.21.bin | 32768 bytes | Not bundled
+  video/et4000/et4000_kasan16.bin | 32768 bytes | Not bundled
+  video/et4000/kasan_ksc5601.rom | 524288 bytes | Not bundled
+  video/et4000/tg_ksc5601.rom | 524288 bytes | Not bundled
+  video/et4000/tgkorvga.bin | 32768 bytes | Not bundled
+  video/et4000w32/ET4000W32VLB_bios_MX27C512.BIN | 65536 bytes | Not bundled
+  video/et4000w32/ET4KW32I.VBI | 32768 bytes | Not bundled
+  video/et4000w32/ET4K_W32.BIN | 32768 bytes | Not bundled
+  video/et4000w32/Hercules Dynamite VL Pro v8.00 c 1993 Hercules.bin | 32768 bytes | Not bundled
+  video/et4000w32/HerculesDynamite_E4000_w32p_ICS5341.BIN | 32768 bytes | Not bundled
+  video/et4000w32/VideoMagic-BioS-HXIRTW32PWSRL.BIN | 32768 bytes | Not bundled
+  video/et4000w32/boot1.rom | 32768 bytes | Not bundled
+  video/et4000w32/cardex.vbi | 32768 bytes | Not bundled
+  video/et4000w32/et4000w32.bin | 65536 bytes | Not bundled
+  video/et4000w32/et4000w32isa.BIN | 32768 bytes | Not bundled
+  video/et4000w32/et4000w32pcardex.BIN | 32768 bytes | Not bundled
+  video/et4000w32/tseng.u41.bin | 32768 bytes | Not bundled
+  video/et4000w32/tsenget4000w32ppci.BIN | 32768 bytes | Not bundled
+  video/ibm_ega.bin | 16384 bytes | Not bundled
+  video/ibm_vga.bin | 32768 bytes | Not bundled
+  video/s3_764.bin | 32768 bytes | Not bundled
+  video/s3_764.bin.other | 65536 bytes | Not bundled
+  video/s3virge.bin | 32768 bytes | Not bundled
+
+PCW
+  Destination: system/pcw/rom/
+  40026.ic701 | 1024 bytes | Included
+  40027.ic801 | 1024 bytes | Included
+  40103.ic109 | 8192 bytes | Included
+  BOOT.ROM | 275 bytes | Included
+  Disco1_LocoScript_v1.0_EN.dsk | 194864 bytes | Not bundled; support/media, not a required boot ROM
+  Disco2_CPM_Plus_v1.1_EN.dsk | 194864 bytes | Not bundled; support/media, not a required boot ROM
+  bootfile.emj | 27001 bytes | Not bundled; support/media, not a required boot ROM
+  pcw8256.txt | 24 bytes | Included; support/media, not a required boot ROM
+  pcw9512.txt | 24 bytes | Included; support/media, not a required boot ROM
+  pcw_8x_boot1.dsk | 194864 bytes | Not bundled; support/media, not a required boot ROM
+  pcw_8x_boot2.dsk | 194864 bytes | Not bundled; support/media, not a required boot ROM
+
+PCW16
+  Destination: system/pcw16/rom/
+  pcw045.sys | 524288 bytes | Not bundled
+
+PCW9512
+  Destination: system/pcw9512/rom/
+  40027.ic801 | 1024 bytes | Included
+  40103.ic109 | 8192 bytes | Included
+  pcw9512.txt | 24 bytes | Included; support/media, not a required boot ROM
+
+PET
+  Destination: system/pet/rom/
+  1541.ROM | 16384 bytes | Not bundled
+  901439-02.rom | 2048 bytes | Not bundled
+  901439-03.rom | 2048 bytes | Not bundled
+  901439-04.rom | 2048 bytes | Not bundled
+  901439-05.rom | 2048 bytes | Not bundled
+  901439-06.rom | 2048 bytes | Not bundled
+  901439-07.rom | 2048 bytes | Not bundled
+  901439-09.rom | 2048 bytes | Not bundled
+  901447-24.rom | 2048 bytes | Not bundled
+  901447-29.rom | 2048 bytes | Not bundled
+  901465-01.rom | 4096 bytes | Not bundled
+  901465-02.rom | 4096 bytes | Not bundled
+  901465-03.rom | 4096 bytes | Not bundled
+  901465-20.rom | 4096 bytes | Not bundled
+  901465-21.rom | 4096 bytes | Not bundled
+  901465-22.rom | 4096 bytes | Not bundled
+  901465-23.rom | 4096 bytes | Not bundled
+  901474-01.rom | 2048 bytes | Not bundled
+  901474-02.rom | 2048 bytes | Not bundled
+  charRom.rom | 2048 bytes | Not bundled
+  charRom1.rom | 1024 bytes | Not bundled
+  charRom2.rom | 1024 bytes | Not bundled
+  charRomAlt1.rom | 1024 bytes | Not bundled
+  charRomAlt2.rom | 1024 bytes | Not bundled
+  charRomJa1.rom | 1024 bytes | Not bundled
+  charRomJa2.rom | 1024 bytes | Not bundled
+
+PLUS
+  Destination: system/plus/rom/
+  SYSTEM.CPR | 131156 bytes | Included
+
+PLUS4
+  Destination: system/plus4/rom/
+  1541.ROM | 16384 bytes | Not bundled
+  3PLUS1.ROM | 32768 bytes | Not bundled
+  BASIC.ROM | 16384 bytes | Not bundled
+  KERNAL.ROM | 16384 bytes | Not bundled
+  KERNALP4.ROM | 16384 bytes | Not bundled
+  kernal | 16384 bytes | Not bundled
+  kernal.005 | 16384 bytes | Not bundled
+  kernal.232 | 16384 bytes | Not bundled
+  kernal.364 | 16384 bytes | Not bundled
+
+RISCPC
+  Destination: system/riscpc/rom/
+  riscos370.rom | 4194304 bytes | Not bundled
+  riscos371.rom | 4194304 bytes | Not bundled
+
+SAMCOUPE
+  Destination: system/samcoupe/rom/
+  samcoupe.rom | 32768 bytes | Included
+  samdos2.sbt | 10000 bytes | Not bundled
+  sp0256-al2.bin | 2048 bytes | Not bundled
+
+SMS
+  Destination: system/sms/rom/
+  SMS.ROM | 8192 bytes | Not bundled
+
+SNES
+  Destination: system/snes/rom/
+  BS-X.bin | 1048576 bytes | Not bundled
+  DSP1 (World) (Enhancement Chip).bin | 8192 bytes | Not bundled
+  DSP1 B (World) (Enhancement Chip).bin | 8192 bytes | Not bundled
+  DSP2 (World) (Enhancement Chip).bin | 8192 bytes | Not bundled
+  DSP4 (World) (Enhancement Chip).bin | 8192 bytes | Not bundled
+  Satellaview BS-X (Japan) (Rev AB).sfc | 1048576 bytes | Not bundled
+
+SPECTRUM
+  Destination: system/spectrum/rom/
+  PLUS3_0.ROM | 16384 bytes | Included
+  PLUS3_1.ROM | 16384 bytes | Included
+  PLUS3_2.ROM | 16384 bytes | Included
+  PLUS3_3.ROM | 16384 bytes | Included
+  ZX128_0.ROM | 16384 bytes | Included
+  ZX128_1.ROM | 16384 bytes | Included
+  ZX48.ROM | 16384 bytes | Included
+
+SPECTRUM+3
+  Destination: system/spectrum+3/rom/
+  IF1-2.ROM | 8192 bytes | Not bundled
+  PLUS3_0.ROM | 16384 bytes | Included
+  PLUS3_1.ROM | 16384 bytes | Included
+  PLUS3_2.ROM | 16384 bytes | Included
+  PLUS3_3.ROM | 16384 bytes | Included
+
+SPECTRUM128K
+  Destination: system/spectrum128k/rom/
+  IF1-2.ROM | 8192 bytes | Not bundled
+  ZX128_0.ROM | 16384 bytes | Included
+  ZX128_1.ROM | 16384 bytes | Included
+
+TI99
+  Destination: system/ti99/rom/
+  994AGROM.BIN | 24576 bytes | Not bundled
+  994AROM.BIN | 8192 bytes | Not bundled
+  DISK.BIN | 8192 bytes | Not bundled
+  EAG.BIN | 8192 bytes | Not bundled
+  MODULES.md | 1598 bytes | Not bundled; support/media, not a required boot ROM
+  SPCHROM.BIN | 32768 bytes | Not bundled
+  XBC.BIN | 16384 bytes | Not bundled
+  XBG.BIN | 32768 bytes | Not bundled
+
+TO8
+  Destination: system/to8/rom/
+  B512_B0.ROM | 16384 bytes | Not bundled
+  B512_B1.ROM | 16384 bytes | Not bundled
+  BASIC1.ROM | 16384 bytes | Not bundled
+  FICHIER.ROM | 16384 bytes | Not bundled
+  TO8MON1.ROM | 8192 bytes | Not bundled
+  TO8MON2.ROM | 8192 bytes | Not bundled
+
+TRS80
+  Destination: system/trs80/rom/
+  LEVEL2.ROM | 12288 bytes | Not bundled
+  MODEL3.ROM | 14336 bytes | Not bundled
+
+VIC20
+  Destination: system/vic20/rom/
+  1541.ROM | 16384 bytes | Not bundled
+  BASIC.ROM | 8192 bytes | Not bundled
+  CHAR.ROM | 4096 bytes | Not bundled
+  KERNAL.ROM | 8192 bytes | Not bundled
+
+VZ
+  Destination: system/vz/rom/
+  VZ.CHR | 768 bytes | Not bundled
+  VZ200.FNT | 3072 bytes | Not bundled
+  VZ200_DIGITAL.FNT | 3072 bytes | Not bundled
+  VZ200_GRAF.FNT | 3075 bytes | Not bundled
+  VZ200_V2.FNT | 3072 bytes | Not bundled
+  VZBAS12.ROM | 16384 bytes | Not bundled
+  VZBAS20.ROM | 16384 bytes | Not bundled
+  VZBAS21.ROM | 16384 bytes | Not bundled
+  VZDOS.ROM | 8192 bytes | Not bundled
+
+Z9001
+  Destination: system/z9001/rom/
+  basic86.bin | 10240 bytes | Not bundled
+  kc87font.bin | 2048 bytes | Not bundled
+  os11.bin | 4096 bytes | Not bundled
+  os12.bin | 4096 bytes | Not bundled
+  os13.bin | 4096 bytes | Not bundled
+  z9001font.bin | 4096 bytes | Not bundled
+
+ZX80
+  Destination: system/zx80/rom/
+  ZX80.ROM | 4096 bytes | Included
+
+ZX81
+  Destination: system/zx81/rom/
+  ZX81.ROM | 8192 bytes | Included
+
+System folders without inventory entries (no additional ROM requirement is
+implied by their existence):
+amiga1200_030, amiga1200_040, amiga600, atari2600, atarilynx, c16, nes, sega, sg1000, zx

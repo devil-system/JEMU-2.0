@@ -1,0 +1,17 @@
+package jemu.system.riscpc;
+
+/** Monotonic emulated-cycle clock, independent of JavaSound queue progress. */
+final class RiscPCFramePacer {
+    private long epochCycles,epochNanos;
+    private boolean initialized;
+    void reset(long cycles,long now){epochCycles=cycles;epochNanos=now;initialized=true;}
+    long remaining(long cycles,long now){
+        if(!initialized)reset(cycles,now);
+        long delta=cycles-epochCycles;
+        // Split the multiplication to remain safe during long sessions.
+        long nanos=delta/40000000L*1000000000L+delta%40000000L*1000000000L/40000000L;
+        long remaining=epochNanos+nanos-now;
+        if(remaining < -100000000L){reset(cycles,now);return -100000000L;}
+        return remaining;
+    }
+}
