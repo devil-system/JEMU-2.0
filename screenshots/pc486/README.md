@@ -4,6 +4,14 @@
 
 Profile: `PC48633`
 
+## bios-038
+
+[![486 (SiS 496)](bios-038.png)](bios-038.png)
+
+## bios-131
+
+[![486 (SiS 496)](bios-131.png)](bios-131.png)
+
 ## existing-applied-user-screen
 
 [![486 (SiS 496)](existing-applied-user-screen.png)](existing-applied-user-screen.png)

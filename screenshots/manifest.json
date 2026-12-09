@@ -1142,5 +1142,31 @@
     "width": 640,
     "height": 400,
     "sha256": "a7a0d7c51e689c08d102981126c6f171cf350d35c699e838a77cf13029a6f73e"
+  },
+  {
+    "profile": "PC48633",
+    "system": "486 (SiS 496)",
+    "brand": "PC",
+    "folder": "pc486",
+    "file": "bios-038.png",
+    "width": 800,
+    "height": 600,
+    "blank": false,
+    "source": "JEMU presented framebuffer; BIOS after HDD detection",
+    "game_or_media": "Award BIOS — DOS.img HDD detection",
+    "sha256": "2313ec36ac0a6bf98495f488c8c226c2fd1dee1528f3e93a14c93bf1c30015b2"
+  },
+  {
+    "profile": "PC48633",
+    "system": "486 (SiS 496)",
+    "brand": "PC",
+    "folder": "pc486",
+    "file": "bios-131.png",
+    "width": 800,
+    "height": 600,
+    "blank": false,
+    "source": "JEMU presented framebuffer; BIOS system configuration after HDD detection",
+    "game_or_media": "Award BIOS — DOS.img HDD detection",
+    "sha256": "c81b7e820622c3815aa37c8939640671634baf6a49e8a5f7dd0a67f0f357f5d5"
   }
 ]

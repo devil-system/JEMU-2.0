@@ -9,6 +9,8 @@ Game, demo and firmware artwork remains the property of its respective authors. 
 
 
 
+
+
 ## Systems
 
 | Manufacturer | System | Images |
@@ -56,7 +58,7 @@ Game, demo and firmware artwork remains the property of its respective authors. 
 | MSX | [MSX 1](msx/README.md) | 1 |
 | MSX | [MSX 2 (512K mapper)](msx2/README.md) | 2 |
 | MSX | [MSX 2+ (512K mapper)](msx2p/README.md) | 2 |
-| PC | [486 (SiS 496)](pc486/README.md) | 3 |
+| PC | [486 (SiS 496)](pc486/README.md) | 5 |
 | Nintendo | [Famicom Disk-System](famicom_disk/README.md) | 1 |
 | Nintendo | [Gameboy Advance](gba/README.md) | 2 |
 | Nintendo | [Gameboy Advance (HD)](gba_hd/README.md) | 2 |
