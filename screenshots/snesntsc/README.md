@@ -36,14 +36,6 @@ Profile: `SNESNTSC`
 
 [![Super Nintendo](mario-world-05-later.png)](mario-world-05-later.png)
 
-## new-01-boot
-
-[![Super Nintendo](new-01-boot.png)](new-01-boot.png)
-
-## street-fighter-2-01-intro
-
-[![Super Nintendo](street-fighter-2-01-intro.png)](street-fighter-2-01-intro.png)
-
 ## street-fighter-2-03-menu
 
 [![Super Nintendo](street-fighter-2-03-menu.png)](street-fighter-2-03-menu.png)
