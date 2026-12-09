@@ -1496,18 +1496,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     @Override public Component menuComponent() { return this; }
     public JEMUMenuBar createMainMenuBar() {
         JEMUMenuBar menus = new JEMUMenuBar(this);
-        menus.setUI(new javax.swing.plaf.basic.BasicMenuBarUI());
-        menus.setBackground(MENU_BG);
-        for (int i = 0; i < menus.getMenuCount(); i++) {
-            JMenu menu = menus.getMenu(i);
-            if (menu != null) {
-                menu.setUI(new javax.swing.plaf.basic.BasicMenuUI());
-                menu.setOpaque(true);
-                menu.setBackground(MENU_BG);
-                menu.setForeground(TEXT_COLOR);
-                menu.setFont(new Font("Consolas", Font.BOLD, 12));
-            }
-        }
+        RetroMenuTheme.apply(menus);
         return menus;
     }
     @Override public Display menuDisplay() { return display; }

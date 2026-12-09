@@ -32,6 +32,8 @@ public final class BasicWorkbench extends JFrame {
     private JCheckBox docked;
     private ComponentAdapter dockListener;
     private WindowAdapter ownerListener;
+    private boolean raisingGroup;
+    private javax.swing.Timer activationGuard;
     private static final class Version {
         final String text,label;final boolean cpc;
         Version(String text,String label,boolean cpc){this.text=text;this.label=label;this.cpc=cpc;}
@@ -69,8 +71,8 @@ public final class BasicWorkbench extends JFrame {
         setSize(790,780);setLocationByPlatform(true);title();
         if(dockOwner!=null){
             dockListener=new ComponentAdapter(){public void componentMoved(ComponentEvent e){alignWithOwner();}public void componentResized(ComponentEvent e){alignWithOwner();}};
-            ownerListener=new WindowAdapter(){public void windowClosed(WindowEvent e){dispose();}};
-            dockOwner.addComponentListener(dockListener);dockOwner.addWindowListener(ownerListener);alignWithOwner();
+            ownerListener=new WindowAdapter(){public void windowClosed(WindowEvent e){if(e.getWindow()==dockOwner)dispose();}public void windowActivated(WindowEvent e){activateGroup(e.getWindow(),e.getOppositeWindow());}};
+            dockOwner.addComponentListener(dockListener);dockOwner.addWindowListener(ownerListener);addWindowListener(ownerListener);alignWithOwner();
         }
     }
     private void button(JToolBar bar,String label,Runnable action){JButton b=new JButton(label);b.addActionListener(e->{if(!busy)action.run();});controls.add(b);bar.add(b);}
@@ -131,6 +133,24 @@ public final class BasicWorkbench extends JFrame {
     }
     private static SimpleAttributeSet style(Color color,boolean bold){SimpleAttributeSet s=new SimpleAttributeSet();StyleConstants.setForeground(s,color);StyleConstants.setBold(s,bold);return s;}
     private void closeRemote(){if(remote!=null){try{remote.close();}catch(IOException ignored){}remote=null;}}
+    private boolean groupWindow(Window window){for(Window w=window;w!=null;w=w.getOwner())if(w==this||w==dockOwner)return true;return false;}
+    private void activateGroup(Window active,Window previous){
+        if(raisingGroup||dockOwner==null||!isVisible()||!dockOwner.isVisible()||groupWindow(previous))return;
+        for(Window window:Window.getWindows())if(window instanceof Dialog&&((Dialog)window).isModal()&&window.isVisible()&&groupWindow(window))return;
+        Window companion=active==this?dockOwner:this;
+        raisingGroup=true;
+        try{
+            if(companion instanceof Frame){Frame frame=(Frame)companion;frame.setExtendedState(frame.getExtendedState()&~Frame.ICONIFIED);}
+            boolean requestFocus=companion.isAutoRequestFocus();
+            companion.setAutoRequestFocus(false);
+            try{companion.toFront();}finally{companion.setAutoRequestFocus(requestFocus);}
+            // Keep keyboard input in the window the user actually activated.
+            active.toFront();
+        }finally{
+            if(activationGuard!=null)activationGuard.stop();
+            activationGuard=new javax.swing.Timer(150,e->{raisingGroup=false;});activationGuard.setRepeats(false);activationGuard.start();
+        }
+    }
     /** Repacking may resize the emulator, but an open workbench anchors its top-left. */
     public static void packEmulatorWindow(Window owner){
         if(owner==null)return;
@@ -157,5 +177,5 @@ public final class BasicWorkbench extends JFrame {
         if(available<300)status.setText("Not enough space on the right; move JEMU left or disable Dock right.");
     }
     @Override public void setVisible(boolean visible){super.setVisible(visible);if(visible)alignWithOwner();}
-    @Override public void dispose(){syntax.stop();closeRemote();if(dockOwner!=null){dockOwner.removeComponentListener(dockListener);dockOwner.removeWindowListener(ownerListener);}super.dispose();}
+    @Override public void dispose(){syntax.stop();if(activationGuard!=null)activationGuard.stop();closeRemote();if(dockOwner!=null){dockOwner.removeComponentListener(dockListener);dockOwner.removeWindowListener(ownerListener);removeWindowListener(ownerListener);}super.dispose();}
 }

@@ -95,7 +95,7 @@ public class TI99 extends Computer implements TMS9900.CRU {
             memory.loadCartridgeGROM(readModuleResource(configuredModule + "G.BIN", true));
         }
         setTimer(sound.getSoundPlayer());
-        if (display != null) display.setShowFPS(true);
+        if (display != null) display.setShowFPS(false);
         super.initialise();
         if (sound.getSoundPlayer() != null) sound.getSoundPlayer().play();
     }

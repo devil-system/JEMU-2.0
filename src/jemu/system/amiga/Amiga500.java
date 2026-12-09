@@ -196,7 +196,7 @@ public class Amiga500 extends Computer implements AmigaMachine {
         }
 
         if (display != null) {
-            display.setShowFPS(true);
+            display.setShowFPS(false);
             display.showMessage(10, 10,
                     "[Amiga 500] (Early Alpha)\n"
                     + "           \n"

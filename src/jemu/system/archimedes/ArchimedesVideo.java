@@ -57,7 +57,7 @@ public final class ArchimedesVideo extends Renderer implements jemu.core.device.
     private int scanRasters, scanFrameEnd, scanRaster, nextScanCycle;
     private int scanRows, scanAddress, scanCursor, scanRepeat, scanRepeatX;
     private int scanOriginX, scanLeft, scanWidth, scanVStart;
-    private int anchorBorderStart=-1, anchorBorderEnd, anchorWidth, anchorClock, anchorDisplay;
+    private int anchorBorderStart=-1, anchorBorderEnd, anchorWidth, anchorClock, anchorDepth, anchorDisplay;
 
     public ArchimedesVideo(ArchimedesMemory memory) {
         super("VIDC1a");
@@ -105,9 +105,11 @@ public final class ArchimedesVideo extends Renderer implements jemu.core.device.
         scanRepeatX=(clock&2)==0?2:1;
         // Retain the physical viewport when HDSR/HDER move together. Following
         // HDSR itself would cancel the fine-scroll displacement completely.
-        if(hb!=anchorBorderStart||he!=anchorBorderEnd||width!=anchorWidth||clock!=anchorClock){
+        // Pixel pipeline delay changes with colour depth, even when width,
+        // borders and clock stay unchanged (RISC OS boot text -> desktop).
+        if(hb!=anchorBorderStart||he!=anchorBorderEnd||width!=anchorWidth||clock!=anchorClock||depth!=anchorDepth){
             anchorBorderStart=hb;anchorBorderEnd=he;anchorWidth=width;
-            anchorClock=clock;anchorDisplay=hd;
+            anchorClock=clock;anchorDepth=depth;anchorDisplay=hd;
         }
         boolean cropped=he>hb&&he-hb<width;
         scanOriginX=cropped?hb:anchorDisplay;

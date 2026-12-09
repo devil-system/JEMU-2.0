@@ -11,6 +11,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    'jemu/system/archimedes/ArchimedesVideo.java',
+    'jemu/system/a500/Amiga500.java',
+    'jemu/ui_retro/RetroMenuTheme.java',
     'jemu/ui/JEMUMenuBar.java',
     'jemu/ui/LauncherDialog.java', 'jemu/ui_retro/RetroPalette.java', 'jemu/ui_retro/RetroButton.java', 'jemu/ui_retro/RetroSmallButton.java', 'jemu/ui_retro/RetroComboBox.java', 'jemu/ui_retro/RetroMenu.java', 'jemu/ui_retro/RetroMenuBar.java', 'jemu/ui_retro/RetroMenuItem.java', 'jemu/ui_retro/RetroSubMenu.java', 'jemu/ui_retro/RetroCheckMenuItem.java', 'jemu/ui_retro/RetroLEDMenuItem.java', 'jemu/ui_retro/StyledToggleButton.java',
     'jemu/ui/ToolTheme.java', 'jemu/ui_retro/RetroPowerLED.java', 'jemu/ui_retro/RetroFloppyLED.java',

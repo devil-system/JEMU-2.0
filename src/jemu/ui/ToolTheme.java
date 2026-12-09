@@ -19,9 +19,10 @@ public final class ToolTheme {
         if(dark)return;
         dark=true;
         // Catch tools with explicit light component colors, including file/message dialogs.
-        Toolkit.getDefaultToolkit().addAWTEventListener(event->{if(event instanceof WindowEvent&&event.getID()==WindowEvent.WINDOW_OPENED){Window w=((WindowEvent)event).getWindow();if(!containsDisplay(w)){apply(w);w.repaint();}}},AWTEvent.WINDOW_EVENT_MASK);
+        Toolkit.getDefaultToolkit().addAWTEventListener(event->{if(event instanceof WindowEvent&&event.getID()==WindowEvent.WINDOW_OPENED){Window w=((WindowEvent)event).getWindow();if(!containsDisplay(w)&&!containsPopup(w)){apply(w);w.repaint();}}},AWTEvent.WINDOW_EVENT_MASK);
     }
     private static boolean containsDisplay(Component c){if(c instanceof Display)return true;if(c instanceof Container)for(Component child:((Container)c).getComponents())if(containsDisplay(child))return true;return false;}
+    private static boolean containsPopup(Component c){if(c instanceof JPopupMenu||c instanceof JToolTip)return true;if(c instanceof Container)for(Component child:((Container)c).getComponents())if(containsPopup(child))return true;return false;}
     public static void apply(Component c){
         if(!dark||c instanceof Display)return;
         if(c instanceof JComponent){
