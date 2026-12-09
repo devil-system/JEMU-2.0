@@ -1,6 +1,5 @@
 package jemu.system.zx;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -28,8 +27,8 @@ public class ZX extends Computer {
     protected Keyboard keyboard = new Keyboard();
     protected boolean zx81;
 
-    public ZX(Applet applet, String name) {
-        super(applet, name);
+    public ZX(String name) {
+        super(name);
         name = name.toLowerCase();
         zx81 = "zx81".equals(name);
         setBasePath(name);

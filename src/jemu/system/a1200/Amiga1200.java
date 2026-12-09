@@ -1,6 +1,5 @@
 package jemu.system.a1200;
 
-import java.applet.Applet;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -91,8 +90,8 @@ public class Amiga1200 extends Computer {
     private int ciaDivider;
     private int chipsetDivider;
 
-    public Amiga1200(Applet applet, String name) {
-        super(applet, name);
+    public Amiga1200(String name) {
+        super(name);
         setBasePath("a1200");
 
         // Named presets avoid interpreting the digits in AMIGA1200 as drives.

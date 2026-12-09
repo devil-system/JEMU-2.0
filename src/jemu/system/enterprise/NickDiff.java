@@ -7,7 +7,7 @@ import java.io.InputStreamReader;
     mirroring the C++ reference harness input format. */
 public class NickDiff {
     public static void main(String[] args) throws Exception {
-        Enterprise ep = new Enterprise(null, "EP128");
+        Enterprise ep = new Enterprise("EP128");
         EnterpriseNick.tokenSink = (buf, n) -> {
             StringBuilder sb = new StringBuilder("L " + n);
             for (int i = 0; i < n; i++) sb.append(String.format(" %02X", buf[i] & 0xff));

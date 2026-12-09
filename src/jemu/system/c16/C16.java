@@ -3,7 +3,6 @@
 // =============================================================================
 package jemu.system.c16;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -39,8 +38,8 @@ public class C16 extends Computer {
     protected int audioAdd;
     protected int audioCount = 0;
 
-    public C16(Applet applet, String name) {
-        super(applet, name);
+    public C16(String name) {
+        super(name);
 
         isPlus4 = name.toUpperCase().contains("PLUS4")
                || name.toUpperCase().contains("PLUS 4")

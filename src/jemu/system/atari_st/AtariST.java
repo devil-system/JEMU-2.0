@@ -1,7 +1,6 @@
 package jemu.system.atari_st;
 
 import jemu.util.diss.Diss68000;
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -59,8 +58,8 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
     private static final int RAM_2M   = STMemory.RAM_2M;
     private static final int RAM_4M   = STMemory.RAM_4M;
 
-    public AtariST(Applet applet, String name) {
-        super(applet, name);
+    public AtariST(String name) {
+        super(name);
         disassembler = new Diss68000();
         cpu          = new MC68000(CPU_FREQ);
         memory       = new STMemory(RAM_1M);

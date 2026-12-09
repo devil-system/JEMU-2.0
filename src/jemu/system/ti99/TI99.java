@@ -1,6 +1,5 @@
 package jemu.system.ti99;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
@@ -48,8 +47,8 @@ public class TI99 extends Computer implements TMS9900.CRU {
     private boolean timerInterrupt;
     private int timerCycleRemainder;
 
-    public TI99(Applet applet, String name) {
-        super(applet, name);
+    public TI99(String name) {
+        super(name);
         vdp=name.toUpperCase(java.util.Locale.ROOT).contains("F18A")?new TI99F18A():new TI99VDP();
         if (vdp instanceof TI99F18A) ((TI99F18A) vdp).setSound(sound);
         configuredModule = "TI99XB".equalsIgnoreCase(name) ? "XB" :
@@ -76,7 +75,7 @@ public class TI99 extends Computer implements TMS9900.CRU {
 
     /** Convenience constructor for headless tests. */
     public TI99() {
-        this(null, "TI99");
+        this("TI99");
     }
 
     @Override

@@ -1,6 +1,5 @@
 package jemu.system.iie;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -68,8 +67,8 @@ public class AppleIIe extends Computer {
         return video.hiresIndexToColor(0);
     }
 
-    public AppleIIe(Applet applet, String name) {
-        super(applet, name);
+    public AppleIIe(String name) {
+        super(name);
 
         video = (AppleIIeVideo) addDevice(new AppleIIeVideo(this, FRAME_EVENT), "VIDEO");
         autoType = new AppleIIeAutoType(keyboard);

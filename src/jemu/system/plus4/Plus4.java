@@ -1,6 +1,5 @@
 package jemu.system.plus4;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -51,8 +50,8 @@ public class Plus4 extends Computer {
 
     protected boolean isPlus4;
 
-    public Plus4(Applet applet, String name) {
-        super(applet, name);
+    public Plus4(String name) {
+        super(name);
         isPlus4 = name.toUpperCase().contains("PLUS4");
         cpu = new MC6502(CPU_CLOCK);
         int ramSize = isPlus4 ? 65536 : 16384;

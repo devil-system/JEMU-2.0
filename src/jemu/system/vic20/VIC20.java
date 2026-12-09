@@ -1,6 +1,5 @@
 package jemu.system.vic20;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -77,8 +76,8 @@ public class VIC20 extends Computer implements IECHost {
     protected boolean iecDebug = false;
 
     // ==================== Constructor ====================
-    public VIC20(Applet applet, String name) {
-        super(applet, name);
+    public VIC20(String name) {
+        super(name);
         
         // Parse RAM expansion from name
         RAMExpansion = VIC20Memory.EXPANSION_NONE;

@@ -1,6 +1,5 @@
 package jemu.system.atari2600;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -52,8 +51,8 @@ public class Atari2600 extends Computer {
     // Track TIA clock within current CPU cycle
     protected int currentTiaClock = 0;
 
-    public Atari2600(Applet applet, String name) {
-        super(applet, name);
+    public Atari2600(String name) {
+        super(name);
 
         tia = (TIA) addDevice(new TIA(this, FRAME_EVENT), "TIA");
         riot = new RIOT();

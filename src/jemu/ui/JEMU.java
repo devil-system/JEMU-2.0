@@ -8,7 +8,6 @@ import java.awt.*;
 import java.awt.datatransfer.*;
 import java.awt.dnd.*;
 import java.awt.event.*;
-import java.applet.*;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,7 +25,7 @@ import jemu.system.bbc.BBC;
  * @author
  * @version 1.0
  */
-public class JEMU extends Applet implements KeyListener, MouseListener, ItemListener,
+public class JEMU extends JPanel implements KeyListener, MouseListener, ItemListener,
         ActionListener, FocusListener, Runnable, DriveListener, MouseMotionListener, MouseWheelListener {
 
     protected Computer computer = null;
@@ -107,7 +106,6 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
         }
     }
 
-    @Override
     public void init() {
         requestFocus();
     }
@@ -226,7 +224,6 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
         updatingBrand = false;
     }
 
-    @Override
     public void start() {
         try {
             System.out.println("start()");
@@ -238,7 +235,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
 
             // Drag & Drop auf Display registrieren
             registerDropTarget(display);
-            // Drag & Drop auf dem Applet selbst registrieren
+            // Drag & Drop auf dem Emulatorfenster selbst registrieren
             registerDropTarget(this);
 
             loc = getLocale();
@@ -407,29 +404,17 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
         if (computer != null) computer.start();
     }
 
-    @Override
     public void stop() {
         System.out.println("stop()");
         if (computer != null) computer.stop();
     }
 
-    @Override
     public void destroy() {
     }
 
-    @Override
-    public String getAppletInfo() {
-        return "Applet Information";
-    }
-
-    @Override
-    public String[][] getParameterInfo() {
-        return null;
-    }
-
     public static void main(String[] args) {
-        JEMU applet = new JEMU();
-        applet.isStandalone = true;
+        JEMU application = new JEMU();
+        application.isStandalone = true;
         JFrame frame = new JFrame() {
             @Override
             protected void processWindowEvent(WindowEvent e) {
@@ -446,11 +431,11 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
             }
         };
         frame.setTitle("JEMU 2.0 - Improved Java Emulation Platform");
-        frame.getContentPane().add(applet, BorderLayout.CENTER);
-        applet.init();
-        applet.start();
-        applet.display.setFrame(frame);
-        frame.setJMenuBar(new JEMUMenuBar(applet));
+        frame.getContentPane().add(application, BorderLayout.CENTER);
+        application.init();
+        application.start();
+        application.display.setFrame(frame);
+        frame.setJMenuBar(new JEMUMenuBar(application));
         frame.pack();
         Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
         frame.setLocation(
@@ -778,7 +763,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
         display.resetColors();
         bBoot.setVisible(name.contains("BBC"));
         if (computer == null || (!name.equalsIgnoreCase(computer.getName()) || force)) {
-            Computer newComputer = Computer.createComputer(this, name);
+            Computer newComputer = Computer.createComputer(name);
             if (computer != null) {
                 Drive[] floppies = computer.getActivityDrives();
                 if (floppies != null) {

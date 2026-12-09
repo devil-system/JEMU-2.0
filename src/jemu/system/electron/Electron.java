@@ -1,6 +1,5 @@
 package jemu.system.electron;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.ByteArrayInputStream;
@@ -59,8 +58,8 @@ public class Electron extends Computer {
     protected final Disassembler disassembler = new Diss6502();
     private boolean cartridgeBootPending;
 
-    public Electron(Applet applet, String name) {
-        super(applet, name);
+    public Electron(String name) {
+        super(name);
         // Connect the public Electron drives to the WD1770.  Without this
         // registration the controller can be selected and addressed, but it
         // always reports an empty drive to the filing-system ROM.
@@ -81,7 +80,7 @@ public class Electron extends Computer {
 
     /** Convenience constructor for focused, headless tests. */
     public Electron() {
-        this(null, "ELECTRON");
+        this("ELECTRON");
     }
 
     @Override

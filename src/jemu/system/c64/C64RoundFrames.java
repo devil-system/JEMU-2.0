@@ -7,7 +7,7 @@ import javax.imageio.ImageIO;
 public final class C64RoundFrames {
     static class Machine extends C64 {
         int frame;
-        Machine(){super(null,"C64");}
+        Machine(){super("C64");}
         protected void syncProcessor() { }
         public int writeByte(int a,int v) {
             if(frame==140 && vic.raster>=155 && vic.raster<175 && (a==0xd020 || a==0xd021 || a==0xd026))

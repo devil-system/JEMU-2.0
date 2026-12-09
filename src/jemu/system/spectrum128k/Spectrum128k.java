@@ -1,6 +1,5 @@
 package jemu.system.spectrum128k;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -82,8 +81,8 @@ public class Spectrum128k extends Computer {
     /**
      * Creates a new instance of Spectrum128k with specified type
      */
-    public Spectrum128k(Applet applet, String name) {
-        super(applet, name);
+    public Spectrum128k(String name) {
+        super(name);
         boolean is3Plus = "SPECTRUM128+3".equalsIgnoreCase(name);
         if (is3Plus) {
             TYPE = TYPE_PLUS3;

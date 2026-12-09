@@ -11,6 +11,61 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    # Applet-free constructors and their callers must be rebuilt together.
+    'jemu/system/a1200/Amiga1200.java',
+    'jemu/system/a5105/A5105.java',
+    'jemu/system/a520ex/Aleste520EX.java',
+    'jemu/system/ace/Ace.java',
+    'jemu/system/amiga/Amiga1200_040.java',
+    'jemu/system/aquarius/Aquarius.java',
+    'jemu/system/archimedes/Archimedes.java',
+    'jemu/system/atari2600/Atari2600.java',
+    'jemu/system/atari_st/AtariST.java',
+    'jemu/system/axl/Atari800XL.java',
+    'jemu/system/bbc/BBC.java',
+    'jemu/system/c128/C128D.java',
+    'jemu/system/c16/C16.java',
+    'jemu/system/c64/C64.java',
+    'jemu/system/cobra2/Cobra2.java',
+    'jemu/system/coco/Coco.java',
+    'jemu/system/cpc/CPC.java',
+    'jemu/system/cpc/CPCPlus.java',
+    'jemu/system/einstein/Einstein.java',
+    'jemu/system/electron/Electron.java',
+    'jemu/system/enterprise/Enterprise.java',
+    'jemu/system/gba/GBA.java',
+    'jemu/system/gbc/GBC.java',
+    'jemu/system/genesis/Genesis.java',
+    'jemu/system/hc85/HC85.java',
+    'jemu/system/iie/AppleIIe.java',
+    'jemu/system/iigs/AppleIIGS.java',
+    'jemu/system/intellivision/Intellivision.java',
+    'jemu/system/jaguar/Jaguar.java',
+    'jemu/system/lynx/Lynx.java',
+    'jemu/system/msx/MSX.java',
+    'jemu/system/msx2/MSX2.java',
+    'jemu/system/mtx/MTX.java',
+    'jemu/system/nes/NES.java',
+    'jemu/system/next/SpectrumNext.java',
+    'jemu/system/pc486/PC486.java',
+    'jemu/system/pcw/PCW.java',
+    'jemu/system/pcw16/PCW16.java',
+    'jemu/system/pet/PET.java',
+    'jemu/system/plus4/Plus4.java',
+    'jemu/system/riscpc/RiscPC.java',
+    'jemu/system/sega/SMS.java',
+    'jemu/system/sg1000/SG1000.java',
+    'jemu/system/snes/SNES.java',
+    'jemu/system/spectrum/Spectrum.java',
+    'jemu/system/spectrum128k/Spectrum128k.java',
+    'jemu/system/to8/TO8.java',
+    'jemu/system/trs80/TRS80.java',
+    'jemu/system/vic20/VIC20.java',
+    'jemu/system/vz/VZ.java',
+    'jemu/system/z9001/Z9001.java',
+    'jemu/system/zx/ZX.java',
+    'jemu/system/c64/C64RoundFrames.java',
+    'jemu/system/enterprise/NickDiff.java',
     'jemu/system/archimedes/ArchimedesVideo.java',
     'jemu/system/a500/Amiga500.java',
     'jemu/ui_retro/RetroMenuTheme.java',
@@ -100,6 +155,9 @@ def main():
     out = args.output.resolve();out.mkdir(parents=True, exist_ok=True)
     work = ROOT / 'build/release-work';classes = work / 'classes';classes.mkdir(parents=True, exist_ok=True)
     empty = work / 'empty-source';empty.mkdir(exist_ok=True)
+    # Constructor migrations must never pick up stale classes from an older build.
+    for path in classes.rglob('*.class'):
+        path.unlink()
     javac = args.jdk / 'bin' / ('javac.exe' if os.name == 'nt' else 'javac')
     subprocess.run([str(javac), '-encoding', 'UTF-8', '-source', '8', '-target', '8',
         '-sourcepath', str(empty), '-cp', str(ROOT/'JEMU.jar'), '-d', str(classes),
@@ -141,14 +199,22 @@ def main():
         tmp = out/'JEMU.jar.tmp'
         with ZipFile(tmp, 'w', compression=ZIP_DEFLATED, compresslevel=6) as result:
             patched = {p.relative_to(classes).as_posix():p for p in classes.rglob('*.class')}
+            rebuilt_outers = {name.split('$', 1)[0].removesuffix('.class') for name in patched}
             for entry in jar.infolist():
                 if entry.is_dir():continue
                 name = entry.filename
+                if name.endswith('.class') and name.split('$', 1)[0].removesuffix('.class') in rebuilt_outers and name not in patched:
+                    continue
                 if unused_resource(name, jar.read(entry)) or firmware_target(name) or skip_media(name) or name.startswith('jemu/system/jaguar/native/') or (name.startswith('jemu/system/') and Path(name).suffix.lower() == '.mdv'):
                     excluded.append(name);continue
                 result.writestr(entry, patched.pop(name).read_bytes() if name in patched else jar.read(entry))
             for name,path in patched.items():result.writestr(name,path.read_bytes())
     os.replace(tmp, out/'JEMU.jar')
+    with ZipFile(out/'JEMU.jar') as check:
+        obsolete_api = [n for n in check.namelist() if n.endswith('.class') and
+                        (b'java/applet/' in check.read(n) or b'javax/swing/JApplet' in check.read(n))]
+        if obsolete_api:
+            raise RuntimeError('Obsolete Applet API in compiled classes: ' + ', '.join(obsolete_api))
 
     copied = 0
     copied_paths = set()

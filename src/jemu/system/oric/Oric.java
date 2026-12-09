@@ -1,6 +1,5 @@
 package jemu.system.oric;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.File;
@@ -68,8 +67,8 @@ public class Oric extends Computer {
 
     private String romFileName = "basic11.rom";   // Oric Atmos default
 
-    public Oric(Applet applet, String name) {
-        super(applet, name);
+    public Oric(String name) {
+        super(name);
         setBasePath("oric");
 
         if (name.toLowerCase().contains("oric1") || name.toLowerCase().contains("oric-1")

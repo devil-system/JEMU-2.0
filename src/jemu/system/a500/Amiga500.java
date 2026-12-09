@@ -1,6 +1,5 @@
 package jemu.system.a500;
 
-import java.applet.Applet;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -67,8 +66,8 @@ public class Amiga500 extends Computer {
     private int scanline;
     private int ciaDivider;
 
-    public Amiga500(Applet applet, String name) {
-        super(applet, name);
+    public Amiga500(String name) {
+        super(name);
         setBasePath("a500");
         NUM_FLOPPY_DRIVES = name.toLowerCase().contains("4") ? 4
                 : name.toLowerCase().contains("2") ? 2 : 1;

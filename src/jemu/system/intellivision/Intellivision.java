@@ -1,6 +1,5 @@
 package jemu.system.intellivision;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import jemu.core.cpu.CP1610;
@@ -33,8 +32,8 @@ public class Intellivision extends Computer {
     private int audioAdd;
     private int audioCount;
 
-    public Intellivision(Applet applet, String name) {
-        super(applet, name);
+    public Intellivision(String name) {
+        super(name);
         addDevice(stic);
         cpu.setMemoryDevice(memory);
         cpu.setCycleDevice(this);

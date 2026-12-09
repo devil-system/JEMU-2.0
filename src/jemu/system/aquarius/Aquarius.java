@@ -1,6 +1,5 @@
 package jemu.system.aquarius;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.ByteArrayOutputStream;
@@ -70,8 +69,8 @@ public class Aquarius extends Computer {
     protected AquariusTape tape = new AquariusTape();
     protected long totalCycles = 0;      // absolute Z80 cycle counter for the tape
 
-    public Aquarius(Applet applet, String name) {
-        super(applet, name);
+    public Aquarius(String name) {
+        super(name);
 
         addDevice(video);
         addDevice(keyboard);

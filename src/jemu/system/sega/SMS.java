@@ -1,6 +1,5 @@
 package jemu.system.sega;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -69,8 +68,8 @@ public class SMS extends Computer {
     // Bit 3: BIOS ROM enable (active low, 0=BIOS aktiv)
     protected int memoryControl = 0xAB;
 
-    public SMS(Applet applet, String name) {
-        super(applet, name);
+    public SMS(String name) {
+        super(name);
         isSG1000 = false;
         if (name.toUpperCase().contains("SG1000")) {
             this.ntsc = true;

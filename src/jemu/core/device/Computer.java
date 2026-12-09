@@ -1,6 +1,5 @@
 package jemu.core.device;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -211,7 +210,6 @@ public abstract class Computer extends Device implements Runnable {
 
     public static boolean debugTiming = false;
 
-    protected Applet applet;
     protected Thread thread = new Thread(this);
     protected volatile boolean stopped = false;
     protected volatile int action = STOP;
@@ -235,12 +233,12 @@ public abstract class Computer extends Device implements Runnable {
     // Listeners for stopped emulation
     protected List<ActionListener> listeners = new ArrayList(1);
 
-    public static Computer createComputerOld(Applet applet, String name) throws Exception {
+    public static Computer createComputerOld(String name) throws Exception {
         for (int index = 0; index < COMPUTERS.length; index++) {
             if (COMPUTERS[index].key.equalsIgnoreCase(name)) {
                 Class cl = Util.findClass(null, COMPUTERS[index].className);
-                Constructor con = cl.getConstructor(new Class[]{Applet.class, String.class});
-                return (Computer) con.newInstance(new Object[]{applet, name});
+                Constructor con = cl.getConstructor(new Class[]{String.class});
+                return (Computer) con.newInstance(new Object[]{name});
             }
         }
         throw new Exception("Computer " + name + " not found");
@@ -248,14 +246,13 @@ public abstract class Computer extends Device implements Runnable {
 
     static String faultName;
 
-    public static Computer createComputer(Applet applet, String name) {
-        Applet appl = applet;
+    public static Computer createComputer(String name) {
         try {
             for (int index = 0; index < COMPUTERS.length; index++) {
                 if (COMPUTERS[index].key.equalsIgnoreCase(name)) {
                     Class cl = Util.findClass(null, COMPUTERS[index].className);
-                    Constructor con = cl.getConstructor(new Class[]{Applet.class, String.class});
-                    return (Computer) con.newInstance(new Object[]{applet, name});
+                    Constructor con = cl.getConstructor(new Class[]{String.class});
+                    return (Computer) con.newInstance(new Object[]{name});
                 }
             }
         } catch (Exception ex) {
@@ -271,7 +268,7 @@ public abstract class Computer extends Device implements Runnable {
                 break;
             }
         }
-        Computer computer = createComputer(appl, "C64");
+        Computer computer = createComputer("C64");
         showError(computer);
         return computer;
     }
@@ -300,9 +297,8 @@ public abstract class Computer extends Device implements Runnable {
         g.start();
     }
 
-    public Computer(Applet applet, String name) {
+    public Computer(String name) {
         super("Computer: " + name);
-        this.applet = applet;
         this.name = name;
         thread.start();
     }
@@ -443,18 +439,25 @@ public abstract class Computer extends Device implements Runnable {
         // VZ
         ".vz",};
 
+    /** Local media first; packaged resources are a fallback, never an applet URL. */
+    private InputStream openLocalResource(String name) throws IOException {
+        try { return new FileInputStream(name); }
+        catch (FileNotFoundException missing) {
+            String resource = name.replace('\\', '/');
+            if (!resource.startsWith("/")) resource = "/" + resource;
+            InputStream stream = Computer.class.getResourceAsStream(resource);
+            if (stream == null) throw missing;
+            return stream;
+        }
+    }
+
     public InputStream openFile(String name) throws Exception {
         if (name.toLowerCase().contains("system") && name.endsWith("Files.txt")) {
             generateFilesTxt(name);
         }
 
         System.out.println("File: " + name);
-        InputStream result;
-        try {
-            result = new URL(applet.getCodeBase(), name).openStream();
-        } catch (Exception e) {
-            result = new FileInputStream(name);
-        }
+        InputStream result = openLocalResource(name);
 
         if (name.toLowerCase().endsWith(".zip")) {
             ZipInputStream str = new ZipInputStream(result);
@@ -627,12 +630,7 @@ public abstract class Computer extends Device implements Runnable {
         }
 
         System.out.println("File: " + name);
-        InputStream result;
-        try {
-            result = new URL(applet.getCodeBase(), name).openStream();
-        } catch (Exception e) {
-            result = new FileInputStream(name);
-        }
+        InputStream result = openLocalResource(name);
 
         if (name.toLowerCase().endsWith(".zip")) {
             ZipInputStream str = new ZipInputStream(result);
@@ -942,7 +940,6 @@ public abstract class Computer extends Device implements Runnable {
         }
         thread = null;
         display = null;
-        applet = null;
     }
 
     protected void emulate(int mode) {

@@ -1,6 +1,5 @@
 package jemu.system.amiga;
 
-import java.applet.Applet;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -129,8 +128,8 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         rebaseHostTimingAfterStateRestore();
     }
 
-    public Amiga1200(Applet applet, String name) {
-        super(applet, name);
+    public Amiga1200(String name) {
+        super(name);
         if (name.toUpperCase(java.util.Locale.ROOT).contains("1200040")) cpuModel = 68040;
         setBasePath("a1200");
         setRomBasePath("amiga");

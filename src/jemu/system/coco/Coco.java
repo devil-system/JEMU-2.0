@@ -1,6 +1,5 @@
 package jemu.system.coco;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import jemu.core.cpu.MC6809;
@@ -71,8 +70,8 @@ public class Coco extends Computer {
     protected static final int GIME_TIMER_CYCLES = 57;   // ~63.5us
     protected int gimeTimerCycles = 0;
 
-    public Coco(Applet applet, String name) {
-        super(applet, name);
+    public Coco(String name) {
+        super(name);
 
         if (name.toUpperCase().contains("COCO3"))      model = CocoMemory.MODEL_3;
         else if (name.toUpperCase().contains("COCO2")) model = CocoMemory.MODEL_2;

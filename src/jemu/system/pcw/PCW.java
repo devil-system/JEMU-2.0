@@ -1,6 +1,5 @@
 package jemu.system.pcw;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import jemu.core.cpu.Processor;
@@ -102,8 +101,8 @@ public final class PCW extends Computer {
     private byte[] printerRom;
     private byte[] daisywheelRom;
 
-    public PCW(Applet applet, String name) {
-        super(applet, name);
+    public PCW(String name) {
+        super(name);
         String modelName = name == null ? "" : name.toUpperCase();
         model9512 = modelName.indexOf("9512") >= 0;
         model8512 = modelName.indexOf("8512") >= 0;

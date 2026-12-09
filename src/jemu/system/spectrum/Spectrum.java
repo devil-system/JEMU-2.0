@@ -1,6 +1,5 @@
 package jemu.system.spectrum;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -41,8 +40,8 @@ public class Spectrum extends Computer {
     /**
      * Creates a new instance of Spectrum
      */
-    public Spectrum(Applet applet, String name) {
-        super(applet, name);
+    public Spectrum(String name) {
+        super(name);
         video.setMemory(memory);
         z80.setMemoryDevice(video);
         z80.setCycleDevice(this);

@@ -1,10 +1,10 @@
 package jemu.system.riscpc;
-import java.applet.Applet;import java.awt.Dimension;import java.awt.event.KeyEvent;import java.nio.file.*;
+import java.awt.Dimension;import java.awt.event.KeyEvent;import java.nio.file.*;
 import jemu.core.cpu.*;import jemu.core.device.Computer;import jemu.core.device.memory.Memory;import jemu.ui.*;
 /** Acorn Risc PC 700: ARM710, 32 MiB DRAM, 2 MiB VRAM, IOMD and VIDC20. */
 public final class RiscPC extends Computer {
  private final ARM710 cpu=new ARM710();private final RiscPCMemory memory=new RiscPCMemory();private final RiscPCInput input=new RiscPCInput(memory.iomd);private final RiscPCMouse mouse=new RiscPCMouse(input);private int frame;private long hardwareTicks;private boolean previousPresentationSkipped;private final RiscPCFramePacer framePacer=new RiscPCFramePacer();private final java.util.concurrent.atomic.AtomicBoolean pacingResetRequested=new java.util.concurrent.atomic.AtomicBoolean(true);private jemu.core.device.sound.SoundPlayer player;
- public RiscPC(Applet applet,String name){super(applet,name);setBasePath("riscpc");cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);cpu.setCycleDivide(20);}
+ public RiscPC(String name){super(name);setBasePath("riscpc");cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);cpu.setCycleDivide(20);}
  public Processor getProcessor(){return cpu;}public Memory getMemory(){return memory;}public jemu.util.diss.Disassembler getDisassembler(){return new jemu.util.diss.ARM710Disassembler();}
  public void initialise(){memory.loadROM(getRom(romPath+"riscos371.rom"));memory.iomd.rtc.setDesktopAutoboot(Settings.getBoolean("EXTRAS_RISCPC_AUTOBOOT",true));memory.iomd.rtc.setScreenProfile(getScreenProfile());memory.iomd.rtc.setSound16Bit(isSound16Bit());restoreMedia();if(player==null&&!java.awt.GraphicsEnvironment.isHeadless()){player=new RiscPCSoundPlayer();memory.sound.setPlayer(player);player.play();}super.initialise();}
  /** Restore media before the ROM probes IDE; a missing image must not prevent boot. */

@@ -1,5 +1,4 @@
 package jemu.system.mtx;
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
@@ -20,7 +19,7 @@ public class MTX extends Computer {
     protected final Z80 cpu=new Z80(CLOCK_HZ){protected void interruptNotify(){ctc.interruptAccept();updateInterrupts();}protected void reti(){super.reti();ctc.interruptFinish(getPC());updateInterrupts();}};
     private final Disassembler disassembler=new DissZ80();
     private MTXTape tape;private long videoClock;private int ctcClock,sense=255,soundLatch,printerData;private boolean videoIRQ,printerStrobe;private final StringBuilder printer=new StringBuilder();
-    public MTX(Applet a,String name){super(a,name);setBasePath("mtx");memory.setRamKB(name.equalsIgnoreCase("MTX500")?32:64);cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);cpu.addInputDeviceMapping(new DeviceMapping(this,0,0));cpu.addOutputDeviceMapping(new DeviceMapping(this,0,0));}
+    public MTX(String name){super(name);setBasePath("mtx");memory.setRamKB(name.equalsIgnoreCase("MTX500")?32:64);cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);cpu.addInputDeviceMapping(new DeviceMapping(this,0,0));cpu.addOutputDeviceMapping(new DeviceMapping(this,0,0));}
     public void initialise(){memory.setROM(getRom(romPath+"os.rom",8192),getRom(romPath+"basic.rom",8192),getRom(romPath+"assem.rom",8192));super.initialise();setTimer(sound.player);sound.player.play();}
     public synchronized void reset(){boolean resume=isRunning();stop();sense=255;soundLatch=printerData=0;printerStrobe=false;ctcClock=0;videoClock=0;keyboard.clear();memory.reset();ctc.reset(true);sound.reset();videoIRQ=false;if(tape!=null)tape.motor(false);super.reset();ctc.externalUpdate(0,true);if(resume)start();}
     public void cycle(){videoClock+=10687500L;while(videoClock>=8000000){videoClock-=8000000;video.cycle();}ctc.tick(1);if(++ctcClock==13){ctcClock=0;ctc.externalUpdate(1,1);ctc.externalUpdate(2,1);}if(tape!=null&&tape.cycle())ctc.externalUpdate(3,1);sound.cycle();updateInterrupts();}

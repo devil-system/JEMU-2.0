@@ -1,6 +1,5 @@
 package jemu.system.enterprise;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.util.Locale;
@@ -65,8 +64,8 @@ public class Enterprise extends Computer {
     private int audioCount;
     private final int[] stereo = new int[2];
 
-    public Enterprise(Applet applet, String name) {
-        super(applet, name);
+    public Enterprise(String name) {
+        super(name);
         setBasePath("enterprise");
         hasFDC = name.toUpperCase(Locale.ROOT).contains("FDC");
         int baseKb = name.contains("64") ? 64 : 128;

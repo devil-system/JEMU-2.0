@@ -1,6 +1,5 @@
 package jemu.system.n64;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.*;
@@ -36,8 +35,8 @@ public final class N64 extends Computer {
     private long cyclesPerFrame=R4300i.CLOCK/60;
     private int linesPerFrame=525;
 
-    public N64(Applet applet,String name){
-        super(applet,name); setBasePath("n64");
+    public N64(String name){
+        super(name); setBasePath("n64");
         memory=new N64Memory(); controller=new N64Controller(); rdp=new N64RDP(memory); rsp=new N64RSP(memory);audio=new N64Audio(memory);
         memory.setController(controller); memory.setRDP(rdp); memory.setRSP(rsp);
         cpu=new R4300i(); cpu.setMemory(memory); cpu.setCycleDevice(this);cpu.setMachine(this);

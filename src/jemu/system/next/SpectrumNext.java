@@ -1,6 +1,5 @@
 package jemu.system.next;
 
-import java.applet.Applet;
 import java.io.*;
 import java.util.Arrays;
 import jemu.core.device.DeviceMapping;
@@ -29,8 +28,8 @@ public class SpectrumNext extends Spectrum128k {
     final NextSD sd=new NextSD();
     final NextRTC rtc=new NextRTC(resolveMediaFile("system/next/i2c_nvram").toPath());
 
-    public SpectrumNext(Applet applet,String name){
-        super(applet,name);
+    public SpectrumNext(String name){
+        super(name);
         setBasePath("next");
         player.dispose();player=new jemu.core.device.sound.JavaSound16();
         audioAdd=player.getClockAdder(AUDIO_TEST,CYCLES_PER_SECOND/4);

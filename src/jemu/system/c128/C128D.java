@@ -1,6 +1,5 @@
 package jemu.system.c128;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -169,8 +168,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     // ================================================================
     // Constructor
     // ================================================================
-    public C128D(Applet applet, String name) {
-        super(applet, name);
+    public C128D(String name) {
+        super(name);
         setBasePath("c128");
 
         // Memory

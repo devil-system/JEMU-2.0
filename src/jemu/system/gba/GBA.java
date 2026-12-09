@@ -1,6 +1,5 @@
 package jemu.system.gba;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -50,8 +49,8 @@ public class GBA extends Computer {
     protected boolean debugEnabled = Boolean.getBoolean("jemu.gba.debug");
     protected boolean lcdDisplayEffect = false;
 
-    public GBA(Applet applet, String name) {
-        super(applet, name);
+    public GBA(String name) {
+        super(name);
         setBasePath("gba");
         memory = new GBAMemory();
         joypad = new GBAJoypad();

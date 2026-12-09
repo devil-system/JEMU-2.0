@@ -1,7 +1,6 @@
 // a520ex/Aleste520EX.java
 package jemu.system.a520ex;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -67,8 +66,8 @@ public class Aleste520EX extends Computer {
         return gateArray.inkTranslate[0];
     }
 
-    public Aleste520EX(Applet applet, String name) {
-        super(applet, name);
+    public Aleste520EX(String name) {
+        super(name);
         z80.setMemoryDevice(memory);
         z80.setInterruptDevice(gateArray);
         z80.setCycleDevice(this);

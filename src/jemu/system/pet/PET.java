@@ -1,6 +1,5 @@
 package jemu.system.pet;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -54,8 +53,8 @@ public class PET extends Computer {
     protected int audioCount = 0;
 
     // ==================== Constructor ====================
-    public PET(Applet applet, String name) {
-        super(applet, name);
+    public PET(String name) {
+        super(name);
 
         if (name.toLowerCase().contains("32k")) {
             this.ramSize = 32768;

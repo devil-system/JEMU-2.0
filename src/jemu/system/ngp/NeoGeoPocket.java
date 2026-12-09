@@ -1,6 +1,5 @@
 package jemu.system.ngp;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.*;
@@ -29,7 +28,7 @@ public class NeoGeoPocket extends Computer {
         {addrMask=0xffffff;}
         public String disassemble(Memory m,int[] a){int p=nextAddress(a);return String.format("DB $%02X",m.readByte(p)&255);}
     };
-    public NeoGeoPocket(Applet applet,String name){super(applet,name);setBasePath("ngp");cpu.setMemoryDevice(memory);}
+    public NeoGeoPocket(String name){super(name);setBasePath("ngp");cpu.setMemoryDevice(memory);}
     public void initialise(){
         try {
             String filename=getName().equalsIgnoreCase("NGP")?"ngp_bios.bin":"ngpc_bios.bin";

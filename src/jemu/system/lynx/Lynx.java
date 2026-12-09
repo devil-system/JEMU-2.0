@@ -1,5 +1,5 @@
 package jemu.system.lynx;
-import java.applet.Applet;import java.awt.Dimension;import java.awt.event.KeyEvent;import java.io.*;import java.util.*;
+import java.awt.Dimension;import java.awt.event.KeyEvent;import java.io.*;import java.util.*;
 import jemu.core.cpu.*;import jemu.core.device.*;import jemu.core.device.sound.*;import jemu.core.device.storage.floppy.*;import jemu.ui.Display;import jemu.util.diss.*;
 
 /** Camputers Lynx 48K/96K and the distinct 6 MHz 128K architecture. */
@@ -9,7 +9,7 @@ public class Lynx extends Computer {
  protected SoundPlayer player=SoundUtil.getSoundPlayer(false);private final Disassembler disassembler=new DissZ80();private LynxTape tape;
  private long videoClock;private int fdcClock,audioClock,dac=32,tapeOut=32;private boolean breakDown,videoIrq;private long fallbackFrame;private final StringBuilder printer=new StringBuilder();
  private ByteArrayOutputStream recording;
- public Lynx(Applet a,String name){super(a,name);setBasePath("lynx");model=name.contains("128")?128:name.contains("96")?96:48;clock=model==128?6000000:4000000;memory=new LynxMemory(model);cpu=new Z80(clock);video=(LynxVideo)addDevice(new LynxVideo(this,memory,model==128));fdc=(LynxFDC)addDevice(new LynxFDC());for(int i=0;i<2;i++)fdc.setDrive(i,drives[i]);cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);cpu.addInputDeviceMapping(new DeviceMapping(this,0,0));cpu.addOutputDeviceMapping(new DeviceMapping(this,0,0));}
+ public Lynx(String name){super(name);setBasePath("lynx");model=name.contains("128")?128:name.contains("96")?96:48;clock=model==128?6000000:4000000;memory=new LynxMemory(model);cpu=new Z80(clock);video=(LynxVideo)addDevice(new LynxVideo(this,memory,model==128));fdc=(LynxFDC)addDevice(new LynxFDC());for(int i=0;i<2;i++)fdc.setDrive(i,drives[i]);cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);cpu.addInputDeviceMapping(new DeviceMapping(this,0,0));cpu.addOutputDeviceMapping(new DeviceMapping(this,0,0));}
  public int getModel(){return model;}
  public boolean isVideoInterferenceEnabled(){return video.isInterference();}
  public void setVideoInterferenceEnabled(boolean enabled){video.setInterference(enabled);}

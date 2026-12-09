@@ -1,6 +1,5 @@
 package jemu.system.to8;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import jemu.core.cpu.MC6809;
@@ -50,8 +49,8 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
     protected boolean halfSize = false;
     protected boolean keyboardIRQHandled = false;
 
-    public TO8(Applet applet, String name) {
-        super(applet, name);
+    public TO8(String name) {
+        super(name);
         setBasePath("to8");
 
         memory = new TO8Memory(this);

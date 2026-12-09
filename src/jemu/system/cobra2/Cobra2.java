@@ -1,6 +1,5 @@
 package jemu.system.cobra2;
 
-import java.applet.Applet;
 import java.util.Locale;
 import jemu.core.cpu.Z80;
 import jemu.core.device.Device;
@@ -10,8 +9,8 @@ import jemu.system.spectrum.VideoULA;
 
 /** Turbo Spectrum, original EEPROM boot and 64K DRAM. */
 public class Cobra2 extends Spectrum {
-    public Cobra2(Applet applet,String name) {
-        super(applet,name);setBasePath("cobra2");romPath="system/cobra2/roms/";
+    public Cobra2(String name) {
+        super(name);setBasePath("cobra2");romPath="system/cobra2/roms/";
         ((Cobra2CPU)z80).setMemoryMap(getMemory());
     }
     @Override protected Z80 createCPU(){return new Cobra2CPU();}

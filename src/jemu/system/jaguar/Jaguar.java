@@ -1,6 +1,5 @@
 package jemu.system.jaguar;
 
-import java.applet.Applet;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.io.*;
@@ -28,8 +27,8 @@ public class Jaguar extends Computer {
         public int readByte(int address){try{return machine.read(address,1)[0]&255;}catch(IOException e){return 255;}}
         public int writeByte(int address,int value){return value;}
     };
-    public Jaguar(Applet applet,String name){this(applet,name,Paths.get("system/jaguar"));}
-    Jaguar(Applet applet,String name,Path root){super(applet,name);machine=new JaguarMachine(root);String gd=jemu.ui.Settings.get("EXTRAS_JAGUAR_GAMEDRIVE","auto");try{machine.setGameDriveMode("enabled".equals(gd)?2:"disabled".equals(gd)?0:1);}catch(Exception impossible){throw new IllegalStateException(impossible);}setBasePath("jaguar");cpu.setMemoryDevice(memory);}
+    public Jaguar(String name){this(name,Paths.get("system/jaguar"));}
+    Jaguar(String name,Path root){super(name);machine=new JaguarMachine(root);String gd=jemu.ui.Settings.get("EXTRAS_JAGUAR_GAMEDRIVE","auto");try{machine.setGameDriveMode("enabled".equals(gd)?2:"disabled".equals(gd)?0:1);}catch(Exception impossible){throw new IllegalStateException(impossible);}setBasePath("jaguar");cpu.setMemoryDevice(memory);}
     /** 0 Disabled, 1 Automatic, 2 Enabled. Changing cartridge hardware restarts it. */
     public int getGameDriveMode(){return machine.gameDriveMode();}
     public synchronized void setGameDriveMode(int mode)throws Exception {

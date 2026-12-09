@@ -1,6 +1,5 @@
 package jemu.system.trs80;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -61,8 +60,8 @@ public class TRS80 extends Computer {
         return video.backgroundColor;
     }
 
-    public TRS80(Applet applet, String name) {
-        super(applet, name);
+    public TRS80(String name) {
+        super(name);
 
         z80.setMemoryDevice(memory);
         z80.setCycleDevice(this);

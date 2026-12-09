@@ -1,12 +1,12 @@
 package jemu.system.atarilynx;
-import java.applet.Applet;import java.awt.Dimension;import java.awt.event.KeyEvent;import java.io.*;import java.nio.file.*;import java.math.BigInteger;import java.util.Arrays;
+import java.awt.Dimension;import java.awt.event.KeyEvent;import java.io.*;import java.nio.file.*;import java.math.BigInteger;import java.util.Arrays;
 import jemu.core.cpu.Processor;import jemu.core.device.Computer;import jemu.core.device.sound.*;import jemu.ui.Display;import jemu.util.diss.*;
 
 /** Atari Lynx handheld, distinct from the Camputers Lynx family. */
 public class AtariLynx extends Computer {
  final LynxCPU cpu=new LynxCPU();final LynxMemory memory;final LynxCartridge cart=new LynxCartridge();final Suzy suzy;final Mikey mikey;
  protected SoundPlayer player=SoundUtil.getSoundPlayer(true);private final Disassembler disassembler=new Diss6502();private byte[] homebrew;private boolean realBios;private long fallback;private String bootError;
- public AtariLynx(Applet a,String name){super(a,name);setBasePath("atarilynx");memory=new LynxMemory(this);suzy=new Suzy(this,memory);mikey=new Mikey(this,memory);cpu.host=this;cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);}
+ public AtariLynx(String name){super(name);setBasePath("atarilynx");memory=new LynxMemory(this);suzy=new Suzy(this,memory);mikey=new Mikey(this,memory);cpu.host=this;cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);}
  public void initialise(){if(jemu.util.RomFiles.exists(romPath+"lynxboot.img"))try{byte[] b=jemu.util.RomFiles.read(romPath+"lynxboot.img");if(b.length!=512)throw new IOException("Lynx BIOS must be 512 bytes");System.arraycopy(b,0,memory.rom,0,512);realBios=true;}catch(IOException e){throw new IllegalStateException(e);}super.initialise();setTimer(player);player.play();}
  public synchronized void reset(){boolean running=isRunning();stop();Arrays.fill(memory.ram,(byte)255);memory.map=0;cart.reset();suzy.reset();mikey.reset();fallback=0;bootError=null;super.reset();
   if(homebrew!=null){int start=((homebrew[2]&255)<<8)|(homebrew[3]&255);start-=10;System.arraycopy(homebrew,0,memory.ram,start,homebrew.length);mikey.preset();cpu.jump(start);}

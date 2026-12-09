@@ -1,6 +1,5 @@
 package jemu.system.sg1000;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 
@@ -42,8 +41,8 @@ public class SG1000 extends Computer {
     protected int audioCount;
     protected boolean cartridgeLoaded;
 
-    public SG1000(Applet applet, String name) {
-        super(applet, name);
+    public SG1000(String name) {
+        super(name);
 
         z80 = new Z80(CYCLES_PER_SECOND);
         vdp = new SG1000VDP(this);

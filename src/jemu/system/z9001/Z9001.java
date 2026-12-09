@@ -2,7 +2,6 @@
  * (c) 2008-2023 Jens Mueller, GNU GPL v3. See JKCEMU-LICENSE.txt. */
 package jemu.system.z9001;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -63,8 +62,8 @@ public class Z9001 extends Computer {
         protected void reti() { super.reti(); for (Z80InterruptSource s : sources) if (s.interruptFinish(getPC())) break; updateInterrupts(); }
     };
 
-    public Z9001(Applet applet, String name) {
-        super(applet, name);
+    public Z9001(String name) {
+        super(name);
         setBasePath("z9001");
         kc87 = name.equalsIgnoreCase("KC87");
         String monitor = kc87 ? "os13.bin" : name.equalsIgnoreCase("KC85_1") ? "os12.bin" : "os11.bin";

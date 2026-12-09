@@ -1,5 +1,4 @@
 package jemu.system.einstein;
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.util.Locale;
@@ -38,8 +37,8 @@ public class Einstein extends Computer {
     private int bootKeys;
     private int keyboardSelect=255,clocks,audioAccumulator,audioAdd,adcValue=128,adcPending=128,adcDelay;
     private final StringBuilder printerText=new StringBuilder();
-    public Einstein(Applet applet,String name){
-        super(applet,name);setBasePath("einstein");
+    public Einstein(String name){
+        super(name);setBasePath("einstein");
         cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);
         cpu.addInputDeviceMapping(new DeviceMapping(this,0,0));cpu.addOutputDeviceMapping(new DeviceMapping(this,0,0));
         for(int i=0;i<4;i++)fdc.setDrive(i,drives[i]);

@@ -1,6 +1,5 @@
 package jemu.system.atom;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.*;
@@ -43,8 +42,8 @@ public class Atom extends Computer {
     private double dcInput,dcOutput;
     private String autoText="";
     private int autoIndex,autoClock,autoPhase,pendingExec=-1,execDelay;
-    public Atom(Applet applet,String name){
-        super(applet,name);setBasePath("atom");memory=(AtomMemory)addDevice(new AtomMemory(this));
+    public Atom(String name){
+        super(name);setBasePath("atom");memory=(AtomMemory)addDevice(new AtomMemory(this));
         cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);via.setInterruptDevice(cpu,1);fdc.setInterruptDevice(cpu,0x10000);
         for(int i=0;i<drives.length;i++)fdc.setDrive(i,drives[i]);
         via.setPortAHandler(new jemu.core.device.io.VIAPortHandler(){public int readPort(){return 255;}public void writePort(int value,int ddr){printerData=value;}});

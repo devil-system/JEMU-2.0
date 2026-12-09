@@ -1,6 +1,5 @@
 package jemu.system.gbc;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -60,8 +59,8 @@ public class GBC extends Computer {
     // =========================================================================
     // Konstruktor
     // =========================================================================
-    public GBC(Applet applet, String name) {
-        super(applet, name);
+    public GBC(String name) {
+        super(name);
         setBasePath(name.toLowerCase().contains("gbc") ? "gbc" : "gb");
         isSgb = name.toLowerCase().contains("sgb");
         isGbc = name.toLowerCase().contains("gbc");

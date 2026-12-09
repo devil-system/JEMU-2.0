@@ -1,6 +1,5 @@
 package jemu.system.axl;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.cpu.*;
@@ -58,8 +57,8 @@ public class Atari800XL extends Computer {
     protected int currentScanline = 0;
     protected long wsyncReleaseCycle = Long.MAX_VALUE;
 
-    public Atari800XL(Applet applet, String name) {
-        super(applet, name);
+    public Atari800XL(String name) {
+        super(name);
         keyboard = new AtariKeyboard();
         memory = new AtariMemory(this);
         gtia = new GTIA(this);

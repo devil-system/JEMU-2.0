@@ -1,6 +1,5 @@
 package jemu.system.cpc;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.nio.file.Files;
@@ -81,8 +80,8 @@ public class CPC extends Computer {
     protected int romType = 0;
     protected boolean CPC464hasFDC = false;
 
-    public CPC(Applet applet, String name) {
-        super(applet, name);
+    public CPC(String name) {
+        super(name);
         romType = 2;
         if (name.toLowerCase().contains("464")) {
             romType = 0;
@@ -445,7 +444,7 @@ public class CPC extends Computer {
             }
             // Freeze the frames and build the ZIP before displaying the save dialog.
             byte[] zip = frameSnapshotsZip(snapshots);
-            Window owner = SwingUtilities.getWindowAncestor(display != null ? display : applet);
+            Window owner = display == null ? null : SwingUtilities.getWindowAncestor(display);
             dialog = new FileDialog(owner instanceof Frame ? (Frame) owner : null,
                     "Save CPC Frame Snapshots (" + snapshots.length + ")", FileDialog.SAVE);
             dialog.setFile("cpc_frames.zip");
@@ -475,7 +474,7 @@ public class CPC extends Computer {
         try {
             // The immutable capture must precede creation/display of the native dialog.
             byte[] snapshot = captureSnapshot();
-            Window owner = SwingUtilities.getWindowAncestor(display != null ? display : applet);
+            Window owner = display == null ? null : SwingUtilities.getWindowAncestor(display);
             dialog = new FileDialog(owner instanceof Frame ? (Frame) owner : null,
                     "Save CPC Snapshot", FileDialog.SAVE);
             dialog.setFile("snapshot.sna");

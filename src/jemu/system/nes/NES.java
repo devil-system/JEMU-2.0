@@ -9,7 +9,6 @@
  */
 package jemu.system.nes;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -67,8 +66,8 @@ public class NES extends Computer {
     protected boolean isSharp = false;
 
     // ==================== Constructor ====================
-    public NES(Applet applet, String name, boolean pal) {
-        super(applet, name);
+    public NES(String name, boolean pal) {
+        super(name);
 
         // ---- Detect Famicom mode ----
         isFamicom = name.toLowerCase().contains("famicom");
@@ -125,8 +124,8 @@ public class NES extends Computer {
         }
     }
 
-    public NES(Applet applet, String name) {
-        this(applet, name, !name.toLowerCase().contains("ntsc"));
+    public NES(String name) {
+        this(name, !name.toLowerCase().contains("ntsc"));
     }
 
     // ==================== Main cycle ====================

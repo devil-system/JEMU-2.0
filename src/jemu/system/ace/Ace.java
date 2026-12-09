@@ -1,6 +1,5 @@
 package jemu.system.ace;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
@@ -21,7 +20,7 @@ public class Ace extends Computer {
     private final Disassembler disassembler=new DissZ80();
     private AceTape tape;
     private int frameClock,audioClock;private boolean speaker;
-    public Ace(Applet a,String name){super(a,name);setBasePath("ace");
+    public Ace(String name){super(name);setBasePath("ace");
         try{memory.setRamKB(Integer.parseInt(Settings.get("EXTRAS_ACE_RAM size","19")));}catch(Exception ignored){}
         cpu.setMemoryDevice(memory);cpu.setCycleDevice(this);cpu.addInputDeviceMapping(new DeviceMapping(this,0,0));cpu.addOutputDeviceMapping(new DeviceMapping(this,0,0));
     }

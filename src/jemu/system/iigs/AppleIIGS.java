@@ -1,6 +1,5 @@
 package jemu.system.iigs;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -55,8 +54,8 @@ protected IIGSIWMController iwm;
     // Debug
     protected long lastDiskAccessCycle = 0;
 
-    public AppleIIGS(Applet applet, String name) {
-        super(applet, name);
+    public AppleIIGS(String name) {
+        super(name);
 
         cpu = new W65C816(CYCLES_PER_SECOND_FAST);
         memory = new AppleIIGSMemory();

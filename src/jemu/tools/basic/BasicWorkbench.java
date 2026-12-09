@@ -62,7 +62,11 @@ public final class BasicWorkbench extends JFrame {
         docked=new JCheckBox("Dock right",dockOwner!=null);docked.setEnabled(dockOwner!=null);network.add(docked);docked.addActionListener(e->{if(docked.isSelected())alignWithOwner();});
         JTabbedPane panels=new JTabbedPane();panels.addTab("Tokenized bytes",new JScrollPane(bytes));panels.addTab("Variables",new JScrollPane(variables));panels.addTab("Program history",new JScrollPane(history));
         JSplitPane split=new JSplitPane(JSplitPane.VERTICAL_SPLIT,new JScrollPane(editor),panels);split.setResizeWeight(.72);add(split,BorderLayout.CENTER);
-        status.setBorder(BorderFactory.createEmptyBorder(5,8,5,8));add(status,BorderLayout.SOUTH);
+        status.setBorder(BorderFactory.createEmptyBorder(5,8,5,8));
+        JPanel footer=new JPanel(new BorderLayout(8,0));footer.add(status,BorderLayout.CENTER);
+        JLabel credit=new JLabel("With contributions from Logiker");credit.setFont(new Font(Font.SANS_SERIF,Font.PLAIN,11));
+        credit.setForeground(jemu.ui.ToolTheme.color(Color.GRAY,jemu.ui.ToolTheme.MUTED));
+        credit.setBorder(BorderFactory.createEmptyBorder(0,0,0,8));footer.add(credit,BorderLayout.EAST);add(footer,BorderLayout.SOUTH);
         syntax=new javax.swing.Timer(300,e->highlight());syntax.setRepeats(false);
         editor.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){changed();}public void removeUpdate(DocumentEvent e){changed();}public void changedUpdate(DocumentEvent e){}private void changed(){if(!styling){dirty=true;syntax.restart();title();}}});
         editor.getDocument().addUndoableEditListener(e->{if(!styling)undo.addEdit(e.getEdit());});

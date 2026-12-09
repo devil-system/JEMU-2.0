@@ -1,5 +1,5 @@
 package jemu.system.a5105;
-import java.applet.Applet;import java.awt.*;import java.awt.event.KeyEvent;import java.awt.image.BufferedImage;import java.util.Arrays;
+import java.awt.*;import java.awt.event.KeyEvent;import java.awt.image.BufferedImage;import java.util.Arrays;
 import jemu.core.cpu.*;import jemu.core.device.*;import jemu.core.device.memory.Memory;import jemu.core.device.sound.*;import jemu.core.device.storage.floppy.*;import jemu.system.cpc.CPCDiscImage;import jemu.ui.Display;import jemu.util.diss.*;
 /** Robotron BIC A5105: JEMU CPU/FDC/AY, reference-derived U82720/VIS/CTC/PIO. */
 public class A5105 extends Computer {
@@ -15,7 +15,7 @@ public class A5105 extends Computer {
  private final Z80 z80=new Z80(CLOCK_HZ){@Override protected int fetchOpCode(){int op=super.fetchOpCode();cycle();return op;}@Override protected void interruptNotify(){if(pending!=null)pending.interruptAccept();updateInterrupts();}@Override protected void reti(){super.reti();for(Z80InterruptSource s:sources)if(s.interruptFinish(getPC()))break;updateInterrupts();}};
  private int frameClock,clocks,audioClock,audioAdd,outAA=255;private boolean fdcReset,joyEnabled,joy1;private int joy0,joyOther;
  private final Disassembler diss=new DissZ80();private BufferedImage frame=new BufferedImage(640,500,BufferedImage.TYPE_INT_RGB);
- public A5105(Applet applet,String name){super(applet,name);setBasePath("a5105");mem.setROMs(getRom(romPath+"k1505_0000.bin"),getRom(romPath+"k5651_4000.bin"));
+ public A5105(String name){super(name);setBasePath("a5105");mem.setROMs(getRom(romPath+"k1505_0000.bin"),getRom(romPath+"k5651_4000.bin"));
   z80.setMemoryDevice(mem);z80.setCycleDevice(this);z80.addInputDeviceMapping(new DeviceMapping(this,0,0));z80.addOutputDeviceMapping(new DeviceMapping(this,0,0));for(int i=0;i<drives.length;i++)fdc.setDrive(i,drives[i]);ctc.setTimerConnection(0,2);ctc.setTimerConnection(2,3);psg.setClockSpeed(CLOCK_HZ/2);audioAdd=psg.getSoundPlayer().getClockAdder(0x40000000,CLOCK_HZ);reset();}
  @Override public void initialise(){setTimer(psg.getSoundPlayer());super.initialise();psg.getSoundPlayer().play();}
  @Override public synchronized void reset() {

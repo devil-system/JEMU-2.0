@@ -35,7 +35,6 @@
 
 package jemu.system.snes;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -196,8 +195,8 @@ public class SNES extends Computer {
     //  initial TV system. Hi-res rendering is enabled unless "low" appears in
     //  the name.
     // =========================================================================
-    public SNES(Applet applet, String name) {
-        super(applet, name);
+    public SNES(String name) {
+        super(name);
 
         // Detect PAL mode from the system name
         String nameLower = name.toLowerCase();

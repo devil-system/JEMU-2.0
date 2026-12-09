@@ -1,6 +1,5 @@
 package jemu.system.msx;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -61,8 +60,8 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
         return vdp.PALETTE[0];
     }
 
-    public MSX(Applet applet, String name) {
-        super(applet, name);
+    public MSX(String name) {
+        super(name);
 
         vdp = new TMS9918(this);
         addDevice(vdp);

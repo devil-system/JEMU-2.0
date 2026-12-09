@@ -53,6 +53,17 @@ Original Amiga/Commodore ROMs, proprietary PC/video BIOS images, personal media 
 
 AROS is an open-source Amiga replacement, but JEMU does not yet support its separate extension-ROM mapping as a tested fallback. It is documented, not advertised as a working built-in replacement.
 
+## Applet-free desktop application
+
+JEMU runs as a standalone desktop application without the removed Java Applet
+API. Classic is a Swing panel; Retro and Terminal no longer create dummy
+applets. Java 8 and Java 26 startup and BASIC workbench checks have passed.
+
+For integrations, create systems with `Computer.createComputer("CPC6128")`
+or a model constructor such as `new C64("C64")`. The old Applet constructor
+argument has been removed. Files are loaded locally, with packaged resources
+as a fallback; ROMs remain external.
+
 ## Sources and builds
 
 Java source and resources are under `src/`. NGP JNI source and its CMake recipe are under `native/ngp/`. `firmware_sources/` contains the preferred source for the newly supplied GPL firmware; these archives do not install game media.

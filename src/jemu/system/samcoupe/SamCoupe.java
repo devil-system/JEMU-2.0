@@ -1,6 +1,5 @@
 package jemu.system.samcoupe;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import jemu.core.cpu.Processor;
@@ -97,8 +96,8 @@ public class SamCoupe extends Computer {
     private final SamSp0256 speech = new SamSp0256(beeper.getSampleRate());
     private java.io.OutputStream audioDump;
 
-    public SamCoupe(Applet applet, String name) {
-        super(applet, name);
+    public SamCoupe(String name) {
+        super(name);
         setBasePath("samcoupe");
         for (int i = 0; i < 32; i++) {
             byte[] p = new byte[PAGE_SIZE];

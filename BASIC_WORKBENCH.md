@@ -1,5 +1,7 @@
 # BASIC Workbench (first version)
 
+With contributions from Logiker.
+
 Choosing **Retro-Dark** or **Terminal** at emulator startup enables a shared dark
 theme for tool windows and dialogs, including editor syntax and PETSCII glyphs.
 Classic mode retains its normal appearance. **Retro Bright** uses a light

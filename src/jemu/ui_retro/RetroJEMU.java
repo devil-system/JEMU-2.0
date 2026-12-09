@@ -1,6 +1,5 @@
 package jemu.ui_retro;
 
-import java.applet.Applet;
 import jemu.core.*;
 import jemu.core.device.*;
 import jemu.core.device.FileDescriptor;
@@ -109,8 +108,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     protected String localkeys;
     protected KeyTranslator translator;
 
-    // Dummy Applet für Computer.createComputer()
-    protected Applet dummyApplet;
+
 
     // ==================== Inner Class: DisplayContainer ====================
     protected class DisplayContainer extends JPanel {
@@ -168,7 +166,6 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         createComponents();
         enableEvents(AWTEvent.KEY_EVENT_MASK);
         setFocusable(true);
-        dummyApplet = new Applet();
         installAltGuard();
     }
 
@@ -951,7 +948,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         }
 
         if (computer == null || force || !name.equalsIgnoreCase(computer.getName())) {
-            Computer newComputer = Computer.createComputer(dummyApplet, name);
+            Computer newComputer = Computer.createComputer(name);
 
             if (computer != null) {
                 Drive[] floppies = computer.getActivityDrives();

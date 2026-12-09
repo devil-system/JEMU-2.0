@@ -1,6 +1,5 @@
 package jemu.system.bbc;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -104,8 +103,8 @@ public class BBC extends Computer {
     /**
      * Creates a new instance of BBC
      */
-    public BBC(Applet applet, String name) {
-        super(applet, name);
+    public BBC(String name) {
+        super(name);
         tape.connect(new BBCTape.BitReceiver() {
             @Override
             public void receiveBit(int bit) {
@@ -116,7 +115,7 @@ public class BBC extends Computer {
 
     /** Convenience constructor for focused, headless tests. */
     public BBC() {
-        this(null, "BBC MODEL B");
+        this("BBC MODEL B");
     }
 
     @Override

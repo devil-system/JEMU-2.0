@@ -1,7 +1,6 @@
 package jemu.system.vz;
 
 import jemu.core.device.storage.floppy.DD20;
-import java.applet.Applet;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -72,8 +71,8 @@ public class VZ extends Computer {
     public void setSnowEnabled(boolean enabled){renderer.setSnow(enabled);}
     @Override public Drive[] getFloppyDrives(){return java.util.Arrays.copyOf(floppyController.getDrives(),getDriveCount());}
 
-    public VZ(Applet applet, String name) {
-        super(applet, name);
+    public VZ(String name) {
+        super(name);
         vz200 = name.toLowerCase().contains("200");
         hasFDC = name.toLowerCase().contains("fdc");
         if (vz200) {

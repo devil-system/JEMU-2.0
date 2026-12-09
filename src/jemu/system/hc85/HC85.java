@@ -1,6 +1,5 @@
 package jemu.system.hc85;
 
-import java.applet.Applet;
 import jemu.core.device.Device;
 import jemu.system.spectrum.Spectrum;
 
@@ -9,8 +8,8 @@ import jemu.system.spectrum.Spectrum;
  * Unlike the Spectrum, unassigned odd I/O reads do not expose the video bus.
  */
 public class HC85 extends Spectrum {
-    public HC85(Applet applet, String name) {
-        super(applet, name);
+    public HC85(String name) {
+        super(name);
         setBasePath("hc85");
         romPath = "system/hc85/roms/";
     }

@@ -1,6 +1,5 @@
 package jemu.system.pc486;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.event.KeyEvent;
@@ -159,8 +158,8 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     private long lastAutoSaveFrame;
     private static final long AUTO_SAVE_INTERVAL_FRAMES = 300; // Alle 5 Sekunden bei 60fps
 
-    public PC486(Applet applet, String name) {
-        super(applet, name);
+    public PC486(String name) {
+        super(name);
         setBasePath("pc486");
         cpuClock = getSpeedFromModelName(name);
         cyclesPerVideoFrame = Math.max(1, cpuClock / FRAME_RATE);
@@ -1023,7 +1022,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
 
         int firstEmpty = firstEmptyIdeSlot();
-        if (applet == null || GraphicsEnvironment.isHeadless()) {
+        if (display == null || javax.swing.SwingUtilities.getWindowAncestor(display) == null || GraphicsEnvironment.isHeadless()) {
             // Nicht-interaktiver Program-/Image-Wechsel muss das Bootlaufwerk
             // ersetzen, nicht stillschweigend die naechste freie IDE-Position
             // belegen. Sonst bleibt ein altes kleines Image als Primary Master

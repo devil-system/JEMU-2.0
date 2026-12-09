@@ -1,6 +1,5 @@
 package jemu.system.dragon;
 
-import java.applet.Applet;
 import java.util.Arrays;
 import jemu.system.coco.Coco;
 import jemu.system.coco.CocoMemory;
@@ -24,8 +23,8 @@ public class Dragon extends Coco {
     protected final boolean dragon64;
     protected DragonMemory dragonMemory;
 
-    public Dragon(Applet applet, String name) {
-        super(applet, name);
+    public Dragon(String name) {
+        super(name);
         dragon64 = name.toUpperCase().contains("64");
 
         // The base constructor creates a CoCo-compatible device set first.

@@ -1,7 +1,5 @@
 package jemu.system.amiga;
 
-import java.applet.Applet;
-
 /**
  * ECS Amiga 600 model adapter.
  *
@@ -15,8 +13,8 @@ import java.applet.Applet;
 public final class Amiga600 extends Amiga500 {
     public static final int CPU_CLOCK = Amiga500.CPU_CLOCK;
 
-    public Amiga600(Applet applet, String name) {
-        super(applet, name);
+    public Amiga600(String name) {
+        super(name);
         setBasePath("a600");
         setRomBasePath("amiga");
         // Stock A600: 68000, ECS and 1 MiB Chip RAM.  Expansion support is

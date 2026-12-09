@@ -1,6 +1,5 @@
 package jemu.system.msx2;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -81,8 +80,8 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         {0xFF, 0x02, 0x0F, 0x04, 0x01, 0x02, 0x01, 0x02, 0x70, 0x00, 0xAC, 0x02, 0x03, 0x00, 0x00}
     };
 
-    public MSX2(Applet applet, String name) {
-        super(applet, name);
+    public MSX2(String name) {
+        super(name);
         String machineName = name == null ? "" : name.toUpperCase(java.util.Locale.ROOT);
         msx2Plus = machineName.contains("MSX2P") || machineName.contains("MSX 2+");
         if (machineName.contains("4M") || machineName.contains("4096")) {

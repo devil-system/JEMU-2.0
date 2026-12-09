@@ -1,6 +1,5 @@
 package jemu.system.cpc;
 
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -66,12 +65,12 @@ public class CPCPlus extends Computer {
     protected boolean isGX4000, is464Plus;
     protected CPRLoader cprLoader = new CPRLoader();
     
-    public CPCPlus(Applet applet, String name) {
-        this(applet, name, true);
+    public CPCPlus(String name) {
+        this(name, true);
     }
     
-    public CPCPlus(Applet applet, String name, boolean gx4000) {
-        super(applet, name);
+    public CPCPlus(String name, boolean gx4000) {
+        super(name);
         
         isGX4000 = name.toLowerCase().contains("gx4000");
         is464Plus = name.toLowerCase().contains("464");

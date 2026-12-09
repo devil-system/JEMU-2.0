@@ -3,7 +3,6 @@ package jemu.system.c64;
 
 import jemu.core.device.storage.floppy.C1541;
 import jemu.core.device.storage.floppy.Samples;
-import java.applet.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -127,8 +126,8 @@ public class C64 extends Computer implements IECHost {
     protected boolean manualWarp = false;
 
     // ==================== Constructor ====================
-    public C64(Applet applet, String name) {
-        super(applet, name);
+    public C64(String name) {
+        super(name);
         isSX64 = name.toUpperCase().contains("SX64");
         cpu = new MC6502(CYCLES_PER_SECOND);
         pla = new C64DenisePLA();

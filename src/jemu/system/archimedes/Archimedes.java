@@ -1,6 +1,5 @@
 package jemu.system.archimedes;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.nio.file.Files;
@@ -36,8 +35,8 @@ public final class Archimedes extends Computer {
         }
     }
 
-    public Archimedes(Applet applet, String name) {
-        super(applet, name);
+    public Archimedes(String name) {
+        super(name);
         setBasePath("archimedes");
         cpu.setMemoryDevice(memory);
         cpu.setCycleDevice(this);

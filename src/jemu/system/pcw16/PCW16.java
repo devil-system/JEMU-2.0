@@ -1,6 +1,5 @@
 package jemu.system.pcw16;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import jemu.core.cpu.Processor;
@@ -150,8 +149,8 @@ public final class PCW16 extends Computer {
     private int rtcYears;
     private int rtcDaysMax;
 
-    public PCW16(Applet applet, String name) {
-        super(applet, name);
+    public PCW16(String name) {
+        super(name);
         setBasePath("pcw16");
         audioAdd = beeper.getClockAdder(AUDIO_TEST, CLOCK_HZ);
         drives[0] = new PCW16Drive();

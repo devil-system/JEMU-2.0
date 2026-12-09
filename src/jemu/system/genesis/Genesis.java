@@ -1,6 +1,5 @@
 package jemu.system.genesis;
 
-import java.applet.Applet;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import jemu.core.cpu.MC68000;
@@ -87,8 +86,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
 
     protected boolean isPAL, isNTSC;
     
-    public Genesis(Applet applet, String name) {
-        super(applet, name);
+    public Genesis(String name) {
+        super(name);
         setBasePath("genesis");
         String lowerName = name == null ? "" : name.toLowerCase();
         isPAL = lowerName.contains("pal");
