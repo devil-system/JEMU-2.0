@@ -13,6 +13,10 @@ A Java platform for emulating classic computers and consoles, maintained by **de
 
 Alternatively, run `java -jar JEMU.jar`. The original firmware for many other machines must be installed separately. The current native Neo Geo Pocket library is supplied for Windows x86-64; other platforms need a suitable native build.
 
+## Emulated systems
+
+See the [detailed system catalogue](SYSTEMS.md) for all computers, consoles and handhelds, model variants, configurable hardware and implementation limitations.
+
 ## ROM installation and copyright
 
 - [Quick list: system → folder → filenames](ROM_LIST_EN.md)

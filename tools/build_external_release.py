@@ -191,6 +191,8 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
+    if (ROOT / 'SYSTEMS.md').is_file():
+        shutil.copy2(ROOT / 'SYSTEMS.md', out / 'SYSTEMS.md')
     manifest = {'source_files':copied,'systems':sorted(systems),'excluded_jar_entries':excluded,'conflicts':conflicts,
         'roms':[dict(path=i['path'].as_posix(),size=len(i['data']),sha256=hashlib.sha256(i['data']).hexdigest(),origin=i['origin']) for i in sorted(firmware.values(),key=lambda i:i['path'].as_posix())]}
     (out/'ROM-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
