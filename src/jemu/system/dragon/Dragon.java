@@ -76,11 +76,17 @@ public class Dragon extends Coco {
     }
 
     private byte[] tryRom(String name) {
-        try {
-            return getRom(romPath + name);
-        } catch (Exception ex) {
-            return null;
+        if (!hasRom(romPath + name)) return null;
+        // Missing aliases are optional; a present but unreadable or malformed
+        // ROM must reach the startup help instead of leaving an empty machine.
+        byte[] data = getRom(romPath + name);
+        int size = data.length;
+        boolean combined = name.equals("DRAGON64.ROM") || name.equals("DRAGON64.BIN");
+        if (size != 0x4000 && !(combined && size == 0x8000)) {
+            throw new IllegalArgumentException("Invalid Dragon ROM size: " + romPath + name
+                    + " (" + size + " bytes; expected " + (combined ? "16384 or 32768" : "16384") + ")");
         }
+        return data;
     }
 
     @Override
@@ -147,7 +153,7 @@ public class Dragon extends Coco {
                 }
             }
         }
-        System.out.println("Warning: Dragon " + (dragon64 ? "64" : "32")
+        throw new IllegalStateException("Dragon " + (dragon64 ? "64" : "32")
                 + " ROM missing in " + romPath);
     }
 

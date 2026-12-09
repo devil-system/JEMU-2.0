@@ -8,6 +8,70 @@ import java.util.Arrays;
 public final class RomFiles {
     private RomFiles() {}
 
+    // Only the selecting thread records startup requests; optional probes never
+    // become fatal by themselves (e.g. alternate ST ROMs or SAM speech ROMs).
+    private static final ThreadLocal<java.util.LinkedHashSet<String>> startup = new ThreadLocal<>();
+    public static void beginStartup() { startup.set(new java.util.LinkedHashSet<String>()); }
+    public static void endStartup() { startup.remove(); }
+    public static boolean isStarting() { return startup.get() != null; }
+    public static boolean isRomFailure(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            String text = String.valueOf(cause.getMessage()).toLowerCase(java.util.Locale.ROOT);
+            if (text.contains("rom") || text.contains("kickstart") || text.contains("bios")) return true;
+        }
+        return false;
+    }
+
+    public static String startupHelp(String model, String romPath, Throwable error) {
+        java.util.List<String> requested = startup.get() == null
+                ? java.util.Collections.<String>emptyList() : new java.util.ArrayList<>(startup.get());
+        StringBuilder text = new StringBuilder("ROM files missing or could not be loaded\n\n");
+        text.append("System: ").append(model).append("\n\n");
+        text.append("Copy the required ROM files next to JEMU.jar into:\n");
+        java.util.LinkedHashSet<String> folders = new java.util.LinkedHashSet<>();
+        if (romPath != null) folders.add(externalPath(romPath));
+        for (String path : requested) folders.add(path.substring(0, path.lastIndexOf('/') + 1));
+        for (String folder : folders) text.append(new File(applicationDirectory(), folder)).append('\n');
+        java.util.LinkedHashSet<String> guides = new java.util.LinkedHashSet<>();
+        for (String folder : folders) {
+            int slash = folder.indexOf('/', 7);
+            if (folder.startsWith("system/") && slash > 0) guides.add(folder.substring(0, slash) + "/ROM_SETUP_EN.md");
+        }
+        for (String guide : guides) {
+            File file = new File(applicationDirectory(), guide);
+            try {
+                boolean installation = false;
+                for (String line : java.nio.file.Files.readAllLines(file.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                    if (line.startsWith("## Installation")) installation = true;
+                    else if (line.startsWith("## ") && installation) break;
+                    else if (installation && line.startsWith("| ") && !line.startsWith("| Model")) {
+                        text.append('\n').append(line.replace("`", "").replace("|", " ").trim()).append('\n');
+                    }
+                }
+            } catch (IOException ignored) { /* Exact failed path below remains available without the guide. */ }
+        }
+        if (!requested.isEmpty()) {
+            text.append("\nRequested ROM filenames (some may be alternatives):\n");
+            for (String path : requested) text.append("  ").append(path).append('\n');
+        }
+        text.append("\nKeep the exact filenames and subfolders. Extract ROMs from ZIP archives first.\n");
+        text.append("For encrypted Cloanto ROMs, put your rom.key beside the ROM.\n\n");
+        text.append("Installation instructions: ROM_LIST_EN.md and ROM_SETUP_EN.txt\n");
+        for (String folder : folders) {
+            int slash = folder.indexOf('/', 7);
+            if (folder.startsWith("system/") && slash > 0) {
+                text.append(folder.substring(0, slash)).append("/ROM_SETUP_EN.md\n");
+            }
+        }
+        text.append("\nAfter copying the files, select this system again (or restart JEMU).\n");
+        text.append("You can also select another system from the Computer menu.\n\n");
+        Throwable detail = error;
+        while (detail.getCause() != null) detail = detail.getCause();
+        text.append("Details: ").append(detail.getMessage());
+        return text.toString();
+    }
+
+
     public static File applicationDirectory() {
         try {
             File source = new File(RomFiles.class.getProtectionDomain().getCodeSource().getLocation().toURI());
@@ -71,6 +135,7 @@ public final class RomFiles {
     }
 
     public static InputStream open(String name) throws IOException {
+        if (startup.get() != null) startup.get().add(externalPath(name));
         File file = externalFile(name);
         if (file != null) return new FileInputStream(file);
         String resource = name.replace('\\', '/');
@@ -85,6 +150,7 @@ public final class RomFiles {
     }
 
     public static byte[] read(String name) throws IOException {
+        if (startup.get() != null) startup.get().add(externalPath(name));
         File file = externalFile(name);
         try (InputStream in = file == null ? open(name) : new FileInputStream(file)) {
             if (in == null) throw new FileNotFoundException("ROM not found: " + new File(applicationDirectory(), externalPath(name)));

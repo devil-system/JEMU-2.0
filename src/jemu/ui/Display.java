@@ -15,6 +15,41 @@ import jemu.ui.DisplayOverlay.FontStyle;
 
 public class Display extends JComponent {
 
+    private JScrollPane startupNotice;
+
+    /** Persistent, selectable installation help, independent of emulated frames. */
+    public void showStartupNotice(String text) {
+        clearStartupNotice();
+        JTextArea area = new JTextArea(text);
+        area.setEditable(false);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+        area.setBackground(new Color(18, 22, 30));
+        area.setForeground(new Color(235, 239, 245));
+        area.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        area.setCaretPosition(0);
+        startupNotice = new JScrollPane(area);
+        startupNotice.setBorder(null);
+        add(startupNotice);
+        doLayout();
+        revalidate();
+        repaint();
+    }
+
+    public boolean hasStartupNotice() { return startupNotice != null; }
+
+    public void clearStartupNotice() {
+        if (startupNotice != null) { remove(startupNotice); startupNotice = null; }
+        revalidate();
+        repaint();
+    }
+
+    @Override public void doLayout() {
+        super.doLayout();
+        if (startupNotice != null) startupNotice.setBounds(0, 0, getWidth(), getHeight());
+    }
+
     private volatile BufferedImage externalFrame;
     private volatile BufferedImage acceleratedFrame;
     private static final boolean OPENGL_REQUESTED = Boolean.getBoolean("sun.java2d.opengl");

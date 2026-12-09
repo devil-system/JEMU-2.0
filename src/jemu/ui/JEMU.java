@@ -404,13 +404,13 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
     }
 
     public void startComputer() {
-        computer.start();
+        if (computer != null) computer.start();
     }
 
     @Override
     public void stop() {
         System.out.println("stop()");
-        computer.stop();
+        if (computer != null) computer.stop();
     }
 
     @Override
@@ -503,6 +503,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
     protected boolean ctrlkey = false;
 
     public void keyPressed(KeyEvent e) {
+        if (computer == null) return;
         if (e.getKeyCode() == KeyEvent.VK_ESCAPE && computer.getDisplay().isFullscreen()) {
             e.consume();
             return;
@@ -541,6 +542,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
     }
 
     public void keyReleased(KeyEvent e) {
+        if (computer == null) return;
         if (e.getKeyCode() == KeyEvent.VK_ALT) {
             altkey = false;
         }
@@ -728,6 +730,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
     }
 
     public void resetComputer() {
+        if (computer == null) return;
         computer.reset();
         computer.start();
     }
@@ -741,6 +744,35 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
     }
 
     public void setComputer(String name, boolean start, boolean force) throws Exception {
+        boolean retry = display.hasStartupNotice();
+        display.clearStartupNotice();
+        jemu.util.RomFiles.beginStartup();
+        try {
+            setComputerInternal(name, start, force || retry);
+        } catch (RuntimeException error) {
+            if (!jemu.util.RomFiles.isRomFailure(error)) throw error;
+            String romPath = computer == null || !name.equalsIgnoreCase(computer.getName())
+                    ? null : computer.getROMPath();
+            String modelLabel = name;
+            for (ComputerDescriptor descriptor : Computer.COMPUTERS) {
+                if (descriptor.key.equalsIgnoreCase(name)) {
+                    modelLabel = descriptor.brand + " " + descriptor.name + " (" + name + ")";
+                    break;
+                }
+            }
+            String help = jemu.util.RomFiles.startupHelp(modelLabel, romPath, error);
+            if (computer != null) {
+                try { computer.dispose(); } catch (RuntimeException ignored) { }
+                computer = null;
+            }
+            display.showStartupNotice(help);
+            System.err.println(help);
+        } finally {
+            jemu.util.RomFiles.endStartup();
+        }
+    }
+
+    private void setComputerInternal(String name, boolean start, boolean force) throws Exception {
         releaseSf2Mouse();
         setParameter("COMPUTER", name);
         display.resetColors();
@@ -804,7 +836,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
             } else {
                 display.setOverlayFontStyle(DisplayOverlay.FontStyle.NOSTROMO);
             }
-            computer.setAutoFrameskip(bFskip.isSelected());
+            if (computer != null) computer.setAutoFrameskip(bFskip.isSelected());
             display.showInfo(display.imageHeight - 14,
                     "* " + computer.getBrand() + " " + computer.getSystem() + " *", 50);
             display.getOverlay().showImage(computer.getName());
@@ -835,6 +867,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
 
     public void setFullSize(boolean value) {
         large = value;
+        if (computer == null) return;
         boolean running = computer.isRunning();
         computer.stop();
         computer.setLarge(large);
@@ -907,7 +940,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
 
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == bFskip) {
-            computer.setAutoFrameskip(bFskip.isSelected());
+            if (computer != null) computer.setAutoFrameskip(bFskip.isSelected());
             Settings.setBoolean("FRAMESKIP", bFskip.isSelected());
         }
         if (e.getSource() == bScreen) {
@@ -927,7 +960,10 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
             }
         }
         if (e.getSource() == bReset) {
-            computer.reset();
+            if (display.hasStartupNotice()) {
+                try { setComputer(Settings.get("COMPUTER", Computer.DEFAULT_COMPUTER), true, true); }
+                catch (Exception ex) { ex.printStackTrace(); }
+            } else if (computer != null) computer.reset();
         }
         if (e.getSource() == bBoot) {
             BBC.boot();

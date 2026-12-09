@@ -258,6 +258,9 @@ public abstract class Computer extends Device implements Runnable {
                 }
             }
         } catch (Exception ex) {
+            if (jemu.util.RomFiles.isStarting()) {
+                throw new IllegalStateException("Cannot initialize " + name, ex);
+            }
             ex.printStackTrace();
         }
         faultName = name;

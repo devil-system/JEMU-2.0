@@ -11,7 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
-    'jemu/util/RomFiles.java', 'jemu/core/device/Computer.java', 'jemu/ui/JEMU.java', 'jemu/ui_retro/RetroJEMU.java',
+    'jemu/util/RomFiles.java', 'jemu/core/device/Computer.java', 'jemu/ui/Display.java', 'jemu/ui/JEMU.java', 'jemu/ui_retro/RetroJEMU.java',
     'jemu/system/pc486/PC486EGA.java', 'jemu/system/amiga/Amiga500.java',
     'jemu/system/amiga/Amiga600.java', 'jemu/system/amiga/Amiga1200.java',
     'jemu/system/amiga/SaveStateManager.java', 'jemu/system/amiga/ModuleRipper.java',
@@ -20,7 +20,7 @@ CHANGED = [
     'jemu/system/n64/N64.java', 'jemu/system/ti99/TI99.java',
     'jemu/system/intellivision/IntellivoiceSynthesizer.java',
     'jemu/system/oric/Oric.java', 'jemu/system/atarilynx/AtariLynx.java',
-    'jemu/system/samcoupe/SamCoupe.java',
+    'jemu/system/samcoupe/SamCoupe.java', 'jemu/system/dragon/Dragon.java',
 ]
 DOCS = {'.txt', '.md', '.py', '.asm', '.s', '.c', '.h'}
 MEDIA = {'file', 'files', 'state', 'save', 'saves', 'hdd', 'modules'}

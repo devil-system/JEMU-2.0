@@ -887,6 +887,54 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     }
 
     public void setComputer(String name, boolean start, boolean force) throws Exception {
+        boolean retry = display.hasStartupNotice();
+        display.clearStartupNotice();
+        jemu.util.RomFiles.beginStartup();
+        try {
+            setComputerInternal(name, start, force || retry);
+        } catch (RuntimeException error) {
+            if (!jemu.util.RomFiles.isRomFailure(error)) throw error;
+            String romPath = computer == null || !name.equalsIgnoreCase(computer.getName())
+                    ? null : computer.getROMPath();
+            String modelLabel = name;
+            for (ComputerDescriptor descriptor : Computer.COMPUTERS) {
+                if (descriptor.key.equalsIgnoreCase(name)) {
+                    modelLabel = descriptor.brand + " " + descriptor.name + " (" + name + ")";
+                    break;
+                }
+            }
+            String help = jemu.util.RomFiles.startupHelp(modelLabel, romPath, error);
+            if (computer != null) {
+                try { computer.dispose(); } catch (RuntimeException ignored) { }
+                computer = null;
+            }
+            currentComputerKey = name;
+            for (ComputerDescriptor desc : Computer.COMPUTERS) {
+                if (desc.key.equalsIgnoreCase(name)) {
+                    currentComputerName = desc.name;
+                    currentBrand = desc.brand;
+                    break;
+                }
+            }
+            if (menuBrand != null) {
+                populateBrandMenu();
+                menuBrand.setText("Brand: " + currentBrand);
+            }
+            if (menuComputer != null) {
+                populateComputerMenu(currentBrand);
+                menuComputer.setText("System: " + currentComputerName);
+            }
+            updateStatus("ROM files missing / could not be loaded", STATUS_ERROR);
+            updateFloppyLEDs();
+            display.showStartupNotice(help);
+            rePack();
+            System.err.println(help);
+        } finally {
+            jemu.util.RomFiles.endStartup();
+        }
+    }
+
+    private void setComputerInternal(String name, boolean start, boolean force) throws Exception {
         System.out.println("setComputer: " + name);
         setParameter("COMPUTER", name);
 
@@ -1082,7 +1130,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
     protected void toggleFrameSkip() {
         this.setParameter("FRAMESKIP", (!bFrameSkip.isSelected() ? "true" : "false"));
-        computer.setAutoFrameskip(!bFrameSkip.isSelected());
+        if (computer != null) computer.setAutoFrameskip(!bFrameSkip.isSelected());
     }
 
     protected void setCRT() {
@@ -1194,7 +1242,10 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     public void actionPerformed(ActionEvent e) {
         Object source = e.getSource();
         if (source == bReset) {
-            if (computer != null) {
+            if (display.hasStartupNotice()) {
+                try { setComputer(currentComputerKey, true, true); }
+                catch (Exception ex) { ex.printStackTrace(); }
+            } else if (computer != null) {
                 computer.reset();
                 updateStatus("Reset", STATUS_OK);
             }
@@ -1230,6 +1281,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     private boolean filesReloadPressed;
 
     public void keyPressed(KeyEvent e) {
+        if (computer == null) return;
         if (e.getKeyCode() == KeyEvent.VK_F && (filesReloadPressed ||
                 ((altkey || e.isAltDown()) && (ctrlkey || e.isControlDown())))) {
             e.consume();
@@ -1272,6 +1324,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     }
 
     public void keyReleased(KeyEvent e) {
+        if (computer == null) return;
         if (e.getKeyCode() == KeyEvent.VK_F && filesReloadPressed) {
             filesReloadPressed = false;
             e.consume();
