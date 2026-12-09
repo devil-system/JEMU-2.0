@@ -63,7 +63,7 @@ def write_system_docs(out, root, manifest):
             name='/'.join(e['path'].split('/')[3:])
             lines.append('| `'+name+'` | '+str(e['size'])+' | '+('Included' if e['included'] else 'Not bundled')+' | '+e['redistribution'].replace('|','/')+' |')
         if not entries:lines.append('| No firmware in preparation inventory | — | — | Check model instructions above |')
-        lines += ['', 'The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.', '']
+        lines += ['', 'SHA-256 reference hashes are in ../../ROM-manifest.json.', '']
         (out/'system'/model/'ROM_SETUP_EN.md').write_text('\n'.join(lines), encoding='utf-8')
     (out/'ROM_REVIEW_EN.md').write_text('\n'.join(index)+'\n', encoding='utf-8')
     for folder in ('rom_licenses', 'firmware_sources'):
@@ -73,7 +73,7 @@ def write_system_docs(out, root, manifest):
         shutil.copy2(root/'tools'/name, out/'tools'/name)
     # Git tracks only the reviewed firmware hashes, even after users add private ROMs.
     ignore=['# Generated public firmware allowlist. Do not remove private-file exclusions.',
-            '/system_copyrighted/', '**/rom.key', '**/ROM.KEY', '/jemu.ini', '/build/',
+            '/system_*/', '**/rom.key', '**/ROM.KEY', '/jemu.ini', '/build/',
             '*.zip', '*.7z', '*.rar', '/src/**/*.py', '/src/*.py', '/src/*Probe*.java',
             '/system/**/file/**', '/system/**/state/**', '/system/**/save/**', '/system/**/hdd/**',
             '!/system/**/.gitkeep', '/system/**/rom/**', '!/system/**/rom/', '!/system/**/rom/**/',

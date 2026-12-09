@@ -29,5 +29,3 @@ Eine gespeicherte Computerauswahl hat weiterhin Vorrang.
 English installation guide: ROM_SETUP_EN.txt
 Quick system / files / folder list: ROM_LIST_EN.md
 Firmware redistribution notes: ROM_RIGHTS_EN.txt
-PRIVATE: system_copyrighted/ NICHT mit veroeffentlichen!
-Dort liegen zurueckgehaltene Dateien, die JEMU nicht automatisch laedt.

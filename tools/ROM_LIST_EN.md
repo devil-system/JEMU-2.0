@@ -116,5 +116,4 @@
 - All Amiga models share **`system/amiga/rom/`**, even though games and states use `amiga500`, `amiga600` and `amiga1200` folders.
 - Original CPC/Plus and Spectrum system firmware, Turbo Spectrum firmware and NGP HLE are supplied where approved; third-party extensions may still need files. For the exact included/not-bundled status, see **ROM_SETUP_EN.txt**.
 - The current PC VGA implementation also loads the **IBM EGA ROM**. Install all three files in the PC row, even when using VGA.
-- **`system_copyrighted/` is a private archive, not a search folder.** JEMU does not load ROMs from there. Exclude that whole directory from a public release.
 - For image sizes, alternative revisions, installation steps and errors, see **ROM_SETUP_EN.txt**. This list describes JEMU's current filename conventions; it does not imply every historical ROM in the archive is required.

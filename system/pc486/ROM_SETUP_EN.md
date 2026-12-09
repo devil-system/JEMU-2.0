@@ -93,4 +93,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `video/s3_764.bin.other` | 65536 | Not bundled | Permission not verified; excluded from public release |
 | `video/s3virge.bin` | 32768 | Not bundled | Permission not verified; excluded from public release |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

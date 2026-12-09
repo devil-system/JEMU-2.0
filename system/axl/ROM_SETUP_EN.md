@@ -41,4 +41,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `_axl1.txt` | 106067 | Not bundled | Permission not verified; excluded from public release |
 | `_axl2.txt` | 50507 | Not bundled | Permission not verified; excluded from public release |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

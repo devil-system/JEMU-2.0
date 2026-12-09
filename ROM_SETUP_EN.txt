@@ -155,20 +155,7 @@ No automatic ROM download is performed. Installing a game's image or loading a
 state does not supply missing system firmware. Some consoles do not need a
 separate original BIOS in their current JEMU implementation.
 
-7. PRIVATE ARCHIVE AND DISTRIBUTION
----------------------------------
-system_copyrighted/ is a PRIVATE maintainer archive. It is not a ROM search path.
-Exclude the ENTIRE directory from every public ZIP, installer and source bundle.
-For your own authorized use, copy only the needed files from
-  system_copyrighted/<machine>/rom/<file>
-to
-  system/<machine>/rom/<file>
-Preserve nested subfolders. Do not copy all of the archive into a public release.
-Being archived means no suitable redistribution permission was verified for
-this release; it does not assert that every file is legally forbidden to use.
-See ROM_RIGHTS_EN.txt and licenses/ for the retained permissions and notices.
-
-8. PER-SYSTEM FILE CATALOGUE
+7. PER-SYSTEM FILE CATALOGUE
 ---------------------------
 This is the preparation inventory, NOT a checklist requiring every listed file.
 It includes alternate revisions, add-ons and historical support/media files.

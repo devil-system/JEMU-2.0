@@ -34,4 +34,4 @@ Base requirements are given above. This inventory also contains optional extensi
 |---|---:|---|---|
 | `SYSTEM.CPR` | 131156 | Included | Maintainer-requested complete Plus system cartridge; Amstrad/Locomotive firmware and separately copyrighted Ocean game; no independent game redistribution grant verified |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

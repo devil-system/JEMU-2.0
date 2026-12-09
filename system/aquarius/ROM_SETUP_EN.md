@@ -37,4 +37,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `aquarius_font.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
 | `chars.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

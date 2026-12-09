@@ -41,4 +41,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `emutos.img` | 524288 | Included | EmuTOS 1.0 GPL-2.0-or-later; exact official image matched; source and license in firmware_sources/ and licenses/ |
 | `st.img` | 196608 | Not bundled | Permission not verified; excluded from public release |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

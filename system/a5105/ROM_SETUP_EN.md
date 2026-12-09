@@ -33,4 +33,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `k1505_0000.bin` | 40960 | Not bundled | Permission not verified; excluded from public release |
 | `k5651_4000.bin` | 16384 | Not bundled | Permission not verified; excluded from public release |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

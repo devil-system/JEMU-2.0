@@ -35,4 +35,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `40103.ic109` | 8192 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `pcw9512.txt` | 24 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

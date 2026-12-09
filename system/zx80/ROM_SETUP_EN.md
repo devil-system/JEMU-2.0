@@ -34,4 +34,4 @@ Base requirements are given above. This inventory also contains optional extensi
 |---|---:|---|---|
 | `ZX80.ROM` | 4096 | Included | Open80 GPL-2.0-or-later, Nine Tiles Networks; exact sz81 image matched; corresponding source and license supplied |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

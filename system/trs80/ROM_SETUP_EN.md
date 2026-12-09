@@ -36,4 +36,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `LEVEL2.ROM` | 12288 | Not bundled | Permission not verified; excluded from public release |
 | `MODEL3.ROM` | 14336 | Not bundled | Permission not verified; excluded from public release |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

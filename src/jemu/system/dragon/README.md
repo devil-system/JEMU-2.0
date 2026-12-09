@@ -14,8 +14,7 @@ Dragon 32 requires a 16 KiB image. Dragon 64 accepts a combined 32 KiB
 `DRAGON64.ROM` or the two 16 KiB files `DRAGON64_1.ROM` and
 `DRAGON64_2.ROM`. A single 16 KiB bank permits only 32K-mode startup.
 Missing or invalid ROMs show installation help in the emulator display.
-See `system/dragon/ROM_SETUP_EN.md` for details. Original ROMs are not bundled;
-`system_copyrighted` is deliberately not searched by the emulator.
+See `system/dragon/ROM_SETUP_EN.md` for details. Original ROMs are not bundled with the public release.
 
 ## Architecture
 

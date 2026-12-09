@@ -4,7 +4,7 @@ Firmware and emulator code have separate permissions. Copyright is retained
 even where redistribution is allowed. No blanket public-domain claim is made.
 The exact retained file hashes and reasons are recorded in
 tools/rom_redistribution_policy.json; ROM-manifest.json records each decision.
-Unlisted hashes default to the private archive when rebuilding.
+Files without a verified allowlist entry are excluded from public builds.
 
 ORIGINAL AMSTRAD CPC FIRMWARE
 Original CPC firmware is retained under the documented Amstrad/Locomotive
@@ -59,7 +59,7 @@ future option, not included or advertised as a working drop-in replacement.
 
 WITHHELD ORIGINAL/THIRD-PARTY FIRMWARE
 No suitable permission has been verified for redistributing the remaining
-images with this release. They are in the PRIVATE system_copyrighted archive.
+images with this release. They are not included in the public package.
 This conservative packaging decision is not a claim that all such images are
 unusable or that none can ever be licensed for redistribution.
 In particular, C64 ROMs are not covered by Amstrad's permission. Cloanto's
@@ -67,4 +67,4 @@ published policy covers CBM 8-bit and Amiga ROM/OS files and requires licensing:
 https://www.c64forever.com/kb/13-122
 An emulator's GPL/MIT license is not automatically a license for manufacturer
 ROM dumps shipped with it. An open-hardware announcement is likewise not proof
-of a boot ROM copyright waiver. Do not distribute system_copyrighted/.
+of a boot ROM copyright waiver.

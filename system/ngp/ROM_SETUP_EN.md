@@ -33,4 +33,4 @@ Base requirements are given above. This inventory also contains optional extensi
 |---|---:|---|---|
 | `bios_hle.bin` | 65536 | Included | Replacement HLE BIOS, tixul MIT; see licenses/NGP-HLE-MIT.txt |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

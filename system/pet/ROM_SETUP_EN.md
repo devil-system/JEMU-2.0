@@ -59,4 +59,4 @@ Base requirements are given above. This inventory also contains optional extensi
 | `charRomJa1.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
 | `charRomJa2.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
 
-The private system_copyrighted directory is never a ROM search path and must not be published. SHA-256 reference hashes are in ../../ROM-manifest.json.
+SHA-256 reference hashes are in ../../ROM-manifest.json.

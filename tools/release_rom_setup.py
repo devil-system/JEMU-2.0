@@ -21,25 +21,15 @@ def prepare_release(out, root):
         entry['redistribution'] = permitted or 'Permission not verified; excluded from public release'
         entry['included'] = bool(permitted)
         source = out / rel
-        archived = out / 'system_copyrighted' / Path(*rel.parts[1:])
+        entry.pop('private_archive', None)
         if permitted:
-            if not source.exists() and archived.exists():
-                source.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(archived, source)
             public += 1
-            entry.pop('private_archive', None)
         else:
+            # Generated output contains only firmware with a verified permission.
             if source.exists():
+                assert out.resolve() in source.resolve().parents, source
                 assert sha(source.read_bytes()) == entry['sha256'], source
-                archived.parent.mkdir(parents=True, exist_ok=True)
-                if archived.exists():
-                    if sha(archived.read_bytes()) != entry['sha256']:
-                        raise RuntimeError('Refusing to overwrite different private ROM: ' + str(archived))
-                    source.unlink()
-                else:
-                    source.rename(archived)
-            assert archived.exists() and sha(archived.read_bytes()) == entry['sha256'], archived
-            entry['private_archive'] = archived.relative_to(out).as_posix()
+                source.unlink()
             private += 1
 
     # Firmware sometimes carries a misleading .txt suffix in the development tree.
@@ -49,7 +39,8 @@ def prepare_release(out, root):
             path.unlink()  # only exact firmware duplicates, inside generated release/src
     manifest['source_files'] = sum(p.is_file() for p in (out / 'src').rglob('*'))
     manifest['public_resources'] = public
-    manifest['private_resources'] = private
+    manifest.pop('private_resources', None)
+    manifest['excluded_resources'] = private
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding='utf-8')
 
     for name in ('release_rom_setup.py', 'rom_redistribution_policy.json'):
@@ -66,21 +57,13 @@ def prepare_release(out, root):
     (out / 'ROM_RIGHTS_EN.txt').write_text(RIGHTS, encoding='utf-8')
     from release_rom_docs import write_system_docs
     write_system_docs(out, root, manifest)
-    (out / 'system_copyrighted/PRIVATE_ONLY.txt').write_text(
-        'PRIVATE ARCHIVE - DO NOT DISTRIBUTE\n\n'
-        'Dieser gesamte Ordner muss vor einer Veroeffentlichung entfernt werden.\n'
-        'JEMU sucht hier keine ROMs. Die Arbeitskopien im Entwicklungsprojekt bleiben erhalten.\n'
-        'Ungeklaerte Weitergaberechte sind kein Nachweis eines allgemeinen Verbots.\n'
-        'Installation fuer eigene berechtigte Nutzung: siehe ../ROM_SETUP_EN.txt.\n', encoding='utf-8')
     with (out / 'README.txt').open('a', encoding='utf-8') as f:
         f.write('\nDefault computer / Standardcomputer: Amstrad CPC 6128 Plus (6128PLUS).\n'
                 'Eine gespeicherte Computerauswahl hat weiterhin Vorrang.\n'
                 'English installation guide: ROM_SETUP_EN.txt\n'
                 'Quick system / files / folder list: ROM_LIST_EN.md\n'
-                'Firmware redistribution notes: ROM_RIGHTS_EN.txt\n'
-                'PRIVATE: system_copyrighted/ NICHT mit veroeffentlichen!\n'
-                'Dort liegen zurueckgehaltene Dateien, die JEMU nicht automatisch laedt.\n')
-    print('Firmware partition:', public, 'public resources;', private, 'private resources')
+                'Firmware redistribution notes: ROM_RIGHTS_EN.txt\n')
+    print('Firmware packaging:', public, 'included resources;', private, 'excluded resources')
 
 
 GUIDE = '''JEMU - EXTERNAL ROM INSTALLATION GUIDE (ENGLISH)
@@ -240,20 +223,7 @@ No automatic ROM download is performed. Installing a game's image or loading a
 state does not supply missing system firmware. Some consoles do not need a
 separate original BIOS in their current JEMU implementation.
 
-7. PRIVATE ARCHIVE AND DISTRIBUTION
----------------------------------
-system_copyrighted/ is a PRIVATE maintainer archive. It is not a ROM search path.
-Exclude the ENTIRE directory from every public ZIP, installer and source bundle.
-For your own authorized use, copy only the needed files from
-  system_copyrighted/<machine>/rom/<file>
-to
-  system/<machine>/rom/<file>
-Preserve nested subfolders. Do not copy all of the archive into a public release.
-Being archived means no suitable redistribution permission was verified for
-this release; it does not assert that every file is legally forbidden to use.
-See ROM_RIGHTS_EN.txt and licenses/ for the retained permissions and notices.
-
-8. PER-SYSTEM FILE CATALOGUE
+7. PER-SYSTEM FILE CATALOGUE
 ---------------------------
 This is the preparation inventory, NOT a checklist requiring every listed file.
 It includes alternate revisions, add-ons and historical support/media files.
@@ -293,7 +263,7 @@ Firmware and emulator code have separate permissions. Copyright is retained
 even where redistribution is allowed. No blanket public-domain claim is made.
 The exact retained file hashes and reasons are recorded in
 tools/rom_redistribution_policy.json; ROM-manifest.json records each decision.
-Unlisted hashes default to the private archive when rebuilding.
+Files without a verified allowlist entry are excluded from public builds.
 
 ORIGINAL AMSTRAD CPC FIRMWARE
 Original CPC firmware is retained under the documented Amstrad/Locomotive
@@ -348,7 +318,7 @@ future option, not included or advertised as a working drop-in replacement.
 
 WITHHELD ORIGINAL/THIRD-PARTY FIRMWARE
 No suitable permission has been verified for redistributing the remaining
-images with this release. They are in the PRIVATE system_copyrighted archive.
+images with this release. They are not included in the public package.
 This conservative packaging decision is not a claim that all such images are
 unusable or that none can ever be licensed for redistribution.
 In particular, C64 ROMs are not covered by Amstrad's permission. Cloanto's
@@ -356,7 +326,7 @@ published policy covers CBM 8-bit and Amiga ROM/OS files and requires licensing:
 https://www.c64forever.com/kb/13-122
 An emulator's GPL/MIT license is not automatically a license for manufacturer
 ROM dumps shipped with it. An open-hardware announcement is likewise not proof
-of a boot ROM copyright waiver. Do not distribute system_copyrighted/.
+of a boot ROM copyright waiver.
 '''
 
 

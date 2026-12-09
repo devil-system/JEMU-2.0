@@ -42,7 +42,7 @@ From the repository root, with Python 3 and a Java 8-compatible JDK:
 python tools/build_external_release.py --output build/release --jdk "path/to/jdk"
 ```
 
-The private development archive is not part of this repository. Therefore the packager can only bundle the firmware available in this public checkout; it does not download missing proprietary images.
+The packager bundles only firmware available in this checkout and permitted by the redistribution policy. It does not download missing proprietary images.
 
 ## License and credits
 

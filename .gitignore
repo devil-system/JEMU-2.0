@@ -1,5 +1,5 @@
 # Generated public firmware allowlist. Do not remove private-file exclusions.
-/system_copyrighted/
+/system_*/
 **/rom.key
 **/ROM.KEY
 /jemu.ini
