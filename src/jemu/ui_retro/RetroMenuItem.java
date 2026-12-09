@@ -9,10 +9,10 @@ import java.awt.event.*;
  */
 public class RetroMenuItem extends JMenuItem {
     
-    private static final Color BG_COLOR = new Color(0x2A2A2E);
-    private static final Color BG_HOVER = new Color(0x3A3A4E);
-    private static final Color FG_COLOR = new Color(0xCCCCCC);
-    private static final Color FG_DISABLED = new Color(0x666666);
+    private static final Color BG_COLOR = RetroPalette.color(0x2A2A2E);
+    private static final Color BG_HOVER = RetroPalette.color(0x3A3A4E);
+    private static final Color FG_COLOR = RetroPalette.color(0xCCCCCC);
+    private static final Color FG_DISABLED = RetroPalette.color(0x666666);
     
     private boolean hovered = false;
     

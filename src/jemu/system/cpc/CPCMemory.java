@@ -46,6 +46,8 @@ public class CPCMemory extends DynamicMemory {
   protected M4Board m4;
   public void setM4(M4Board board) { m4 = board; }
   public int getRAMSegment() { return ramSegment; }
+  /** Read base RAM without ROM overlays, for host BASIC tools. */
+  public int readBaseRAM(int address) { return mem[baseAddr[BASE_RAM]+(address&65535)]&255; }
   public int getRAMSizeKB() { return Long.bitCount(ramType)*64+64; }
   /** Host transfer to physical RAM, unaffected by ROM or expansion mappings. */
   public void writePhysicalRAM(int page64K, int offset, byte[] data) {

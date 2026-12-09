@@ -19,7 +19,7 @@ public class RetroButton extends JComponent {
     private Color pressColor;
     
     public RetroButton(String text) {
-        this(text, new Color(0x4A4A5A));
+        this(text, RetroPalette.color(0x4A4A5A));
     }
     
     public RetroButton(String text, Color baseColor) {
@@ -111,7 +111,7 @@ public class RetroButton extends JComponent {
         
         // Text
         g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        g2.setColor(new Color(0xEEEEEE));
+        g2.setColor(RetroPalette.color(0xEEEEEE));
         FontMetrics fm = g2.getFontMetrics();
         int textX = (w - fm.stringWidth(text)) / 2;
         int textY = (h + fm.getAscent() - fm.getDescent()) / 2 + offset;
@@ -120,7 +120,7 @@ public class RetroButton extends JComponent {
         g2.setColor(new Color(0, 0, 0, 100));
         g2.drawString(text, textX + 1, textY + 1);
         
-        g2.setColor(new Color(0xEEEEEE));
+        g2.setColor(RetroPalette.color(0xEEEEEE));
         g2.drawString(text, textX, textY);
         
         g2.dispose();

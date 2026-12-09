@@ -11,11 +11,11 @@ import java.util.function.Function;
  */
 public class RetroComboBox<E> extends JComboBox<E> {
     
-    private static final Color BG_COLOR = new Color(0x3A3A3A);
-    private static final Color FG_COLOR = new Color(0xDDDDDD);
-    private static final Color BORDER_COLOR = new Color(0x555555);
-    private static final Color SELECTION_BG = new Color(0x4A6A8A);
-    private static final Color HOVER_BG = new Color(0x454545);
+    private static final Color BG_COLOR = RetroPalette.color(0x3A3A3A);
+    private static final Color FG_COLOR = RetroPalette.color(0xDDDDDD);
+    private static final Color BORDER_COLOR = RetroPalette.color(0x555555);
+    private static final Color SELECTION_BG = RetroPalette.color(0x4A6A8A);
+    private static final Color HOVER_BG = RetroPalette.color(0x454545);
     
     private Function<E, String> labelExtractor;
     

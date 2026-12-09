@@ -111,13 +111,13 @@ public class RetroSmallButton extends JComponent {
         }
 
         // Border
-        g2.setColor(enabled ? new Color(0x555558) : new Color(0x404042));
+        g2.setColor(enabled ? RetroPalette.color(0x555558) : RetroPalette.color(0x404042));
         g2.setStroke(new BasicStroke(1f));
         g2.drawRoundRect(0, offset, w - 2, h - 2 - offset, 4, 4);
 
         // Text
         g2.setFont(new Font("Segoe UI", Font.PLAIN, 10));
-        g2.setColor(enabled ? (hovered ? Color.WHITE : new Color(0xCCCCCC)) : TEXT_DISABLED);
+        g2.setColor(enabled ? (hovered ? Color.WHITE : RetroPalette.color(0xCCCCCC)) : TEXT_DISABLED);
         FontMetrics fm = g2.getFontMetrics();
         int textX = 8;
         int textY = (h + fm.getAscent() - fm.getDescent()) / 2 + offset;

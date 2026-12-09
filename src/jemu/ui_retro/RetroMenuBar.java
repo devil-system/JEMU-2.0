@@ -8,8 +8,8 @@ import java.awt.*;
  */
 public class RetroMenuBar extends JMenuBar {
     
-    private static final Color BG_COLOR = new Color(0x252528);
-    private static final Color BORDER_COLOR = new Color(0x3A3A3A);
+    private static final Color BG_COLOR = RetroPalette.color(0x252528);
+    private static final Color BORDER_COLOR = RetroPalette.color(0x3A3A3A);
     
     public RetroMenuBar() {
         setBackground(BG_COLOR);
@@ -25,8 +25,8 @@ public class RetroMenuBar extends JMenuBar {
         
         // Gradient Background
         GradientPaint gradient = new GradientPaint(
-            0, 0, new Color(0x2A2A2E),
-            0, getHeight(), new Color(0x222225)
+            0, 0, RetroPalette.color(0x2A2A2E),
+            0, getHeight(), RetroPalette.color(0x222225)
         );
         g2.setPaint(gradient);
         g2.fillRect(0, 0, getWidth(), getHeight());

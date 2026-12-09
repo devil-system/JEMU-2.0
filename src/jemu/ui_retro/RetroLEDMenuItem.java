@@ -11,18 +11,18 @@ import java.awt.geom.*;
  */
 public class RetroLEDMenuItem extends JRadioButtonMenuItem {
     
-    private static final Color BG_COLOR = new Color(0x2A2A2E);
-    private static final Color BG_HOVER = new Color(0x3A3A4E);
-    private static final Color FG_COLOR = new Color(0xCCCCCC);
+    private static final Color BG_COLOR = RetroPalette.color(0x2A2A2E);
+    private static final Color BG_HOVER = RetroPalette.color(0x3A3A4E);
+    private static final Color FG_COLOR = RetroPalette.color(0xCCCCCC);
     
     // LED Farben
-    private static final Color LED_ON = new Color(0x44DD44);
-    private static final Color LED_ON_GLOW = new Color(0x66FF66);
-    private static final Color LED_ON_DARK = new Color(0x228822);
-    private static final Color LED_OFF = new Color(0xDD4444);
-    private static final Color LED_OFF_GLOW = new Color(0xFF6666);
-    private static final Color LED_OFF_DARK = new Color(0x882222);
-    private static final Color LED_HOUSING = new Color(0x1A1A1A);
+    private static final Color LED_ON = RetroPalette.color(0x44DD44);
+    private static final Color LED_ON_GLOW = RetroPalette.color(0x66FF66);
+    private static final Color LED_ON_DARK = RetroPalette.color(0x228822);
+    private static final Color LED_OFF = RetroPalette.color(0xDD4444);
+    private static final Color LED_OFF_GLOW = RetroPalette.color(0xFF6666);
+    private static final Color LED_OFF_DARK = RetroPalette.color(0x882222);
+    private static final Color LED_HOUSING = RetroPalette.color(0x1A1A1A);
     
     private boolean hovered = false;
     private float glowPhase = 0;

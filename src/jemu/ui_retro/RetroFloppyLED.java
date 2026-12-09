@@ -14,24 +14,28 @@ public class RetroFloppyLED extends JComponent {
     private String label;
     private int driveNumber;
     
-    private static final Color LED_OFF = new Color(0x401010);
-    private static final Color LED_ON = new Color(0xFF3030);
-    private static final Color LABEL_COLOR = new Color(0xAAAAAA);
-    private static final Color HOUSING_COLOR = new Color(0x2A2A2A);
-    private static final Color HOUSING_BORDER = new Color(0x3A3A3A);
+    private static final Color LED_OFF = RetroPalette.color(0x401010);
+    private static final Color LED_ON = RetroPalette.color(0xFF3030);
+    private static final Color LABEL_COLOR = RetroPalette.color(0xAAAAAA);
+    private static final Color HOUSING_COLOR = RetroPalette.color(0x2A2A2A);
+    private static final Color HOUSING_BORDER = RetroPalette.color(0x3A3A3A);
     
     public RetroFloppyLED(int driveNumber) {
         this.driveNumber = driveNumber;
         this.label = "FD" + driveNumber;
-        setPreferredSize(new Dimension(34, 50));
-        setMinimumSize(new Dimension(34, 50));
-        setMaximumSize(new Dimension(34, 50));
-        setSize(new Dimension(34, 50));        
+        setPreferredSize(new Dimension(54, 32));
+        setMinimumSize(new Dimension(54, 32));
+        setMaximumSize(new Dimension(54, 32));
+        setSize(new Dimension(54, 32));
         setOpaque(false);
     }
     
     public void setDriveNumber(String drive, int driveNumber){        
         this.label = drive;
+        int width = Math.max(46, getFontMetrics(new Font("Consolas", Font.BOLD, 11)).stringWidth(drive) + 35);
+        Dimension size = new Dimension(width, 32);
+        setPreferredSize(size); setMinimumSize(size); setMaximumSize(size);
+        setToolTipText(drive); revalidate(); repaint();
         this.driveNumber = driveNumber;
     }
     
@@ -58,8 +62,8 @@ public class RetroFloppyLED extends JComponent {
         int w = getWidth();
         int h = getHeight();
         int ledSize = 12;
-        int ledX = (w - ledSize) / 2;
-        int ledY = 8;
+        int ledX = w - ledSize - 10;
+        int ledY = (h - ledSize) / 2;
         
         // Housing
         g2.setColor(HOUSING_COLOR);
@@ -106,8 +110,8 @@ public class RetroFloppyLED extends JComponent {
         g2.setFont(new Font("Consolas", Font.BOLD, 11));
         g2.setColor(active ? ledColor : LABEL_COLOR);
         FontMetrics fm = g2.getFontMetrics();
-        int labelX = (w - fm.stringWidth(label)) / 2;
-        g2.drawString(label, labelX, h - 10);
+        int labelX = 9;
+        g2.drawString(label, labelX, (h - fm.getHeight()) / 2 + fm.getAscent());
         
         g2.dispose();
     }

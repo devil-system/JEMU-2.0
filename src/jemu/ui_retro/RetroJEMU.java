@@ -94,15 +94,15 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     protected JLabel lblFPS;
 
     // Colors
-    protected static final Color DARK_BG = new Color(0x1A1A1E);
-    protected static final Color PANEL_BG = new Color(0x252528);
-    protected static final Color MENU_BG = new Color(0x2A2A2E);
-    protected static final Color ACCENT_COLOR = new Color(0x4A6A9A);
-    protected static final Color TEXT_COLOR = new Color(0xCCCCCC);
-    protected static final Color BORDER_COLOR = new Color(0x3A3A3A);
-    protected static final Color STATUS_OK = new Color(0x55AA55);
-    protected static final Color STATUS_BUSY = new Color(0xAAAA55);
-    protected static final Color STATUS_ERROR = new Color(0xAA5555);
+    protected static final Color DARK_BG = RetroPalette.color(0x1A1A1E);
+    protected static final Color PANEL_BG = RetroPalette.color(0x252528);
+    protected static final Color MENU_BG = RetroPalette.color(0x2A2A2E);
+    protected static final Color ACCENT_COLOR = RetroPalette.color(0x4A6A9A);
+    protected static final Color TEXT_COLOR = RetroPalette.color(0xCCCCCC);
+    protected static final Color BORDER_COLOR = RetroPalette.color(0x3A3A3A);
+    protected static final Color STATUS_OK = RetroPalette.color(0x55AA55);
+    protected static final Color STATUS_BUSY = RetroPalette.color(0xAAAA55);
+    protected static final Color STATUS_ERROR = RetroPalette.color(0xAA5555);
 
     // Locale
     protected Locale loc;
@@ -211,6 +211,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             e.printStackTrace();
         }
         UIManager.put("Slider.paintValue", false);
+        if (!RetroPalette.isBright()) jemu.ui.ToolTheme.installDark();
         try {
             Toolkit.getDefaultToolkit().setDynamicLayout(true);
         } catch (Exception e) {
@@ -227,25 +228,25 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         bResync.setMaximumSize(new Dimension(75, 32));
         bResync.addActionListener(this);
 
-        bBoot = new RetroButton("Boot", new Color(0x5A6A4A));
+        bBoot = new RetroButton("Boot", RetroPalette.color(0x5A6A4A));
         bBoot.addActionListener(this);
 
-        bDebug = new RetroButton("Debug", new Color(0x6A5A4A));
+        bDebug = new RetroButton("Debug", RetroPalette.color(0x6A5A4A));
         bDebug.setPreferredSize(new Dimension(70, 32));
         bDebug.setMaximumSize(new Dimension(70, 32));
         bDebug.addActionListener(e -> showDebugger());
 
-        bLoadFile = new RetroButton("Load...", new Color(0x4A5A6A));
+        bLoadFile = new RetroButton("Load...", RetroPalette.color(0x4A5A6A));
         bLoadFile.setPreferredSize(new Dimension(75, 32));
         bLoadFile.setMaximumSize(new Dimension(75, 32));
         bLoadFile.addActionListener(e -> loadFileDialog());
 
-        bSetComputer = new RetroButton("Set", new Color(0x2A3A6A));
+        bSetComputer = new RetroButton("Set", RetroPalette.color(0x2A3A6A));
         bSetComputer.setPreferredSize(new Dimension(50, 50));
         bSetComputer.setMaximumSize(new Dimension(50, 50));
         bSetComputer.addActionListener(this);
 
-        bDisplaySize = new StyledToggleButton("        SMALL", "        LARGE");
+        bDisplaySize = new StyledToggleButton("SMALL", "LARGE");
         bDisplaySize.setSelected(true);
         bDisplaySize.addActionListener(e -> toggleDisplaySize());
         bDisplaySize.setEnabled(true);
@@ -254,7 +255,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         bFrameSkip.addActionListener(e -> toggleFrameSkip());
         bFrameSkip.setEnabled(true);
 
-        bCRTFilter = new StyledToggleButton("             LCD", "             CRT");
+        bCRTFilter = new StyledToggleButton("LCD", "CRT");
         bCRTFilter.addActionListener(e -> setCRT());
 
         bBorder = new StyledToggleButton("Border OFF", "Border ON");
@@ -272,7 +273,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
         lblFPS = createLabel("-- FPS");
         lblFPS.setFont(new Font("Consolas", Font.BOLD, 11));
-        lblFPS.setForeground(new Color(0x888888));
+        lblFPS.setForeground(RetroPalette.color(0x888888));
     }
 
     protected JLabel createLabel(String text) {
@@ -490,36 +491,41 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         bar.setBackground(PANEL_BG);
         bar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR),
-                BorderFactory.createEmptyBorder(4, 12, 4, 12)
+                BorderFactory.createEmptyBorder(2, 6, 2, 6)
         ));
 
         JLabel title = new JLabel("JEMU");
-        title.setFont(new Font("Consolas", Font.BOLD, 20));
+        title.setFont(new Font("Consolas", Font.BOLD, 24));
         title.setForeground(ACCENT_COLOR);
         bar.add(title);
         bar.add(Box.createHorizontalStrut(6));
 
         JLabel version = new JLabel("v2.0");
         version.setFont(new Font("Consolas", Font.PLAIN, 10));
-        version.setForeground(new Color(0x666666));
+        version.setForeground(RetroPalette.color(0x666666));
         bar.add(version);
 
         // Keep the legacy selector objects for their existing state updates.
         menuBar = createMenuBar();
         /* Legacy selectors are now available in the main window menu bar.
-        bar.add(Box.createHorizontalStrut(20));
+        bar.add(Box.createHorizontalStrut(8));
         bar.add(createVerticalSeparator());
-        bar.add(Box.createHorizontalStrut(10));
+        bar.add(Box.createHorizontalStrut(6));
         bar.add(menuBar);
         */
 
-        bar.add(Box.createHorizontalStrut(20));
+        bar.add(Box.createHorizontalStrut(8));
         bar.add(createVerticalSeparator());
-        bar.add(Box.createHorizontalStrut(10));
+        bar.add(Box.createHorizontalStrut(6));
         RetroMenuBar programBar = new RetroMenuBar();
         programBar.add(menuProgram);
+        programBar.setPreferredSize(new Dimension(programBar.getPreferredSize().width, 28));
+        programBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        programBar.setAlignmentY(Component.CENTER_ALIGNMENT);
         bar.add(programBar);
 
+        bar.setPreferredSize(new Dimension(bar.getPreferredSize().width, 34));
+        bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         return bar;
     }
 
@@ -721,7 +727,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
         lblFloppyLabel = new JLabel("DRIVES ");
         lblFloppyLabel.setFont(new Font("Consolas", Font.BOLD, 12));
-        lblFloppyLabel.setForeground(new Color(0x666666));
+        lblFloppyLabel.setForeground(RetroPalette.color(0x666666));
         floppyPanel.add(lblFloppyLabel);
 
         for (int i = 0; i < floppyLEDs.length; i++) {
@@ -738,7 +744,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
         JLabel displayLabel = new JLabel("DISPLAY ");
         displayLabel.setFont(new Font("Consolas", Font.BOLD, 12));
-        displayLabel.setForeground(new Color(0x666666));
+        displayLabel.setForeground(RetroPalette.color(0x666666));
         topRow.add(displayLabel);
         topRow.add(Box.createHorizontalStrut(8));
 
@@ -764,7 +770,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
         JLabel fpsLabel = new JLabel("FPS: ");
         fpsLabel.setFont(new Font("Consolas", Font.BOLD, 10));
-        fpsLabel.setForeground(new Color(0x666666));
+        fpsLabel.setForeground(RetroPalette.color(0x666666));
         bottomRow.add(fpsLabel);
         bottomRow.add(lblFPS);
         lblFPS.setPreferredSize(new Dimension(125, 14));
@@ -775,7 +781,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
         JLabel statusLabel = new JLabel("STATUS: ");
         statusLabel.setFont(new Font("Consolas", Font.BOLD, 10));
-        statusLabel.setForeground(new Color(0x666666));
+        statusLabel.setForeground(RetroPalette.color(0x666666));
         bottomRow.add(statusLabel);
         bottomRow.add(lblStatus);
         lblStatus.setPreferredSize(new Dimension(180, 14));
@@ -1080,12 +1086,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     public void setUseFakeBorder() {
         display.setUseFakeBorder(bBorder.isSelected());
         setParameter("FAKEBORDER", "" + bBorder.isSelected());
-        findWindow(this).pack();
-        Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
-        findWindow(this).setLocation(
-                (d.width - findWindow(this).getSize().width) / 2,
-                (d.height - findWindow(this).getSize().height) / 2
-        );
+        jemu.tools.basic.BasicWorkbench.packEmulatorWindow(findWindow(this));
     }
 
     public void setFullSize(boolean value) {
@@ -1113,12 +1114,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     protected void rePack() {
         Window window = findWindow(this);
         if (window != null) {
-            window.pack();
-            Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
-            window.setLocation(
-                    (d.width - window.getSize().width) / 2,
-                    (d.height - window.getSize().height) / 2
-            );
+            jemu.tools.basic.BasicWorkbench.packEmulatorWindow(window);
         }
     }
 

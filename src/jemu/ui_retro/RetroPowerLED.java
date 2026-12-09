@@ -9,19 +9,17 @@ import java.awt.*;
 public class RetroPowerLED extends JComponent {
     
     private boolean active = false;
-    private String label;
     
-    private static final Color LED_OFF = new Color(0x104010);
-    private static final Color LED_ON = new Color(0x30FF30);
-    private static final Color LABEL_COLOR = new Color(0xAAAAAA);
-    private static final Color HOUSING_COLOR = new Color(0x2A2A2A);
-    private static final Color HOUSING_BORDER = new Color(0x3A3A3A);
+    private static final Color LED_OFF = RetroPalette.color(0x104010);
+    private static final Color LED_ON = RetroPalette.color(0x30FF30);
+    private static final Color HOUSING_COLOR = RetroPalette.color(0x2A2A2A);
+    private static final Color HOUSING_BORDER = RetroPalette.color(0x3A3A3A);
     
     public RetroPowerLED() {
-        this.label = "Power";
-        setPreferredSize(new Dimension(36, 50));
-        setMinimumSize(new Dimension(36, 50));
-        setMaximumSize(new Dimension(36, 50));
+        setToolTipText("Power");
+        setPreferredSize(new Dimension(32, 32));
+        setMinimumSize(new Dimension(32, 32));
+        setMaximumSize(new Dimension(32, 32));
         setOpaque(false);
         setDoubleBuffered(true);
     }
@@ -46,7 +44,7 @@ public class RetroPowerLED extends JComponent {
         int h = getHeight();
         int ledSize = 12;
         int ledX = (w - ledSize) / 2;
-        int ledY = 8;
+        int ledY = (h - ledSize) / 2;
         
         // Housing
         g2.setColor(HOUSING_COLOR);
@@ -88,13 +86,6 @@ public class RetroPowerLED extends JComponent {
         g2.setColor(new Color(0, 0, 0, 150));
         g2.setStroke(new BasicStroke(1f));
         g2.drawOval(ledX, ledY, ledSize, ledSize);
-        
-        // Label
-        g2.setFont(new Font("Consolas", Font.BOLD, 11));
-        g2.setColor(active ? LED_ON : LABEL_COLOR);
-        FontMetrics fm = g2.getFontMetrics();
-        int labelX = (w - fm.stringWidth(label)) / 2;
-        g2.drawString(label, labelX, h - 10);
         
         g2.dispose();
     }

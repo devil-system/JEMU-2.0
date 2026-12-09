@@ -65,3 +65,7 @@
 !/system/spectrum128k/rom/ZX128_1.ROM
 !/system/zx80/rom/ZX80.ROM
 !/system/zx81/rom/ZX81.ROM
+
+# Python build cache
+__pycache__/
+*.pyc

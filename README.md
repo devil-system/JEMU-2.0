@@ -1,6 +1,6 @@
 # JEMU 2.0
 
-A Java platform for emulating classic computers and consoles, maintained by **devil-system** and based on [Richard Wilson's original JEMU](https://sourceforge.net/projects/jemu/).
+A Java platform for emulating classic computers and consoles, developed by **Markus Hohmann / Devil-System** and based on [Richard Wilson's original JEMU](https://sourceforge.net/projects/jemu/).
 
 **Initial public preview:** system compatibility varies. Several machines and expansion devices are still experimental. This release is not a claim that every supported title or hardware configuration has been verified.
 
@@ -12,6 +12,25 @@ A Java platform for emulating classic computers and consoles, maintained by **de
 4. The default computer is **Amstrad CPC 6128 Plus**. On the system cartridge, press F1 / emulated keypad-1 for BASIC.
 
 Alternatively, run `java -jar JEMU.jar`. The original firmware for many other machines must be installed separately. The current native Neo Geo Pocket library is supplied for Windows x86-64; other platforms need a suitable native build.
+
+## BASIC Workbench and interface styles
+
+Choose **Retro-Dark**, **Retro Bright**, **Terminal** or **Classic** at startup.
+The Retro variants share a compact layout with horizontal drive indicators and
+aligned display switches. Retro Bright uses a beige computer-style shell.
+Retro-Dark and Terminal give auxiliary tools and dialogs a dark style while
+preserving the main menu appearance.
+
+For **C64/SX-64 and CPC/Plus**, open **Extras → BASIC Workbench…**. It provides
+syntax highlighting, direct tokenized RAM transfer, reading programs back,
+RUN/Stop, scalar variables, token bytes, program history and C64 PETSCII editing.
+The workbench docks to the right of JEMU without moving the emulator window.
+Optional loopback TCP/JSON control is available on port 65021, read-only by default.
+
+Transfer programs at the BASIC Ready prompt. This first version has no automatic
+live synchronization, array inspector or automatic BASIC error breakpoints.
+VIC-20, PET and C16/Plus/4 adapters are not yet enabled.
+See the [workbench guide and remote protocol](BASIC_WORKBENCH.md).
 
 ## Emulated systems
 

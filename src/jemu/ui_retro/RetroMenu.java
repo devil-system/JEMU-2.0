@@ -11,12 +11,12 @@ import java.awt.event.*;
  */
 public class RetroMenu extends JMenu {
     
-    private static final Color BG_COLOR = new Color(0x252528);
-    private static final Color BG_HOVER = new Color(0x3A3A3E);
-    private static final Color POPUP_BG = new Color(0x2A2A2E);
-    private static final Color FG_COLOR = new Color(0xCCCCCC);
-    private static final Color ACCENT_COLOR = new Color(0x4A6A9A);
-    private static final Color BORDER_COLOR = new Color(0x3A3A3A);
+    private static final Color BG_COLOR = RetroPalette.color(0x252528);
+    private static final Color BG_HOVER = RetroPalette.color(0x3A3A3E);
+    private static final Color POPUP_BG = RetroPalette.color(0x2A2A2E);
+    private static final Color FG_COLOR = RetroPalette.color(0xCCCCCC);
+    private static final Color ACCENT_COLOR = RetroPalette.color(0x4A6A9A);
+    private static final Color BORDER_COLOR = RetroPalette.color(0x3A3A3A);
     
     private boolean hovered = false;
     

@@ -19,17 +19,22 @@ public class StyledToggleButton extends JComponent {
     private String textOff;
     private ActionListener actionListener;
     
-    private static final Color BG_OFF = new Color(0x3A3A3A);
-    private static final Color BG_ON = new Color(0x2A6A9A);
-    private static final Color BG_DISABLED = new Color(0x3A4A5A);
+    private static final Color BG_OFF = RetroPalette.color(0x3A3A3A);
+    private static final Color BG_ON = RetroPalette.color(0x2A6A9A);
+    private static final Color BG_DISABLED = RetroPalette.color(0x3A4A5A);
     private static final Color KNOB_COLOR = new Color(0xEEEEEE);
-    private static final Color TEXT_COLOR = new Color(0xCCCCCC);
+    private static final Color TEXT_COLOR = RetroPalette.color(0xCCCCCC);
     
     public StyledToggleButton(String textOff, String textOn) {
-        this.textOff = textOff;
-        this.textOn = textOn;
-        setPreferredSize(new Dimension(120, 32));
-        setMaximumSize(new Dimension(120, 32));
+        this.textOff = textOff.trim();
+        this.textOn = textOn.trim();
+        setFont(new Font("Segoe UI", Font.BOLD, 10));
+        FontMetrics metrics = getFontMetrics(getFont());
+        int labelWidth = Math.max(metrics.stringWidth(this.textOff), metrics.stringWidth(this.textOn));
+        Dimension size = new Dimension(Math.max(120, labelWidth + 8 + 8 + 44 + 4), 32);
+        setPreferredSize(size);
+        setMinimumSize(size);
+        setMaximumSize(size);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         
         animTimer = new Timer(16, e -> {
@@ -96,7 +101,7 @@ public class StyledToggleButton extends JComponent {
         int trackY = (h - trackHeight) / 2;
         
         // Hintergrund
-        g2.setColor(new Color(0x252525));
+        g2.setColor(RetroPalette.color(0x252525));
         g2.fillRoundRect(0, 0, w, h, 8, 8);
         
         // Track
@@ -121,17 +126,18 @@ public class StyledToggleButton extends JComponent {
         // Knob
         GradientPaint knobGradient = new GradientPaint(
             knobX, knobY, KNOB_COLOR,
-            knobX, knobY + knobSize, new Color(0xBBBBBB)
+            knobX, knobY + knobSize, RetroPalette.color(0xBBBBBB)
         );
         g2.setPaint(knobGradient);
         g2.fillOval(knobX, knobY, knobSize, knobSize);
         
         // Text
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        g2.setFont(getFont());
         g2.setColor(TEXT_COLOR);
         String text = selected ? textOn : textOff;
         FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(text, 8, (h + fm.getAscent() - fm.getDescent()) / 2);
+        int textX = trackX - 8 - fm.stringWidth(text);
+        g2.drawString(text, textX, (h + fm.getAscent() - fm.getDescent()) / 2);
         
         g2.dispose();
     }

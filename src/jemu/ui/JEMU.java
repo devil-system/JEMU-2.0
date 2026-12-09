@@ -950,12 +950,7 @@ public class JEMU extends Applet implements KeyListener, MouseListener, ItemList
         if (e.getSource() == bBorder) {
             display.setUseFakeBorder(bBorder.isSelected());
             try {
-                findWindow(this).pack();
-                Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
-                findWindow(this).setLocation(
-                        (d.width - findWindow(this).getSize().width) / 2,
-                        (d.height - findWindow(this).getSize().height) / 2
-                );
+                jemu.tools.basic.BasicWorkbench.packEmulatorWindow(findWindow(this));
             } catch (Exception ex) {
             }
         }

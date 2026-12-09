@@ -19,6 +19,7 @@ final class MachineExtras {
     }
     private void drives(JMenu parent,int count,int min,int max,Computer c,java.util.function.IntConsumer setter){JMenu menu=new JMenu("Floppy drives");ButtonGroup group=new ButtonGroup();for(int n=min;n<=max;n++){final int value=n;JRadioButtonMenuItem item=new JRadioButtonMenuItem(n==0?"None":Integer.toString(n),n==count);group.add(item);menu.add(item);item.addActionListener(e->change(c,()->{setter.accept(value);Settings.set("EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_DRIVES",Integer.toString(value));}));}parent.add(menu);}
     void populate(JMenu menu,Computer c){
+        if(jemu.tools.basic.BasicWorkbench.supports(c))bar.item(menu,"BASIC Workbench...",()->{jemu.tools.basic.BasicWorkbench w=new jemu.tools.basic.BasicWorkbench(host.menuComponent(),host::getComputer);w.setVisible(true);});
         CPCExtensions bus=null;
         if(c instanceof jemu.system.atom.Atom){
             jemu.system.atom.Atom atom=(jemu.system.atom.Atom)c;

@@ -21,6 +21,7 @@ public class LauncherDialog extends Dialog implements ActionListener {
 
     private Button classicButton;
     private Button retroButton;
+    private Button retroBrightButton;
     private Button terminalButton;
     private Button classicRetroButton;
     private Button exitButton;
@@ -49,21 +50,24 @@ public class LauncherDialog extends Dialog implements ActionListener {
         add(titlePanel, BorderLayout.NORTH);
 
         // Panel für die Buttons
-        Panel buttonPanel = new Panel(new GridLayout(4, 1));
+        Panel buttonPanel = new Panel(new GridLayout(5, 1));
 
         classicButton = new Button("Launch Classic System");
-        retroButton = new Button("Launch Retro System");
+        retroButton = new Button("Launch Retro-Dark");
+        retroBrightButton = new Button("Launch Retro Bright");
         terminalButton = new Button("Launch JEMU Terminal");
         classicRetroButton = new Button("Launch 80s Tech");
         exitButton = new Button("Quit");
 
         classicButton.addActionListener(this);
         retroButton.addActionListener(this);
+        retroBrightButton.addActionListener(this);
         terminalButton.addActionListener(this);
         classicRetroButton.addActionListener(this);
         exitButton.addActionListener(this);
 
         buttonPanel.add(retroButton); 
+        buttonPanel.add(retroBrightButton);
         buttonPanel.add(terminalButton);
 //        buttonPanel.add(classicRetroButton); 
         buttonPanel.add(classicButton);
@@ -90,9 +94,15 @@ public class LauncherDialog extends Dialog implements ActionListener {
             dispose();
             jemu.ui.JEMU.main(null);
         } else if (e.getSource() == retroButton) {
+            System.setProperty("jemu.retro.bright","false");
+            dispose();
+            jemu.ui_retro.RetroJEMU.main(null);
+        } else if (e.getSource() == retroBrightButton) {
+            System.setProperty("jemu.retro.bright","true");
             dispose();
             jemu.ui_retro.RetroJEMU.main(null);
         } else if (e.getSource() == terminalButton) {
+            System.setProperty("jemu.retro.bright","false");
             dispose();
             jemu.ui_terminal.TerminalJEMU.main(null);
         } else if (e.getSource() == classicRetroButton) {

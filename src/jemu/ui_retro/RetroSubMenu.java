@@ -9,11 +9,11 @@ import java.awt.event.*;
  */
 public class RetroSubMenu extends JMenu {
     
-    private static final Color BG_COLOR = new Color(0x2A2A2E);
-    private static final Color BG_HOVER = new Color(0x3A3A4E);
-    private static final Color FG_COLOR = new Color(0xCCCCCC);
-    private static final Color BORDER_COLOR = new Color(0x3A3A3A);
-    private static final Color ARROW_COLOR = new Color(0x888888);
+    private static final Color BG_COLOR = RetroPalette.color(0x2A2A2E);
+    private static final Color BG_HOVER = RetroPalette.color(0x3A3A4E);
+    private static final Color FG_COLOR = RetroPalette.color(0xCCCCCC);
+    private static final Color BORDER_COLOR = RetroPalette.color(0x3A3A3A);
+    private static final Color ARROW_COLOR = RetroPalette.color(0x888888);
     
     private boolean hovered = false;
     
@@ -68,7 +68,7 @@ public class RetroSubMenu extends JMenu {
         }
         
         // Folder-Icon
-        g2.setColor(hovered ? new Color(0x6A8ABA) : new Color(0x5A7AAA));
+        g2.setColor(hovered ? RetroPalette.color(0x6A8ABA) : RetroPalette.color(0x5A7AAA));
         int iconX = 14;
         int iconY = h / 2 - 5;
         g2.fillRoundRect(iconX, iconY, 12, 10, 2, 2);

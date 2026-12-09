@@ -10,13 +10,13 @@ import java.awt.event.*;
  */
 public class RetroCheckMenuItem extends JCheckBoxMenuItem {
     
-    private static final Color BG_COLOR = new Color(0x2A2A2E);
-    private static final Color BG_HOVER = new Color(0x3A3A4E);
-    private static final Color FG_COLOR = new Color(0xCCCCCC);
+    private static final Color BG_COLOR = RetroPalette.color(0x2A2A2E);
+    private static final Color BG_HOVER = RetroPalette.color(0x3A3A4E);
+    private static final Color FG_COLOR = RetroPalette.color(0xCCCCCC);
     
-    private static final Color SWITCH_ON = new Color(0x4A9A4A);
-    private static final Color SWITCH_OFF = new Color(0x4A4A4A);
-    private static final Color SWITCH_KNOB = new Color(0xDDDDDD);
+    private static final Color SWITCH_ON = RetroPalette.color(0x4A9A4A);
+    private static final Color SWITCH_OFF = RetroPalette.color(0x4A4A4A);
+    private static final Color SWITCH_KNOB = RetroPalette.color(0xDDDDDD);
     
     private boolean hovered = false;
     private float animProgress = 0;
@@ -129,7 +129,7 @@ public class RetroCheckMenuItem extends JCheckBoxMenuItem {
         // Knob
         GradientPaint knobGradient = new GradientPaint(
             knobX, knobY, SWITCH_KNOB,
-            knobX, knobY + knobSize, new Color(0xBBBBBB)
+            knobX, knobY + knobSize, RetroPalette.color(0xBBBBBB)
         );
         g2.setPaint(knobGradient);
         g2.fillOval(knobX, knobY, knobSize, knobSize);
