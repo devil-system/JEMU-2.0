@@ -11,6 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    'jemu/tools/sid2cpc/Studio.java',
     'jemu/util/RomFiles.java', 'jemu/core/device/Computer.java', 'jemu/ui/Display.java', 'jemu/ui/JEMU.java', 'jemu/ui_retro/RetroJEMU.java',
     'jemu/system/pc486/PC486EGA.java', 'jemu/system/amiga/Amiga500.java',
     'jemu/system/amiga/Amiga600.java', 'jemu/system/amiga/Amiga1200.java',
