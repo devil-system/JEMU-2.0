@@ -1,6 +1,6 @@
 # JEMU 2.0
 
-A Java platform for emulating classic computers and consoles, maintained by **devil-system** and based on Richard Wilson's original JEMU.
+A Java platform for emulating classic computers and consoles, maintained by **devil-system** and based on [Richard Wilson's original JEMU](https://sourceforge.net/projects/jemu/).
 
 **Initial public preview:** system compatibility varies. Several machines and expansion devices are still experimental. This release is not a claim that every supported title or hardware configuration has been verified.
 
