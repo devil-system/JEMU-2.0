@@ -42,6 +42,24 @@ public class Z80 extends jemu.core.cpu.Z80 {
     }
   }
 
+  /**
+   * The shared Device word helpers perform raw accesses, without Z80 bus
+   * cycles. ZX display software cycle-counts POP/RET and 16-bit transfers;
+   * keep their two three-T-state memory cycles local to the ZX CPU.
+   */
+  @Override
+  public int readMemoryWord(int address) {
+    return readMemory(address & 0xffff)
+        | (readMemory((address + 1) & 0xffff) << 8);
+  }
+
+  @Override
+  public int writeMemoryWord(int address, int value) {
+    writeMemory(address & 0xffff, value & 0xff);
+    writeMemory((address + 1) & 0xffff, (value >>> 8) & 0xff);
+    return value & 0xffff;
+  }
+
   public void setRenderer(Renderer value) {
     renderer = value;
   }

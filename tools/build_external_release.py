@@ -20,7 +20,7 @@ CHANGED = [
     'jemu/system/n64/N64.java', 'jemu/system/ti99/TI99.java',
     'jemu/system/intellivision/IntellivoiceSynthesizer.java',
     'jemu/system/oric/Oric.java', 'jemu/system/atarilynx/AtariLynx.java',
-    'jemu/system/samcoupe/SamCoupe.java', 'jemu/system/dragon/Dragon.java',
+    'jemu/system/samcoupe/SamCoupe.java', 'jemu/system/dragon/Dragon.java', 'jemu/system/zx/Z80.java',
 ]
 DOCS = {'.txt', '.md', '.py', '.asm', '.s', '.c', '.h'}
 MEDIA = {'file', 'files', 'state', 'save', 'saves', 'hdd', 'modules'}

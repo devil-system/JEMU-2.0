@@ -17,6 +17,10 @@ Alternatively, run `java -jar JEMU.jar`. The original firmware for many other ma
 
 See the [detailed system catalogue](SYSTEMS.md) for all computers, consoles and handhelds, model variants, configurable hardware and implementation limitations.
 
+## Screenshots
+
+Browse the [screenshot gallery by system](screenshots/README.md), including boot screens, games and demos captured in JEMU.
+
 ## ROM installation and copyright
 
 - [Quick list: system → folder → filenames](ROM_LIST_EN.md)

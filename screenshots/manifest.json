@@ -1,0 +1,1434 @@
+[
+  {
+    "profile": "ARCHIMEDES",
+    "folder": "archimedes",
+    "file": "new-03-screen.png",
+    "width": 640,
+    "height": 512,
+    "sha256": "5943ef7f8bf0950987bb7c3ac97879bbef3a9448ec3ccc72475ead6817df2907"
+  },
+  {
+    "profile": "RISCPC",
+    "folder": "riscpc",
+    "file": "existing-desktop-cold.png",
+    "width": 640,
+    "height": 512,
+    "sha256": "a6ffc20108038e573ad821c40ec9df45ba3461bc8dccc758b290fe012bd96f4b"
+  },
+  {
+    "profile": "RISCPC",
+    "folder": "riscpc",
+    "file": "existing-storage-desktop.png",
+    "width": 640,
+    "height": 512,
+    "sha256": "5c6540d13443ef696e2e5c43d8561331cf4d335638ddacecc3be3e0d2baa8e01"
+  },
+  {
+    "profile": "BBC-B",
+    "folder": "bbc-b",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 540,
+    "sha256": "0d630c4308279030354aac481d3370eafb3a7f03f1f3971833eaf60baedf864d"
+  },
+  {
+    "profile": "ELECTRON",
+    "folder": "electron",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "1dc7e4433f0a4159b0953e14f84c687b79739a14d53396f77e0b257174fc5c8e"
+  },
+  {
+    "profile": "464PLUS",
+    "folder": "464plus",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "98bf0bdfbffe7b5ae18da176f17e4491ba1d53da1ffe83bab71dfb7014e63cd1"
+  },
+  {
+    "profile": "6128PLUS",
+    "folder": "6128plus",
+    "file": "demo-alien3-01.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "db5464f2a9456051b1b69f674743c26c8646e8c510af762806afef346cbb12a7"
+  },
+  {
+    "profile": "6128PLUS",
+    "folder": "6128plus",
+    "file": "demo-crazy-piri-01.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "64f1b07f6f88a1bbff36136986972e8312967de9d30e75444574736a9a9bb85b"
+  },
+  {
+    "profile": "6128PLUS",
+    "folder": "6128plus",
+    "file": "demo-xenon2-02.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "f36b357a2ee107bda09a3b95c20a0f717f985b52850e054efcb3f0d3614279ca"
+  },
+  {
+    "profile": "6128PLUS",
+    "folder": "6128plus",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "98bf0bdfbffe7b5ae18da176f17e4491ba1d53da1ffe83bab71dfb7014e63cd1"
+  },
+  {
+    "profile": "CPC464",
+    "folder": "cpc464",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "dbfdb1aa2be712baaf41dfb8a781fe672cad82f937bee10a29d958ce1b5a00ec"
+  },
+  {
+    "profile": "CPC6128",
+    "folder": "cpc6128",
+    "file": "demo-cauldron-2026-01.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "f1cb03a564331728f2de5e536130bb2491c5dd0be7b13f6fa13707970ce5f7f9"
+  },
+  {
+    "profile": "CPC6128",
+    "folder": "cpc6128",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "89133fb8f50e5b5d6d4609f1174f7d4b16fefe1dd8d00e362c85c5346fb46640"
+  },
+  {
+    "profile": "CPC664",
+    "folder": "cpc664",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "b1f19db7e3427a26989a8ff3c429f5e20794c77ad3269017e9996aa159da0b92"
+  },
+  {
+    "profile": "GX4000",
+    "folder": "gx4000",
+    "file": "demo-eerie-forest-04.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "3170af6b8677b3f20a6bdc0743b208217d9f6231039c2b4e94829b514054d291"
+  },
+  {
+    "profile": "GX4000",
+    "folder": "gx4000",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "e44200ebb7753c62e193d0ddc97f3bfe25ad4d0b36325cc3997ba4cb51cc99ce"
+  },
+  {
+    "profile": "GX4000",
+    "folder": "gx4000",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "028a0b7e7f1cee91d3a0d550641f864993c92a315d1ad6ff026afc401bcbecaa"
+  },
+  {
+    "profile": "PCW8256",
+    "folder": "pcw8256",
+    "file": "extra-03-screen.png",
+    "width": 720,
+    "height": 512,
+    "sha256": "d734a67692747b745c04aa95f7c1d1883b01b2d1230f67671592d930e86a2742"
+  },
+  {
+    "profile": "PCW8512",
+    "folder": "pcw8512",
+    "file": "extra-01-boot.png",
+    "width": 720,
+    "height": 512,
+    "sha256": "82d2163bd8cef42b7e98094c9f21f2e015b3ec53aa09ced258b746472dc4d3db"
+  },
+  {
+    "profile": "PCW8512",
+    "folder": "pcw8512",
+    "file": "extra-02-screen.png",
+    "width": 720,
+    "height": 512,
+    "sha256": "c79854912f341225018229622eabef045f52951a564bc9977c6ca6d34ae18b1b"
+  },
+  {
+    "profile": "PCW8512",
+    "folder": "pcw8512",
+    "file": "extra-03-screen.png",
+    "width": 720,
+    "height": 512,
+    "sha256": "223f683c9e2cd04091f57de4a7b5334d270ad3937502415af52f25ba35dba7a7"
+  },
+  {
+    "profile": "PCW9512",
+    "folder": "pcw9512",
+    "file": "extra-02-screen.png",
+    "width": 720,
+    "height": 512,
+    "sha256": "65ad35846eeb8f0c19bcb4d901787ca73092c45ea8f2620b0644d5761910b655"
+  },
+  {
+    "profile": "PCW9512",
+    "folder": "pcw9512",
+    "file": "extra-03-screen.png",
+    "width": 720,
+    "height": 512,
+    "sha256": "24116dc37eedc466069ff9fce0c3e84ae56363f539c6115c2204cc231b3b4635"
+  },
+  {
+    "profile": "PCW16",
+    "folder": "pcw16",
+    "file": "new-01-boot.png",
+    "width": 640,
+    "height": 480,
+    "sha256": "6576daa36aaea29058e3ffec63fc662df0184f3a70738c36e76470ca5b8c10eb"
+  },
+  {
+    "profile": "IIE",
+    "folder": "apple2e",
+    "file": "new-01-boot.png",
+    "width": 560,
+    "height": 384,
+    "sha256": "34217301d8a7f31f6c862a2fd49a0560520ca5c1fb423434f5f426c024f58db6"
+  },
+  {
+    "profile": "ATARILYNX",
+    "folder": "atarilynx",
+    "file": "existing-Batman Returns (1992).lnx-stage-7.png",
+    "width": 640,
+    "height": 408,
+    "sha256": "eb8a7879418e471ca08520b88a8ecc2f60b538cf594f08e9355abade2d3e7926"
+  },
+  {
+    "profile": "ATARILYNX",
+    "folder": "atarilynx",
+    "file": "existing-Desert Strike - Return to the Gulf (1993) (Telegames).lnx-stage-7.png",
+    "width": 640,
+    "height": 408,
+    "sha256": "a04e04ac009550e8b88e12fbfc4116cd5c4d0a3871cf4cf9a185b88f101715a8"
+  },
+  {
+    "profile": "JAGUAR",
+    "folder": "jaguar",
+    "file": "existing-doomgame-600.png",
+    "width": 640,
+    "height": 480,
+    "sha256": "3a6f37b6761b458dd4a075198bc79ac54563c0c4f6602cb490f9cb16912e4e7f"
+  },
+  {
+    "profile": "JAGUAR",
+    "folder": "jaguar",
+    "file": "existing-raymangame-600.png",
+    "width": 640,
+    "height": 480,
+    "sha256": "9b07da1f382d6b3201306231ca4c90fdbc9311e3adfc7965b919916c3e46b00d"
+  },
+  {
+    "profile": "JAGUAR",
+    "folder": "jaguar",
+    "file": "existing-towers-jar-gameplay.png",
+    "width": 640,
+    "height": 480,
+    "sha256": "7303b3bf16dc53d124e19f93a90398973c81f8f7c163114dfacd2db309f9d6fd"
+  },
+  {
+    "profile": "NGP",
+    "folder": "ngp",
+    "file": "existing-asteroids-menu.png",
+    "width": 640,
+    "height": 608,
+    "sha256": "82b88e1f159a7a3bb459499759da89b9f943155a8029d01ef24d50f2bc8f32ad"
+  },
+  {
+    "profile": "NGP",
+    "folder": "ngp",
+    "file": "existing-asteroids-playing.png",
+    "width": 640,
+    "height": 608,
+    "sha256": "b04db895fb070c5d65c731b78e8cf4ba640632fb1712b5395939b0a7a1bd7095"
+  },
+  {
+    "profile": "NGP",
+    "folder": "ngp",
+    "file": "new-01-boot.png",
+    "width": 640,
+    "height": 608,
+    "sha256": "2d5d4017fbaf8c5c1958690a92f10954633063fb8237e260cd5fe6d1f19602b4"
+  },
+  {
+    "profile": "NGPC",
+    "folder": "ngpc",
+    "file": "new-01-boot.png",
+    "width": 640,
+    "height": 608,
+    "sha256": "84bcf7eef97a32ca0209c0f055eab2df5c350f4041094505a75ff7b8ee440c88"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "extra-01-boot.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "16283cd3210a93f33fa5f8af0684984d18294e12a467ea6bf0d1eaf25973646f"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "extra-02-screen.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "2a78bfc587d50cc88c253e7b8a1685e4ace554d02f07121d64c526e015499df6"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "extra-03-screen.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "b7abb201cf2daae7a256997a80e90caa9497b5ed8c1611eb5767164245a40680"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "game-pitfall-01-boot.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "8a0ef13927715c6a87a7ff4a06bb556c65e3130a37e5bda152eeceb417b8e7f1"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "game-pitfall-02-screen.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "f6c5949f7c487bec2469a21f9a97dcde93e992ff02fd65433860c7492f7152bb"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "game-pitfall-03-screen.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "8a0ef13927715c6a87a7ff4a06bb556c65e3130a37e5bda152eeceb417b8e7f1"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "new-01-boot.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "ebf6197dedf8c11e6e81e967c89532575cd9e23e84cf71a49e388c4a745e8686"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "new-02-screen.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "ebf6197dedf8c11e6e81e967c89532575cd9e23e84cf71a49e388c4a745e8686"
+  },
+  {
+    "profile": "ATARI2600",
+    "folder": "atari2600",
+    "file": "new-03-screen.png",
+    "width": 640,
+    "height": 555,
+    "sha256": "ebf6197dedf8c11e6e81e967c89532575cd9e23e84cf71a49e388c4a745e8686"
+  },
+  {
+    "profile": "AXL",
+    "folder": "atari800xl",
+    "file": "new-03-screen.png",
+    "width": 672,
+    "height": 480,
+    "sha256": "e696916f2dd7d58b5a9a948f0fabc239ef261e64d39608270ef37e109277fc43"
+  },
+  {
+    "profile": "AST",
+    "folder": "atarist",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 536,
+    "sha256": "cc7720f3ec7d99701e991a68c4b374e323e999d8826f55cc14db891815a8f482"
+  },
+  {
+    "profile": "AST",
+    "folder": "atarist",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 536,
+    "sha256": "e5a220a1a81aa53aa488b2d91fdd8aa1d8f8a91c9215bda2f88c8a09f53480f1"
+  },
+  {
+    "profile": "LYNX48",
+    "folder": "lynx48",
+    "file": "existing-boot-48.png",
+    "width": 576,
+    "height": 528,
+    "sha256": "e4581f1b059445b7b7e1ca973bd266f232918571a8de5d68ef22198a7ce71e2e"
+  },
+  {
+    "profile": "LYNX96",
+    "folder": "lynx96",
+    "file": "existing-boot-96.png",
+    "width": 576,
+    "height": 528,
+    "sha256": "e4581f1b059445b7b7e1ca973bd266f232918571a8de5d68ef22198a7ce71e2e"
+  },
+  {
+    "profile": "LYNX128",
+    "folder": "lynx128",
+    "file": "new-01-boot.png",
+    "width": 576,
+    "height": 528,
+    "sha256": "d083f54d2e2ed83be658707aae0155aae9f0839316456a51ca298b656a963a02"
+  },
+  {
+    "profile": "C128D",
+    "folder": "c128",
+    "file": "extra-03-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "5d4e2d7b11c4aa892a30d0f552744e95f288e6385eefbc84d251504b62ef2728"
+  },
+  {
+    "profile": "C64",
+    "folder": "c64",
+    "file": "demo-cauldron-03.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "e49d2cf20d884a3e10edbaef965c4cbb8a2b80bf0a22bdb15429b5f88f02e19d"
+  },
+  {
+    "profile": "C64",
+    "folder": "c64",
+    "file": "demo-cauldron-04.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "a18d3abd903c020eeabb38c024bbd161b99c41e273bcbbbc116ec73122321625"
+  },
+  {
+    "profile": "C64",
+    "folder": "c64",
+    "file": "demo-exotic-excitement-01.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "fe0975df4e92ed1f01f44dff13b3bec245a6dbcfa18d1b3c7e2c049eb5c47912"
+  },
+  {
+    "profile": "C64",
+    "folder": "c64",
+    "file": "demo-exotic-excitement-03.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "1e5426c6f10bd5020e96dadf1468b7e206d61a76bad83b3fe9a99db7b625f5ec"
+  },
+  {
+    "profile": "C64",
+    "folder": "c64",
+    "file": "demo-exotic-excitement-04.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "d0c9a435e635d3c193ee537124020c36f3d38605881f9d8c7f71a1e3cb03edba"
+  },
+  {
+    "profile": "C64",
+    "folder": "c64",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "d0f09d18461543660e8ac8753bac939ab6a7b8ac053889efddb43cbb365eba5c"
+  },
+  {
+    "profile": "AMIGA",
+    "folder": "amiga500",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "25cdfde3093d73f6999b275d7bf19ed031a2d0c7c980034771e4f9ec1c23e3d2"
+  },
+  {
+    "profile": "AMIGA600",
+    "folder": "amiga600",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "2fcbce9e32f0b4bd2a9019570e7239f4238bc96881b9308424774968419622b6"
+  },
+  {
+    "profile": "AMIGA1200",
+    "folder": "amiga1200",
+    "file": "existing-workbench-host.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "7daaf2e3b165829d7f009bf2386732715c6d18cca0fa0c6b641ba567f75953f5"
+  },
+  {
+    "profile": "AMIGA1200",
+    "folder": "amiga1200",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "125f379eec465d0ec5df7a7fe7b5743d0a943787b38a870f8e8ff17b2d38d10f"
+  },
+  {
+    "profile": "C16",
+    "folder": "c16",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "079fa96bbe19702e02f32d52576e738b10a94cf1195999c4cdfdc35a769353bc"
+  },
+  {
+    "profile": "PETV232K",
+    "folder": "pet",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "017e7e826de14d6a80f0a93dc1f86258b0e63085305d9fd1122d7bb58d9da4af"
+  },
+  {
+    "profile": "PLUS4",
+    "folder": "plus4",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "fb9654adcedd1cacae0c9bad22e894ba76c4a613efb1ba9eb0536d05758459d8"
+  },
+  {
+    "profile": "SX64",
+    "folder": "sx64",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "6edb01ca00ceaab73fcf0e1510ad0d40b70fdd65619fea11e0c923cafd5f764f"
+  },
+  {
+    "profile": "VIC20",
+    "folder": "vic20",
+    "file": "new-03-screen.png",
+    "width": 746,
+    "height": 566,
+    "sha256": "1836500e610779e941672e4eb4369128e0f7e78e13de66914d2faec66cd22685"
+  },
+  {
+    "profile": "VZ200",
+    "folder": "vz200",
+    "file": "new-03-screen.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "d3f00eae2810b9d39cc5da47c683b907c3e49411cc4ff68cdb7484bdf2902166"
+  },
+  {
+    "profile": "VZ300",
+    "folder": "vz300",
+    "file": "new-03-screen.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "f766aa04eba25bb5ca4fb23fc7d7484f70ab70954658a5df633590a8db07822d"
+  },
+  {
+    "profile": "DRAGON32",
+    "folder": "dragon32",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "d17ce9d05d6d45da4e87bf54f9f54b84182af44b7bcc0ec53e8a9896e49b68c0"
+  },
+  {
+    "profile": "DRAGON64",
+    "folder": "dragon64",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "d17ce9d05d6d45da4e87bf54f9f54b84182af44b7bcc0ec53e8a9896e49b68c0"
+  },
+  {
+    "profile": "EP128",
+    "folder": "enterprise128",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "2913bc02530ec37b24708a6e220c74fe2dbc6b8985739de0b0b52cc53b6cb6e2"
+  },
+  {
+    "profile": "SAMCOUPE",
+    "folder": "samcoupe",
+    "file": "new-02-screen.png",
+    "width": 640,
+    "height": 576,
+    "sha256": "5f33c3825de4451f81cad0e5b5bf06c87e0f9e93b152ed4a77d7d646ca754277"
+  },
+  {
+    "profile": "AQUARIUS",
+    "folder": "aquarius",
+    "file": "new-02-screen.png",
+    "width": 704,
+    "height": 480,
+    "sha256": "0f94ef9795d08fac899989fa928e3f76613f293b65e94898d0c0824d348b0fcd"
+  },
+  {
+    "profile": "INTELLIVISION",
+    "folder": "intellivision",
+    "file": "new-01-boot.png",
+    "width": 756,
+    "height": 480,
+    "sha256": "bb45bb58cd4a10cd797924c5c0b874cd99e73e1471e187d0dcc336b0387926e4"
+  },
+  {
+    "profile": "INTELLIVISION",
+    "folder": "intellivision",
+    "file": "new-03-screen.png",
+    "width": 756,
+    "height": 480,
+    "sha256": "5d979230d099c9ceb209fa058245e2f2e1754ee711558af4a3ce1984d354e4e7"
+  },
+  {
+    "profile": "MSX",
+    "folder": "msx",
+    "file": "new-01-boot.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "ddd3b2063814f368b9108a86e748aa7098a7aeb9cee85116e80d4b8f069c16e6"
+  },
+  {
+    "profile": "MSX",
+    "folder": "msx",
+    "file": "new-03-screen.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "e9e8ba802fcef7a75ea13b11438257eb315dfd39cc7dad1ed22025e7b4c9c058"
+  },
+  {
+    "profile": "MSX2",
+    "folder": "msx2",
+    "file": "extra-03-screen.png",
+    "width": 576,
+    "height": 488,
+    "sha256": "394db8b6ddf8fafc3ebacd24c68f8210a46cd8818a680bc5ef5f59c20439ad50"
+  },
+  {
+    "profile": "MSX2",
+    "folder": "msx2",
+    "file": "new-02-screen.png",
+    "width": 576,
+    "height": 488,
+    "sha256": "bd222f234c5e42f7b090158a1a07f1912005dbcbf094e606b00816d87b33e4d4"
+  },
+  {
+    "profile": "MSX2P",
+    "folder": "msx2p",
+    "file": "extra-01-boot.png",
+    "width": 576,
+    "height": 488,
+    "sha256": "99561bd498f7304052ffac7fda469c5c86d2f2e8c0f5393381fc29d8a5fe6f10"
+  },
+  {
+    "profile": "MSX2P",
+    "folder": "msx2p",
+    "file": "extra-03-screen.png",
+    "width": 576,
+    "height": 488,
+    "sha256": "a9a272224db11e77350774078fe4f3d49285974397ecc2b3314a5323e3bdecff"
+  },
+  {
+    "profile": "PC48633",
+    "folder": "pc486",
+    "file": "existing-applied-user-screen.png",
+    "width": 800,
+    "height": 600,
+    "sha256": "9ee068077df75e84f0d9e27a8dcc0cbee0d888b395e6035724da7ddc44cba8ac"
+  },
+  {
+    "profile": "PC48633",
+    "folder": "pc486",
+    "file": "existing-user-screen.png",
+    "width": 800,
+    "height": 600,
+    "sha256": "61c145008018402325f9151ec4118cac6b6f3e491042ddf5508b90abec099a7d"
+  },
+  {
+    "profile": "PC48633",
+    "folder": "pc486",
+    "file": "new-03-screen.png",
+    "width": 800,
+    "height": 600,
+    "sha256": "0135691655e5bf8764389fd8ff21eb5900525e28dafdb74aca068bdb35869031"
+  },
+  {
+    "profile": "FAMICOM",
+    "folder": "famicom_disk",
+    "file": "new-03-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "2431976aa4176861d232d0e56f45640da235c59cd488dd666464cb83c781639f"
+  },
+  {
+    "profile": "GBASM",
+    "folder": "gba",
+    "file": "new-01-boot.png",
+    "width": 720,
+    "height": 480,
+    "sha256": "0b956995210c017592b8f6e3745cdcebbfee275a61b94a92dfe8225bd403fbb7"
+  },
+  {
+    "profile": "GBASM",
+    "folder": "gba",
+    "file": "new-03-screen.png",
+    "width": 720,
+    "height": 480,
+    "sha256": "90fd18fead3e1330d0cd5bb6aec00e46f59b7c0e3abd02fd9a80015376a7c008"
+  },
+  {
+    "profile": "GBA",
+    "folder": "gba_hd",
+    "file": "extra-02-screen.png",
+    "width": 960,
+    "height": 640,
+    "sha256": "8fbe3ebf6c35c84842b6ac520d49fc6bfbdf8c8f37fb9296e1a46b6d33330616"
+  },
+  {
+    "profile": "GBA",
+    "folder": "gba_hd",
+    "file": "new-01-boot.png",
+    "width": 960,
+    "height": 640,
+    "sha256": "843cc2a4fe1b7a893434bcc94972e680ff4cb594f9922cfce90cec579fcd128a"
+  },
+  {
+    "profile": "GB",
+    "folder": "gb",
+    "file": "extra-01-boot.png",
+    "width": 640,
+    "height": 576,
+    "sha256": "fd34b731ee21959b11a559ff7dc96508b17932d5d27d29899b03540cca4448f9"
+  },
+  {
+    "profile": "GB",
+    "folder": "gb",
+    "file": "extra-02-screen.png",
+    "width": 640,
+    "height": 576,
+    "sha256": "f0ef645730db2e60348f296d8ee4131cd720c89e7480e42f72c3cac5fe8fe44a"
+  },
+  {
+    "profile": "GB",
+    "folder": "gb",
+    "file": "extra-03-screen.png",
+    "width": 640,
+    "height": 576,
+    "sha256": "5f1abc834505671bf10f120fbcb11f0731e750c61d4f579a1ccc77ffb6305ed5"
+  },
+  {
+    "profile": "GBC",
+    "folder": "gbc",
+    "file": "extra-01-boot.png",
+    "width": 640,
+    "height": 576,
+    "sha256": "2249c92f3a543ce9ba1ed19dfcf046313058e66c9e97e979be8da437cb523b02"
+  },
+  {
+    "profile": "GBC",
+    "folder": "gbc",
+    "file": "extra-02-screen.png",
+    "width": 640,
+    "height": 576,
+    "sha256": "32090190960a0efdf6594237aef08efb985e9abdb50893a86a058272a5705991"
+  },
+  {
+    "profile": "SGB",
+    "folder": "sgb",
+    "file": "extra-01-boot.png",
+    "width": 768,
+    "height": 672,
+    "sha256": "51fe5765767b096c4a564f5a0936d23d2f84ce6d93b6b6e44c91f37e7787213d"
+  },
+  {
+    "profile": "SGB",
+    "folder": "sgb",
+    "file": "extra-03-screen.png",
+    "width": 768,
+    "height": 672,
+    "sha256": "8452c93660abb050cac1126d324ce441327179792c1fe74308c03fcfb553af97"
+  },
+  {
+    "profile": "NESPAL",
+    "folder": "nespal",
+    "file": "new-02-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "d12506afaabaa85863a6ec9df5059e0983969fc7f080c9b44742798325b4db0b"
+  },
+  {
+    "profile": "NESPAL",
+    "folder": "nespal",
+    "file": "new-03-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "9c0d542c3cc384b8d880ff0524cbef9f888995af9409ce9a10b72aa694b61b0e"
+  },
+  {
+    "profile": "NESNTSC",
+    "folder": "nesntsc",
+    "file": "new-01-boot.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "7f5fca9d70dcab31f1f3f5b97917b4dabc9b12389d96fd819293ad5ff867a38a"
+  },
+  {
+    "profile": "NESNTSC",
+    "folder": "nesntsc",
+    "file": "new-02-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "180130248f196a42eb3736da451fc1b1dbe1fa5a1f47c0fff2cd15bf342a960a"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "donkey-kong-2-03-menu.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "0e9ebbb8086abf0aa5ced565be73fdf73ba0ae1b3bb8a524ea207ea751c2a0f5"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "donkey-kong-2-04-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "0cafc34877a19adaeb2e36fd079c593bec92da22bf8c75513b58b56842aeef2e"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "donkey-kong-2-05-later.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "6f156bf0107754eb8879896b00934f9bd4045a56282c4b31857e831dadc653f0"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "mario-world-01-intro.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "afc81ded561a83c3db9d4c38ce24f4556bb536b8bbe71fc3a8ff99240ef5516a"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "mario-world-02-title.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "6fddf7916a8eb2331e165a77267f6b63b33c5ca48391664c154e8cd9de5aae4a"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "mario-world-03-menu.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "9e36784e9d14a3adee61f2b8e2a7b3087b77527eaf86b06f432cedcec6449bd6"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "mario-world-04-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "a866f22ba4dd8420503e24f72261bdc547643a97007cc5760d7fcaa2c60693be"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "mario-world-05-later.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "3cd47c1d06efb3096d67503ab08765f30c69836efc296b23dabdd89ba8f31167"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "new-01-boot.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "690428adc38a6db9a05a8f7cbaa3940081648c90301f727833d9f3b9aa3f82d6"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "street-fighter-2-01-intro.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "0691be9c975ce08bb0af8812ed79e02fb054a9957aa6938df174af8d17f15571"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "street-fighter-2-03-menu.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "955a1d8ce163305b265e74224c5f1a6332cbb7416a70a8a013752e3b74354710"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "street-fighter-2-05-later.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "fc54ce0d287db353ee41aebcc04f819673ce4da38f2c1a6eab1e3a90ee99cf17"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "zelda-02-title.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "84c01565fccc284bbc2610c5e3d2d8049adb69fbe1833bf3110bb4dd0313f4d4"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "zelda-04-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "ee7136aa3c93b1a187b56232cba13257b89467c912a147655d58e5547b30f4ad"
+  },
+  {
+    "profile": "SNESNTSC",
+    "folder": "snesntsc",
+    "file": "zelda-05-later.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "d11b91a7f327eb7596ecf1611469e97dc42819c186a47beaa841cb440dfc3d8e"
+  },
+  {
+    "profile": "SNESNTSCLOW",
+    "folder": "snesntsclow",
+    "file": "new-02-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "95dad1fcc8672744366e53a190d585411597736c3761f630e227ff6e232cbef5"
+  },
+  {
+    "profile": "N64",
+    "folder": "n64",
+    "file": "existing-mario-after.png",
+    "width": 640,
+    "height": 512,
+    "sha256": "63ac1ecee037ce9109fef6b1a925634ef17b911dc6c531ab2c02b0642019f518"
+  },
+  {
+    "profile": "N64",
+    "folder": "n64",
+    "file": "existing-mariokart-play-after.png",
+    "width": 640,
+    "height": 512,
+    "sha256": "cd9dc74a7449a2042b090c93561e3ba9c6d3254e22b7ef899db6ba97fd3cee9f"
+  },
+  {
+    "profile": "ORIC",
+    "folder": "oric",
+    "file": "new-03-screen.png",
+    "width": 512,
+    "height": 480,
+    "sha256": "4276a18e813afa30767cc812e8602a49b27b39c0ffc919bcc8c383f33d77701a"
+  },
+  {
+    "profile": "ORIC1",
+    "folder": "oric1",
+    "file": "new-03-screen.png",
+    "width": 512,
+    "height": 480,
+    "sha256": "9c1b32acffc8875334c9640c18d6b09c4fa3e69a7f440cf7f24bf72697540cdd"
+  },
+  {
+    "profile": "A520EX",
+    "folder": "a520ex",
+    "file": "existing-aleste_boot_current-valley.png",
+    "width": 768,
+    "height": 540,
+    "sha256": "dbe49a770021e9bee26a0d5222f4a3d7f88cb4af5bd965f82c93787945e8648a"
+  },
+  {
+    "profile": "A520EX",
+    "folder": "a520ex",
+    "file": "existing-aleste_boot_current-vkiller.png",
+    "width": 768,
+    "height": 540,
+    "sha256": "864cc37a918b38a76219718af59732f1774b9a16b30d2ddf8f1995ee346f95d9"
+  },
+  {
+    "profile": "A520EX",
+    "folder": "a520ex",
+    "file": "existing-aleste_oem-cpc-basic.png",
+    "width": 768,
+    "height": 540,
+    "sha256": "4d4ca3df4550ad2ce9685432737602dac3430fdd619a9f0a00a4b520fce363d3"
+  },
+  {
+    "profile": "A520EX",
+    "folder": "a520ex",
+    "file": "extra-01-boot.png",
+    "width": 768,
+    "height": 540,
+    "sha256": "d122bcd9e1e011cafdd75c02a8e6491b109e99e4570f40ab55f5695f7a65455a"
+  },
+  {
+    "profile": "A520EX",
+    "folder": "a520ex",
+    "file": "extra-02-screen.png",
+    "width": 768,
+    "height": 540,
+    "sha256": "9e07bdfb32b4af7ad7e6aa7f042dc802b49ef254debea66c61f2d2dbb20dbe8b"
+  },
+  {
+    "profile": "Z9001",
+    "folder": "z9001",
+    "file": "existing-screen.png",
+    "width": 640,
+    "height": 384,
+    "sha256": "b157b98a67ff4fa8e24bdc8a914de91ac89280e074c2fb0b9e76abb9e5648499"
+  },
+  {
+    "profile": "KC85_1",
+    "folder": "kc85_1",
+    "file": "existing-screen.png",
+    "width": 640,
+    "height": 384,
+    "sha256": "b157b98a67ff4fa8e24bdc8a914de91ac89280e074c2fb0b9e76abb9e5648499"
+  },
+  {
+    "profile": "KC87",
+    "folder": "kc87",
+    "file": "existing-screen.png",
+    "width": 640,
+    "height": 384,
+    "sha256": "b157b98a67ff4fa8e24bdc8a914de91ac89280e074c2fb0b9e76abb9e5648499"
+  },
+  {
+    "profile": "A5105",
+    "folder": "a5105",
+    "file": "existing-boot.png",
+    "width": 640,
+    "height": 500,
+    "sha256": "a89dca5ffed37b4885917de7eaf310dd367d864167061529e65373bd2c2a28ee"
+  },
+  {
+    "profile": "A5105",
+    "folder": "a5105",
+    "file": "new-02-screen.png",
+    "width": 640,
+    "height": 500,
+    "sha256": "6086f814f449d7400a411fb387741e42d6c88827a32dcfb69440174baf05a89e"
+  },
+  {
+    "profile": "TRS80",
+    "folder": "trs80",
+    "file": "new-01-boot.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "08ecd9b5fb809c25bc7435fed5d62ecaf960b98c7f5398829b522f7f40785483"
+  },
+  {
+    "profile": "COCO1",
+    "folder": "coco1",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "0eee177c0c7e6859932f21a9c52cc3c43e395659eec958c425dba48d960e1d9f"
+  },
+  {
+    "profile": "COCO2",
+    "folder": "coco2",
+    "file": "new-02-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "7339f791b0323e452a6a7c5ff609bfe6db95ba056cf70c5d7566db5b0c29efff"
+  },
+  {
+    "profile": "COCO3",
+    "folder": "coco3",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "5be54101a67fdfcb770289d8964eb905fbabe241f1aa9916b2f719c7741b8475"
+  },
+  {
+    "profile": "SEGAGEAR",
+    "folder": "gamegear",
+    "file": "extra-02-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "86fad2716bbc6448a899ff1a4a1ab40ccedb1d00bf59ec5260f52197f4aa4fc3"
+  },
+  {
+    "profile": "SEGAGEAR",
+    "folder": "gamegear",
+    "file": "extra-03-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "e2a150103c1d317120991026c1950a2e04a8cdd3ec12663df9fcdeb835b04976"
+  },
+  {
+    "profile": "GENESIS",
+    "folder": "genesis",
+    "file": "new-02-screen.png",
+    "width": 640,
+    "height": 448,
+    "sha256": "513b893434eecf1e3c88ca168893dd90797f1ba9b8a3cf64d6544fe3aa43e84f"
+  },
+  {
+    "profile": "GENESIS",
+    "folder": "genesis",
+    "file": "new-03-screen.png",
+    "width": 640,
+    "height": 448,
+    "sha256": "248b0a62f316e1d91c2919c3c125549df36ef9656e80f4222b3db532cd38bca1"
+  },
+  {
+    "profile": "GENESISNTSC",
+    "folder": "genesisntsc",
+    "file": "new-01-boot.png",
+    "width": 640,
+    "height": 448,
+    "sha256": "6a4b4daf9cab9f9f45af33563c5fe3ba71da8420da4bb41c70e94b5d0b579b6c"
+  },
+  {
+    "profile": "GENESISNTSC",
+    "folder": "genesisntsc",
+    "file": "new-02-screen.png",
+    "width": 640,
+    "height": 448,
+    "sha256": "eda51f0f5b1294778b158f93d3ca56ef858369f66b379e209f496f6e25209311"
+  },
+  {
+    "profile": "GENESISNTSC",
+    "folder": "genesisntsc",
+    "file": "new-03-screen.png",
+    "width": 640,
+    "height": 448,
+    "sha256": "14fb53419001bfd021c081d6de5931994b2501a05a3bda13302746369067f2bc"
+  },
+  {
+    "profile": "GENESISPAL",
+    "folder": "genesispal",
+    "file": "new-01-boot.png",
+    "width": 640,
+    "height": 448,
+    "sha256": "a981933e5c677572bc88dfa8308a247c8b65f86ade8bfe9a04f909c0e79f3b53"
+  },
+  {
+    "profile": "SEGAMASTER",
+    "folder": "mastersystem_pal",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "bf26058227c4dbaefcf3412842bb5b059bc687c35c224050b54f707fcc8a3e64"
+  },
+  {
+    "profile": "SEGAMASTERNTSC",
+    "folder": "mastersystem_ntsc",
+    "file": "new-03-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "bf26058227c4dbaefcf3412842bb5b059bc687c35c224050b54f707fcc8a3e64"
+  },
+  {
+    "profile": "SG1000",
+    "folder": "sg1000",
+    "file": "extra-01-boot.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "41b4a7888f733534f1474a6fd964421be4d547948defe63e17e2f68afc7dc3ca"
+  },
+  {
+    "profile": "SG1000",
+    "folder": "sg1000",
+    "file": "extra-03-screen.png",
+    "width": 768,
+    "height": 576,
+    "sha256": "49341c396c3a596ab7f49b4f1cf944a03169bde9de6227cf28bf4be78e413bc8"
+  },
+  {
+    "profile": "SHARPFAMICOM",
+    "folder": "twinfamicom",
+    "file": "new-02-screen.png",
+    "width": 780,
+    "height": 580,
+    "sha256": "2001d81dadc24b89396f66435b55a403bd64ebb03ae171ff2990c751a4b543f3"
+  },
+  {
+    "profile": "SPECTRUM128",
+    "folder": "spectrum128",
+    "file": "new-03-screen.png",
+    "width": 544,
+    "height": 416,
+    "sha256": "7dc784851eafaf8ae348073847b96e701ea4d5365812de39d1b02659caf359a7"
+  },
+  {
+    "profile": "SPECTRUMNEXT",
+    "folder": "spectrumnext",
+    "file": "existing-next-cold-boot.png",
+    "width": 640,
+    "height": 512,
+    "sha256": "cd3bfdf7bde4f83ff7a7618b4b4c363d7477826869719eb1779fd35949501cdc"
+  },
+  {
+    "profile": "SPECTRUMNEXT",
+    "folder": "spectrumnext",
+    "file": "existing-next-game.png",
+    "width": 640,
+    "height": 512,
+    "sha256": "70344e049d7aa769bec13391808a8d26656345acebd4a8ddc98bde39bdb0d740"
+  },
+  {
+    "profile": "TURBOSPECTRUM",
+    "folder": "turbospectrum",
+    "file": "existing-turbo-basic.png",
+    "width": 544,
+    "height": 416,
+    "sha256": "80cac7ac5e3ff9be8704bc54731bd9642267c038118c0d6532aa08bb995e0601"
+  },
+  {
+    "profile": "TURBOSPECTRUM",
+    "folder": "turbospectrum",
+    "file": "existing-turbo-boot.png",
+    "width": 544,
+    "height": 416,
+    "sha256": "abb3953a0b82b58999e80fae01f93e1e5d58a7b8fc5855988bcc849700e02bb8"
+  },
+  {
+    "profile": "TURBOSPECTRUM",
+    "folder": "turbospectrum",
+    "file": "new-03-screen.png",
+    "width": 544,
+    "height": 416,
+    "sha256": "30636e646319b9b0fe4ff8648893d2123092a5a90f2c1ef45de3b8dd1b6004d3"
+  },
+  {
+    "profile": "HC85",
+    "folder": "hc85",
+    "file": "existing-hc85-boot.png",
+    "width": 544,
+    "height": 416,
+    "sha256": "42a43a36903468755b3e9e0c4c92daa4ded1f7c92242d0feb9fb6de1d40a6914"
+  },
+  {
+    "profile": "SPECTRUM48",
+    "folder": "spectrum48",
+    "file": "existing-hc85-boot.png",
+    "width": 544,
+    "height": 416,
+    "sha256": "80cac7ac5e3ff9be8704bc54731bd9642267c038118c0d6532aa08bb995e0601"
+  },
+  {
+    "profile": "SPECTRUM128+3",
+    "folder": "spectrum_plus3",
+    "file": "new-02-screen.png",
+    "width": 544,
+    "height": 416,
+    "sha256": "c7ef3d6315146c1cf3bd6006bb646d24b3c0f6f9e1584083cb2e43195cf21307"
+  },
+  {
+    "profile": "ZX80",
+    "folder": "zx80",
+    "file": "zx80-space-invaders-listing.png",
+    "width": 640,
+    "height": 432,
+    "sha256": "0602dac224866faeca630b065a61b51177e76155b4cd031fc787def17dd33509"
+  },
+  {
+    "profile": "ZX80",
+    "folder": "zx80",
+    "file": "zx80-space-invaders.png",
+    "width": 640,
+    "height": 432,
+    "sha256": "35199804016e42f6e27919a11df37ccf1a6ecabfbe847743bd87a976347d31a5"
+  },
+  {
+    "profile": "ZX80",
+    "folder": "zx80",
+    "file": "zx80-sync-boot.png",
+    "width": 640,
+    "height": 432,
+    "sha256": "d10c4a03ed38641486bac813c215f4312e7783eb7fd005f2d937dde8f16f7764"
+  },
+  {
+    "profile": "ZX81",
+    "folder": "zx81",
+    "file": "zx81-basic-print-input.png",
+    "width": 640,
+    "height": 432,
+    "sha256": "3530f2ba47ce62e0c144535d107abce2b11a42b27ae98aecb1d7fcb7fa760e45"
+  },
+  {
+    "profile": "ZX81",
+    "folder": "zx81",
+    "file": "zx81-sync-boot.png",
+    "width": 640,
+    "height": 432,
+    "sha256": "5078124b4a6f9f3840c4ea7965dbb5eef6164fb48aa245b195e6080dabfe7c9a"
+  },
+  {
+    "profile": "MTX500",
+    "folder": "mtx500",
+    "file": "existing-MTX500-boot.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "523b10a488ea8779b190bd6b13208565b1c0c1c69bf083280bd5ffb365e054bf"
+  },
+  {
+    "profile": "MTX500",
+    "folder": "mtx500",
+    "file": "existing-MTX500-play.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "dadfef2a4d324e043cbd0afaf77c19366794940bbbeef3dfc61c2d9f3eff4f38"
+  },
+  {
+    "profile": "MTX512",
+    "folder": "mtx512",
+    "file": "existing-MTX512-boot.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "523b10a488ea8779b190bd6b13208565b1c0c1c69bf083280bd5ffb365e054bf"
+  },
+  {
+    "profile": "MTX512",
+    "folder": "mtx512",
+    "file": "existing-MTX512-romdemo-run.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "434cc75ed6eef8825cf093f8b5ae14346ac5103a8924272669bb796ed20da657"
+  },
+  {
+    "profile": "ACE",
+    "folder": "ace",
+    "file": "existing-ace-boot.png",
+    "width": 672,
+    "height": 608,
+    "sha256": "876c0b0cf98862ac07c92551c709b4158241ddc4c171f2473eebfa152a2f5940"
+  },
+  {
+    "profile": "ACE",
+    "folder": "ace",
+    "file": "existing-ace-forth.png",
+    "width": 672,
+    "height": 608,
+    "sha256": "66f7a6efc9ac152944c3a0be613804464e29655159aeeb0b187666d0187151ce"
+  },
+  {
+    "profile": "ACE",
+    "folder": "ace",
+    "file": "existing-Lunar_Lander.png",
+    "width": 672,
+    "height": 608,
+    "sha256": "c5bb57666ab7684ae864d6832b63ea74a2c3b0d1e3e3713a8929440ab34cdf0c"
+  },
+  {
+    "profile": "ACE",
+    "folder": "ace",
+    "file": "existing-Stack_Demo.png",
+    "width": 672,
+    "height": 608,
+    "sha256": "21f178c72ba058097eaf03016226f66e3d13c511219ffe08c0530e39ca0c14e0"
+  },
+  {
+    "profile": "ACE",
+    "folder": "ace",
+    "file": "existing-Worms.png",
+    "width": 672,
+    "height": 608,
+    "sha256": "b49bc0d540bf3bdd5c620f1890844ed233f89f4a4695e1bef11397f77e42b1d0"
+  },
+  {
+    "profile": "EINSTEIN",
+    "folder": "einstein",
+    "file": "existing-basic.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "c7dc0964e78ae7f4a25c7cc1223ccbfeacb4b89193e9d1c0f703cced5236599b"
+  },
+  {
+    "profile": "EINSTEIN",
+    "folder": "einstein",
+    "file": "existing-boot.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "3a79f613905f56318cedafb453859b15d18b0e6e6fd23c49f7d21d7b329d4cf1"
+  },
+  {
+    "profile": "EINSTEIN",
+    "folder": "einstein",
+    "file": "existing-game.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "b038d3c585589f9eccade14aa484fbecb2a36b536aa2d64e4714a13f535b7705"
+  },
+  {
+    "profile": "EINSTEIN",
+    "folder": "einstein",
+    "file": "existing-mos.png",
+    "width": 576,
+    "height": 448,
+    "sha256": "e01639f522cef59b929f0fab4a093d50f5ff575c2873a5494364f9f28e3291de"
+  },
+  {
+    "profile": "TI99",
+    "folder": "ti99",
+    "file": "new-03-screen.png",
+    "width": 608,
+    "height": 480,
+    "sha256": "a4854bd8bec9dc7ff0b527559757a81c32e238bf9b000ddb809515bf17f3414b"
+  },
+  {
+    "profile": "TI99F18A",
+    "folder": "ti99f18a",
+    "file": "new-03-screen.png",
+    "width": 608,
+    "height": 480,
+    "sha256": "6ae96415450e07486dddfb57d8a4c36bd1d46d7d8e06f2e8ea5cd7f9f0d05fdc"
+  },
+  {
+    "profile": "TI99XB",
+    "folder": "ti99xb",
+    "file": "new-03-screen.png",
+    "width": 608,
+    "height": 480,
+    "sha256": "a4854bd8bec9dc7ff0b527559757a81c32e238bf9b000ddb809515bf17f3414b"
+  },
+  {
+    "profile": "TI99EA",
+    "folder": "ti99ea",
+    "file": "new-03-screen.png",
+    "width": 608,
+    "height": 480,
+    "sha256": "a4854bd8bec9dc7ff0b527559757a81c32e238bf9b000ddb809515bf17f3414b"
+  },
+  {
+    "profile": "TO8",
+    "folder": "to8",
+    "file": "to8-boot-menu-fixed.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "c8c51f405ae7f196a53f1c3b6c9577c3a9551d306c32f0c597f11d23ada79bf0"
+  },
+  {
+    "profile": "IIGS",
+    "folder": "apple2gs",
+    "file": "new-01-boot.png",
+    "width": 640,
+    "height": 400,
+    "sha256": "a7a0d7c51e689c08d102981126c6f171cf350d35c699e838a77cf13029a6f73e"
+  }
+]
