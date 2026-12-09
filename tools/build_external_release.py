@@ -11,6 +11,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    'jemu/system/atom/Atom.java', 'jemu/system/atom/AtomMemory.java',
+    'jemu/system/atom/AtomKeyboard.java', 'jemu/system/atom/AtomVideo.java',
+    'jemu/system/atom/AtomFDC.java', 'jemu/system/atom/AtomDiscImage.java', 'jemu/system/atom/AtomFont.java', 'jemu/system/atom/AtomTape.java', 'jemu/ui/MachineExtras.java',
     'jemu/tools/sid2cpc/Studio.java',
     'jemu/util/RomFiles.java', 'jemu/core/device/Computer.java', 'jemu/ui/Display.java', 'jemu/ui/JEMU.java', 'jemu/ui_retro/RetroJEMU.java',
     'jemu/system/pc486/PC486EGA.java', 'jemu/system/amiga/Amiga500.java',

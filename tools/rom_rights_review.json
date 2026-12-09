@@ -686,6 +686,19 @@
       "notes": [
         "Sources: ../../firmware_sources/open80-open81-source/. License: ../../licenses/Open80-Open81-GPL-2.0.txt."
       ]
+    },
+    "atom": {
+      "title": "Acorn Atom",
+      "copyright": "Acorn Computers / successors; current rights chain not established by this review.",
+      "assessment": "No applicable redistribution grant for the original Atom BASIC, floating-point, kernel or DOS firmware was verified. Availability in another emulator repository is not a transferable license. These firmware images are not bundled.",
+      "sources": [
+        "https://github.com/mattgodbolt/jsbeeb/tree/main/public/roms/atom",
+        "https://github.com/hoglet67/Atomulator",
+        "https://www.mamedev.org/legal.html"
+      ],
+      "notes": [
+        "The MC6847 character-generator bitmap used by the renderer is derived from GPL-licensed Atomulator code, rather than distributed as an original Atom system ROM. See ATOMULATOR-LICENSE.txt."
+      ]
     }
   }
 }

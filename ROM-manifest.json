@@ -1,5 +1,5 @@
 {
-  "source_files": 1187,
+  "source_files": 1195,
   "systems": [
     "a5105",
     "a520ex",
@@ -15,6 +15,7 @@
     "atari2600",
     "atari_st",
     "atarilynx",
+    "atom",
     "axl",
     "bbc",
     "c128",
@@ -4225,8 +4226,40 @@
       "origin": "src\\jemu\\system\\zx81\\rom\\ZX81.ROM",
       "redistribution": "Open81 GPL-2.0-or-later, Nine Tiles Networks; exact sz81 image matched; corresponding source and license supplied",
       "included": true
+    },
+    {
+      "path": "system/atom/rom/abasic.rom",
+      "size": 4096,
+      "sha256": "e4d3e17c81d1926b3180c32e2246873bbfab601693bb4c08461e1ffeae77420b",
+      "origin": "jsbeeb/public/roms/atom",
+      "redistribution": "Permission not verified; excluded from public release",
+      "included": false
+    },
+    {
+      "path": "system/atom/rom/afloat.rom",
+      "size": 4096,
+      "sha256": "299d9942873644b50f37863f3f47614e8551c4c2ebeffd10da77cab4d455ee27",
+      "origin": "jsbeeb/public/roms/atom",
+      "redistribution": "Permission not verified; excluded from public release",
+      "included": false
+    },
+    {
+      "path": "system/atom/rom/akernel.rom",
+      "size": 4096,
+      "sha256": "38036a558dbc1e809387336a2bb408b8f4754446b94412f9c9d1f5a35b25b7b7",
+      "origin": "jsbeeb/public/roms/atom",
+      "redistribution": "Permission not verified; excluded from public release",
+      "included": false
+    },
+    {
+      "path": "system/atom/rom/dosrom.rom",
+      "size": 4096,
+      "sha256": "7be2584f45b0452a6fc37a74a79f5b3a45d60c93888fba9606ad4a77819b324a",
+      "origin": "jsbeeb/public/roms/atom",
+      "redistribution": "Permission not verified; excluded from public release",
+      "included": false
     }
   ],
   "public_resources": 46,
-  "excluded_resources": 422
+  "excluded_resources": 426
 }

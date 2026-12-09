@@ -7,3 +7,5 @@ ROM firmware is **not** relicensed under the emulator license. It has separate p
 The Jaguar Java port retains GPL-3.0-or-later notices and upstream attribution. JKCEMU-derived code retains GPLv3 notices. The NGP core and HLE firmware retain their MIT license. Audio/third-party library notices remain in their corresponding sources. This initial project publication preserves those component notices rather than declaring every upstream file to have one uniform copyright owner.
 
 The complete Plus system cartridge includes the separately copyrighted Ocean game Burnin' Rubber at the maintainer's request. No game source is included and JEMU's GPL does not apply to that game. See ROM_RIGHTS_EN.txt.
+
+The Acorn Atom MC6847 character-generator bitmap is derived from Tom Walker's Atomulator (GPL-2.0-or-later). Its license accompanies the system under system/atom/ATOMULATOR-LICENSE.txt. Original Acorn system ROMs and Atom games are not included.

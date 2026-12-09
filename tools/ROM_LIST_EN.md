@@ -8,6 +8,7 @@
 
 | System | Destination folder | ROM files |
 |---|---|---|
+| Acorn Atom | `system/atom/rom/` | `abasic.rom` + `afloat.rom` + `akernel.rom` (4096 bytes each); optional `dosrom.rom` (4096 bytes) for the disc pack; optional `utility.rom` (4096 bytes) |
 | Amstrad CPC 464 | `system/cpc/rom/` | `OS464.ROM` + `BASIC464.ROM`; `AMSDOS.ROM` for disk interface |
 | Amstrad CPC 664 | `system/cpc/rom/` | `OS664.ROM` + `BASIC664.ROM` + `AMSDOS.ROM` |
 | Amstrad CPC 6128 | `system/cpc/rom/` | `CPCLOW.ROM` + `CPCBASIC.ROM` + `AMSDOS.ROM` |

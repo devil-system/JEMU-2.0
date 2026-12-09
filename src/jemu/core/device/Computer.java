@@ -49,6 +49,7 @@ public abstract class Computer extends Device implements Runnable {
         new ComputerDescriptor("ARCHIMEDES", "Acorn", "A3000", "jemu.system.archimedes.Archimedes", true),
         new ComputerDescriptor("RISCPC", "Acorn", "Risc PC 700 (RISC OS 3.71)", "jemu.system.riscpc.RiscPC", true),
         new ComputerDescriptor("BBC-B", "Acorn", "BBC Model B", "jemu.system.bbc.BBC", true),
+        new ComputerDescriptor("ATOM", "Acorn", "Atom", "jemu.system.atom.Atom", true),
         new ComputerDescriptor("ELECTRON", "Acorn", "Electron", "jemu.system.electron.Electron", true),
         new ComputerDescriptor("464PLUS", "Amstrad", "464 Plus", "jemu.system.cpc.CPCPlus", true),
         new ComputerDescriptor("464PLUS128", "Amstrad", "464 Plus (128K expansion)", "jemu.system.cpc.CPCPlus", false),
@@ -353,6 +354,8 @@ public abstract class Computer extends Device implements Runnable {
         ".rpk",
         ".ccc",
         ".bas",
+        // Acorn Atom native program and cassette formats
+        ".atm", ".uef", ".uef.gz", ".csw", ".csw.gz", ".wav",
         ".prg",
         // Robotron KC native program images
         ".kcc",

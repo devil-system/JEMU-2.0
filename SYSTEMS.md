@@ -2,7 +2,7 @@
 
 JEMU 2.0 provides computer, console and handheld emulation through a common Java application. The default machine is **Amstrad CPC 6128 Plus**.
 
-**Registry snapshot: 9 December 2026.** There are **137 registered profiles**, of which **95 are visible in the standard system menu**, across **29 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 60 registered implementation classes.
+**Registry snapshot: 9 December 2026.** There are **138 registered profiles**, of which **96 are visible in the standard system menu**, across **29 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 61 registered implementation classes.
 
 All entries below describe the current project implementation. A selectable machine or an implemented device is not a guarantee of complete compatibility, cycle accuracy or full peripheral support. Explicit development and preview limitations are retained.
 
@@ -87,6 +87,18 @@ BBC Model B core with 6502 CPU, video, keyboard, sound and disk support.
 **Implementation notes:** BBC system software and media must match this model; this entry does not imply Master-series support.
 
 [ROM installation](system/bbc/ROM_SETUP_EN.md) · [Machine source](src/jemu/system/bbc/BBC.java)
+
+### Atom
+
+1 MHz 6502 with the MC6847 text/semigraphics and eight bitmap modes, 8255 keyboard/cassette interface, one-bit speaker, 6522 VIA and an optional 8271 disc pack. Native ATM programs, BASIC listings, UEF/CSW/WAV cassette playback and SSD disks are supported.
+
+| Model | Profile |
+|---|---|
+| Atom | `ATOM` |
+
+**Options:** RAM configurations, colour board, two disc-pack drives, cassette transport and printer output. [Controls, loading and tested scope](system/atom/README.md).
+
+**Limits:** No AtoMMC/RAMROM/Econet, cassette recording or full-machine savestates. Original system ROMs and games are not bundled. Arbitrary copy-protected software is not exhaustively verified.
 
 ### Electron
 

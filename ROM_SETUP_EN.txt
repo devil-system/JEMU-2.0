@@ -252,6 +252,13 @@ ATARI_ST
   emutos.img | 524288 bytes | Included
   st.img | 196608 bytes | Not bundled
 
+ATOM
+  Destination: system/atom/rom/
+  abasic.rom | 4096 bytes | Not bundled
+  afloat.rom | 4096 bytes | Not bundled
+  akernel.rom | 4096 bytes | Not bundled
+  dosrom.rom | 4096 bytes | Not bundled
+
 AXL
   Destination: system/axl/rom/
   5200.ROM | 2048 bytes | Not bundled

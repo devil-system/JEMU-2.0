@@ -20,7 +20,20 @@ final class MachineExtras {
     private void drives(JMenu parent,int count,int min,int max,Computer c,java.util.function.IntConsumer setter){JMenu menu=new JMenu("Floppy drives");ButtonGroup group=new ButtonGroup();for(int n=min;n<=max;n++){final int value=n;JRadioButtonMenuItem item=new JRadioButtonMenuItem(n==0?"None":Integer.toString(n),n==count);group.add(item);menu.add(item);item.addActionListener(e->change(c,()->{setter.accept(value);Settings.set("EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_DRIVES",Integer.toString(value));}));}parent.add(menu);}
     void populate(JMenu menu,Computer c){
         CPCExtensions bus=null;
-        if(c instanceof jemu.system.lynx.Lynx){
+        if(c instanceof jemu.system.atom.Atom){
+            jemu.system.atom.Atom atom=(jemu.system.atom.Atom)c;
+            sizes(menu,"RAM size",new int[]{2,12,28,38},atom.getRamKB(),c,n->{atom.setRamKB(n);atom.reset();});
+            JCheckBoxMenuItem colour=new JCheckBoxMenuItem("Atom colour board",atom.isColour());
+            colour.addActionListener(e->change(c,()->{atom.setColour(colour.isSelected());Settings.setBoolean("EXTRAS_ATOM_COLOUR",colour.isSelected());}));menu.add(colour);
+            JCheckBoxMenuItem disc=new JCheckBoxMenuItem("Atom disc pack (8271)",atom.isDiskEnabled());
+            disc.addActionListener(e->change(c,()->{atom.setDiskEnabled(disc.isSelected());Settings.setBoolean("EXTRAS_ATOM_DISK",disc.isSelected());atom.reset();}));menu.add(disc);
+            bar.item(menu,"Load Atom program / cassette...",()->{JFileChooser chooser=new JFileChooser("system/atom/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Atom program / tape","atm","bas","uef","csw","wav","tap","gz"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->atom.loadFile(0,chooser.getSelectedFile().getAbsolutePath()));});
+            JCheckBoxMenuItem play=new JCheckBoxMenuItem("Play cassette",atom.isTapePlaying());play.addActionListener(e->change(c,()->atom.playTape(play.isSelected())));menu.add(play);
+            bar.item(menu,"Rewind cassette",()->change(c,atom::rewindTape));bar.item(menu,"Eject cassette",()->change(c,atom::ejectTape));
+            bar.item(menu,"Cassette status...",()->JOptionPane.showMessageDialog(host.menuComponent(),atom.getTapeStatus(),"Atom cassette",JOptionPane.INFORMATION_MESSAGE));
+            for(int i=0;i<2;i++){final int drive=i;JMenu diskMenu=new JMenu("Atom drive "+i);bar.item(diskMenu,"Insert SSD disk...",()->{JFileChooser chooser=new JFileChooser("system/atom/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Atom SSD disk","ssd","dsk"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->atom.mountDisk(drive,chooser.getSelectedFile().getAbsolutePath()));});bar.item(diskMenu,"New blank SSD",()->change(c,()->atom.newDisk(drive)));bar.item(diskMenu,"Save SSD as...",()->{JFileChooser chooser=new JFileChooser("system/atom/file");chooser.setSelectedFile(new java.io.File("ATOM.ssd"));if(chooser.showSaveDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION){java.io.File out=chooser.getSelectedFile();if(!out.exists()||JOptionPane.showConfirmDialog(host.menuComponent(),"Replace "+out.getName()+"?","Save Atom disk",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)change(c,()->atom.saveDisk(drive,out.getAbsolutePath()));}});bar.item(diskMenu,"Eject disk",()->change(c,()->atom.ejectDisk(drive)));menu.add(diskMenu);}
+            bar.item(menu,"View printer output...",()->{JTextArea text=new JTextArea(atom.getPrinterText(),24,80);text.setEditable(false);JOptionPane.showMessageDialog(host.menuComponent(),new JScrollPane(text),"Atom printer output",JOptionPane.PLAIN_MESSAGE);});
+        } else if(c instanceof jemu.system.lynx.Lynx){
             jemu.system.lynx.Lynx lynx=(jemu.system.lynx.Lynx)c;
             JCheckBoxMenuItem interference=new JCheckBoxMenuItem("Lynx video interference (experimental)",lynx.isVideoInterferenceEnabled());
             interference.putClientProperty("jemu.option.source",(java.util.function.BooleanSupplier)lynx::isVideoInterferenceEnabled);

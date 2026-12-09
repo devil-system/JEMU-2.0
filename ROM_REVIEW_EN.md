@@ -32,6 +32,7 @@ See [AROS licensing and compatibility notes](system/amiga/ROM_SETUP_EN.md).
 | atari2600 | 0 | 0 | [Open](system/atari2600/ROM_SETUP_EN.md) |
 | atari_st | 1 | 7 | [Open](system/atari_st/ROM_SETUP_EN.md) |
 | atarilynx | 0 | 0 | [Open](system/atarilynx/ROM_SETUP_EN.md) |
+| atom | 0 | 4 | [Open](system/atom/ROM_SETUP_EN.md) |
 | axl | 0 | 9 | [Open](system/axl/ROM_SETUP_EN.md) |
 | bbc | 0 | 4 | [Open](system/bbc/ROM_SETUP_EN.md) |
 | c128 | 0 | 14 | [Open](system/c128/ROM_SETUP_EN.md) |
