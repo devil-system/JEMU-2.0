@@ -1,0 +1,4 @@
+# Bundled third-party firmware source accompanies the redistributable ROMs.
+# Retain the source and licenses, but exclude it from JEMU's language statistics.
+/firmware_sources/** linguist-vendored
+/tools/firmware_sources/** linguist-vendored
