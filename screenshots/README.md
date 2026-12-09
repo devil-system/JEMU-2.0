@@ -19,6 +19,7 @@ Game, demo and firmware artwork remains the property of its respective authors. 
 | Acorn | [A3000](archimedes/README.md) | 1 |
 | Acorn | [Risc PC 700 (RISC OS 3.71)](riscpc/README.md) | 1 |
 | Acorn | [BBC Model B](bbc-b/README.md) | 1 |
+| Acorn | [Atom](atom/README.md) | 3 |
 | Acorn | [Electron](electron/README.md) | 1 |
 | Amstrad | [464 Plus](464plus/README.md) | 1 |
 | Amstrad | [6128 Plus](6128plus/README.md) | 4 |

@@ -1,5 +1,7 @@
 # Acorn Atom
 
+[BASIC and gameplay screenshots](../../screenshots/atom/README.md).
+
 Select **Computer → Acorn → Atom**. The original Atom ROM boots to `ACORN ATOM` and `>`.
 
 ## Programs

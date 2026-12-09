@@ -1168,5 +1168,35 @@
     "source": "JEMU presented framebuffer; BIOS system configuration after HDD detection",
     "game_or_media": "Award BIOS — DOS.img HDD detection",
     "sha256": "c81b7e820622c3815aa37c8939640671634baf6a49e8a5f7dd0a67f0f357f5d5"
+  },
+  {
+    "profile": "ATOM",
+    "folder": "atom",
+    "file": "01-basic.png",
+    "width": 640,
+    "height": 480,
+    "sha256": "6aa4f91c9eaeb9d26e10a81615a9c44c960675fac2ab74194a2571f4abe07f30",
+    "game_or_media": "BASIC — integer and floating-point examples",
+    "source": "JEMU presented framebuffer; 2x emulator display scale"
+  },
+  {
+    "profile": "ATOM",
+    "folder": "atom",
+    "file": "02-invader-force.png",
+    "width": 640,
+    "height": 480,
+    "sha256": "c49e25d460f2cddd7935438e9f99621275518680ab7aff2016def887e3e8b5ec",
+    "game_or_media": "Invader Force — gameplay",
+    "source": "JEMU presented framebuffer; 2x emulator display scale"
+  },
+  {
+    "profile": "ATOM",
+    "folder": "atom",
+    "file": "03-breakout.png",
+    "width": 640,
+    "height": 480,
+    "sha256": "9180dac7e0ac55911a5b9ae9ee9fd49838f3775842be4407d0c0a56d934b187b",
+    "game_or_media": "Breakout — gameplay",
+    "source": "JEMU presented framebuffer; 2x emulator display scale"
   }
 ]
