@@ -92,8 +92,6 @@ JEMU 2.0 contributions are GPL-3.0-or-later; existing component notices and lice
 
 Credits include Richard Wilson (original JEMU), Markus Hohmann / Devil-System, and the upstream authors identified in each component, including Virtual Jaguar, JKCEMU, zx_go and NgpCraft. Original author credits have been retained.
 
-The complete Plus system cartridge includes **Burnin' Rubber** at the maintainer's request. The game remains **copyright 1990 Ocean Software**; it is not open source or public domain and is separate from the Amstrad/Locomotive firmware permission. JEMU's GPL does not cover the game. See ROM_RIGHTS_EN.txt.
-
 ## Report problems
 
 Please include the machine model, JEMU version, Java version, operating system, settings and reproduction steps. Screenshots or logs are helpful. **Do not attach ROMs, games, disk/HDD images, keys, credentials or other private files.**
