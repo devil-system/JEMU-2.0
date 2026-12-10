@@ -249,11 +249,11 @@ public class SpectrumNext extends Spectrum128k {
     }
     void copperFrame(){if(copperMode==3)copperPC=0;}
     @Override protected void loadZ80File(InputStream in)throws Exception{super.loadZ80File(in);int[] ay=new int[16];for(int i=0;i<16;i++)ay[i]=psg.getRegister(i);nextSound.importLegacy(ay,psg.getSelectedRegister(),regs);}
-    @Override public void loadFile(int type,String name)throws Exception{
+    @Override public void loadFileImpl(int type,String name)throws Exception{
         File media=resolveMediaFile(name);
         if(media.isFile())name=media.getAbsolutePath();
         if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".img")){sd.mount(new File(name));jemu.ui.Settings.set("EXTRAS_SPECTRUMNEXT_SD",new File(name).getAbsolutePath());reset();return;}
-        if(!name.toLowerCase(java.util.Locale.ROOT).endsWith(".nex")){super.loadFile(type,name);return;}
+        if(!name.toLowerCase(java.util.Locale.ROOT).endsWith(".nex")){super.loadFileImpl(type,name);return;}
         byte[] data=getFile(name);NexFile file=NexFile.parse(data); // validate before mutating running machine
         reset();nextMemory.endBoot();esxdos.mount(new File(name).getAbsoluteFile().getParentFile().toPath());hostAPI=true;file.apply(this);player.resync();
     }

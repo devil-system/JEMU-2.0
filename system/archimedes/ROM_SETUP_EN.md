@@ -31,9 +31,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `ROM-SOURCES.txt` | 550 | Not bundled | Permission not verified; excluded from public release |
-| `riscos200.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
-| `riscos311.rom` | 2097152 | Not bundled | Permission not verified; excluded from public release |
-| `ultimatecdrom.rom` | 131072 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

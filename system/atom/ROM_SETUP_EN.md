@@ -33,9 +33,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `abasic.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `afloat.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `akernel.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `dosrom.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

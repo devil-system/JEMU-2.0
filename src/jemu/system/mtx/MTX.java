@@ -38,6 +38,6 @@ public class MTX extends Computer {
     public String getScreenText(){return video.text();}public String getPrinterText(){return printer.toString();}
     public void rewindTape(){if(tape!=null)tape.rewind();}public void ejectTape(){tape=null;}public int getTapePosition(){return tape==null?0:tape.position();}
     public boolean isTapeRunning(){return tape!=null&&tape.running();}
-    public void loadFile(int type,String name)throws Exception{if(!name.toLowerCase(java.util.Locale.ROOT).endsWith(".mtx"))throw new IOException("Select an MTX cassette file");tape=new MTXTape(getFile(name));}
+    public void loadFileImpl(int type,String name)throws Exception{if(!name.toLowerCase(java.util.Locale.ROOT).endsWith(".mtx"))throw new IOException("Select an MTX cassette file");tape=new MTXTape(getFile(name));}
     public void dispose(){super.dispose();sound.player.dispose();}
 }

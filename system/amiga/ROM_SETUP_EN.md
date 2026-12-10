@@ -49,19 +49,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `16V8-25.BIN` | 2398 | Not bundled | Permission not verified; excluded from public release |
-| `KS13.rom` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `Kickstart 1.3 (34.5) (A500-A2500-A3000-CDTV) (Commodore-Cloanto) (1987) [h].rom` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `Kickstart 1.3 (34.5) (A500-A2500-A3000-CDTV) (Guardian 1.2) (Commodore-Transactor) (1988) [h].rom` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `Protar500HD_ROM.bin` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `V1_05_01.BIN` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `V1_05_02.BIN` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `kick13.rom` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `kick14.rom` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `kick20.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
-| `kick205.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
-| `kick30.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
-| `kick31-a500.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
-| `kick31.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

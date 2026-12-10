@@ -32,11 +32,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `GPL-3.0.txt` | 35852 | Not bundled | Permission not verified; excluded from public release |
-| `enNextMf.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `enNextZX.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `enNxtmmc.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `tbblue_loader-NOTICE.md` | 2426 | Not bundled | Permission not verified; excluded from public release |
-| `tbblue_loader.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

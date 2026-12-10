@@ -737,7 +737,7 @@ public final class PCW16 extends Computer {
      *  rescue/install discs, MS-DOS geometry) into drive A, exactly as
      *  the boot ROM's rescue path expects it. */
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         if (data == null || data.length == 0) {
             throw new Exception("Unable to load PCW16 disk image: " + name);

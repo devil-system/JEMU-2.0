@@ -881,6 +881,19 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     }
 
     // ==================== Computer Management ====================
+    private boolean skipLastMediaRestore;
+    @Override public void ejectLastMedia() {
+        if (computer == null) return;
+        String model = computer.getName();
+        try { computer.ejectLastMedia(); }
+        catch (Exception error) { error.printStackTrace(); return; }
+        skipLastMediaRestore = true;
+        try { setComputer(model, true, true); }
+        catch (Exception error) { error.printStackTrace(); }
+        finally { skipLastMediaRestore = false; }
+        focusDisplay();
+    }
+
     public void setComputer(String name) throws Exception {
         setComputer(name, true);
     }
@@ -975,6 +988,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             setFullSize(large);
             computer.initialise();
             JEMUMenuBar.restoreMachineExtras(computer);
+            computer.beginMediaSession(!skipLastMediaRestore);
 
             Drive[] floppies = computer.getActivityDrives();
             if (floppies != null) {

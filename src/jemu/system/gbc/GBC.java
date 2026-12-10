@@ -497,7 +497,7 @@ public class GBC extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
         if (lower.endsWith(".gb") || lower.endsWith(".gbc") || lower.endsWith(".cgb")) {
             loadROM(name);

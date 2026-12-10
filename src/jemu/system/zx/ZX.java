@@ -83,7 +83,7 @@ public class ZX extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         // ZX80 images
         if ((zx81 && (name.toLowerCase().endsWith(".p") || name.endsWith(".81")))
                 || (!zx81 && (name.toLowerCase().endsWith(".o") || name.endsWith(".80")))) {

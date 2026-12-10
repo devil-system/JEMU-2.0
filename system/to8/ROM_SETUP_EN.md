@@ -31,11 +31,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `B512_B0.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `B512_B1.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `BASIC1.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `FICHIER.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `TO8MON1.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `TO8MON2.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

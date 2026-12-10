@@ -134,6 +134,7 @@ public class JavaSound extends SunAudio {
   
   @Override
   public void writeMono(int value) {
+    if (!acceptPlaybackFrame()) return;
     switch(format) {
       case SoundUtil.ULAW:  data[offset%44] = SoundUtil.ulawToUPCM8((byte)value); break;
       case SoundUtil.UPCM8: data[offset%44] = (byte)value; break;
@@ -152,7 +153,7 @@ public class JavaSound extends SunAudio {
        * SourceDataLine apply back-pressure gives continuous audio and smooth
        * pacing without a frame-sized stall.
        */
-      if (line.isRunning()) {
+      if (line.isRunning() && (!unrestrictedPlayback || line.available() >= data.length)) {
         line.write(data, 0, data.length);
       }
       offset = 0;
@@ -163,6 +164,7 @@ public class JavaSound extends SunAudio {
   
   @Override
   public void writeStereo(int a, int b) {
+    if (!acceptPlaybackFrame()) return;
     if (offset > data.length - 2) {
       offset = 0;
     }
@@ -189,7 +191,7 @@ public class JavaSound extends SunAudio {
   }
   
   protected void submitStereoBlock() {
-    if (line.isRunning()) {
+    if (line.isRunning() && (!unrestrictedPlayback || line.available() >= data.length)) {
       line.write(data, 0, data.length);
     }
   }

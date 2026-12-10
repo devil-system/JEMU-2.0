@@ -33,11 +33,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `BS-X.bin` | 1048576 | Not bundled | Permission not verified; excluded from public release |
-| `DSP1 (World) (Enhancement Chip).bin` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `DSP1 B (World) (Enhancement Chip).bin` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `DSP2 (World) (Enhancement Chip).bin` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `DSP4 (World) (Enhancement Chip).bin` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `Satellaview BS-X (Japan) (Rev AB).sfc` | 1048576 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

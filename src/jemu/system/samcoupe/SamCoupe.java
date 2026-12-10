@@ -698,7 +698,7 @@ public class SamCoupe extends Computer {
     /* --------------------------- display ----------------------------- */
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase(java.util.Locale.ROOT);
         if (lower.endsWith(".mgt") || lower.endsWith(".sdf") || lower.endsWith(".dsk")
                 || lower.endsWith(".zip") || lower.endsWith(".gz")) {
@@ -712,7 +712,7 @@ public class SamCoupe extends Computer {
             data = unpackDiskImage(data);
             if (lower.endsWith(".zip") && !SamEdskImage.isEdsk(data)
                     && !isRawSamImage(data)) {
-                super.loadFile(type, name);
+                super.loadFileImpl(type, name);
                 return;
             }
             jemu.core.device.storage.floppy.DiscImage disc = SamEdskImage.isEdsk(data)
@@ -724,7 +724,7 @@ public class SamCoupe extends Computer {
                     + " bytes, " + disc.getClass().getSimpleName() + ")");
             return;
         }
-        super.loadFile(type, name);
+        super.loadFileImpl(type, name);
     }
 
     private static boolean isRawSamImage(byte[] d) {

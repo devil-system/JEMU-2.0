@@ -334,7 +334,7 @@ public class PET extends Computer {
 
     // ==================== File Loading ====================
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String nameLower = name.toLowerCase();
 
         if (nameLower.endsWith(".prg")) {

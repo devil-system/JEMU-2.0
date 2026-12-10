@@ -42,9 +42,7 @@ public class CPC extends Computer {
     protected static final int PPI_PORT_C = -3;
 
     protected static final int CYCLES_PER_SECOND = 4000000;
-    protected static final int CYCLES_PER_SECOND_WARP = 4000000 * 20;
     protected static final int AUDIO_TEST = 0x40000000;
-    protected static final int AUDIO_TEST_WARP = 0x40000000 * 20;
 
     protected Z80 z80 = new CPCZ80(CYCLES_PER_SECOND) {
         @Override public void step() {
@@ -160,25 +158,60 @@ public class CPC extends Computer {
     public void setPalette(int index) {
     }
 
-    public boolean isWarp = false;
+    public volatile boolean isWarp = false;
+    private static final long WARP_DISPLAY_NANOS = 20_000_000L;
+    private long warpNextDisplay;
+    private long warpSpeedNanos, warpSpeedCycles;
+    private boolean warpRenderFrame;
+    private int warpAudioAdd;
+    private volatile double warpSpeedMultiplier = 1.0;
+
+    public double getWarpSpeedMultiplier() {
+        return isWarp ? warpSpeedMultiplier : 1.0;
+    }
 
     public void toggleWarp() {
         isWarp = !isWarp;
-        display.showMessage(40, 10, "WARP MODE " + (isWarp ? "ENABLED" : "DISABLED"));
-        z80.setCyclesPerSecond(isWarp ? CYCLES_PER_SECOND_WARP : CYCLES_PER_SECOND);
-        psg.setClockSpeed((isWarp ? CYCLES_PER_SECOND_WARP : CYCLES_PER_SECOND) >> 2);
-        audioAdd = psg.getSoundPlayer().getClockAdder((isWarp ? AUDIO_TEST_WARP : AUDIO_TEST), (isWarp ? CYCLES_PER_SECOND_WARP : CYCLES_PER_SECOND) >> 2);
+        if (display != null) display.showMessage(40, 10, "WARP MODE " + (isWarp ? "ENABLED" : "DISABLED"));
+        // Warp changes host pacing and resampling, never the hardware clocks.
+        z80.setCyclesPerSecond(CYCLES_PER_SECOND);
+        psg.setClockSpeed(CYCLES_PER_SECOND >> 2);
+        audioAdd = psg.getSoundPlayer().getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND >> 2);
+        audioCount = 0;
+        if (isWarp) {
+            warpSpeedMultiplier = 2.0;
+            warpAudioAdd = Math.max(1, audioAdd / 2);
+            warpSpeedNanos = System.nanoTime();
+            warpSpeedCycles = z80.getCycles();
+            warpNextDisplay = warpSpeedNanos + WARP_DISPLAY_NANOS;
+            warpRenderFrame = frameSkip == 0;
+        } else {
+            gateArray.setRendering(frameSkip == 0);
+            psg.getSoundPlayer().resync();
+            psg.getSoundPlayer().getUpdates();
+            startTime = timer != null ? timer.getCount() : System.currentTimeMillis();
+            startCycles = z80.getCycles();
+        }
     }
 
     @Override
     public void reset() {
         autotype.cancel();
-        clock = 0;
-        super.reset();
-        memory.reset();
-        psg.getSoundPlayer().resync();
-        tapeDrive.rewind();
-        if(extensions!=null)extensions.reset();
+        boolean resume = running;
+        stop();
+        try {
+            clock = 0;
+            super.reset();
+            // Computer.reset() resets the CPU only. Discard any unfinished
+            // FDC command/result before the firmware starts issuing commands.
+            fdc.reset();
+            memory.reset();
+            psg.getSoundPlayer().resync();
+            tapeDrive.rewind();
+            if(extensions!=null)extensions.reset();
+        } finally {
+            if (resume) start();
+        }
     }
 
     @Override
@@ -208,7 +241,7 @@ public class CPC extends Computer {
                 fdc.cycle();
                 psg.cycle();
                 tapeDrive.cycle();
-                if ((audioCount += audioAdd) >= (AUDIO_TEST)) {
+                if ((audioCount += isWarp ? warpAudioAdd : audioAdd) >= AUDIO_TEST) {
                     int tapeAudioLevelA = tapeAudioLevel;
                     int tapeAudioLevelB = tapeAudioLevel;
                     if (psg.outA != 0 || psg.outB != 0) {
@@ -217,9 +250,10 @@ public class CPC extends Computer {
                     if (psg.outC != 0 || psg.outB != 0) {
                         tapeAudioLevelB = 0;
                     }
-                    int expansion=extensions.dac.isEnabled()?extensions.dac.readSample():Integer.MIN_VALUE;
-                    long stereo=((CPCPSG)psg).sample16(expansion,tapeAudioLevelA<<5,tapeAudioLevelB<<5);
-                    psg.getSoundPlayer().writeStereo16((int)(stereo>>32),(int)stereo);
+                    int expansion=extensions.readAudioSample();
+                    long stereo=((CPCPSG)psg).sample16(expansion,tapeAudioLevelA<<5,tapeAudioLevelB<<5,extensions.speech.readSample());
+                    if (isWarp) psg.getSoundPlayer().tryWriteStereo16((int)(stereo>>32),(int)stereo);
+                    else psg.getSoundPlayer().writeStereo16((int)(stereo>>32),(int)stereo);
                     audioCount -= (AUDIO_TEST);
                 }
             }
@@ -235,11 +269,35 @@ public class CPC extends Computer {
     @Override
     public void setFrameSkip(int value) {
         super.setFrameSkip(value);
-        gateArray.setRendering(value == 0);
+        gateArray.setRendering(isWarp ? warpRenderFrame : value == 0);
     }
 
     public void vSync() {
         autotype.tick();
+        if (isWarp) {
+            // Emulated frames and all device cycles still run in full. Only
+            // host presentation/pixel stores are limited to useful UI updates.
+            if (warpRenderFrame && display != null) {
+                display.setStretchToScale(false);
+                getBorderColor();
+                extensions.render(display,getDisplaySize(true));
+                display.updateImage(false);
+            }
+            long now = System.nanoTime();
+            long elapsed = now - warpSpeedNanos;
+            if (elapsed >= 100_000_000L) {
+                double speed = (z80.getCycles() - warpSpeedCycles) * 1_000_000_000.0
+                        / (elapsed * (double) CYCLES_PER_SECOND);
+                warpSpeedMultiplier = Math.max(1.0, speed);
+                warpAudioAdd = Math.max(1, (int) (audioAdd / warpSpeedMultiplier));
+                warpSpeedNanos = now;
+                warpSpeedCycles = z80.getCycles();
+            }
+            warpRenderFrame = now >= warpNextDisplay;
+            if (warpRenderFrame) warpNextDisplay = now + WARP_DISPLAY_NANOS;
+            gateArray.setRendering(warpRenderFrame);
+            return;
+        }
         if (frameSkip == 0) {
             display.setStretchToScale(false);
             getBorderColor();
@@ -803,7 +861,7 @@ public class CPC extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         // CDT tape image?
         if (tapeDrive.load(data, name)) {

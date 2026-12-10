@@ -365,7 +365,7 @@ public class Aquarius extends Computer {
     // File (.caq / .bin / .rom cartridge) loading
     // ---------------------------------------------------------------
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
         byte[] data = getFile(name);
         if (data == null) {

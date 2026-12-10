@@ -33,12 +33,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `8000.BIN` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `C000.BIN` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `DRAGON32.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `DRAGON64.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `DRAGON641.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `DRAGON64_1.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `DRAGON64_2.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

@@ -101,7 +101,7 @@ public class Einstein extends Computer {
     public int getBorderColor(){return video.borderColor();}
     public void setPalette(int index){}public Drive[] getFloppyDrives(){return drives;}
     public String getScreenText(){return video.getScreenText();}
-    public void loadFile(int type,String name)throws Exception{String lower=name.toLowerCase(Locale.ROOT);if(lower.endsWith(".rom")||lower.endsWith(".bin")){memory.setExpansionROM(getFile(name));return;}mountDisk(0,name);}
+    public void loadFileImpl(int type,String name)throws Exception{String lower=name.toLowerCase(Locale.ROOT);if(lower.endsWith(".rom")||lower.endsWith(".bin")){memory.setExpansionROM(getFile(name));return;}mountDisk(0,name);}
     public void mountDisk(int drive,String name)throws Exception{if(drive<0||drive>=4)throw new IllegalArgumentException("Drive");byte[] data=getFile(name);if(data==null||data.length<256)throw new java.io.IOException("Empty Einstein disk");EinsteinDisk disk=new EinsteinDisk(name,data);drives[drive].setDisc(Drive.BOTH_HEADS,disk);drives[drive].setWriteProtected(!disk.isWritable());}
     public void dispose(){super.dispose();fdc.reset();for(Drive d:drives)d.setActive(false);psg.getSoundPlayer().dispose();}
     private static final class IRQ implements Z80InterruptSource {

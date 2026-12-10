@@ -33,11 +33,15 @@
 !/system/cpc/rom/CPCBASIC.ROM
 !/system/cpc/rom/CPCDOS.ROM
 !/system/cpc/rom/CPCLOW.ROM
+!/system/cpc/rom/DKSPEECH.ROM
 !/system/cpc/rom/OS464.ROM
 !/system/cpc/rom/OS664.ROM
+!/system/cpc/rom/sp0256-al2.bin
 !/system/enterprise/rom/cpc_amsdos.rom
 !/system/enterprise/rom/zx48.rom
 !/system/gx4000/rom/SYSTEM.CPR
+!/system/intellivision/rom/sp0256-012.bin
+!/system/intellivision/rom/sp0256-al2.bin
 !/system/ngp/rom/bios_hle.bin
 !/system/pcw/rom/40026.ic701
 !/system/pcw/rom/40027.ic801
@@ -50,6 +54,7 @@
 !/system/pcw9512/rom/pcw9512.txt
 !/system/plus/rom/SYSTEM.CPR
 !/system/samcoupe/rom/samcoupe.rom
+!/system/samcoupe/rom/sp0256-al2.bin
 !/system/spectrum+3/rom/PLUS3_0.ROM
 !/system/spectrum+3/rom/PLUS3_1.ROM
 !/system/spectrum+3/rom/PLUS3_2.ROM
@@ -65,7 +70,3 @@
 !/system/spectrum128k/rom/ZX128_1.ROM
 !/system/zx80/rom/ZX80.ROM
 !/system/zx81/rom/ZX81.ROM
-
-# Python build cache
-__pycache__/
-*.pyc

@@ -429,7 +429,7 @@ public class Enterprise extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".zip")) {
             byte[] virtualDisk = EnterpriseVirtualDisk.fromZip(

@@ -216,7 +216,7 @@ public class C1541 extends Drive {
     // ===============================================================
     public void setWarp(boolean warp) {
         this.isWarp = warp;
-        cpu.setCyclesPerSecond(warp ? CPU_CYCLES_TURBO : CPU_CYCLES);
+        cpu.setCyclesPerSecond(CPU_CYCLES);
     }
 
     public boolean isTurbo() {

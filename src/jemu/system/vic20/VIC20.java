@@ -1,5 +1,7 @@
 package jemu.system.vic20;
 
+import jemu.core.device.WarpTiming;
+
 import java.awt.*;
 import java.awt.event.*;
 import java.io.*;
@@ -68,6 +70,8 @@ public class VIC20 extends Computer implements IECHost {
     
     // ==================== Warp Mode ====================
     protected boolean isWarp = false;
+    private final WarpTiming warpTiming = new WarpTiming();
+    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
     protected boolean autoWarpEnabled = false;
     protected boolean manualWarp = false;
     protected long autoWarpCheckCounter = 0;
@@ -431,10 +435,10 @@ public class VIC20 extends Computer implements IECHost {
 
     // ==================== Frame Sync ====================
     public void vSync() {
-        if (frameSkip == 0) {
+        if ((isWarp ? warpTiming.frame(getProcessor().getCycles(), CYCLES_PER_SECOND, vic.getSoundPlayer()) : frameSkip == 0)) {
             display.setStretchToScale(false);
             getBorderColor();
-            display.updateImage(true);
+            display.updateImage(!isWarp);
         }
         if (!isWarp) {
             syncProcessor();
@@ -463,13 +467,19 @@ public class VIC20 extends Computer implements IECHost {
             return;
         }
         isWarp = warp;
+        SoundPlayer warpSound = vic.getSoundPlayer();
+        if (warpSound != null) {
+            warpSound.setUnrestrictedPlayback(isWarp);
+            if (!isWarp) warpSound.resync();
+        }
+        if (isWarp) warpTiming.start(getProcessor().getCycles());
         
-        cpu.setCyclesPerSecond(isWarp ? CYCLES_PER_SECOND_TURBO : CYCLES_PER_SECOND);
+        cpu.setCyclesPerSecond(CYCLES_PER_SECOND);
         
         SoundPlayer soundPlayer = vic.getSoundPlayer();
         if (soundPlayer != null) {
             audioAdd = soundPlayer.getClockAdder(AUDIO_TEST, 
-                isWarp ? CYCLES_PER_SECOND_TURBO : CYCLES_PER_SECOND);
+                CYCLES_PER_SECOND);
         }
         
         if (realDrive8 != null) {
@@ -477,6 +487,11 @@ public class VIC20 extends Computer implements IECHost {
         }
         if (realDrive9 != null) {
             realDrive9.setWarp(isWarp);
+        }
+        if (!isWarp) {
+            if (vic.getSoundPlayer() != null) vic.getSoundPlayer().getUpdates();
+            startTime = timer != null ? timer.getCount() : System.currentTimeMillis();
+            startCycles = getProcessor().getCycles();
         }
     }
 
@@ -797,7 +812,7 @@ public class VIC20 extends Computer implements IECHost {
 
     // ==================== File Loading ====================
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String nameLower = name.toLowerCase();
         
         if (nameLower.endsWith(".d64")) {

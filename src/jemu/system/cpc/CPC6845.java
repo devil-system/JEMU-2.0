@@ -10,6 +10,10 @@ import jemu.core.device.crtc.Basic6845;
  * and no readable CRTC ports. This core keeps requested, frame and scanline MA
  * latches separate and implements the silicon differences used by raster and
  * overscan software.</p>
+ *
+ * <p>Hardware behaviour reference: Longshot / Logon System,
+ * <a href="https://shaker.logonsystem.eu/ACCC1.11-EN.pdf">The Amstrad CPC
+ * CRTC Compendium 1.11</a>, chapters 10, 12, 16 and 20.</p>
  */
 public final class CPC6845 extends Basic6845 {
     public static final int TYPE_0 = 0;
@@ -29,9 +33,15 @@ public final class CPC6845 extends Basic6845 {
     private int rowAddress;
     private int nextRowAddress;
     private boolean r7Match;
+    private boolean r6Match;
+    private boolean displayOutput;
     private boolean rasterMatchForced;
+    private boolean verticalTotalPending;
     private boolean updateReady = true;
     private boolean lightPenStrobe;
+    private boolean deferredVSyncEnd;
+    private boolean type0ShortAdjust;
+    private boolean lineReachedTwo;
 
     public CPC6845(int type) {
         super();
@@ -74,6 +84,8 @@ public final class CPC6845 extends Basic6845 {
 
     @Override
     public void reset() {
+        deferredVSyncEnd = false;
+        type0ShortAdjust = lineReachedTwo = false;
         int[] defaults = {
             63, 40, 46, 0x8e, 38, 0, 25, 30, 0, 7,
             0, 0, 0x30, 0, 0, 0, 0, 0
@@ -90,6 +102,8 @@ public final class CPC6845 extends Basic6845 {
         hSyncCount = vSyncCount = vtAdj = 0;
         inHSync = inVSync = false;
         r7Match = rasterMatchForced = lightPenStrobe = false;
+        r6Match = displayOutput = false;
+        verticalTotalPending = false;
         updateReady = true;
         frame = 0;
         setReg3(reg[3]);
@@ -102,7 +116,8 @@ public final class CPC6845 extends Basic6845 {
         ra = videoRaster();
         hDisp = displayStart() == 0 && reg[1] != 0;
         // Type 0 exposes the first scanline even with R6=0; type 1 does not.
-        vDisp = type == TYPE_0 || reg[6] != 0;
+        vDisp = true;
+        if (type == TYPE_1) evaluateVerticalDisplay();
         cursor = false;
         setEvents();
     }
@@ -122,6 +137,14 @@ public final class CPC6845 extends Basic6845 {
         // UM6845R has no programmable vertical sync width: it is always 16.
         vSyncWidth = type == TYPE_1 ? 16 : ((value >>> 4) & 0x0f);
         if (vSyncWidth == 0) vSyncWidth = 16;
+        // UM6845R disables an active HSYNC immediately when R3l becomes 0.
+        // HD6845S only cancels it in its first character; an established
+        // pulse instead completes when its four-bit counter wraps to zero.
+        if (inHSync && hSyncWidth == 0 && (type == TYPE_1 || hSyncCount == 0)) {
+            inHSync = false;
+            hSyncCount = 0;
+            if (listener != null) listener.hSyncEnd();
+        }
     }
 
     @Override
@@ -151,17 +174,56 @@ public final class CPC6845 extends Basic6845 {
                 : rasterCounter & 0x1f;
     }
 
+    // Keep the frame latch separate from type 1's combinational R6=0 mask.
+    // Repeated matches across a frame boundary must not relatch the border:
+    // raising R6 must then expose the frame again immediately (chapter 18).
+    private void evaluateVerticalDisplay() {
+        boolean match = vCC == (reg[6] & 0x7f);
+        if (match && (type != TYPE_1 || !r6Match)) vDisp = false;
+        r6Match = match;
+    }
+
+    @Override
+    public boolean isVDisp() {
+        return vDisp && (type != TYPE_1 || reg[6] != 0);
+    }
+
+    @Override
+    public boolean isHDisp() {
+        return hDisp && displayStart() >= 0;
+    }
+
+    private void updateDisplayOutput() {
+        boolean output = isHDisp() && isVDisp();
+        if (output != displayOutput) {
+            displayOutput = output;
+            if (listener != null) {
+                if (output) listener.hDispStart(); else listener.hDispEnd();
+            }
+        }
+    }
+
     private boolean rasterMatchesMaximum() {
         return rasterMatchForced || rasterCounter == effectiveMaximumRaster();
     }
 
     private void startVSyncIfNeeded() {
+        startVSyncIfNeeded(false);
+    }
+
+    private void startVSyncIfNeeded(boolean registerWrite) {
         if (vCC == (reg[7] & 0x7f)) {
+            // Type 1 suppresses the automatic comparator in this frame
+            // configuration. An explicit R7 write can still start VSYNC.
+            if (!registerWrite && type == TYPE_1 && (reg[4] | reg[5]) == 0) return;
             if (!r7Match && !inVSync) {
                 r7Match = true;
                 inVSync = true;
                 vSyncCount = 0;
-                if (listener != null) listener.vSyncStart();
+                // A counter restart at the same line boundary as its end
+                // keeps the VSYNC pin high. Do not invent an OFF/ON edge:
+                // that would restart the GA's VSYNC/interrupt synchronisation.
+                if (listener != null && !deferredVSyncEnd) listener.vSyncStart();
             }
         } else {
             r7Match = false;
@@ -172,9 +234,12 @@ public final class CPC6845 extends Basic6845 {
         vCC = rasterCounter = vtAdj = 0;
         r7Match = rasterMatchForced = false;
         frame = interlace ? frame ^ 1 : 0;
-        vDisp = type == TYPE_0 || reg[6] != 0;
+        vDisp = true;
+        if (type == TYPE_1) evaluateVerticalDisplay();
         frameAddress = requestedAddress & 0x3fff;
-        rowAddress = nextRowAddress = frameAddress;
+        rowAddress = frameAddress;
+        // On type 1 only VMA reloads here; VMA' retains its R1/C9 latch.
+        if (type != TYPE_1) nextRowAddress = frameAddress;
         maScreen = frameAddress;
         maBase = ma = rowAddress;
         ra = videoRaster();
@@ -185,58 +250,93 @@ public final class CPC6845 extends Basic6845 {
     }
 
     private void updateVertical() {
+        // Type 0 retains its last-line decision through mid-line writes.
+        // Type 1 instead uses the live R4/R9 comparisons at the boundary.
+        boolean total = type == TYPE_0 && verticalTotalPending;
+        verticalTotalPending = false;
         rowAddress = nextRowAddress & 0x3fff;
 
         if (inVSync && ++vSyncCount >= vSyncWidth) {
             inVSync = false;
             vSyncCount = 0;
-            if (listener != null) listener.vSyncEnd();
+            // Resolve the pin after this boundary's vertical comparisons.
+            // A new VSYNC can immediately follow the completed counter.
+            deferredVSyncEnd = true;
         }
 
         boolean newFrame = false;
-        if (vtAdj > 0) {
+        if (type0ShortAdjust && reg[0] == 0 && !lineReachedTwo) {
+            // C0 cannot reach 1: the additional line's C9 management freezes.
+        } else if (type0ShortAdjust) {
+            type0ShortAdjust = false;
+            newFrameAccurate();
+            newFrame = true;
+        } else if (vtAdj > 0) {
             vtAdj--;
             rasterCounter = (rasterCounter + 1) & 0x1f;
             if (vtAdj == 0) {
                 newFrameAccurate();
                 newFrame = true;
             }
-        } else if (rasterMatchesMaximum()) {
+        } else if (total || rasterMatchesMaximum()) {
             rasterMatchForced = false;
-            if (vCC == (reg[4] & 0x7f)) {
+            if (total || vCC == (reg[4] & 0x7f)) {
                 vtAdj = reg[5] & 0x1f;
                 if (vtAdj == 0) {
-                    newFrameAccurate();
-                    newFrame = true;
+                    // HD6845S only cancels its default vertical adjustment
+                    // at C0=2. A two-character last line cannot reach that
+                    // position, so even R5=0 inserts one line with C4=R4+1.
+                    // R12/R13 are not reloaded until that extra line ends.
+                    // Compendium 13.2.5 and 20.3.1.
+                    if (type == TYPE_0 && total && !lineReachedTwo && reg[0] == 1) {
+                        type0ShortAdjust = true;
+                        vCC = (vCC + 1) & 0x7f;
+                        rasterCounter = 0;
+                        evaluateVerticalDisplay();
+                    } else {
+                        newFrameAccurate();
+                        newFrame = true;
+                    }
                 } else {
                     vCC = (vCC + 1) & 0x7f;
                     rasterCounter = 0;
+                    // Types 0/1 increment C4 on entering vertical adjust.
+                    // R6 must see this value too: otherwise the adjustment
+                    // lines leak picture data with the preceding palette.
+                    evaluateVerticalDisplay();
                 }
             } else {
                 vCC = (vCC + 1) & 0x7f;
                 rasterCounter = 0;
-                if (vCC == (reg[6] & 0x7f)) vDisp = false;
+                evaluateVerticalDisplay();
             }
         } else {
             rasterCounter = (rasterCounter + 1) & 0x1f;
-            if (vCC == (reg[6] & 0x7f)) vDisp = false;
+            evaluateVerticalDisplay();
         }
 
         if (!newFrame) {
-            // UM6845R samples R12/R13 again on every scanline of VCC=0.
+            // UM6845R reloads even on the final raster of character row 0;
+            // excluding that raster leaves an old base address at splits.
             if (type == TYPE_1 && vCC == 0
-                    && rasterCounter < effectiveMaximumRaster()) {
+                    && (reg[5] == 0 || reg[4] != 0)) {
                 rowAddress = requestedAddress & 0x3fff;
             }
-            nextRowAddress = rowAddress;
             maBase = ma = rowAddress;
             ra = videoRaster();
             startVSyncIfNeeded();
         }
+        if (deferredVSyncEnd) {
+            if (!inVSync && listener != null) listener.vSyncEnd();
+            deferredVSyncEnd = false;
+        }
+        verticalTotalPending = type == TYPE_0 && vtAdj == 0 && rasterMatchesMaximum()
+                && vCC == (reg[4] & 0x7f);
     }
 
     @Override
     public void cycle() {
+        if (hCC >= 2) lineReachedTwo = true;
         if (inHSync) {
             hSyncCount = (hSyncCount + 1) & 0x0f;
             if (hSyncCount == hSyncWidth) {
@@ -247,6 +347,7 @@ public final class CPC6845 extends Basic6845 {
 
         if (hCC == (reg[0] & 0xff)) {
             updateVertical();
+            lineReachedTwo = false;
             hCC = 0;
             ma = rowAddress;
         } else {
@@ -260,18 +361,13 @@ public final class CPC6845 extends Basic6845 {
             nextRowAddress = (rowAddress + hCC) & 0x3fff;
         }
 
-        boolean oldHDisp = hDisp;
-        int start = displayStart();
-        int end = start < 0 ? -1 : (start + reg[1]) & 0xff;
-        if (start < 0 || reg[1] == 0) hDisp = false;
-        else {
-            if (hCC == start) hDisp = true;
-            if (hCC == end) hDisp = false;
-        }
-        if (listener != null && oldHDisp != hDisp) {
-            if (hDisp && vDisp) listener.hDispStart();
-            else listener.hDispEnd();
-        }
+        int start = Math.max(0, displayStart());
+        int end = (start + reg[1]) & 0xff;
+        // R1 is a comparator, not a combinational zero-width output mask.
+        // A zero written after C0=0 only closes display at the next match.
+        if (hCC == start) hDisp = reg[1] != 0;
+        if (hCC == end) hDisp = false;
+        updateDisplayOutput();
 
         // On both classic CRTC types HSW=0 suppresses HSYNC entirely.
         if (!inHSync && hSyncWidth != 0 && hCC == (reg[2] & 0xff)) {
@@ -303,18 +399,30 @@ public final class CPC6845 extends Basic6845 {
             case 3:
                 setReg3(value);
                 break;
+            case 4:
+                if (type == TYPE_0 && hCC <= 1) {
+                    verticalTotalPending = vtAdj == 0 && rasterMatchesMaximum()
+                            && vCC == reg[4];
+                }
+                break;
             case 6:
-                if (vCC == (reg[6] & 0x7f)) vDisp = false;
+                evaluateVerticalDisplay();
+                updateDisplayOutput();
                 break;
             case 7:
                 if (vCC != (reg[7] & 0x7f)) r7Match = false;
-                else if (!r7Match && hCC >= 2) startVSyncIfNeeded();
+                else if (!r7Match && hCC >= 2) startVSyncIfNeeded(true);
                 break;
             case 8:
                 setReg8(value);
+                updateDisplayOutput();
                 break;
             case 9:
                 maxRaster = effectiveMaximumRaster();
+                if (type == TYPE_0 && hCC <= 1) {
+                    verticalTotalPending = vtAdj == 0 && rasterMatchesMaximum()
+                            && vCC == reg[4];
+                }
                 break;
             case 10:
                 cursorStart = value & 0x1f;

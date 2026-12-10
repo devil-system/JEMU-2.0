@@ -280,7 +280,7 @@ public class GBA extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
         if (lower.endsWith(".gba") || lower.endsWith(".rom") || lower.endsWith(".bin")) {
             loadROM(name);

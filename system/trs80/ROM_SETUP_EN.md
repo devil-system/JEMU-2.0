@@ -33,7 +33,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `LEVEL2.ROM` | 12288 | Not bundled | Permission not verified; excluded from public release |
-| `MODEL3.ROM` | 14336 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

@@ -220,7 +220,7 @@ public final class Archimedes extends Computer {
         return memory.floppy.drives;
     }
 
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String media=name.toLowerCase(java.util.Locale.ROOT);
         if(media.endsWith(".cue")||media.endsWith(".iso")||media.endsWith(".bin")){mountCDROM(name);return;}
         if (Files.size(Paths.get(name)) > 2097152) {

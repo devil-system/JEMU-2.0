@@ -31,8 +31,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `README.txt` | 946 | Not bundled | Permission not verified; excluded from public release |
-| `pif_ntsc.bin` | 1984 | Not bundled | Permission not verified; excluded from public release |
-| `pif_pal.bin` | 1984 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

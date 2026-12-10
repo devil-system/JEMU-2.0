@@ -31,7 +31,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `IF1-2.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
 | `ZX128_0.ROM` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `ZX128_1.ROM` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 

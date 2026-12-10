@@ -31,7 +31,7 @@ public final class M4Board extends Device implements Closeable {
     private final Map<Integer,Integer> commandCounts=new TreeMap<Integer,Integer>();
     public String getCommandSummary(){return commandCounts.toString();}
     private final Handle[] files=new Handle[8];
-    private final Socket[] tcp=new Socket[5];
+    private final M4Network net=new M4Network();
     private RandomAccessFile card;
     private jemu.core.cpu.Z80 cpu;
     public void setCPU(jemu.core.cpu.Z80 value){cpu=value;}
@@ -61,9 +61,7 @@ public final class M4Board extends Device implements Closeable {
         return selected==6?readMemory(address):-1;
     }
     void writeHelperMemory(int address,int value){if(address>=RESPONSE&&address<0xf400)response[address-RESPONSE]=(byte)value;}
-    private void updateSockets(){
-        for(int s=1;s<5;s++)if(tcp[s]!=null){int at=s*16;try{int count=tcp[s].isConnected()?tcp[s].getInputStream().available():0;sockets[at]=(byte)(tcp[s].isConnected()?0:1);sockets[at+2]=(byte)count;sockets[at+3]=(byte)(count>>>8);}catch(IOException e){sockets[at]=(byte)3;}}
-    }
+    private void updateSockets(){if(network)net.poll(sockets,false);}
     @Override public int readPort(int port){return enabled?0:255;}
     @Override public void writePort(int port,int value){if(!enabled)return;if((port>>>8)==0xfc)ack();else if(command.size()<2304)command.write(value&255);}
     public int getLastError(){return lastError;}
@@ -87,7 +85,7 @@ public final class M4Board extends Device implements Closeable {
     private Handle fd(int index) throws IOException {if(index<1||index>8||files[index-1]==null)throw new IOException("Bad FD");return files[index-1];}
     private void closeFd(int index){if(index>=1&&index<=8){Handle h=files[index-1];if(h!=null)try{h.file.close();}catch(IOException e){}files[index-1]=null;}}
     private void closeFiles(){for(int i=1;i<=8;i++)closeFd(i);}
-    private void closeSockets(){for(int i=0;i<tcp.length;i++)if(tcp[i]!=null){try{tcp[i].close();}catch(IOException e){}tcp[i]=null;}}
+    private void closeSockets(){net.close();Arrays.fill(sockets,(byte)0);}
     @Override public void close(){closeFiles();closeSockets();if(card!=null)try{card.close();}catch(IOException e){}}
     private String cpcName(Path p){String n=p.getFileName().toString().toUpperCase(Locale.ROOT);if(Files.isDirectory(p))return String.format("%-8.8s.   ",">"+n);int d=n.lastIndexOf('.');return String.format("%-8.8s.%-3.3s",d<0?n:n.substring(0,d),d<0?"":n.substring(d+1));}
     private void catalog() throws IOException {directory=new ArrayList<Path>();String regex=filter.toUpperCase(Locale.ROOT).replace(".","\\.").replace("*",".*").replace("?",".");try(DirectoryStream<Path> rows=Files.newDirectoryStream(path(cwd))){for(Path p:rows)if(p.toRealPath().startsWith(root)&&p.getFileName().toString().toUpperCase(Locale.ROOT).matches(regex))directory.add(p);}Collections.sort(directory,(a,b)->Files.isDirectory(a)!=Files.isDirectory(b)?(Files.isDirectory(a)?-1:1):M4FAT16.localeCompare(a.getFileName().toString().toUpperCase(Locale.ROOT),b.getFileName().toString().toUpperCase(Locale.ROOT)));directoryIndex=0;}
@@ -133,17 +131,28 @@ Arrays.fill(response,(byte)0);offset=3;int cmd=packet.length>=3?word(packet,1):0
                 case 0x4337:out(184);out(network?5:0);break;
                 case 0x433b:outText("JEMU");outText("");for(int i=0;i<4;i++)out(0);break;
                 case 0x4321:case 0x433c:break;
-                case 0x4331:{if(!network){err=255;break;}int s=1;while(s<5&&tcp[s]!=null)s++;if(s==5){err=18;break;}tcp[s]=new Socket();out(s);break;}
-                case 0x4332:{if(!network){err=255;break;}int s=u(p,0);if(s<1||s>=5||tcp[s]==null){err=9;break;}byte[] ip=Arrays.copyOfRange(p,1,5);tcp[s].connect(new InetSocketAddress(InetAddress.getByAddress(ip),word(p,5)),1000);tcp[s].setSoTimeout(5);sockets[s*16]=0;out(0);break;}
-                case 0x4333:{int s=u(p,0);if(s<1||s>=5){err=9;break;}if(tcp[s]!=null)tcp[s].close();tcp[s]=null;out(0);break;}
-                case 0x4334:{int s=u(p,0);if(s<1||s>=5||tcp[s]==null||!tcp[s].isConnected()){err=9;break;}int count=Math.min(word(p,1),Math.max(0,p.length-3));tcp[s].getOutputStream().write(p,3,count);out(0);out16(count);break;}
-                case 0x4335:{int s=u(p,0);if(s<1||s>=5||tcp[s]==null||!tcp[s].isConnected()){err=9;break;}InputStream in=tcp[s].getInputStream();int count=Math.min(Math.min(word(p,1),in.available()),response.length-6);out(0);out16(count);for(int i=0;i<count;i++)out(in.read());break;}
-                case 0x4336:{if(!network){err=255;break;}byte[] ip=InetAddress.getByName(text(p,0)).getAddress();out(0);for(int i=0;i<4;i++)out(i<ip.length?ip[i]:0);break;}
+                case 0x4331:case 0x4332:case 0x4333:case 0x4334:case 0x4335:
+                case 0x4338:case 0x4339:case 0x433a:{
+                    if(!network){out(255);err=255;break;}
+                    byte[] reply=net.execute(cmd,p,sockets);for(byte value:reply)out(value&255);
+                    if(reply.length==1&&(reply[0]&255)==255)err=1;
+                    break;
+                }
+                case 0x4336:{
+                    if(!network){out(255);err=255;break;}
+                    // The same little-endian IPv4 value is consumed by CONNECT.
+                    InetAddress host=null;for(InetAddress candidate:InetAddress.getAllByName(text(p,0)))
+                        if(candidate instanceof Inet4Address){host=candidate;break;}
+                    if(host==null)throw new UnknownHostException("No IPv4 address");
+                    byte[] ip=host.getAddress();sockets[0]=0;sockets[1]=2;
+                    for(int i=0;i<4;i++)sockets[4+i]=ip[3-i];
+                    out(1);break;
+                }
                 default:err=255;break;
             }
         }catch(FileNotFoundException|NoSuchFileException e){err=4;if(cmd==0x4301){offset=3;out(255);out(err);}}
         catch(AccessDeniedException|SecurityException e){err=7;}
-        catch(IOException|RuntimeException e){err=1;}
+        catch(IOException|RuntimeException e){err=1;if(cmd==0x4336){sockets[0]=(byte)240;sockets[1]=2;offset=3;out(255);}}
 
         lastError=err;response[0]=(byte)(Math.min(offset,response.length)-1);response[1]=(byte)cmd;response[2]=(byte)(cmd>>>8);return nmi;
     }

@@ -30,19 +30,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `1541.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `1571.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `1571b.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `1571cr-rom.318047-01.bin` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `DD3-1571.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `ai-image-realistic-1779043764198-0.png` | 787 | Not bundled | Permission not verified; excluded from public release |
-| `basic64.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `basichi.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `basiclo.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `chargen.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `dos1571.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `floppy.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `kernal.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `kernal64.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

@@ -33,14 +33,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `dosrom.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `lynx128-1.ic1` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `lynx128-2.ic2` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `lynx128-3.ic3` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `lynx48-1.ic46` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `lynx48-2.ic45` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `lynx9644.ic44` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `lynx9645.ic45` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `lynx9646.ic46` | 8192 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

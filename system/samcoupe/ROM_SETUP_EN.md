@@ -7,6 +7,7 @@ All paths are relative to the folder containing JEMU.jar.
 | Model / component | Destination | Files |
 |---|---|---|
 | SAM Coupe | `system/samcoupe/rom/` | `samcoupe.rom` — included; optional speech: `sp0256-al2.bin`; SAMDOS boot support: `samdos2.sbt` |
+| SAM Coupe VoiceBox | `system/samcoupe/rom/` | `sp0256-al2.bin` (2,048 bytes) — included optional speech-chip data |
 
 1. Close JEMU and obtain a matching image you are entitled to use.
 2. Extract raw ROM bytes from the download, then copy to the exact destination above; preserve filename case.
@@ -21,6 +22,7 @@ All paths are relative to the folder containing JEMU.jar.
 The system ROM is included under Andrew Wright's express 16 April 2008 free-redistribution grant. The 3.1 image differs from the official 3.0 image only in the documented version byte and plc/PLC lettering. This grant does not cover SAMDOS or General Instrument speech data. JEMU now treats absent optional speech firmware as optional.
 
 System-ROM notice: ../../licenses/SAM-ROM.txt. The accompanying source directory is a reference for ROM30; its README documents the four-byte 3.1 variant.
+Speech firmware update, 10 December 2026: the applicable SP0256 speech ROMs and CPC DK'tronics ROM are included at the maintainer's explicit request. This is a separate inclusion decision, not a transfer of firmware rights or an extension of the emulator source license. See ../../licenses/SPEECH-ROM-NOTICE.txt.
 ## Evidence / further information
 
 - https://www.worldofsam.org/products/rom
@@ -34,7 +36,6 @@ Base requirements are given above. This inventory also contains optional extensi
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
 | `samcoupe.rom` | 32768 | Included | Andrew Wright free redistribution grant 2008-04-16; ROM 3.1 variant verified against documented four-byte difference from ROM30 |
-| `samdos2.sbt` | 10000 | Not bundled | Permission not verified; excluded from public release |
-| `sp0256-al2.bin` | 2048 | Not bundled | Permission not verified; excluded from public release |
+| `sp0256-al2.bin` | 2048 | Included | Maintainer-authorized speech firmware inclusion (10 December 2026); General Instrument SP0256 internal speech ROM data; original rights retained; no independent redistribution grant verified |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

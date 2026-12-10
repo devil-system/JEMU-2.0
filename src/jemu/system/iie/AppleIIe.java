@@ -616,7 +616,7 @@ public class AppleIIe extends Computer {
 
     // === FILE LOADING ===
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
 
         if (lower.endsWith(".dsk") || lower.endsWith(".nib")) {

@@ -176,7 +176,7 @@ public class SG1000 extends Computer {
     // ---------------------------------------------------------------------
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         if (data == null || data.length == 0) {
             throw new Exception("Could not load SG-1000 cartridge: " + name);

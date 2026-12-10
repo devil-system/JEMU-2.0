@@ -482,7 +482,7 @@ public class Electron extends Computer {
 
     /** Load an Electron DFS/ADFS raw disc into drive 0. */
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] image = getFile(name);
         if (image == null || image.length == 0) {
             throw new java.io.IOException("Cannot load Electron image: " + name);

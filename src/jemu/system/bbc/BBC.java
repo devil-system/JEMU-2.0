@@ -1,5 +1,7 @@
 package jemu.system.bbc;
 
+import jemu.core.device.WarpTiming;
+
 import java.awt.*;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -31,6 +33,9 @@ public class BBC extends Computer {
     protected static final int CYCLES_PER_SECOND = 2000000;
     protected static final int CYCLES_PER_SECOND_WARP = 2000000 * 20;
     protected boolean isWarp = false;
+    private boolean warpRenderFrame;
+    private final WarpTiming warpTiming = new WarpTiming();
+    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
     protected static final int AUDIO_TEST = 0x40000000;
 
     protected static final int SYS_VIA_PORT_A = 0;
@@ -88,7 +93,16 @@ public class BBC extends Computer {
 
     protected void toggleWarp() {
         isWarp = !isWarp;
-        audioAdd = psg.getSoundPlayer().getClockAdder(AUDIO_TEST, (isWarp ? CYCLES_PER_SECOND_WARP : CYCLES_PER_SECOND) >> 1);
+        audioAdd = psg.getSoundPlayer().getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND >> 1);
+        psg.getSoundPlayer().setUnrestrictedPlayback(isWarp);
+        if (isWarp) warpTiming.start(cpu.getCycles());
+        else {
+            video.setRendering(frameSkip == 0);
+            psg.getSoundPlayer().resync();
+            psg.getSoundPlayer().getUpdates();
+            startTime = timer != null ? timer.getCount() : System.currentTimeMillis();
+            startCycles = cpu.getCycles();
+        }
     }
 
     @Override
@@ -165,7 +179,7 @@ public class BBC extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] image = getFile(name);
         String lowerName = name.toLowerCase(java.util.Locale.ROOT);
         boolean tapeImage = type == Computer.TYPE_TAPE_IMAGE
@@ -321,7 +335,7 @@ public class BBC extends Computer {
     @Override
     public void setFrameSkip(int value) {
         super.setFrameSkip(value);
-        video.setRendering(value == 0);
+        video.setRendering(!isWarp && value == 0);
     }
 
     long lastCycles;
@@ -501,10 +515,14 @@ public class BBC extends Computer {
     }
 
     public void vSync() {
-        if (frameSkip == 0) {
-            updateDisplay(true);
+        if (isWarp) {
+            if (warpRenderFrame) updateDisplay(false);
+            warpRenderFrame = warpTiming.frame(cpu.getCycles(), CYCLES_PER_SECOND, psg.getSoundPlayer());
+            video.setRendering(warpRenderFrame);
+        } else {
+            if (frameSkip == 0) updateDisplay(true);
+            syncProcessor();
         }
-        syncProcessor();
         lastCycles = cpu.getCycles();
 
         processAutoType();

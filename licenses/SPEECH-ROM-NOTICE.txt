@@ -1,0 +1,14 @@
+SPEECH FIRMWARE INCLUSION NOTICE - 10 December 2026
+
+The release includes external SP0256-AL2 and SP0256-012 internal speech ROM
+images (General Instrument) and the CPC DK'tronics Speech ROM 1.1.
+Original firmware copyrights and embedded notices are retained.
+
+These files are included at the explicit request of the JEMU maintainer,
+Markus Hohmann / Devil-System. No independent redistribution grant was verified
+in this packaging review. This inclusion does not place the firmware in the
+public domain and does not apply the emulator's GPL or the SP0256 emulation
+core's BSD license to the firmware. See ROM-manifest.json and the exact-hash
+inclusion exceptions in tools/rom_redistribution_policy.json.
+
+The Java synthesis core has separate credits and licensing in SP0256.txt.

@@ -338,7 +338,7 @@ public class Atari800XL extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         String ln = name.toLowerCase();
         if (ln.endsWith(".xex")) {

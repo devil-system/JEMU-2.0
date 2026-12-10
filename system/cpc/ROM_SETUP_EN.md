@@ -9,6 +9,8 @@ All paths are relative to the folder containing JEMU.jar.
 | Amstrad CPC 464 | `system/cpc/rom/` | `OS464.ROM` + `BASIC464.ROM`; `AMSDOS.ROM` for disk interface |
 | Amstrad CPC 664 | `system/cpc/rom/` | `OS664.ROM` + `BASIC664.ROM` + `AMSDOS.ROM` |
 | Amstrad CPC 6128 | `system/cpc/rom/` | `CPCLOW.ROM` + `CPCBASIC.ROM` + `AMSDOS.ROM` |
+| CPC / Plus Amstrad SSA-1 | `system/cpc/rom/` | `sp0256-al2.bin` (2,048 bytes) — included chip data; no CPC extension ROM required |
+| CPC / Plus DK'tronics Speech | `system/cpc/rom/` | `sp0256-al2.bin` (2,048 bytes) + `DKSPEECH.ROM` (16,384 bytes) — included; driver is selected automatically in ROM slot 5 |
 | CPCDOS | `system/cpc/rom/` | `CPCDOS.ROM` — included |
 | CPC M4 | `system/cpc/rom/` | `M4ROM.ROM`; `M4FIRM.BIN` / `ESPFIRM.BIN` are separate firmware resources, not CPC system ROMs |
 
@@ -24,6 +26,7 @@ All paths are relative to the folder containing JEMU.jar.
 
 Original CPC system firmware is retained under the documented Amstrad/Locomotive permissions, with unchanged notices and acknowledgement. At the maintainer's explicit request, the complete Plus system cartridge, including Burnin' Rubber, is also supplied. Its game is copyright 1990 Ocean Software and is not open source or public domain. No independent general redistribution grant for the game has been verified; the Amstrad firmware permission is not asserted to cover it. Other third-party games and M4 firmware are not included by this exception.
 
+Speech firmware update, 10 December 2026: the applicable SP0256 speech ROMs and CPC DK'tronics ROM are included at the maintainer's explicit request. This is a separate inclusion decision, not a transfer of firmware rights or an extension of the emulator source license. See ../../licenses/SPEECH-ROM-NOTICE.txt.
 ## Evidence / further information
 
 - https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt
@@ -42,10 +45,9 @@ Base requirements are given above. This inventory also contains optional extensi
 | `CPCBASIC.ROM` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `CPCDOS.ROM` | 1223 | Included | JEMU/Devil-System CPCDOS project component |
 | `CPCLOW.ROM` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
-| `ESPFIRM.BIN` | 384436 | Not bundled | Permission not verified; excluded from public release |
-| `M4FIRM.BIN` | 117588 | Not bundled | Permission not verified; excluded from public release |
-| `M4ROM.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
+| `DKSPEECH.ROM` | 16384 | Included | Maintainer-authorized speech firmware inclusion (10 December 2026); Dk'tronics Speech ROM 1.1; original rights retained; no independent redistribution grant verified |
 | `OS464.ROM` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `OS664.ROM` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
+| `sp0256-al2.bin` | 2048 | Included | Maintainer-authorized speech firmware inclusion (10 December 2026); General Instrument SP0256 internal speech ROM data; original rights retained; no independent redistribution grant verified |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

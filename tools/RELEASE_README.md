@@ -1,21 +1,52 @@
 # JEMU 2.0
 
-A Java platform for emulating classic computers and consoles, maintained by **devil-system** and based on [Richard Wilson's original JEMU](https://sourceforge.net/projects/jemu/).
+A Java platform for emulating classic computers and consoles, developed by **Markus Hohmann / Devil-System** and based on [Richard Wilson's original JEMU](https://sourceforge.net/projects/jemu/).
 
 **Initial public preview:** system compatibility varies. Several machines and expansion devices are still experimental. This release is not a claim that every supported title or hardware configuration has been verified.
 
 ## Run
 
-1. Download **JEMU-2.0.0-portable.zip** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).
+1. Download **JEMU-2.0.1-portable.zip** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).
 2. Extract the complete archive to a writable directory. Keep `JEMU.jar` and `system/` together.
 3. Use **Start_JEMU.bat** on Windows or `sh start_jemu.sh` on Linux/macOS. Java 8 or newer is required.
 4. The default computer is **Amstrad CPC 6128 Plus**. On the system cartridge, press F1 / emulated keypad-1 for BASIC.
 
 Alternatively, run `java -jar JEMU.jar`. The original firmware for many other machines must be installed separately. The current native Neo Geo Pocket library is supplied for Windows x86-64; other platforms need a suitable native build.
 
+## BASIC Workbench and interface styles
+
+Choose **Retro-Dark**, **Retro Bright**, **Terminal** or **Classic** at startup.
+The Retro variants share a compact layout with horizontal drive indicators and
+aligned display switches. Retro Bright uses a beige computer-style shell.
+Retro-Dark and Terminal give auxiliary tools and dialogs a dark style while
+preserving the main menu appearance.
+
+For **C64/SX-64 and CPC/Plus**, open **Extras → BASIC Workbench…**. It provides
+syntax highlighting, direct tokenized RAM transfer, reading programs back,
+RUN/Stop, scalar variables, token bytes, program history and C64 PETSCII editing.
+The workbench docks to the right of JEMU without moving the emulator window.
+Optional loopback TCP/JSON control is available on port 65021, read-only by default.
+
+Transfer programs at the BASIC Ready prompt. This first version has no automatic
+live synchronization, array inspector or automatic BASIC error breakpoints.
+VIC-20, PET and C16/Plus/4 adapters are not yet enabled.
+See the [workbench guide and remote protocol](BASIC_WORKBENCH.md).
+
+## CPC timing, speech and networking update (2.0.1)
+
+- CPC CRTC/Gate Array timing, display-enable and fetch-pipeline fixes for demanding demos; FDC transfer timing and mechanical sound corrections.
+- Faster warp mode, per-system last-medium restoration and eject support; snapshots are not restored automatically.
+- Amstrad SSA-1 and DK'tronics speech for CPC/Plus, with independent volume and optional tempo/pitch adjustment. [Speech guide](CPC_SPEECH_EN.md).
+- M4 IPv4 TCP client/server networking, DNS and a JEMU UDP extension. [Networking guide](M4_NETWORK_EN.md).
+- External SP0256-AL2, SP0256-012 and DK'tronics speech firmware included at the maintainer's request; [firmware notice](licenses/SPEECH-ROM-NOTICE.txt).
+
 ## Emulated systems
 
 See the [detailed system catalogue](SYSTEMS.md) for all computers, consoles and handhelds, model variants, configurable hardware and implementation limitations.
+
+## Screenshots
+
+Browse the [screenshot gallery by system](screenshots/README.md), including boot screens, games and demos captured in JEMU.
 
 ## ROM installation and copyright
 
@@ -24,11 +55,22 @@ See the [detailed system catalogue](SYSTEMS.md) for all computers, consoles and 
 - [Per-system instructions and rights review](ROM_REVIEW_EN.md)
 - [Firmware redistribution notes](ROM_RIGHTS_EN.txt)
 
-All firmware is **external to the JAR**. Only approved exact firmware images are included. Additional verified free images include **EmuTOS 1.0**, **Open80**, **Open81** and the **SAM Coupe system ROM**. Their source archives and license notices accompany the release.
+All firmware is **external to the JAR**. Only approved exact firmware images are included. Additional verified free images include **EmuTOS 1.0**, **Open80**, **Open81** and the **SAM Coupe system ROM**. Their source directories and license notices accompany the release.
 
 Original Amiga/Commodore ROMs, proprietary PC/video BIOS images, personal media and Cloanto keys are not distributed. A freely redistributable ROM can still be copyrighted: its original notices and license conditions remain in force.
 
 AROS is an open-source Amiga replacement, but JEMU does not yet support its separate extension-ROM mapping as a tested fallback. It is documented, not advertised as a working built-in replacement.
+
+## Applet-free desktop application
+
+JEMU runs as a standalone desktop application without the removed Java Applet
+API. Classic is a Swing panel; Retro and Terminal no longer create dummy
+applets. Java 8 and Java 26 startup and BASIC workbench checks have passed.
+
+For integrations, create systems with `Computer.createComputer("CPC6128")`
+or a model constructor such as `new C64("C64")`. The old Applet constructor
+argument has been removed. Files are loaded locally, with packaged resources
+as a fallback; ROMs remain external.
 
 ## Sources and builds
 

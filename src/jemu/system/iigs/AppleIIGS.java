@@ -570,7 +570,7 @@ protected void handleIOWrite(int address, int value) {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
 
         System.out.println("Loading file: " + name);

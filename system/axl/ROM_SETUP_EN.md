@@ -31,14 +31,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `5200.ROM` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `ATARIBAS.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `ATARIBAS1.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `ATARIOSA.ROM` | 10240 | Not bundled | Permission not verified; excluded from public release |
-| `ATARIOSB.ROM` | 10240 | Not bundled | Permission not verified; excluded from public release |
-| `ATARIXL.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `ATARIXL1.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `_axl1.txt` | 106067 | Not bundled | Permission not verified; excluded from public release |
-| `_axl2.txt` | 50507 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

@@ -257,13 +257,14 @@ def catalogue(manifest):
     return '\n'.join(lines)
 
 
-RIGHTS = '''JEMU FIRMWARE DISTRIBUTION NOTES - 9 December 2026
+RIGHTS = '''JEMU FIRMWARE DISTRIBUTION NOTES - 10 December 2026
 =================================================
 Firmware and emulator code have separate permissions. Copyright is retained
 even where redistribution is allowed. No blanket public-domain claim is made.
 The exact retained file hashes and reasons are recorded in
 tools/rom_redistribution_policy.json; ROM-manifest.json records each decision.
-Files without a verified allowlist entry are excluded from public builds.
+Files without an explicit hash allowlist entry are excluded from public builds.
+Documented maintainer-requested inclusion exceptions are identified separately.
 
 ORIGINAL AMSTRAD CPC FIRMWARE
 Original CPC firmware is retained under the documented Amstrad/Locomotive
@@ -285,6 +286,13 @@ verified; the Amstrad firmware grant is not asserted to cover it. JEMU's GPL
 does not apply to the game, and binary-only distribution does not remove its
 copyright. The packaging hash allowlist records this inclusion decision,
 not an independently verified license for the game.
+
+SPEECH FIRMWARE - MAINTAINER-REQUESTED INCLUSION
+SP0256-AL2 and SP0256-012 chip ROM data and the CPC DK'tronics Speech ROM are
+included as external files at the maintainer's explicit request on 10 December
+2026. Their original copyrights remain in force; JEMU's source license does not
+relicense these images. No independent redistribution grant was verified.
+See licenses/SPEECH-ROM-NOTICE.txt and the exact hashes in the packaging policy.
 
 ORIGINAL SPECTRUM FIRMWARE
 Retained original Sinclair/Amstrad system firmware follows Amstrad's permission;

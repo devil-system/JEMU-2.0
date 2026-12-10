@@ -1174,6 +1174,21 @@ public class Z80 extends Processor {
         return result;
     }
 
+    @Override
+    public int readMemoryWord(int address) {
+        // A Z80 word is two separate memory bus cycles. In particular a
+        // POP/LD at FFFF wraps its second byte to 0000, not to address 10000.
+        return readMemory(address & 0xffff)
+                | (readMemory((address + 1) & 0xffff) << 8);
+    }
+
+    @Override
+    public int writeMemoryWord(int address, int value) {
+        writeMemory(address & 0xffff, value & 0xff);
+        writeMemory((address + 1) & 0xffff, (value >>> 8) & 0xff);
+        return value & 0xffff;
+    }
+
     protected int inPort(int port) {
         cycle();
         cycle();

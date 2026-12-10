@@ -373,7 +373,7 @@ public class VZ extends Computer {
     int choosenDrive = 0;
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lowerName = name.toLowerCase();
         if (lowerName.endsWith(".dsk")) {
             if (hasFDC) {

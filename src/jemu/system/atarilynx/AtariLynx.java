@@ -14,7 +14,7 @@ public class AtariLynx extends Computer {
  }
  public void cycle(){mikey.tick();if(++fallback>=4000000/30){fallback=0;if((mikey.r[1]&8)==0||(mikey.r[9]&8)==0)frame();}}
  protected void frame(){fallback=0;if(display!=null&&frameSkip==0){int[] dst=display.getPixels();if(dst.length>=mikey.screen.length)System.arraycopy(mikey.screen,0,dst,0,mikey.screen.length);display.updateImage(false);}syncProcessor();}
- public void loadFile(int type,String filename)throws Exception{byte[] b=getFile(filename);if(b.length>=10&&b[6]=='B'&&b[7]=='S'&&b[8]=='9'&&b[9]=='3'){
+ public void loadFileImpl(int type,String filename)throws Exception{byte[] b=getFile(filename);if(b.length>=10&&b[6]=='B'&&b[7]=='S'&&b[8]=='9'&&b[9]=='3'){
    int start=(((b[2]&255)<<8)|(b[3]&255))-10;if(start<0||start+b.length>65536)throw new IOException("Homebrew RAM file outside 64 KB");homebrew=b;
   }else{cart.load(b,filename);homebrew=null;}reset();}
  boolean bootTrap(int pc){if(realBios||homebrew!=null)return false;

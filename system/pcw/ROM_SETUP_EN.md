@@ -35,12 +35,7 @@ Base requirements are given above. This inventory also contains optional extensi
 | `40027.ic801` | 1024 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `40103.ic109` | 8192 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `BOOT.ROM` | 275 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
-| `Disco1_LocoScript_v1.0_EN.dsk` | 194864 | Not bundled | Permission not verified; excluded from public release |
-| `Disco2_CPM_Plus_v1.1_EN.dsk` | 194864 | Not bundled | Permission not verified; excluded from public release |
-| `bootfile.emj` | 27001 | Not bundled | Permission not verified; excluded from public release |
 | `pcw8256.txt` | 24 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `pcw9512.txt` | 24 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
-| `pcw_8x_boot1.dsk` | 194864 | Not bundled | Permission not verified; excluded from public release |
-| `pcw_8x_boot2.dsk` | 194864 | Not bundled | Permission not verified; excluded from public release |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

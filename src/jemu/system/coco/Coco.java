@@ -368,7 +368,7 @@ public class Coco extends Computer {
     // ===================================================================
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
         byte[] data = getFile(name);
         if (data == null) throw new Exception("Cannot read file: " + name);

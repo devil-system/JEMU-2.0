@@ -15,9 +15,10 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
 
 
-    // ?? Timing constants (for 8 MHz operation) ??????????????????????????
-    protected static final int READ_TIME_FM  = 24 * 8;
-    protected static final int READ_TIME_MFM = 12 * 8;
+    // Controller-clock periods at 4 MHz: DD MFM transfers one byte every
+    // 32 us (250 kbit/s); FM transfers one byte every 64 us.
+    protected static final int READ_TIME_FM  = 64 * 4;
+    protected static final int READ_TIME_MFM = 32 * 4;
     protected static final int POLL_TIME     = 1024 * 8;
     protected static final int ROTATION_SPEED = 300;
 
@@ -211,7 +212,8 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
      * Start motor sound and reset timeout.
      */
     protected void startMotor() {
-        Samples.MOTOR.loop2();
+        // Commands renew the timeout; they must not rewind a running motor.
+        Samples.MOTOR.loop();
         motorTimeout = MOTOR_TIMEOUT_CYCLES;
     }
     
@@ -228,7 +230,8 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
      * different floppy-transfer sound while using the same uPD765A core.
      */
     protected void playTransferSound() {
-        Samples.TRACK.play();
+        // Reading/writing magnetic data does not move the head. Playing a
+        // step sample here produces artificial rattling on every transfer.
     }
 
     // ????????????????????????????????????????????????????????????????????
@@ -239,6 +242,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     public final void reset() {
         // Stop all sounds on reset
         stopAllSounds();
+        clearInterrupt();
         
         command = 0;
         pindex = 0;
@@ -503,10 +507,11 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     }
 
     protected final void seekEnd(int drv, int status0) {
+        boolean moved = dir[drv] != 0;
         st0[drv] = (st0[drv] & 4) | status0 | ST0_SEEK_END | drv;
         dir[drv] = 0;
         updateSeekSounds();
-        Samples.TRACK.play();
+        if (moved) Samples.TRACK.play();
         raiseInterrupt();
         if ((dir[0] | dir[1] | dir[2] | dir[3]) == 0) {
             seekNext = 0;
@@ -727,7 +732,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
         } else {
             data = buffer[offset++] & 0xFF;
             overrun = true;
-            next = count + countMFM;
+            next = count + ((command & 0x40) != 0 ? countMFM : countFM);
             status |= REQ_MASTER;
             // In ND mode the interrupt means the data register is ready,
             // not merely that sector search has started. PCW NMI handlers
@@ -756,7 +761,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
                 data = -1;
                 overrun = true;
             }
-            next = count + countMFM;
+            next = count + ((command & 0x40) != 0 ? countMFM : countFM);
             status |= REQ_MASTER;
             if (nonDma && perByteInterrupt && interruptDevice != null) {
                 interruptDevice.setInterrupt(interruptMask);

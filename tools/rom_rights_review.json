@@ -218,6 +218,9 @@
         "https://raw.githubusercontent.com/maziac/DeZog/main/documentation/amstrad-rom-permissions.txt",
         "https://cpc-emu.org/docu_e.html",
         "https://www.spinpoint.org/"
+      ],
+      "notes": [
+        "Speech firmware update, 10 December 2026: the applicable SP0256 speech ROMs and CPC DK'tronics ROM are included at the maintainer's explicit request. This is a separate inclusion decision, not a transfer of firmware rights or an extension of the emulator source license. See ../../licenses/SPEECH-ROM-NOTICE.txt."
       ]
     },
     "dragon": {
@@ -361,6 +364,9 @@
       "sources": [
         "https://docs.libretro.com/library/freeintv/",
         "https://github.com/GmEsoft/SP0256_CTS256A-AL2"
+      ],
+      "notes": [
+        "Speech firmware update, 10 December 2026: the applicable SP0256 speech ROMs and CPC DK'tronics ROM are included at the maintainer's explicit request. This is a separate inclusion decision, not a transfer of firmware rights or an extension of the emulator source license. See ../../licenses/SPEECH-ROM-NOTICE.txt."
       ]
     },
     "jaguar": {
@@ -537,7 +543,8 @@
         "https://github.com/simonowen/samrom"
       ],
       "notes": [
-        "System-ROM notice: ../../licenses/SAM-ROM.txt. The accompanying source directory is a reference for ROM30; its README documents the four-byte 3.1 variant."
+        "System-ROM notice: ../../licenses/SAM-ROM.txt. The accompanying source directory is a reference for ROM30; its README documents the four-byte 3.1 variant.",
+        "Speech firmware update, 10 December 2026: the applicable SP0256 speech ROMs and CPC DK'tronics ROM are included at the maintainer's explicit request. This is a separate inclusion decision, not a transfer of firmware rights or an extension of the emulator source license. See ../../licenses/SPEECH-ROM-NOTICE.txt."
       ]
     },
     "sega": {

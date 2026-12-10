@@ -32,31 +32,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `1541.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `901439-02.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901439-03.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901439-04.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901439-05.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901439-06.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901439-07.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901439-09.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901447-24.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901447-29.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901465-01.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `901465-02.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `901465-03.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `901465-20.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `901465-21.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `901465-22.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `901465-23.rom` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `901474-01.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `901474-02.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `charRom.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `charRom1.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
-| `charRom2.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
-| `charRomAlt1.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
-| `charRomAlt2.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
-| `charRomJa1.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
-| `charRomJa2.rom` | 1024 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

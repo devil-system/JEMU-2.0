@@ -628,7 +628,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     volatile boolean isLoading = false;
 
     @Override
-    public void loadFile(final int type, final String name) throws Exception {
+    public void loadFileImpl(final int type, final String name) throws Exception {
         if (isLoading) {
             return;
         }

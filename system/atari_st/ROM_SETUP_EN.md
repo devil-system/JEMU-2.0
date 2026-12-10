@@ -32,13 +32,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `TOS v1.04 (1989)(Atari Corp)(Mega ST)(DE)[a][Rainbow TOS].img` | 196608 | Not bundled | Permission not verified; excluded from public release |
-| `TOS v4.04 (1993)(Atari Corp)[a].img` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `TOS.ROM` | 196608 | Not bundled | Permission not verified; excluded from public release |
-| `TOS100UK.IMG` | 196608 | Not bundled | Permission not verified; excluded from public release |
-| `TOSB.ROM` | 196608 | Not bundled | Permission not verified; excluded from public release |
-| `TOSC.ROM` | 196608 | Not bundled | Permission not verified; excluded from public release |
 | `emutos.img` | 524288 | Included | EmuTOS 1.0 GPL-2.0-or-later; exact official image matched; source and license in firmware_sources/ and licenses/ |
-| `st.img` | 196608 | Not bundled | Permission not verified; excluded from public release |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

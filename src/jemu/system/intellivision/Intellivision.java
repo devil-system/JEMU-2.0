@@ -146,7 +146,7 @@ public class Intellivision extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         if (data == null) return;
         String lower = name.toLowerCase(java.util.Locale.ROOT);

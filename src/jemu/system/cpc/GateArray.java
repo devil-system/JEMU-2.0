@@ -13,6 +13,12 @@ import jemu.core.renderer.*;
  * @version 1.0
  */
 public class GateArray extends MonitorRenderer implements CRTCListener, jemu.core.device.VideoBusActivity.Source {
+    // The free-running oscillator stays within 63..65 us. Its temporary PLL
+    // correction needs headroom beyond that range to acquire phase at either
+    // boundary (e.g. R0=64). Clamping both to 65 us leaves a stable but shifted
+    // picture whenever the incoming pulse is ahead of the monitor retrace phase.
+    @Override protected int horizontalSyncMinimum() { return HSYNC_MIN - HSYNC_MAX_DEC; }
+    @Override protected int horizontalSyncMaximum() { return HSYNC_MAX + HSYNC_MAX_INC; }
     private final transient jemu.core.device.VideoBusActivity videoBusActivity=new jemu.core.device.VideoBusActivity();
     public jemu.core.device.VideoBusActivity getVideoBusActivity(){return videoBusActivity;}
 
@@ -26,6 +32,8 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     protected Z80 z80;
     protected Basic6845 crtc;
     protected int r52;
+    private boolean pendingHSyncIrq;
+    private boolean pendingVSyncHSync;
     protected int vSyncInt = 0;
     protected int interruptMask;
     protected int hSyncCount;
@@ -55,6 +63,11 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     protected int[] palTranslate = new int[4096];
     protected boolean halfSize = false;
     protected int screenData;
+    // The RAM word fetched in this character slot is displayed in the next
+    // slot (CRTC Compendium 9.2.2, C0 versus C0 displayed by the GA). Keep
+    // display enable alongside the word; mode and ink latches remain live.
+    private int displayData;
+    private boolean displayEnable, delayedDisplayEnable;
 
     protected static final int[] maTranslate = new int[0x10000];
 
@@ -183,6 +196,10 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     @Override
     public void reset() {
         r52 = 0;
+        screenData = displayData = 0;
+        displayEnable = delayedDisplayEnable = false;
+        pendingHSyncIrq = false;
+        pendingVSyncHSync = false;
         setScreenMode(0);
         for (int i = 0; i < 33; i++) {
             inks[i] = 0xff000000;
@@ -254,10 +271,21 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
 
     @Override
     public void cycle() {
+        // The GA clocks its interrupt divider one character after the CRTC
+        // HSYNC falling edge. Counting in the callback advances interrupt
+        // acceptance by four Z80 T states and breaks raster synchronisation.
+        if (pendingHSyncIrq) {
+            pendingHSyncIrq = false;
+            countHSyncIrq(pendingVSyncHSync);
+        }
+        displayData = screenData & 0xffff;
         int addr = maTranslate[crtc.getMA()] + ((crtc.getRA() & 0x07) << 11);
         screenData = (screenData & 0xffff) << 16 | (memory[addr] & 0xff)
                 | ((memory[addr + 1] & 0xff) << 8);
         videoBusActivity.transfer(2);
+        renderer = vSyncCount > 0 || crtc.isHSync() ? syncRenderer
+                : (delayedDisplayEnable ? defRenderer : borderRenderer);
+        delayedDisplayEnable = displayEnable;
         if (scanStarted) {
             if (hPos < HOFFSEND) {
                 renderer.render();
@@ -319,27 +347,31 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     public void hSyncEnd() {
         debug = cpc.getMode() != CPC.RUN;
         endHSync();
+        pendingHSyncIrq = true;
+        pendingVSyncHSync = vSyncInt > 0;
+        renderer = vSyncCount > 0 ? syncRenderer
+                : (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
+    }
+
+    private void countHSyncIrq(boolean afterVSync) {
         if (++r52 == 52) {
             r52 = 0;
             setInterruptMask(interruptMask | 0x80);
         }
-        if (vSyncInt > 0 && --vSyncInt == 0) {
+        if (afterVSync && vSyncInt > 0 && --vSyncInt == 0) {
             if (r52 >= 32) {
                 setInterruptMask(interruptMask | 0x80);
             }
             r52 = 0;
         }
-        renderer = vSyncCount > 0 ? syncRenderer
-                : (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
     }
 
     public void hDispEnd() {
-        renderer = vSyncCount > 0 || crtc.isHSync() ? syncRenderer : borderRenderer;
+        displayEnable = false;
     }
 
     public void hDispStart() {
-        renderer = vSyncCount > 0 || crtc.isHSync() ? syncRenderer
-                : (crtc.isVDisp() ? defRenderer : borderRenderer);
+        displayEnable = true;
     }
 
     @Override
@@ -349,6 +381,10 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
         vSyncCount = 32;
         renderer = syncRenderer;
         vSyncInt = 2;
+        // The divider is clocked one character after the HSYNC edge. If
+        // VSYNC starts in between, that older edge must not become the first
+        // of the two HSYNCs following VSYNC (R2+R3 can straddle C0=0).
+        pendingVSyncHSync = false;
     }
 
     @Override
@@ -411,7 +447,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
 
         @Override
         public void render() {
-            int val = (screenData & 0xffff) << 3;
+            int val = displayData << 3;
             for (int i = 0; i < 8; i++) {
                 pixels[offset++] = inks[halfMap[val++]];
             }
@@ -423,7 +459,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
 
         @Override
         public void render() {
-            int val = (screenData & 0xffff) << 4;
+            int val = displayData << 4;
             for (int i = 0; i < 16; i++) {
                 pixels[offset++] = inks[fullMap[val++]];
             }
@@ -442,7 +478,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                     pixels[offset++] = pix;
                 }
             } else if (renderer == defRenderer) {
-                int val = ((screenData & 0xffff) << 3) + endPix;
+                int val = (displayData << 3) + endPix;
                 for (int i = endPix; i < 8; i++) {
                     pixels[offset++] = inks[halfMap[val++]];
                 }
@@ -466,7 +502,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                     pixels[offset++] = pix;
                 }
             } else if (renderer == defRenderer) {
-                int val = (screenData & 0xffff) << 3;
+                int val = displayData << 3;
                 for (int i = 0; i < endPix; i++) {
                     pixels[offset++] = inks[halfMap[val++]];
                 }
@@ -491,7 +527,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                     pixels[offset++] = pix;
                 }
             } else if (renderer == defRenderer) {
-                int val = ((screenData & 0xffff) << 4) + endPix;
+                int val = (displayData << 4) + endPix;
                 for (int i = endPix; i < 16; i++) {
                     pixels[offset++] = inks[fullMap[val++]];
                 }
@@ -515,7 +551,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                     pixels[offset++] = pix;
                 }
             } else if (renderer == defRenderer) {
-                int val = (screenData & 0xffff) << 4;
+                int val = displayData << 4;
                 for (int i = 0; i < endPix; i++) {
                     pixels[offset++] = inks[fullMap[val++]];
                 }

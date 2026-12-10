@@ -79,7 +79,7 @@ public class Jaguar extends Computer {
     }
     public void initialise(){if(!GraphicsEnvironment.isHeadless())audio=new JaguarAudio();super.initialise();}
     public synchronized void reset(){boolean resume=isRunning();stop();try{machine.reset();cpu.reset();buttons=keypad=frames=0;deadline=0;error=null;if(audio!=null)audio.flush();}catch(IOException e){fail(e);}finally{if(resume&&error==null)start();}}
-    public void loadFile(int type,String filename)throws Exception{
+    public void loadFileImpl(int type,String filename)throws Exception{
         String lower=filename.toLowerCase();if(lower.endsWith(".cue")||lower.endsWith(".chd"))throw new IOException("Jaguar CD is not connected in this initial integration");
         boolean resume=isRunning();stop();try{machine.load(Paths.get(filename));cpu.reset();buttons=keypad=frames=0;deadline=0;error=null;if(audio!=null)audio.flush();}finally{if(resume)start();}
     }

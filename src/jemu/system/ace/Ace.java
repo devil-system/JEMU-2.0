@@ -52,7 +52,7 @@ public class Ace extends Computer {
     public Dimension getDisplaySize(boolean large){return new Dimension(336,304);}public Dimension getDisplayScale(boolean large){return large?Display.SCALE_2:Display.SCALE_1;}
     public int getBorderColor(){return 0;}public void setPalette(int n){}
     public String getScreenText(){StringBuilder s=new StringBuilder();for(int i=0;i<768;i++){int c=memory.video[i]&127;s.append(c>=32&&c<127?(char)c:' ');if((i&31)==31)s.append('\n');}return s.toString();}
-    public void loadFile(int type,String name)throws Exception{byte[] b=getFile(name);if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".ace"))loadSnapshot(b);else if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".tap")){tape=new AceTape(b);}else throw new IOException("Ace supports .tap cassette images and .ace snapshots");}
+    public void loadFileImpl(int type,String name)throws Exception{byte[] b=getFile(name);if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".ace"))loadSnapshot(b);else if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".tap")){tape=new AceTape(b);}else throw new IOException("Ace supports .tap cassette images and .ace snapshots");}
     private static int word(byte[] b,int a){return(b[a]&255)|((b[a+1]&255)<<8);}
     public void loadSnapshot(byte[] b)throws IOException{
         byte[] image=new byte[65536];int dest=8192,pos=0;boolean end=false;

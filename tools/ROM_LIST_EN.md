@@ -101,6 +101,10 @@
 
 | Add-on | Destination folder | Additional files |
 |---|---|---|
+| CPC / Plus Amstrad SSA-1 | `system/cpc/rom/` | `sp0256-al2.bin` (2,048 bytes) — included chip data; no CPC extension ROM required |
+| CPC / Plus DK'tronics Speech | `system/cpc/rom/` | `sp0256-al2.bin` (2,048 bytes) + `DKSPEECH.ROM` (16,384 bytes) — included; driver is selected automatically in ROM slot 5 |
+| SAM Coupe VoiceBox | `system/samcoupe/rom/` | `sp0256-al2.bin` (2,048 bytes) — included optional speech-chip data |
+| Intellivision Intellivoice / AL2 tool | `system/intellivision/rom/` | `sp0256-012.bin` + `sp0256-al2.bin` (2,048 bytes each) — included speech-chip data; EXEC/GROM are separate |
 | CPCDOS | `system/cpc/rom/` | `CPCDOS.ROM` — included |
 | CPC M4 | `system/cpc/rom/` | `M4ROM.ROM`; `M4FIRM.BIN` / `ESPFIRM.BIN` are separate firmware resources, not CPC system ROMs |
 | Spectrum Interface 1 | Model's Spectrum ROM folder | `IF1-2.ROM` (e.g. `system/spectrum128k/rom/`) |

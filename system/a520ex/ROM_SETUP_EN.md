@@ -31,14 +31,8 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `#readme.txt` | 1573 | Not bundled | Permission not verified; excluded from public release |
 | `AMSDOS.ROM` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
-| `bdos.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
 | `cpc6128.rom` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
 | `cpc6128u.rom` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
-| `sym-romA.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `sym-romB.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `sym-romC.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `sym-romD.rom` | 10496 | Not bundled | Permission not verified; excluded from public release |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

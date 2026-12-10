@@ -460,7 +460,7 @@ public class Aleste520EX extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         if (data != null && data.length >= 0x100) {
             String id = new String(data, 0, Math.min(8, data.length));

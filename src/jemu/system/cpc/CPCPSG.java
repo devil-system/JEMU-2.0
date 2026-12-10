@@ -31,6 +31,8 @@ public class CPCPSG extends AY_3_8910 {
     @Override public void setRegister(int register,int value){super.setRegister(register,value);refreshOutput();boardAccess(register,true);}
     @Override public void cycle(){super.cycle();refreshOutput();sumLeft+=a16+b16;sumRight+=b16+c16;cycles++;}
     /** Time average prevents short DAC writes/tones vanishing between host samples. */
-    public long sample16(int expansion,int tapeLeft,int tapeRight){double left=cycles==0?a16+b16:sumLeft/(double)cycles,right=cycles==0?b16+c16:sumRight/(double)cycles;sumLeft=sumRight=0;cycles=0;if(expansion!=Integer.MIN_VALUE){left=left*.75+expansion*.5;right=right*.75+expansion*.5;}left+=tapeLeft;right+=tapeRight;highLeft=left-previousLeft+.999*highLeft;highRight=right-previousRight+.999*highRight;previousLeft=left;previousRight=right;int l=(int)Math.round(highLeft),r=(int)Math.round(highRight);return ((long)Math.max(-32768,Math.min(32767,l))<<32)|(Math.max(-32768,Math.min(32767,r))&0xffffffffL);}
+    public long sample16(int expansion,int tapeLeft,int tapeRight){return sample16(expansion,tapeLeft,tapeRight,0);}
+    /** Speech has its own full-level input, independent of the legacy DAC mix. */
+    public long sample16(int expansion,int tapeLeft,int tapeRight,int speech){double left=cycles==0?a16+b16:sumLeft/(double)cycles,right=cycles==0?b16+c16:sumRight/(double)cycles;sumLeft=sumRight=0;cycles=0;if(expansion!=Integer.MIN_VALUE){left=left*.75+expansion*.5;right=right*.75+expansion*.5;}left+=tapeLeft+speech;right+=tapeRight+speech;highLeft=left-previousLeft+.999*highLeft;highRight=right-previousRight+.999*highRight;previousLeft=left;previousRight=right;int l=(int)Math.round(highLeft),r=(int)Math.round(highRight);return ((long)Math.max(-32768,Math.min(32767,l))<<32)|(Math.max(-32768,Math.min(32767,r))&0xffffffffL);}
     @Override public void reset(){super.reset();a16=b16=c16=cycles=0;sumLeft=sumRight=0;previousLeft=previousRight=highLeft=highRight=0;}
 }

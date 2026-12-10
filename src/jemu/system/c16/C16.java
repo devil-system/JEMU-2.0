@@ -217,7 +217,7 @@ public class C16 extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         if (data == null || data.length < 3) return;
 

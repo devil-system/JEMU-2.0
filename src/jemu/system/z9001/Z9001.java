@@ -238,7 +238,7 @@ public class Z9001 extends Computer {
     @Override public int getBorderColor() { return color ? COLORS[speakerControl >> 3 & 7] : 0; }
     @Override public void setPalette(int index) { render(); }
     @Override public Disassembler getDisassembler() { return diss; }
-    @Override public void loadFile(int type, String name) throws Exception {
+    @Override public void loadFileImpl(int type, String name) throws Exception {
         KCProgramImage image = KCProgramImage.decode(getFile(name));
         for (int i = 0; i < image.data.length; i++) {
             int a = image.address + i;

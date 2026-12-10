@@ -40,7 +40,10 @@ public class Drive extends Device {
         return changed;
     }
 
+    private Runnable ejectListener;
+    public void setEjectListener(Runnable listener) { ejectListener = listener; }
     public void removeDisc() {
+        if (ejectListener != null) ejectListener.run();
         for (int i = 0; i < discs.length; i++) {
             discs[i] = null;
         }

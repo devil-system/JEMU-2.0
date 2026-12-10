@@ -1,5 +1,7 @@
 package jemu.system.cpc;
 
+import jemu.core.device.WarpTiming;
+
 import java.awt.*;
 import java.awt.event.*;
 import jemu.core.*;
@@ -171,14 +173,27 @@ public class CPCPlus extends Computer {
     }
 
     public boolean isWarp = false;
+    private boolean warpRenderFrame;
+    private final WarpTiming warpTiming = new WarpTiming();
+    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
     boolean altKey = false;
 
     public void toggleWarp() {
         isWarp = !isWarp;
         display.showMessage(40, 10, "WARP MODE " + (isWarp ? "ENABLED" : "DISABLED"));
-        z80.setCyclesPerSecond(isWarp ? CYCLES_PER_SECOND_WARP : CYCLES_PER_SECOND);
-        psg.setClockSpeed((isWarp ? CYCLES_PER_SECOND_WARP : CYCLES_PER_SECOND) >> 2);
-        audioAdd = psg.getSoundPlayer().getClockAdder((isWarp ? AUDIO_TEST_WARP : AUDIO_TEST), (isWarp ? CYCLES_PER_SECOND_WARP : CYCLES_PER_SECOND) >> 2);
+        z80.setCyclesPerSecond(CYCLES_PER_SECOND);
+        psg.setClockSpeed(CYCLES_PER_SECOND >> 2);
+        audioAdd = psg.getSoundPlayer().getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND >> 2);
+        psg.getSoundPlayer().setUnrestrictedPlayback(isWarp);
+        audioCount = 0;
+        if (isWarp) warpTiming.start(z80.getCycles());
+        else {
+            asic.setRendering(frameSkip == 0);
+            psg.getSoundPlayer().resync();
+            psg.getSoundPlayer().getUpdates();
+            startTime = timer != null ? timer.getCount() : System.currentTimeMillis();
+            startCycles = z80.getCycles();
+        }
     }
     
     public void loadCartridge(byte[] data) {
@@ -204,8 +219,12 @@ public class CPCPlus extends Computer {
         try {
             clock = 0;
             super.reset();
+            if (fdc != null) fdc.reset();
             memory.reset();
             extensions.reset();
+            // Computer.reset() only resets the CPU. In particular, the CRTC
+            // retains its ASIC vertical-scroll/address state after a demo.
+            crtc.reset();
             asic.reset();
             keyboard.reset();
 
@@ -249,8 +268,8 @@ public class CPCPlus extends Computer {
                 }
                 psg.cycle();
                 if ((audioCount += audioAdd) >= AUDIO_TEST) {
-                    int expansion=extensions.dac.isEnabled()?extensions.dac.readSample():Integer.MIN_VALUE;
-                    long stereo=((CPCPSG)psg).sample16(expansion,0,0);
+                    int expansion=extensions.readAudioSample();
+                    long stereo=((CPCPSG)psg).sample16(expansion,0,0,extensions.speech.readSample());
                     psg.getSoundPlayer().writeStereo16((int)(stereo>>32),(int)stereo);
                     audioCount -= AUDIO_TEST;
                 }
@@ -267,11 +286,20 @@ public class CPCPlus extends Computer {
     @Override
     public void setFrameSkip(int value) {
         super.setFrameSkip(value);
-        asic.setRendering(value == 0);
+        asic.setRendering(!isWarp && value == 0);
     }
     
     public void vSync() {
         autotype.tick();
+        if (isWarp) {
+            if (warpRenderFrame && display != null) {
+                extensions.render(display,getDisplaySize(true));
+                display.updateImage(false);
+            }
+            warpRenderFrame = warpTiming.frame(z80.getCycles(), CYCLES_PER_SECOND, psg.getSoundPlayer());
+            asic.setRendering(warpRenderFrame);
+            return;
+        }
         if (frameSkip == 0) {
             extensions.render(display,getDisplaySize(true));
             display.updateImage(true);
@@ -432,7 +460,7 @@ public class CPCPlus extends Computer {
     protected static final String SNA_HEADER = "MV - SNA";
     
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         String extension = name.toLowerCase();
         

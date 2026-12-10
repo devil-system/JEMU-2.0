@@ -334,7 +334,7 @@ public class SMS extends Computer {
     // File Loading
     // ======================================================================
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         if (data == null) {
             throw new Exception("Could not load file: " + name);

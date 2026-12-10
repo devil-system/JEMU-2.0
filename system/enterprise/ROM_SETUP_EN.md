@@ -31,73 +31,7 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `asmon15.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `basic20.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `basic21.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `brd.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `cpc464.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `cpc6128.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `cpc664.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
 | `cpc_amsdos.rom` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
-| `cyrus.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `edcw.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `ep-plus.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `epd17l12.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `epd17z12.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `epd19hft.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `epd19uk.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `epdos_z.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `epfileio.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `esb.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `esp.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `exdos10.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `exdos13.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exdos13isdos10esp.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exdos13isdos10hun.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exdos14isdos10uk-brd.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exdos14isdos10uk-esp.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exdos14isdos10uk-hfont.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exdos14isdos10uk.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exos20.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exos21.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `exos22.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos23.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos232esp.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos232hun.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos232uk.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos24brd.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos24es.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos24hu.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `exos24uk.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `fenas12.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `forth.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `genmon.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `heass10hfont.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `heass10uk.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `heassekn.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `hun.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `ide.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `ide12.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `iview.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `lisp.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `pascal11.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `pascal12.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `pasians.rom` | 65536 | Not bundled | Permission not verified; excluded from public release |
-| `paszians.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `sdext05.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `tpt.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `zt18ekn.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zt18hfnt.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zt18hun.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zt18uk.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zt19ekn.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zt19hfnt.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zt19hun.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zt19uk.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zx128.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zx41.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `zx41uk.rom` | 32768 | Not bundled | Permission not verified; excluded from public release |
 | `zx48.rom` | 16384 | Included | Original Amstrad/Sinclair firmware; redistribution permission, copyright retained |
-| `zx48gw03.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

@@ -11,6 +11,23 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    'jemu/system/cpc/M4Network.java',
+    'jemu/system/cpc/CPCPSG.java',
+    'jemu/core/device/sound/SP0256.java', 'jemu/system/samcoupe/SamSp0256.java',
+    'jemu/system/cpc/CPCSpeech.java', 'jemu/system/cpc/CPCExtensions.java',
+    'jemu/core/device/storage/floppy/Drive.java',
+    'jemu/ui/ClassicMenuHost.java',
+    'jemu/ui/EmulatorMenuHost.java',
+
+    'jemu/core/renderer/MonitorRenderer.java',
+    'jemu/core/device/WarpTiming.java',
+    'jemu/core/device/sound/JavaSound.java',
+    'jemu/core/device/storage/floppy/C1541.java',
+    'jemu/core/cpu/Z80.java',
+    'jemu/core/device/storage/floppy/UPD765A.java',
+    'jemu/system/pcw16/PCW16FDC.java',
+    'jemu/core/device/sound/SoundPlayer.java',
+    'jemu/core/device/sound/JavaSound16.java',
     # Applet-free constructors and their callers must be rebuilt together.
     'jemu/system/a1200/Amiga1200.java',
     'jemu/system/a5105/A5105.java',
@@ -29,6 +46,8 @@ CHANGED = [
     'jemu/system/cobra2/Cobra2.java',
     'jemu/system/coco/Coco.java',
     'jemu/system/cpc/CPC.java',
+    'jemu/system/cpc/CPC6845.java',
+    'jemu/system/cpc/GateArray.java',
     'jemu/system/cpc/CPCPlus.java',
     'jemu/system/einstein/Einstein.java',
     'jemu/system/electron/Electron.java',
@@ -177,6 +196,7 @@ def main():
 
     with ZipFile(ROOT/'JEMU.jar') as jar:
         compiled_entries = set(jar.namelist())
+        compiled_entries.update(p.relative_to(classes).as_posix() for p in classes.rglob("*.class"))
         for entry in jar.infolist():
             if not entry.is_dir():collect(entry.filename, jar.read(entry), 'JAR:'+entry.filename, 0)
         for base, prefix, priority in [(ROOT/'src/jemu/system', 'jemu/system', 1), (ROOT/'system', 'jemu/system', 2)]:
@@ -190,6 +210,9 @@ def main():
             target.write_bytes(item['data'])
 
         systems = {canonical(p.name) for p in (ROOT/'src/jemu/system').iterdir() if p.is_dir()}
+        # Published source exports omit alias-only source folders. Keep their
+        # external runtime/media directories (Plus, ZX80/81, SMS, etc.) too.
+        systems.update(p.name for p in (ROOT/'system').iterdir() if p.is_dir())
         systems.update({'amiga600', 'amiga1200_030', 'amiga1200_040'})
         for name in sorted(systems):
             for folder in ('rom', 'file', 'state', 'save'):(out/'system'/name/folder).mkdir(parents=True, exist_ok=True)
@@ -272,13 +295,28 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    if (ROOT / 'SYSTEMS.md').is_file():
-        shutil.copy2(ROOT / 'SYSTEMS.md', out / 'SYSTEMS.md')
+    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md'):
+        if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
+            shutil.copy2(ROOT / name, out / name)
+    for name in ('CloantoRomTest.java', 'RELEASE_README.md'):
+        source = ROOT / 'tools' / name
+        target = out / 'tools' / name
+        if source.is_file() and source.resolve() != target.resolve():
+            shutil.copy2(source, target)
+    for model in systems:
+        for name in ('README.md', 'ATOMULATOR-LICENSE.txt'):
+            source = ROOT / 'system' / model / name
+            target = out / 'system' / model / name
+            if source.is_file() and source.resolve() != target.resolve():
+                shutil.copy2(source, target)
     manifest = {'source_files':copied,'systems':sorted(systems),'excluded_jar_entries':excluded,'conflicts':conflicts,
         'roms':[dict(path=i['path'].as_posix(),size=len(i['data']),sha256=hashlib.sha256(i['data']).hexdigest(),origin=i['origin']) for i in sorted(firmware.values(),key=lambda i:i['path'].as_posix())]}
     (out/'ROM-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     from release_rom_setup import prepare_release
     prepare_release(out, ROOT)
+    for notice in (ROOT / "licenses").glob("*.txt"):
+        target = out / "licenses" / notice.name
+        if target.resolve() != notice.resolve(): shutil.copy2(notice, target)
     print('Release:',out,'ROM resources:',len(firmware),'source files:',copied,'excluded JAR entries:',len(excluded))
 
 

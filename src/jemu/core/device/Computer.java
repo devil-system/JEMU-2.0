@@ -874,7 +874,174 @@ public abstract class Computer extends Device implements Runnable {
 
     public abstract void keyReleased(KeyEvent e);
 
-    public void loadFile(int type, String name) throws Exception {
+    private boolean mediaSession;
+    private boolean restoringMedia;
+    private int mediaLoadDepth;
+
+    private String mediaSetting(String suffix) {
+        return "MEDIA_" + canonicalModelKey(getName()) + "_" + suffix;
+    }
+
+    public final String getLastMediaPath() {
+        String path = Settings.get(mediaSetting("PATH"), "");
+        if (!path.isEmpty() && !restartMedium(path, Settings.get(mediaSetting("LOADER"), "load"))) {
+            forgetLastMedia(); // Migrate entries saved before snapshots were excluded.
+            return "";
+        }
+        return path;
+    }
+
+    private static boolean restartMedium(String name, String loader) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        // A state/program is not an inserted medium, even if it was loaded
+        // through the same file dialog as a disk or cartridge.
+        if (lower.matches(".*\\.(sna|z80|state|a5s|igs|vsf|vs20|ace|srm|bas|prg|p|o|80|81|xex|nex)$")) return false;
+        if (!loader.equals("load")) return true; // Explicit disk/HDD/CD mount.
+        if (lower.endsWith(".gz")) return restartMedium(name.substring(0, name.length() - 3), loader);
+        if (lower.endsWith(".zip")) {
+            try (ZipFile zip = new ZipFile(name)) {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                boolean medium = false;
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    if (!entry.isDirectory() && !entry.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
+                        medium |= restartMedium(entry.getName(), "load");
+                }
+                return medium;
+            } catch (IOException ignored) { return false; }
+        }
+        return lower.matches(".*\\.(dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
+    }
+
+    /** Clear the restart entry as well as preventing restoration on eject. */
+    public final void forgetLastMedia() {
+        Settings.set(mediaSetting("PATH"), "");
+        Settings.set(mediaSetting("TYPE"), "0");
+        Settings.set(mediaSetting("LOADER"), "load");
+    }
+
+    /** Clear native persistent mounts before the front end creates a clean machine. */
+    public final void ejectLastMedia() throws Exception {
+        String path = getLastMediaPath();
+        String loader = Settings.get(mediaSetting("LOADER"), "load");
+        String method = null;
+        if (loader.equals("mountHardDisk")) method = "ejectHardDisk";
+        else if (loader.equals("mountCDROM")) method = "ejectCDROM";
+        else if (loader.equals("load") && !path.isEmpty()) {
+            // Acorn models also expose HDD/CD mounts through their file loader.
+            // Their native ejectors clear the existing EXTRAS_* mount settings.
+            String lower = path.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".iso") || lower.endsWith(".cue") || lower.endsWith(".bin")) method = "ejectCDROM";
+            else if (new File(path).length() >= 2097152) method = "ejectHardDisk";
+        }
+        if (method != null) try {
+            getClass().getMethod(method).invoke(this);
+        } catch (NoSuchMethodException absent) {
+            // Other models discard their removable media with the cold restart.
+        } catch (InvocationTargetException error) {
+            if (error.getCause() instanceof Exception) throw (Exception)error.getCause();
+            throw error;
+        }
+        forgetLastMedia();
+    }
+
+    private void rememberMedia(int type, String name, String loader) throws IOException {
+        if (!mediaSession || restoringMedia || name == null) return;
+        File file = new File(name);
+        if (!file.isFile()) file = new File(jemu.util.RomFiles.applicationDirectory(), name);
+        if (!file.isFile()) return;
+        if (!restartMedium(file.getPath(), loader)) return;
+        Settings.set(mediaSetting("TYPE"), Integer.toString(type));
+        Settings.set(mediaSetting("LOADER"), loader);
+        Settings.set(mediaSetting("PATH"), file.getCanonicalPath());
+    }
+
+    /** Preserve specialised mount operations, including their drive number. */
+    public final void loadMountedMedia(String loader, int slot, String path) throws Exception {
+        if (!Arrays.asList("mountDisk", "mountFloppy", "mountHardDisk", "mountCDROM").contains(loader))
+            throw new IllegalArgumentException("Unsupported media operation: " + loader);
+        mediaLoadDepth++;
+        try {
+            if (loader.equals("mountDisk") || loader.equals("mountFloppy"))
+                getClass().getMethod(loader, int.class, String.class).invoke(this, slot, path);
+            else getClass().getMethod(loader, String.class).invoke(this, path);
+            rememberMedia(slot, path, loader);
+        } catch (InvocationTargetException error) {
+            if (error.getCause() instanceof Exception) throw (Exception)error.getCause();
+            throw error;
+        } finally { mediaLoadDepth--; bindMediaDrives(); }
+    }
+
+    public final void forgetMountedMedia(String loader, int slot) {
+        if (loader.equals(Settings.get(mediaSetting("LOADER"), "load"))
+                && slot == Settings.getInt(mediaSetting("TYPE"), 0)) forgetLastMedia();
+    }
+
+    public final void forgetLastTapeMedia() {
+        String path = getLastMediaPath().toLowerCase(Locale.ROOT);
+        if (path.matches(".*\\.(tap|tzx|cdt|csw|uef|wav|mtx|t64|cas|k7|gz)$")) forgetLastMedia();
+    }
+
+    private void bindMediaDrives() {
+        if (!mediaSession) return;
+        Drive[] drives = getFloppyDrives();
+        if (drives == null) return;
+        for (Drive drive : drives) if (drive != null) drive.setEjectListener(() -> {
+            if (restoringMedia || mediaLoadDepth != 0) return;
+            String saved = getLastMediaPath();
+            if (saved.isEmpty()) return;
+            for (int head = 0; head < 2; head++) {
+                DiscImage disk = drive.getDisc(1 << head);
+                if (disk != null) try {
+                    if (new File(disk.getName()).getCanonicalPath().equals(new File(saved).getCanonicalPath())) {
+                        forgetLastMedia(); break;
+                    }
+                } catch (IOException ignored) { }
+            }
+        });
+    }
+
+    /** Called by either front end after hardware and user options are ready. */
+    public final void beginMediaSession(boolean restore) {
+        mediaSession = true;
+        bindMediaDrives();
+        String path = getLastMediaPath();
+        if (!restore || path.isEmpty()) return;
+        if (!new File(path).isFile()) {
+            if (display != null) display.showMessage(10, 10, "Last medium not found: " + new File(path).getName(), 150);
+            return;
+        }
+        restoringMedia = true;
+        try {
+            String loader = Settings.get(mediaSetting("LOADER"), "load");
+            int type = Settings.getInt(mediaSetting("TYPE"), TYPE_UNKNOWN);
+            if (loader.equals("load")) loadFile(type, path);
+            else loadMountedMedia(loader, type, path);
+        } catch (Exception error) {
+            System.err.println("Could not restore medium for " + getName() + ": " + path);
+            error.printStackTrace();
+            if (display != null) display.showMessage(10, 10, "Could not reload: " + new File(path).getName(), 150);
+        } finally {
+            restoringMedia = false;
+        }
+    }
+
+    /** All machine loaders enter here; only successful outer loads are saved. */
+    public final void loadFile(int type, String name) throws Exception {
+        boolean outer = mediaLoadDepth++ == 0;
+        try {
+            loadFileImpl(type, name);
+            if (outer && mediaSession && !restoringMedia && name != null) {
+                rememberMedia(type, name, "load");
+            }
+        } finally {
+            mediaLoadDepth--;
+            bindMediaDrives();
+        }
+    }
+
+    protected void loadFileImpl(int type, String name) throws Exception {
+        throw new UnsupportedOperationException("No file loader for " + getName());
     }
 
     public abstract Dimension getDisplaySize(boolean large);

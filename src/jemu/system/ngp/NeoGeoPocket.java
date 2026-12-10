@@ -45,7 +45,7 @@ public class NeoGeoPocket extends Computer {
         try{if(machine!=null)machine.reset();cpu.reset();buttons=0;frames=0;lastFrame=0;emulationError=null;if(audio!=null)audio.flush();}
         finally{if(resume)start();}
     }
-    public void loadFile(int type,String filename)throws Exception{
+    public void loadFileImpl(int type,String filename)throws Exception{
         byte[] bytes=getFile(filename);if(bytes==null)throw new IOException("Cannot read cartridge: "+filename);
         boolean resume=isRunning();stop();
         try{machine.load(bytes);cpu.reset();buttons=0;frames=0;lastFrame=0;emulationError=null;if(audio!=null)audio.flush();}

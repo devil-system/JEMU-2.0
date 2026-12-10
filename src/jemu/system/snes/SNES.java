@@ -1258,7 +1258,7 @@ public class SNES extends Computer {
     //  byte, and all sub-systems are reset.
     // =========================================================================
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
         if (lower.endsWith(".srm")) {
             name = name.replace(".srm", ".sfc");

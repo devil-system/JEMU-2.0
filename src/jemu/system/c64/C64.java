@@ -1,6 +1,8 @@
 // C64.java - Cleaned up: KernalTrap and HLE floppy removed, real C1541 only
 package jemu.system.c64;
 
+import jemu.core.device.WarpTiming;
+
 import jemu.core.device.storage.floppy.C1541;
 import jemu.core.device.storage.floppy.Samples;
 import java.awt.*;
@@ -122,6 +124,8 @@ public class C64 extends Computer implements IECHost {
     }
 
     protected boolean isWarp = false;
+    private final WarpTiming warpTiming = new WarpTiming();
+    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
     protected boolean autoWarpEnabled = false;
     protected boolean manualWarp = false;
 
@@ -174,19 +178,30 @@ public class C64 extends Computer implements IECHost {
             return;  // Bereits im gewünschten Zustand
         }
         isWarp = warp;
-        cpu.setCyclesPerSecond(isWarp ? CYCLES_PER_SECOND_TURBO : CYCLES_PER_SECOND);
+        SoundPlayer warpSound = sid.getSoundPlayer();
+        if (warpSound != null) {
+            warpSound.setUnrestrictedPlayback(isWarp);
+            if (!isWarp) warpSound.resync();
+        }
+        if (isWarp) warpTiming.start(getProcessor().getCycles());
+        cpu.setCyclesPerSecond(CYCLES_PER_SECOND);
         if (realDrive8 != null) {
             realDrive8.setWarp(isWarp);
         }
         if (realDrive9 != null) {
             realDrive9.setWarp(isWarp);
         }
-        sid.setClockSpeed(isWarp ? CYCLES_PER_SECOND_TURBO : CYCLES_PER_SECOND);
+        sid.setClockSpeed(CYCLES_PER_SECOND);
         SoundPlayer soundPlayer = sid.getSoundPlayer();
         if (soundPlayer != null) {
             setTimer(soundPlayer);
-            audioAdd = soundPlayer.getClockAdder(AUDIO_TEST, isWarp ? CYCLES_PER_SECOND_TURBO : CYCLES_PER_SECOND);
+            audioAdd = soundPlayer.getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND);
             soundPlayer.play();
+        }
+        if (!isWarp) {
+            if (sid.getSoundPlayer() != null) sid.getSoundPlayer().getUpdates();
+            startTime = timer != null ? timer.getCount() : System.currentTimeMillis();
+            startCycles = getProcessor().getCycles();
         }
     }
 
@@ -568,13 +583,13 @@ public class C64 extends Computer implements IECHost {
                 baLineLow = false;
                 baHoldoffCycles = 0;
                 cpu.setReady(true);
-                if (frameSkip == 0) {
+                if ((isWarp ? warpTiming.frame(getProcessor().getCycles(), CYCLES_PER_SECOND, sid.getSoundPlayer()) : frameSkip == 0)) {
                     if (realDrive8 != null && realDrive8.isActive()) {
                         display.showMessage(86, 10, realDrive8.getTrackInfo(), 50);
                     }
                     display.setStretchToScale(false);
                     getBorderColor();
-                    display.updateImage(true);
+                    display.updateImage(!isWarp);
                 }
                 if (!isWarp) {
                     syncProcessor();
@@ -1528,7 +1543,7 @@ public class C64 extends Computer implements IECHost {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String nameLower = name.toLowerCase();
         if (nameLower.endsWith(".sid")) {
             loadSID(name);

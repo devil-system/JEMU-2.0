@@ -6,7 +6,7 @@ A Java platform for emulating classic computers and consoles, developed by **Mar
 
 ## Run
 
-1. Download **JEMU-2.0.0-portable.zip** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).
+1. Download **JEMU-2.0.1-portable.zip** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).
 2. Extract the complete archive to a writable directory. Keep `JEMU.jar` and `system/` together.
 3. Use **Start_JEMU.bat** on Windows or `sh start_jemu.sh` on Linux/macOS. Java 8 or newer is required.
 4. The default computer is **Amstrad CPC 6128 Plus**. On the system cartridge, press F1 / emulated keypad-1 for BASIC.
@@ -31,6 +31,14 @@ Transfer programs at the BASIC Ready prompt. This first version has no automatic
 live synchronization, array inspector or automatic BASIC error breakpoints.
 VIC-20, PET and C16/Plus/4 adapters are not yet enabled.
 See the [workbench guide and remote protocol](BASIC_WORKBENCH.md).
+
+## CPC timing, speech and networking update (2.0.1)
+
+- CPC CRTC/Gate Array timing, display-enable and fetch-pipeline fixes for demanding demos; FDC transfer timing and mechanical sound corrections.
+- Faster warp mode, per-system last-medium restoration and eject support; snapshots are not restored automatically.
+- Amstrad SSA-1 and DK'tronics speech for CPC/Plus, with independent volume and optional tempo/pitch adjustment. [Speech guide](CPC_SPEECH_EN.md).
+- M4 IPv4 TCP client/server networking, DNS and a JEMU UDP extension. [Networking guide](M4_NETWORK_EN.md).
+- External SP0256-AL2, SP0256-012 and DK'tronics speech firmware included at the maintainer's request; [firmware notice](licenses/SPEECH-ROM-NOTICE.txt).
 
 ## Emulated systems
 

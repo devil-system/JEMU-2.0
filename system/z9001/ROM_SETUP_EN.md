@@ -32,11 +32,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `basic86.bin` | 10240 | Not bundled | Permission not verified; excluded from public release |
-| `kc87font.bin` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `os11.bin` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `os12.bin` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `os13.bin` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `z9001font.bin` | 4096 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

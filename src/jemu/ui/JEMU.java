@@ -720,6 +720,19 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         computer.start();
     }
 
+    private boolean skipLastMediaRestore;
+    public void ejectLastMedia() {
+        if (computer == null) return;
+        String model = computer.getName();
+        try { computer.ejectLastMedia(); }
+        catch (Exception error) { error.printStackTrace(); return; }
+        skipLastMediaRestore = true;
+        try { setComputer(model, true, true); }
+        catch (Exception error) { error.printStackTrace(); }
+        finally { skipLastMediaRestore = false; }
+        focusDisplay();
+    }
+
     public void setComputer(String name) throws Exception {
         setComputer(name, true, false);
     }
@@ -787,6 +800,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
             setFullSize(large);
             computer.initialise();
             MachineExtras.restore(computer);
+            computer.beginMediaSession(!skipLastMediaRestore);
             refreshDriveIndicators();
             cbGameChooser.removeAllItems();
             cbGameChooser.removeItemListener(this);

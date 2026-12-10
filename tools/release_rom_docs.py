@@ -14,7 +14,7 @@ def write_system_docs(out, root, manifest):
     index = ['# JEMU firmware review and installation index', '',
              'Reviewed 2026-12-09. Firmware rights are separate from the emulator license.',
              'A withheld file means no applicable redistribution grant was verified; it is not a legal finding that all use is prohibited.',
-             'Only exact approved hashes are bundled. Author names below describe historical attribution, not an assertion about every present-day rights transfer.', '',
+             'Only exact allowlisted hashes are bundled, including documented maintainer-requested exceptions. Author names below describe historical attribution, not an assertion about every present-day rights transfer.', '',
              '## Additional verified firmware', '',
              '- SAM Coupe ROM 3.1: Andrew Wright redistribution grant; documented variant of ROM30.',
              '- EmuTOS 1.0: exact match to the official 512K release; GPL source and notices included.',

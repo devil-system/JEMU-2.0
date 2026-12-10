@@ -256,7 +256,7 @@ public class NES extends Computer {
 
     // ==================== File loading ====================
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String nameLower = name.toLowerCase();
         if (nameLower.endsWith(".nes") && (!isFamicom || isSharp)) {
             loadNES(name);

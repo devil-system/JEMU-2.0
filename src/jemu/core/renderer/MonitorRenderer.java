@@ -119,6 +119,9 @@ public class MonitorRenderer extends Renderer {
 
   public void vSync(boolean interlace) { }
 
+  protected int horizontalSyncMinimum() { return HSYNC_MIN; }
+  protected int horizontalSyncMaximum() { return HSYNC_MAX; }
+
   public void clock() {
     hPos += adder;
     if (hPos >= monHSync) {
@@ -164,7 +167,8 @@ public class MonitorRenderer extends Renderer {
         System.out.println("Adjustments: inHSync=" + inHSync + ", hadHSync=" + hadHSync +
           ", adjust=" + Integer.toHexString(adjust) + ", base=" +
           Integer.toHexString(base) + ", free=" + Integer.toHexString(monHFree)); */
-      monHSync = Math.max(HSYNC_MIN, Math.min(HSYNC_MAX, monHFree + adjust));
+      monHSync = Math.max(horizontalSyncMinimum(),
+          Math.min(horizontalSyncMaximum(), monHFree + adjust));
       monHFree = Math.max(HSYNC_MIN, Math.min(HSYNC_MAX, monHFree + base));
       //monHHalf = monHSync / 2;
       hStart = hMore = hLess = 0;

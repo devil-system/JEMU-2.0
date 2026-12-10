@@ -937,6 +937,7 @@ Thomson TO-8 implementation with MC6809, banked memory, colour video, keyboard a
 
 - Classic CPC models and Plus/GX4000 ASIC/cartridge profiles share the CPC expansion framework.
 - Extras exposes M4 directory/raw-SD storage, CPCDOS storage, V9990 display options, SYMBiFACE II mouse/RTC, printer and DigiBlaster/AmDrum options. Availability depends on the selected model and configured resources.
+- Optional M4 networking supports IPv4 TCP clients and servers, DNS, and a JEMU UDP extension. See [M4 networking](M4_NETWORK_EN.md) for the API, enablement and tested scope; the M4 web administration interface is not implemented.
 - The Plus ASIC provides hardware sprites, enhanced palette and DMA audio facilities. These are emulated hardware features, not a guarantee that every title has been validated.
 - The supplied Plus system cartridge starts the normal cartridge software; use F1 / emulated keypad-1 to select BASIC.
 

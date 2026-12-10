@@ -33,14 +33,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `VZ.CHR` | 768 | Not bundled | Permission not verified; excluded from public release |
-| `VZ200.FNT` | 3072 | Not bundled | Permission not verified; excluded from public release |
-| `VZ200_DIGITAL.FNT` | 3072 | Not bundled | Permission not verified; excluded from public release |
-| `VZ200_GRAF.FNT` | 3075 | Not bundled | Permission not verified; excluded from public release |
-| `VZ200_V2.FNT` | 3072 | Not bundled | Permission not verified; excluded from public release |
-| `VZBAS12.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `VZBAS20.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `VZBAS21.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `VZDOS.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

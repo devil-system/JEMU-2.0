@@ -113,7 +113,7 @@ public class Atom extends Computer {
     public Drive[] getFloppyDrives(){return diskEnabled?drives:null;}
     public void updateDisplay(boolean wait){if(display!=null)display.updateImage(wait);}
     private static int word(byte[] b,int p){return(b[p]&255)|((b[p+1]&255)<<8);}
-    public void loadFile(int type,String name)throws Exception{
+    public void loadFileImpl(int type,String name)throws Exception{
         String lower=name.toLowerCase(Locale.ROOT);byte[] data=getFile(name);
         if(lower.endsWith(".ssd")||lower.endsWith(".dsk")){mountDisk(0,name,data);return;}
         if(lower.endsWith(".uef")||lower.endsWith(".uef.gz")||lower.endsWith(".csw")||lower.endsWith(".csw.gz")||lower.endsWith(".wav")){tape=AtomTape.load(data,name);tape.play(false);return;}

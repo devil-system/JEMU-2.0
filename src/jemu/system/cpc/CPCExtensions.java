@@ -29,6 +29,7 @@ public final class CPCExtensions extends Device {
     }
     public final M4Board m4=new M4Board();
     public final CPCDac dac=new CPCDac();
+    public final CPCSpeech speech=new CPCSpeech();
     public final Symbiface2 sf2=new Symbiface2();
     public final CPCV9990 v9990=new CPCV9990();
     public enum DisplaySource { AUTOMATIC, CPC, V9990 }
@@ -52,10 +53,10 @@ public final class CPCExtensions extends Device {
         cpu.addInputDeviceMapping(new DeviceMapping(this,0,0));
         cpu.addOutputDeviceMapping(new DeviceMapping(this,0,0));
     }
-    @Override public int readPort(int port){if(sf2.handlesRead(port))return sf2.readPort(port);if((port&0xfff0)==0xff60&&v9990.isEnabled())return v9990.readPort(port);if((port>>>8)>=0xfe&&m4.isEnabled())return m4.readPort(port);return dac.readPort(port);}
-    @Override public void writePort(int port,int value){if(sf2.handlesWrite(port)){sf2.writePort(port,value);return;}if(m4.isEnabled()&&(port==0xfd3e||port==0xfd3f)){helper(port);return;}if((port&0xfff0)==0xff60 && v9990.isEnabled()){v9990.writePort(port,value);return;}if(m4.isEnabled() && ((port>>>8)==0xfc || (port>>>8)>=0xfe)){if((port>>>8)==0xfc){if(m4.ack())cpu.requestNmi();}else m4.writePort(port,value);return;}dac.writePort(port,value);}
-    @Override public void reset(){storageSound.stopActivity();m4.reset();cpcDos.reset();v9990.reset();sf2.reset();dac.reset();cpu.clearInterrupt(2);}
-    public void cycle(){if(dac.isPrinter())dac.printer.cycle();v9990.cycle();if(v9990.irqPending())cpu.setInterrupt(2);else cpu.clearInterrupt(2);}
+    @Override public int readPort(int port){if(speech.handles(port))return speech.readPort(port);if(sf2.handlesRead(port))return sf2.readPort(port);if((port&0xfff0)==0xff60&&v9990.isEnabled())return v9990.readPort(port);if((port>>>8)>=0xfe&&m4.isEnabled())return m4.readPort(port);return dac.readPort(port);}
+    @Override public void writePort(int port,int value){if(speech.handles(port)){speech.writePort(port,value);return;}if(sf2.handlesWrite(port)){sf2.writePort(port,value);return;}if(m4.isEnabled()&&(port==0xfd3e||port==0xfd3f)){helper(port);return;}if((port&0xfff0)==0xff60 && v9990.isEnabled()){v9990.writePort(port,value);return;}if(m4.isEnabled() && ((port>>>8)==0xfc || (port>>>8)>=0xfe)){if((port>>>8)==0xfc){if(m4.ack())cpu.requestNmi();}else m4.writePort(port,value);return;}dac.writePort(port,value);}
+    @Override public void reset(){storageSound.stopActivity();m4.reset();cpcDos.reset();v9990.reset();sf2.reset();dac.reset();speech.reset();cpu.clearInterrupt(2);}
+    public void cycle(){speech.cycle();if(dac.isPrinter())dac.printer.cycle();v9990.cycle();if(v9990.irqPending())cpu.setInterrupt(2);else cpu.clearInterrupt(2);}
     public void render(Display display,Dimension size){
         boolean enabled=m4.isEnabled()||cpcDos.isEnabled();
         storageLED.setActive(enabled&&System.nanoTime()<storageActiveUntil);
@@ -79,6 +80,19 @@ public final class CPCExtensions extends Device {
         byte[] rom=enabled?cpcDos.getROM():m4.isEnabled()?m4.getROM():null;
         if(computer instanceof CPC){CPC c=(CPC)computer;c.memory.setCPCDos(cpcDos);c.memory.setUpperROM(6,rom);c.gateArray.setMemory(c.memory.getMemory());}
         else{CPCPlus c=(CPCPlus)computer;c.memory.setCPCDos(cpcDos);c.memory.setUpperROM(6,rom);}
+    }
+    public int readAudioSample(){
+        int value=dac.isEnabled()?dac.readSample():Integer.MIN_VALUE;
+        return value;
+    }
+    public void setSpeechMode(CPCSpeech.Mode mode)throws IOException {
+        byte[] rom=mode==CPCSpeech.Mode.DKTRONICS?CPCSpeech.readRom("DKSPEECH.ROM",16384):null;
+        boolean hadRom=speech.getMode()==CPCSpeech.Mode.DKTRONICS;
+        speech.setMode(mode);
+        if(rom!=null || hadRom){
+            if(computer instanceof CPC){CPC c=(CPC)computer;c.memory.setUpperROM(5,rom);c.gateArray.setMemory(c.memory.getMemory());}
+            else ((CPCPlus)computer).memory.setUpperROM(5,rom);
+        }
     }
     private void helper(int port){
         int src=cpu.getHL(),dest=cpu.getDE(),length=(cpu.getIY()&0xff00)|(cpu.getBC()&255),destBank=cpu.getAF()>>>8,sourceBank=cpu.getIY()&255;

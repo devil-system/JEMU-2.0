@@ -32,20 +32,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `DISK.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `DiskPatch.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `KanjiBasic2PLogo_NTSC.bios` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `KanjiBasic2PLogo_PAL.bios` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `MSX1_PAL.bios` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2EXT.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2EXT_PAL.bios` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2P.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2PEXT.ROM` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2PEXT_JAP.bios` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2PEXT_PAL.bios` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2PLOGO.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2P_PAL.bios` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `MSX2_PAL.bios` | 32768 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

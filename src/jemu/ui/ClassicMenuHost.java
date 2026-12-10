@@ -6,6 +6,7 @@ import jemu.core.device.Computer;
 
 /** Keeps the classic UI's existing button actions and debugger guard intact. */
 final class ClassicMenuHost implements EmulatorMenuHost {
+    public void ejectLastMedia() { ui.ejectLastMedia(); }
     private final JEMU ui;
     ClassicMenuHost(JEMU ui) { this.ui = ui; }
     public Component menuComponent(){return ui;}

@@ -114,7 +114,7 @@ public final class N64 extends Computer {
         }
         int count=cpuBatchLimit(maximum);if(count<=0)return 0;advanceCpuBatch(count);return count;
     }
-    @Override public void loadFile(int type,String name)throws Exception{
+    @Override public void loadFileImpl(int type,String name)throws Exception{
         boolean resume=running;stop();try{
         saveMedia();String l=name.toLowerCase();if(!(l.endsWith(".z64")||l.endsWith(".v64")||l.endsWith(".n64")||l.endsWith(".rom")))throw new IOException("Unsupported N64 image: "+name);
         ByteArrayOutputStream out=new ByteArrayOutputStream();InputStream in=openFile(name);try{byte[] b=new byte[65536];for(int n;(n=in.read(b))>=0;)out.write(b,0,n);}finally{in.close();}

@@ -10,6 +10,7 @@ public interface EmulatorMenuHost {
     Computer getComputer();
     boolean isStarted();
     void setComputer(String key) throws Exception;
+    void ejectLastMedia();
     String loadFile(String name);
     String loadFile(int type, String name, boolean usePath);
     void focusDisplay();

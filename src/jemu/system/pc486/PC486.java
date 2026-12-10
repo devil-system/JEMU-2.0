@@ -931,7 +931,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
         if (lower.endsWith(STATE_EXTENSION)) {
             loadState(name);

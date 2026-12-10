@@ -49,10 +49,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `kick13.rom` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `kick14.rom` | 262144 | Not bundled | Permission not verified; excluded from public release |
-| `kick20.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
-| `kick30.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
-| `kick31.rom` | 524288 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

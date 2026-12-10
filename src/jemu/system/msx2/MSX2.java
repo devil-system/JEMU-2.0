@@ -744,7 +744,7 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     // ========================================================================
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] d = getFile(name);
         if (d != null && d.length > 0) {
             String l = name.toLowerCase();

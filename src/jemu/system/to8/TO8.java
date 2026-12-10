@@ -374,7 +374,7 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);
         if (data != null && diskdrive != null) {
             // Ask user which drive to use

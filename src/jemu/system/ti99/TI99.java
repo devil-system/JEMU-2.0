@@ -240,7 +240,7 @@ public class TI99 extends Computer implements TMS9900.CRU {
     public TI99Keyboard getKeyboard() { return keyboard; }
     public TI99Sound getSound() { return sound; }
     public TI99Speech getSpeech() { return speech; }
-    @Override public void loadFile(int type, String name) throws Exception {
+    @Override public void loadFileImpl(int type, String name) throws Exception {
         java.nio.file.Path path=java.nio.file.Paths.get(name);
         if(!java.nio.file.Files.exists(path)) path=java.nio.file.Paths.get(filePath,name);
         if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".dsk")) {

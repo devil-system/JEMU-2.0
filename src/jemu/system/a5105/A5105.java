@@ -94,7 +94,7 @@ public class A5105 extends Computer {
  private int joyKey(int k){switch(k){case KeyEvent.VK_NUMPAD8:return 1;case KeyEvent.VK_NUMPAD2:return 2;case KeyEvent.VK_NUMPAD6:return 4;case KeyEvent.VK_NUMPAD4:return 8;case KeyEvent.VK_NUMPAD0:return 32;case KeyEvent.VK_DECIMAL:return 16;default:return 0;}}
  @Override public void keyPressed(KeyEvent e){keyboard.press(e);joy0|=joyKey(e.getKeyCode());}@Override public void keyReleased(KeyEvent e){keyboard.release(e);joy0&=~joyKey(e.getKeyCode());}@Override public void displayLostFocus(){keyboard.clear();joy0=joyOther=0;mouse.focusLost(null);}
  @Override public Processor getProcessor(){return z80;}@Override public Memory getMemory(){return mem;}@Override public Dimension getDisplaySize(boolean large){return new Dimension(640,500);}@Override public Dimension getDisplayScale(boolean large){return Display.SCALE_1;}@Override public void setPalette(int index){vis.createColors(1f);}@Override public int getBorderColor(){return vis==null?0:vis.getColor(vis.getBorderColorIndex()).getRGB();}@Override public Disassembler getDisassembler(){return diss;}@Override public Drive[]getFloppyDrives(){return drives;}
- @Override public void loadFile(int type, String name) throws Exception {
+ @Override public void loadFileImpl(int type, String name) throws Exception {
   byte[] bytes = getFile(name);
   if (bytes == null || bytes.length < 256) throw new java.io.IOException("Empty A5105 disk image");
   CPCDiscImage disk = new CPCDiscImage(name, A5105Disks.decode(name, bytes));

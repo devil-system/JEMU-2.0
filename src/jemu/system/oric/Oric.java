@@ -309,7 +309,7 @@ public class Oric extends Computer {
     // File loading (.TAP tape / .DSK disk)
     // ------------------------------------------------------------------
     @Override
-    public void loadFile(int type, String name) {
+    public void loadFileImpl(int type, String name) {
         try {
             String lower = name.toLowerCase();
             byte[] data = readFile(new File(name));

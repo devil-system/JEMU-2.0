@@ -25,11 +25,11 @@ public class Cobra2 extends Spectrum {
     @Override public void writePort(int port,int value){if((port&1)==0){getMemory().output(value);super.writePort(port,value);}}
     void videoIRQ(boolean active){if(active)z80.setInterrupt(1);else z80.clearInterrupt(1);}
     void videoFrame(){vSync();}
-    @Override public void loadFile(int type,String name)throws Exception {
+    @Override public void loadFileImpl(int type,String name)throws Exception {
         String lower=name.toLowerCase(Locale.ROOT);
         boolean snapshot=lower.endsWith(".sna")||lower.endsWith(".z80");
         if(snapshot)getMemory().selectSpectrum(getRom(romPath+"ts_spectrum.bin",16384));
-        super.loadFile(type,name);
+        super.loadFileImpl(type,name);
         if(snapshot)getMemory().importSnapshotRAM();
     }
 }

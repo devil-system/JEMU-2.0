@@ -31,10 +31,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `CHAR.ROM` | 4096 | Not bundled | Permission not verified; excluded from public release |
-| `aqfont.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `aquarius.rom` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `aquarius_font.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
-| `chars.rom` | 2048 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

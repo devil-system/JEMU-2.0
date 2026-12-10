@@ -208,7 +208,7 @@ public class Spectrum extends Computer {
     }
 
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lowerName = name.toLowerCase();
 
         // Check for TAP tape image

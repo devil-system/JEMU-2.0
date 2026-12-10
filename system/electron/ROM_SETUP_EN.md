@@ -32,11 +32,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `Basic2.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `ROM-SOURCES.txt` | 587 | Not bundled | Permission not verified; excluded from public release |
-| `acp_dfs_2_20.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `os100.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `plus3_adfs.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
-| `pres_ap2_v1_23.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

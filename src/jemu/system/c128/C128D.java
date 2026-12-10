@@ -1,5 +1,7 @@
 package jemu.system.c128;
 
+import jemu.core.device.WarpTiming;
+
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -136,6 +138,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
 
     // Warp
     protected boolean isWarp = false;
+    private final WarpTiming warpTiming = new WarpTiming();
+    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
     protected boolean manualWarp = false;
     protected boolean autoWarpEnabled = false;
     protected long autoWarpCheckCounter = 0;
@@ -592,7 +596,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
                 baLineLow = false;
                 baHoldoffCycles = 0;
                 cpu.setReady(true);
-                if (frameSkip == 0) {
+                if ((isWarp ? warpTiming.frame(getProcessor().getCycles(), CYCLES_PER_SECOND, sid.getSoundPlayer()) : frameSkip == 0)) {
                     if (realDrive8 != null && realDrive8.isActive()) {
                         display.showMessage(86, 10, realDrive8.getTrackInfo(), 50);
                     }
@@ -605,7 +609,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
                         display.showInfo(520, c128Memory.is8502Selected() ? "6502" : "Z80");
                     }
                     display.setStretchToScale(false);
-                    display.updateImage(true);
+                    display.updateImage(!isWarp);
                     BufferedImage image = display.getImage();
                     if (stateLoaded && useMe) {
                         boolean save = false;
@@ -1327,7 +1331,13 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
             return;
         }
         isWarp = warp;
-        int hz = isWarp ? CYCLES_PER_SECOND_TURBO : CYCLES_PER_SECOND;
+        SoundPlayer warpSound = sid.getSoundPlayer();
+        if (warpSound != null) {
+            warpSound.setUnrestrictedPlayback(isWarp);
+            if (!isWarp) warpSound.resync();
+        }
+        if (isWarp) warpTiming.start(getProcessor().getCycles());
+        int hz = CYCLES_PER_SECOND;
         cpu.setCyclesPerSecond(hz);
         if (realDrive8 != null) {
             realDrive8.setWarp(isWarp);
@@ -1341,6 +1351,11 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
             setTimer(sp);
             audioAdd = sp.getClockAdder(AUDIO_TEST, hz);
             sp.play();
+        }
+        if (!isWarp) {
+            if (sid.getSoundPlayer() != null) sid.getSoundPlayer().getUpdates();
+            startTime = timer != null ? timer.getCount() : System.currentTimeMillis();
+            startCycles = getProcessor().getCycles();
         }
     }
 
@@ -1638,7 +1653,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     // File loading
     // ================================================================
     @Override
-    public void loadFile(int type, String name) throws Exception {
+    public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();
         if (lower.endsWith(".state")) {
             C128SaveState state = C128SaveState.loadFromFile(name);

@@ -55,7 +55,7 @@ public final class RiscPC extends Computer {
  public void ejectFloppy(int drive)throws java.io.IOException{boolean resume=running;stop();try{memory.floppy.eject(drive);notifyDriveIndicatorsChanged();}finally{if(resume)start();}}
  public jemu.core.device.storage.floppy.Drive[] getFloppyDrives(){return memory.floppy.drives;}
  public jemu.core.device.storage.floppy.Drive[] getActivityDrives(){return new jemu.core.device.storage.floppy.Drive[]{memory.floppy.drives[0],memory.floppy.drives[1],memory.storage.hddLED,memory.storage.cdLED};}
- public void loadFile(int type,String name)throws Exception{
+ public void loadFileImpl(int type,String name)throws Exception{
   String lower=name.toLowerCase(java.util.Locale.ROOT);
   if(lower.endsWith(".rom")){memory.loadROM(Files.readAllBytes(Paths.get(name)));reset();}
   else if(lower.endsWith(".iso")||lower.endsWith(".cue")){mountCDROM(name);}

@@ -34,14 +34,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| `BAS10.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `BAS11.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `BAS12.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `BAS13.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `COCO3.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `COCO3P.ROM` | 32768 | Not bundled | Permission not verified; excluded from public release |
-| `DISK11.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `EXTBAS10.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
-| `EXTBAS11.ROM` | 8192 | Not bundled | Permission not verified; excluded from public release |
+| No firmware in preparation inventory | — | — | Check model instructions above |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.
