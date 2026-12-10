@@ -604,6 +604,14 @@ public class Display extends JComponent {
         if (fullscreen) {
             return;
         }
+        int requestedScale = StartupOptions.pixelScale();
+        if (requestedScale > 0 && imageWidth > 0 && imageHeight > 0) {
+            displayWidth = imageWidth * requestedScale;
+            displayHeight = imageHeight * requestedScale;
+            downscaled = false;
+            downscaleFactor = 1;
+            return;
+        }
 
         int rawWidth, rawHeight;
         if (scaleWidth > 0 && scaleHeight > 0) {

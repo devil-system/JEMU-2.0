@@ -428,6 +428,13 @@ public class Enterprise extends Computer {
         }
     }
 
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>=driveCount)throw new java.io.IOException("Floppy not enabled: "+slot);
+        if(slot==0){loadFileImpl(TYPE_DISC_IMAGE,path);return;}
+        EnterpriseDiscImage image=new EnterpriseDiscImage(path,getFile(path));
+        floppies[slot].setSides(image.getSides());floppies[slot].setDisc(Drive.BOTH_HEADS,image);floppies[slot].setHead(0);diskChanged=true;
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase(Locale.ROOT);

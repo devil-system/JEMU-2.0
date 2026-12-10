@@ -743,6 +743,10 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     // File loading
     // ========================================================================
 
+    public void mountFloppy(int slot,String path) throws java.io.IOException {
+        if(!loadDiskImage(path,getFile(path),slot))throw new java.io.IOException("Could not insert disk in MSX drive "+slot);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         byte[] d = getFile(name);

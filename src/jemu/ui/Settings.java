@@ -28,45 +28,60 @@ public class Settings {
     } 
   }
   
-  private static File file = new File("./jemu.ini");
+  private static File file = new File(System.getProperty("jemu.config", "./jemu.ini"));
   
   private static final Settings instance = new Settings();
   
   private final Properties props = new Properties();
+  private static final java.util.Map<String,String> overrides = new java.util.concurrent.ConcurrentHashMap<String,String>();
+  private static volatile boolean temporaryWrites;
+  public static void override(String key, String value) { overrides.put(key, value); }
+  public static boolean temporaryWrites(boolean enabled) { boolean old=temporaryWrites; temporaryWrites=enabled; return old; }
+  static final class Snapshot {
+    final String key, saved, temporary;
+    Snapshot(String key) { this.key=key; saved=instance.props.getProperty(key); temporary=overrides.get(key); }
+    void restore() {
+      if(saved==null)instance.props.remove(key);else instance.props.setProperty(key,saved);
+      if(temporary==null)overrides.remove(key);else overrides.put(key,temporary);
+      save();
+    }
+  }
+  static Snapshot snapshot(String key) { return new Snapshot(key); }
+  public static void setPersistent(String key,String value) { overrides.remove(key); set(key,value); }
+  public static void persistOverrides() { instance.props.putAll(overrides); overrides.clear(); save(); }
   
   
   private Settings() {
     try {
       if (System.getSecurityManager() != null)
         System.getSecurityManager().checkRead(file.getAbsolutePath()); 
-      this.props.load(new FileInputStream(file));
-      System.out.println("loaded " + this.props.size() + " user settings");
+      try (FileInputStream input = new FileInputStream(file)) { this.props.load(input); }
+      System.err.println("loaded " + this.props.size() + " user settings");
     } catch (Throwable t) {
-      System.out.println("can't load user settings (" + t.getMessage() + ")");
+      System.err.println("can't load user settings (" + t.getMessage() + ")");
     } 
   }
   
   public static boolean getBoolean(String key, boolean defaultValue) {
-    String value = instance.props.getProperty(key);
+    String value = overrides.containsKey(key) ? overrides.get(key) : instance.props.getProperty(key);
     if (value == null)
       return defaultValue; 
     return value.equals("true");
   }
   
   public static int getInt(String key, int defaultValue) {
-    String value = instance.props.getProperty(key);
+    String value = overrides.containsKey(key) ? overrides.get(key) : instance.props.getProperty(key);
     if (value == null)
       return defaultValue; 
     return Integer.parseInt(value);
   }
   
   public static void setBoolean(String key, boolean value) {
-    instance.props.setProperty(key, value ? "true" : "false");
-    save();
+    set(key, value ? "true" : "false");
   }
   
   public static String get(String key, String defaultValue) {
-    String value = instance.props.getProperty(key);
+    String value = overrides.containsKey(key) ? overrides.get(key) : instance.props.getProperty(key);
     if (value == null)
       return defaultValue; 
     return value;
@@ -75,6 +90,7 @@ public class Settings {
   public static void set(String key, String value) {
     if (value.equals(get(key, null)))
       return; 
+    if (temporaryWrites || overrides.containsKey(key)) { overrides.put(key,value); return; }
     instance.props.setProperty(key, value);
     save();
   }

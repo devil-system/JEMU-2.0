@@ -1652,6 +1652,15 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     // ================================================================
     // File loading
     // ================================================================
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>1)throw new java.io.IOException("Use device 8 or 9");
+        if(getFloppyDrives()==null||slot>=getFloppyDrives().length)throw new java.io.IOException("Drive is not enabled");
+        jemu.system.c64.D64DiscImage image=path.toLowerCase(java.util.Locale.ROOT).endsWith(".d71")
+                ?new jemu.system.c128.D71DiscImage():new jemu.system.c64.D64DiscImage();
+        try(java.io.InputStream in=openFile(path)){image.load(in,path);}
+        if(slot==0)realDrive8.insertDisk(image);else realDrive9.insertDisk(image);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();

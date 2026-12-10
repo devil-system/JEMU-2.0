@@ -1542,6 +1542,14 @@ public class C64 extends Computer implements IECHost {
         }
     }
 
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>1)throw new java.io.IOException("Use device 8 or 9");
+        if(getFloppyDrives()==null||slot>=getFloppyDrives().length)throw new java.io.IOException("Drive is not enabled");
+        jemu.system.c64.D64DiscImage image=new jemu.system.c64.D64DiscImage();
+        try(java.io.InputStream in=openFile(path)){image.load(in,path);}
+        if(slot==0)realDrive8.insertDisk(image);else realDrive9.insertDisk(image);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String nameLower = name.toLowerCase();

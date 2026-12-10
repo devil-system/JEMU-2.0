@@ -22,6 +22,7 @@ final class ApplicationRestart {
             if (arg.startsWith("-Xmx") || arg.startsWith("-Xms")) args.add(arg);
         args.add("-cp"); args.add(System.getProperty("java.class.path"));
         args.add("jemu.ui.JEMULauncher");
+        args.addAll(StartupOptions.restartArguments());
         return args;
     }
 

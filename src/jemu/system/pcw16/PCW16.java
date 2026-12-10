@@ -736,6 +736,11 @@ public final class PCW16 extends Computer {
     /** GUI file insertion: mounts a raw 1.44 MB PC-style image (the
      *  rescue/install discs, MS-DOS geometry) into drive A, exactly as
      *  the boot ROM's rescue path expects it. */
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>=drives.length||drives[slot]==null)throw new java.io.IOException("Floppy not enabled: "+slot);
+        drives[slot].setDisc(Drive.BOTH_HEADS,new PCW16DiscImage(path,getFile(path)));
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);

@@ -988,7 +988,8 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             setFullSize(large);
             computer.initialise();
             JEMUMenuBar.restoreMachineExtras(computer);
-            computer.beginMediaSession(!skipLastMediaRestore);
+            computer.beginMediaSession(!skipLastMediaRestore && jemu.ui.StartupOptions.restoreMedia());
+            jemu.ui.StartupOptions.prepareComputer(computer);
 
             Drive[] floppies = computer.getActivityDrives();
             if (floppies != null) {
@@ -1668,6 +1669,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
                     (d.height - frame.getSize().height) / 2
             );
             frame.setVisible(true);
+            jemu.ui.StartupOptions.windowReady(component.display, frame);
         });
     }
 }

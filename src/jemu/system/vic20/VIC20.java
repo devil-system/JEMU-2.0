@@ -811,6 +811,13 @@ public class VIC20 extends Computer implements IECHost {
     }
 
     // ==================== File Loading ====================
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>=getDriveCount())throw new java.io.IOException("Drive is not enabled");
+        jemu.system.c64.D64DiscImage image=new jemu.system.c64.D64DiscImage();
+        try(java.io.InputStream in=openFile(path)){image.load(in,path);}
+        if(slot==0)realDrive8.insertDisk(image);else realDrive9.insertDisk(image);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String nameLower = name.toLowerCase();

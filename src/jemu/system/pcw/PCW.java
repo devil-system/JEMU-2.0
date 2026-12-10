@@ -623,6 +623,15 @@ public final class PCW extends Computer {
         return model9512;
     }
 
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>=drives.length||drives[slot]==null)throw new java.io.IOException("Floppy not enabled: "+slot);
+        if(slot==0){loadFileImpl(TYPE_DISC_IMAGE,path);return;}
+        byte[] data=getFile(path);boolean td=TeleDisk.matches(data);if(td)data=TeleDisk.decode(data);
+        if(data.length<256||!(new String(data,0,8,"US-ASCII").equals("EXTENDED")||new String(data,0,8,"US-ASCII").equals("MV - CPC")))throw new java.io.IOException("Not a PCW DSK image");
+        drives[slot].setDisc(Drive.BOTH_HEADS,new CPCDiscImage(path,data,true,false));
+        drives[slot].setWriteProtected(td);fdc.diskChanged(slot);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);

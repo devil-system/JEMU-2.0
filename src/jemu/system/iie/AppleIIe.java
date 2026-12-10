@@ -615,6 +615,11 @@ public class AppleIIe extends Computer {
     }
 
     // === FILE LOADING ===
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>=getDriveCount())throw new java.io.IOException("Floppy not enabled: "+slot);
+        loadDiskImage(slot,path);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();

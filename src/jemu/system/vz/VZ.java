@@ -372,6 +372,11 @@ public class VZ extends Computer {
 
     int choosenDrive = 0;
 
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>=getDriveCount())throw new java.io.IOException("Floppy not enabled: "+slot);
+        insertDisk(slot,path);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String lowerName = name.toLowerCase();

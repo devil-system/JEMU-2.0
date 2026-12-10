@@ -35,17 +35,17 @@ public class LauncherDialog extends Dialog implements ActionListener {
 
     static void rememberTheme(Theme theme) {
         if (theme == null) throw new IllegalArgumentException("Theme");
-        Settings.set(THEME_SETTING, theme.name());
+        Settings.setPersistent(THEME_SETTING, theme.name());
     }
 
     /** A dismissed confirmation is Cancel, and must not write settings. */
     static boolean applySelection(Theme theme, int decision, Runnable restart) {
         if (decision != 0 && decision != 1) return false;
-        String previous = Settings.get(THEME_SETTING, "");
+        Settings.Snapshot previous = Settings.snapshot(THEME_SETTING);
         rememberTheme(theme);
         if (decision == 0) {
             try { restart.run(); }
-            catch (RuntimeException ex) { Settings.set(THEME_SETTING, previous); throw ex; }
+            catch (RuntimeException ex) { previous.restore(); throw ex; }
         }
         return true;
     }
@@ -175,20 +175,6 @@ public class LauncherDialog extends Dialog implements ActionListener {
     }
 
     public static void main(String[] args) {
-        int count = 1;
-        System.out.println("Available computers and consoles:");
-        System.out.println("---------------------------------");
-        for (int i = 0; i < Computer.COMPUTERS.length; i++) {
-            if (Computer.COMPUTERS[i].shown) {
-                String b = "" + count++;
-                if (b.length() < 2) {
-                    b = "0" + b;
-                }
-                System.out.println(b + ": " + Computer.COMPUTERS[i].brand
-                        + " - " + Computer.COMPUTERS[i].name);
-            }
-        }
-        System.out.println("---------------------------------");
         SwingUtilities.invokeLater(() -> launchSavedOrChoose(
                 theme -> launchTheme(theme, args),
                 () -> {

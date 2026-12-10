@@ -459,6 +459,16 @@ public class CPCPlus extends Computer {
     
     protected static final String SNA_HEADER = "MV - SNA";
     
+    public void mountFloppy(int slot, String path) throws java.io.IOException {
+        if (floppies == null || slot < 0 || slot >= floppies.length || floppies[slot] == null)
+            throw new java.io.IOException("Enable floppy drive " + slot + " in Extras first");
+        byte[] data = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path));
+        if (data.length < 256 || !(new String(data,0,8,java.nio.charset.StandardCharsets.US_ASCII).equals("MV - CPC")
+                || new String(data,0,8,java.nio.charset.StandardCharsets.US_ASCII).equals("EXTENDED")))
+            throw new java.io.IOException("Not a CPC DSK image: " + path);
+        floppies[slot].setDisc(Drive.BOTH_HEADS, new CPCDiscImage(path, data));
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         byte[] data = getFile(name);

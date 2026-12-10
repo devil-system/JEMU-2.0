@@ -627,6 +627,17 @@ public class Amiga1200 extends Computer implements AmigaMachine {
 
     volatile boolean isLoading = false;
 
+    /** Deterministic startup/media mounting without a drive-selection dialog. */
+    public void mountFloppy(int slot, String path) throws IOException {
+        if (slot < 0 || slot >= floppies.length) throw new IOException("Invalid floppy slot: " + slot);
+        insertFloppyAtomically(slot, new ADFImage(path, java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path))));
+    }
+
+    public void mountHardDisk(String path) throws IOException {
+        gary.mountHardfile(0, new HardfileImage(path));
+        reset();
+    }
+
     @Override
     public void loadFileImpl(final int type, final String name) throws Exception {
         if (isLoading) {

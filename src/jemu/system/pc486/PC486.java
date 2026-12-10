@@ -930,6 +930,22 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
     }
 
+    /** Command-line mounts always target the named slot and never ask a dialog. */
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot != 0) throw new java.io.IOException("PC floppy B is not implemented; use --disk for A");
+        floppyDriveA.setRawDisk(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), path);
+    }
+    public void mountHardDisk(String path) throws Exception {
+        primaryIdeMasterDrive.setRawMedia(new File(path), path);
+    }
+    public void mountCDROM(String path) throws Exception {
+        if (!hardwareOptions.cdromEnabled) throw new java.io.IOException("Enable the PC CD-ROM controller in Extras first");
+        File file = new File(path);
+        if (path.toLowerCase(java.util.Locale.ROOT).endsWith(".cue"))
+            secondaryIde.loadCdromCue(PC486IDEChannel.SLAVE,file,path);
+        else secondaryIde.loadCdromIso(PC486IDEChannel.SLAVE,file,path);
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase();

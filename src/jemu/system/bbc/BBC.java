@@ -178,6 +178,11 @@ public class BBC extends Computer {
         super.reset();
     }
 
+    public void mountFloppy(int slot,String path) throws Exception {
+        if(slot<0||slot>=floppies.length||floppies[slot]==null)throw new java.io.IOException("Floppy not enabled: "+slot);
+        floppies[slot].setDisc(Drive.BOTH_HEADS,new BBCDiscImage(path,getFile(path)));
+    }
+
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         byte[] image = getFile(name);

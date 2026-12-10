@@ -15,6 +15,8 @@ public final class JEMULauncher {
     }
 
     public static void main(String[] args) {
+        try { if (!StartupOptions.configure(args)) return; }
+        catch (Exception ex) { StartupOptions.failure(ex); return; }
         configureGraphics();
         LauncherDialog.main(args);
     }

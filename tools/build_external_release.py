@@ -11,6 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    'jemu/ui/StartupOptions.java', 'jemu/ui/StartupBoot.java', 'jemu/ui/FloppyMedia.java', 'jemu/system/vz/VZ.java', 'jemu/system/cpc/CPCAutotype.java', 'jemu/system/archimedes/Archimedes.java', 'jemu/system/enterprise/Enterprise.java', 'jemu/system/msx2/MSX2.java', 'jemu/system/pcw/PCW.java', 'jemu/system/pc486/PC486.java', 'jemu/ui/JEMULauncher.java', 'jemu/ui/Settings.java',
     'jemu/ui/ApplicationRestart.java',
     'jemu/system/cpc/M4Network.java',
     'jemu/system/cpc/CPCPSG.java',
@@ -268,7 +269,7 @@ def main():
         shutil.copy2(DIAGNOSTICS_FILE, out/'tools/excluded_diagnostics.json')
     for name in ('LICENSE','LICENSE.txt','LICENSE.TXT','COPYING','COPYING.txt','NOTICE.txt'):
         if (ROOT/name).is_file() and (ROOT/name).resolve()!=(out/name).resolve():shutil.copy2(ROOT/name,out/name)
-    (out/'Start_JEMU.bat').write_text('@echo off\ncd /d "%~dp0"\njava -jar JEMU.jar\n', encoding='ascii')
+    (out/'Start_JEMU.bat').write_text('@echo off\ncd /d "%~dp0"\njava -jar JEMU.jar %*\n', encoding='ascii')
     (out/'start_jemu.sh').write_text('#!/bin/sh\ncd -- "$(dirname -- "$0")" || exit 1\nexec java -jar JEMU.jar "$@"\n',encoding='utf-8')
     (out/'README.txt').write_text('''JEMU - Release mit externen ROMs
 
@@ -296,7 +297,7 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md'):
+    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md'):
         if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
             shutil.copy2(ROOT / name, out / name)
     for name in ('CloantoRomTest.java', 'RELEASE_README.md'):

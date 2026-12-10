@@ -443,6 +443,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
                 (d.height - frame.getSize().height) / 2
         );
         frame.setVisible(true);
+        jemu.ui.StartupOptions.windowReady(application.display, frame);
     }
 
     @Override
@@ -800,7 +801,8 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
             setFullSize(large);
             computer.initialise();
             MachineExtras.restore(computer);
-            computer.beginMediaSession(!skipLastMediaRestore);
+            computer.beginMediaSession(!skipLastMediaRestore && jemu.ui.StartupOptions.restoreMedia());
+            jemu.ui.StartupOptions.prepareComputer(computer);
             refreshDriveIndicators();
             cbGameChooser.removeAllItems();
             cbGameChooser.removeItemListener(this);

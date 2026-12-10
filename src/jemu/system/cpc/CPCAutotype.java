@@ -30,10 +30,33 @@ public final class CPCAutotype {
         if (!isTyping()) return;
         if (frame == 0) {
             char c = text.charAt(index);
-            shift = c == '&' || c == '"' || c == '|';
-            key = c == '\n' ? KeyEvent.VK_ENTER : c == '&' ? KeyEvent.VK_6
-                : c == '"' ? KeyEvent.VK_2 : c == '|' ? KeyEvent.VK_OPEN_BRACKET
-                : KeyEvent.getExtendedKeyCodeForChar(Character.toUpperCase(c));
+            shift = false;
+            switch (c) {
+                case '\n': key=KeyEvent.VK_ENTER; break;
+                case '!': key=KeyEvent.VK_1; shift=true; break;
+                case '"': key=KeyEvent.VK_2; shift=true; break;
+                case '#': key=KeyEvent.VK_3; shift=true; break;
+                case '$': key=KeyEvent.VK_4; shift=true; break;
+                case '%': key=KeyEvent.VK_5; shift=true; break;
+                case '&': key=KeyEvent.VK_6; shift=true; break;
+                case '\'': key=KeyEvent.VK_7; shift=true; break;
+                case '(': key=KeyEvent.VK_8; shift=true; break;
+                case ')': key=KeyEvent.VK_9; shift=true; break;
+                case '_': key=KeyEvent.VK_0; shift=true; break;
+                case '=': key=KeyEvent.VK_MINUS; shift=true; break;
+                case ':': key=KeyEvent.VK_QUOTE; break;
+                case '*': key=KeyEvent.VK_QUOTE; shift=true; break;
+                case '+': key=KeyEvent.VK_SEMICOLON; shift=true; break;
+                case '|': key=KeyEvent.VK_OPEN_BRACKET; shift=true; break;
+                case '@': key=KeyEvent.VK_OPEN_BRACKET; break;
+                case '^': key=KeyEvent.VK_EQUALS; break;
+                case '[': key=KeyEvent.VK_CLOSE_BRACKET; break;
+                case ']': key=KeyEvent.VK_BACK_SLASH; break;
+                case '<': key=KeyEvent.VK_COMMA; shift=true; break;
+                case '>': key=KeyEvent.VK_PERIOD; shift=true; break;
+                case '?': key=KeyEvent.VK_SLASH; shift=true; break;
+                default: key=KeyEvent.getExtendedKeyCodeForChar(Character.toUpperCase(c));
+            }
             if (shift) keyboard.keyPressed(KeyEvent.VK_SHIFT);
             keyboard.keyPressed(key);
         }
