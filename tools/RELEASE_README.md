@@ -15,7 +15,10 @@ Alternatively, run `java -jar JEMU.jar`. The original firmware for many other ma
 
 ## BASIC Workbench and interface styles
 
-Choose **Retro-Dark**, **Retro Bright**, **Terminal** or **Classic** at startup.
+Choose **Retro-Dark**, **Retro Bright**, **Terminal** or **Classic** on first startup.
+JEMU remembers your choice. Use **View → Select Theme…** to change it:
+**Restart** applies it now, **Next start** saves it for later, and **Cancel**
+keeps your previous choice.
 The Retro variants share a compact layout with horizontal drive indicators and
 aligned display switches. Retro Bright uses a beige computer-style shell.
 Retro-Dark and Terminal give auxiliary tools and dialogs a dark style while

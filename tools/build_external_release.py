@@ -11,6 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    'jemu/ui/ApplicationRestart.java',
     'jemu/system/cpc/M4Network.java',
     'jemu/system/cpc/CPCPSG.java',
     'jemu/core/device/sound/SP0256.java', 'jemu/system/samcoupe/SamSp0256.java',
