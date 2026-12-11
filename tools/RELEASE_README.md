@@ -6,7 +6,7 @@ A Java platform for emulating classic computers and consoles, developed by **Mar
 
 ## Run
 
-1. Download **JEMU-2.0.3-portable.zip** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).
+1. Download the **portable ZIP package** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).
 2. Extract the complete archive to a writable directory. Keep `JEMU.jar` and `system/` together.
 3. Use **Start_JEMU.bat** on Windows or `sh start_jemu.sh` on Linux/macOS. Java 8 or newer is required.
 4. The default computer is **Amstrad CPC 6128 Plus**. On the system cartridge, press F1 / emulated keypad-1 for BASIC.
