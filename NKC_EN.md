@@ -23,6 +23,14 @@ The release includes these firmware files in `system/nkc/rom/`:
 Firmware can also be selected through Settings > ROM settings/profiles.
 The original monitor starts after reset. F12 resets the machine.
 
+## Display size
+
+The display follows JEMU's CPC convention. The large view keeps all 512 x 256
+GDP pixels and doubles scanline height (scale 1 x 2), giving 512 x 512 host pixels.
+The small view is 256 x 256 at scale 1 x 1; each pair of horizontal GDP pixels
+is combined so thin strokes remain visible. There is no smoothing or interpolation.
+This changes the host presentation, not the GDP hardware resolution or video RAM.
+
 ## BASIC
 
 Choose **Extras > Start BASIC (4000h)**, then press **Shift+C** at the cold/warm prompt (no Enter).

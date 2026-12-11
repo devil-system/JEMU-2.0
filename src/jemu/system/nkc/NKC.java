@@ -35,7 +35,26 @@ public class NKC extends Computer {
   if(++framePhase==CLOCK_HZ/50){framePhase=0;gdp.vsync();frame();}
   if(gdp.irq())cpu.setInterrupt(1);else cpu.clearInterrupt(1);
  }
- void frame(){if(display!=null&&frameSkip==0){int[] pixels=display.getPixels();if(pixels.length>=WIDTH*HEIGHT){int foreground=0x49df6b;for(int y=0;y<HEIGHT;y++)for(int x=0;x<WIDTH;x++)pixels[y*WIDTH+x]=gdp.pixel(x,y)!=0?foreground:0;display.updateImage(false);}}if(!java.awt.GraphicsEnvironment.isHeadless()&&!warp)syncProcessor();}
+ // Use the CPC display convention: full horizontal resolution, doubled scanlines.
+ // The compact view folds pixel pairs without interpolation, retaining thin strokes.
+ void renderFrame(){
+  int width=display.getImageWidth();
+  if((width!=WIDTH&&width!=WIDTH/2)||display.getImageHeight()!=HEIGHT)return;
+  int[] pixels=display.getPixels();
+  if(pixels.length<width*HEIGHT)return;
+  boolean compact=width==WIDTH/2;
+  for(int y=0;y<HEIGHT;y++)for(int x=0;x<width;x++){
+   int sourceX=compact?x*2:x;
+   int lit=gdp.pixel(sourceX,y);
+   if(compact)lit|=gdp.pixel(sourceX+1,y);
+   pixels[y*width+x]=lit!=0?0x49df6b:0;
+  }
+  display.updateImage(false);
+ }
+ void frame(){
+  if(display!=null&&frameSkip==0)renderFrame();
+  if(!java.awt.GraphicsEnvironment.isHeadless()&&!warp)syncProcessor();
+ }
  @Override protected void syncProcessor(long count,long deviation){if(timer!=null){long target=startTime+count,now=timer.getCount();if(now>target&&now-target<=Math.max(0L,deviation)){startTime=target;startCycles=cpu.getCycles();setFrameSkip(0);return;}}super.syncProcessor(count,deviation);}
  private int key(){if(keyLatch>=0)return keyLatch;if(!keys.isEmpty())return keyLatch=keys.removeFirst();if(autoIndex<autoText.length()&&ticks>=autoReady)return keyLatch=autoText.charAt(autoIndex++)&127;return 128;}
  private void acknowledge(){boolean enter=keyLatch==13;keyLatch=-1;autoReady=ticks+CLOCK_HZ*(enter?150:8)/1000;}
@@ -46,7 +65,7 @@ public class NKC extends Computer {
  public void autoType(String text){autoText=text.replace("\r\n","\n").replace('\n','\r');autoIndex=0;autoReady=ticks+CLOCK_HZ/5;}
  public void stopAutoType(){autoText="";autoIndex=0;}public boolean isAutoTyping(){return autoIndex<autoText.length();}
  public Processor getProcessor(){return cpu;}public NKCMemory getMemory(){return memory;}public Disassembler getDisassembler(){return disassembler;}
- public Dimension getDisplaySize(boolean large){return new Dimension(WIDTH,HEIGHT);}public Dimension getDisplayScale(boolean large){return large?new Dimension(2,2):Display.SCALE_1;}public int getBorderColor(){return 0;}public void setPalette(int n){}
+ public Dimension getDisplaySize(boolean large){return new Dimension(large?WIDTH:WIDTH/2,HEIGHT);}public Dimension getDisplayScale(boolean large){return large?Display.SCALE_1X2:Display.SCALE_1;}public int getBorderColor(){return 0;}public void setPalette(int n){}
  public boolean isSoundEnabled(){return soundEnabled;}public void setSoundEnabled(boolean enabled){soundEnabled=enabled;if(!enabled)sound.reset();}
  public void setWarpMode(boolean value){warp=value;sound.getSoundPlayer().setUnrestrictedPlayback(value);}public boolean isWarpMode(){return warp;}
  public int getIOInput(int port){return port==0?input0:input1;}public void setIOInput(int port,int value){if(port==0)input0=value&255;else input1=value&255;}public String getIOStatus(){return String.format("IOE 30h input=%02X output=%02X; 31h input=%02X output=%02X",input0,output0,input1,output1);}
