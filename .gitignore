@@ -42,6 +42,8 @@
 !/system/gx4000/rom/SYSTEM.CPR
 !/system/intellivision/rom/sp0256-012.bin
 !/system/intellivision/rom/sp0256-al2.bin
+!/system/nc100/rom/nc100.rom
+!/system/nc200/rom/nc200.rom
 !/system/ngp/rom/bios_hle.bin
 !/system/nkc/rom/basic13.rom
 !/system/nkc/rom/ezass20.rom

@@ -350,7 +350,9 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
                 brands.add(desc.brand);
             }
         }
-        return new ArrayList<>(brands);
+        List<String> sorted = new ArrayList<>(brands);
+        sorted.sort(String.CASE_INSENSITIVE_ORDER);
+        return sorted;
     }
 
     private List<String> getUniqueNames() {

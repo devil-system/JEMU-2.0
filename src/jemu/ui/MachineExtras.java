@@ -22,7 +22,26 @@ final class MachineExtras {
         if(c.getTapeDeck()!=null)bar.item(menu,"Cassette controls...",()->TapeControlsDialog.show(c));
         if(jemu.tools.basic.BasicWorkbench.supports(c))bar.item(menu,"BASIC Workbench...",()->{jemu.tools.basic.BasicWorkbench w=new jemu.tools.basic.BasicWorkbench(host.menuComponent(),host::getComputer);w.setVisible(true);});
         CPCExtensions bus=null;
-        if(c instanceof jemu.system.nkc.NKC){
+        if(c instanceof jemu.system.nc.NC){
+            jemu.system.nc.NC nc=(jemu.system.nc.NC)c;
+            String cardSetting="EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_PCCARD";
+            bar.item(menu,"BBC BASIC (Function+B)",()->change(c,()->nc.launch('B')));
+            bar.item(menu,"Boot memory card (Function+X)",()->change(c,()->nc.launch('X')));
+            if(nc.enhanced)bar.item(menu,"Games (Function+G)",()->change(c,()->nc.launch('G')));
+            bar.item(menu,"Power button (End)",()->change(c,nc::powerButton));
+            JMenu card=new JMenu("PCMCIA SRAM card");menu.add(card);
+            bar.item(card,"Insert card image...",()->{JFileChooser chooser=new JFileChooser(nc.getFilePath());if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->{nc.loadFile(0,chooser.getSelectedFile().getAbsolutePath());Settings.set(cardSetting,nc.getCardPath());});});
+            bar.item(card,"Create blank 1 MB card...",()->{JFileChooser chooser=new JFileChooser(nc.getFilePath());chooser.setSelectedFile(new java.io.File(nc.getFilePath(),"Memory.card"));if(chooser.showSaveDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->{nc.createCard(chooser.getSelectedFile().getAbsolutePath(),1024);Settings.set(cardSetting,nc.getCardPath());});});
+            bar.item(card,"Card information...",()->JOptionPane.showMessageDialog(host.menuComponent(),nc.getCardStatus(),"NC PCMCIA SRAM",JOptionPane.INFORMATION_MESSAGE));
+            JCheckBoxMenuItem protect=new JCheckBoxMenuItem("Write protected",nc.isCardProtected());protect.addActionListener(e->change(c,()->nc.setCardProtected(protect.isSelected())));card.add(protect);
+            bar.item(card,"Save changes now",()->change(c,nc::flushStorage));
+            bar.item(card,"Eject card",()->change(c,()->{String old=nc.getCardPath();nc.ejectCard();Settings.set(cardSetting,"");if(nc.getLastMediaPath().equals(old))nc.forgetLastMedia();}));
+            JCheckBoxMenuItem mouse=new JCheckBoxMenuItem("Microsoft serial mouse",nc.isSerialMouseEnabled());mouse.addActionListener(e->change(c,()->{nc.setSerialMouseEnabled(mouse.isSelected());Settings.setBoolean("EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_NCMOUSE",mouse.isSelected());}));menu.add(mouse);
+            JCheckBoxMenuItem rtcHost=new JCheckBoxMenuItem("RTC follows PC clock",nc.isRtcFollowingPC());rtcHost.addActionListener(e->change(c,()->{nc.setRtcFollowingPC(rtcHost.isSelected());Settings.setBoolean("EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_NCRTCHOST",rtcHost.isSelected());}));menu.add(rtcHost);
+            bar.item(menu,"Set RTC from PC clock",()->change(c,nc::synchronizeClock));
+            bar.item(menu,"Stop text transfer",()->change(c,nc::stopAutoType));
+            JCheckBoxMenuItem warp=new JCheckBoxMenuItem("Warp mode",nc.isWarpMode());warp.addActionListener(e->change(c,()->nc.setWarpMode(warp.isSelected())));menu.add(warp);
+        }else if(c instanceof jemu.system.nkc.NKC){
             jemu.system.nkc.NKC nkc=(jemu.system.nkc.NKC)c;
             bar.item(menu,"Start BASIC ROM (4000h; then press Shift+C)",()->change(c,()->nkc.startROM(0x4000)));
             bar.item(menu,"Start GOSI ROM (2000h)",()->change(c,()->nkc.startROM(0x2000)));
@@ -258,13 +277,14 @@ final class MachineExtras {
     }
     static void restore(Computer c){
         String prefix="EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_";
-        boolean saved=false;for(String key:new String[]{"NKCSOUND","MZFDC","Video RAM","VIDEOINTERFERENCE","VIDEOSNOW","RAM size","RAM expansion","CPUMODEL","EXPERIMENTALCPU","CPU clock","BASIC version","DD20 floppy controller","RAM configuration","RAM mapper","Slot 3 RAM mapper","MSXMOUSE","COLOR","BASICROM","DRIVES","Chip RAM","Slow RAM","Fast RAM","HOSTFOLDER","CPU accelerator","M4","M4ROOT","V9990","DISPLAY","SF2MOUSE","SF2RTC","CPCDOS","CPCDOSROOT","CPCDOSCWD","DAC","SPEECH","SPEECHVOLUME","SPEECHRATE","V9990STRETCHED","CRTC","HDDSOUND","HDDSEEK","HDDMOTOR"})if(!Settings.get(prefix+key,"").isEmpty())saved=true;
+        boolean saved=false;for(String key:new String[]{"NCRTCHOST","NCMOUSE","PCCARD","NKCSOUND","MZFDC","Video RAM","VIDEOINTERFERENCE","VIDEOSNOW","RAM size","RAM expansion","CPUMODEL","EXPERIMENTALCPU","CPU clock","BASIC version","DD20 floppy controller","RAM configuration","RAM mapper","Slot 3 RAM mapper","MSXMOUSE","COLOR","BASICROM","DRIVES","Chip RAM","Slow RAM","Fast RAM","HOSTFOLDER","CPU accelerator","M4","M4ROOT","V9990","DISPLAY","SF2MOUSE","SF2RTC","CPCDOS","CPCDOSROOT","CPCDOSCWD","DAC","SPEECH","SPEECHVOLUME","SPEECHRATE","V9990STRETCHED","CRTC","HDDSOUND","HDDSEEK","HDDMOTOR"})if(!Settings.get(prefix+key,"").isEmpty())saved=true;
         if(!saved)return;
         try{
             int ram=Settings.getInt(prefix+"RAM configuration",-1),drives=Settings.getInt(prefix+"DRIVES",-1);
             if(ram==512){ram=576;Settings.set(prefix+"RAM configuration","576");}
             CPCExtensions bus=null;
-            if(c instanceof jemu.system.nkc.NKC)((jemu.system.nkc.NKC)c).setSoundEnabled(Settings.getBoolean(prefix+"NKCSOUND",true));
+            if(c instanceof jemu.system.nc.NC){((jemu.system.nc.NC)c).setRtcFollowingPC(Settings.getBoolean(prefix+"NCRTCHOST",true));((jemu.system.nc.NC)c).setSerialMouseEnabled(Settings.getBoolean(prefix+"NCMOUSE",true));String cardPath=Settings.get(prefix+"PCCARD","");if(!cardPath.isEmpty()&&java.nio.file.Files.isRegularFile(Paths.get(cardPath)))((jemu.system.nc.NC)c).mountCard(cardPath);}
+            else if(c instanceof jemu.system.nkc.NKC)((jemu.system.nkc.NKC)c).setSoundEnabled(Settings.getBoolean(prefix+"NKCSOUND",true));
             if(c instanceof jemu.system.mz.MZ){jemu.system.mz.MZ m=(jemu.system.mz.MZ)c;m.setVideoRamKB(Settings.getInt(prefix+"Video RAM",16));m.setFloppyEnabled(Settings.getBoolean(prefix+"MZFDC",false));if(drives>0)m.setDriveCount(drives);}
             else if(c instanceof jemu.system.lynx.Lynx){((jemu.system.lynx.Lynx)c).setVideoInterferenceEnabled(Settings.getBoolean(prefix+"VIDEOINTERFERENCE",false));}
             else if(c instanceof jemu.system.z9001.Z9001){jemu.system.z9001.Z9001 m=(jemu.system.z9001.Z9001)c;m.setRamKB(Settings.getInt(prefix+"RAM size",16));m.setColor(Settings.getBoolean(prefix+"COLOR",true));m.setBasicModule(Settings.getBoolean(prefix+"BASICROM",false));}

@@ -9,3 +9,5 @@ The Jaguar Java port retains GPL-3.0-or-later notices and upstream attribution. 
 The complete Plus system cartridge includes the separately copyrighted Ocean game Burnin' Rubber at the maintainer's request. No game source is included and JEMU's GPL does not apply to that game. See ROM_RIGHTS_EN.txt.
 
 The Acorn Atom MC6847 character-generator bitmap is derived from Tom Walker's Atomulator (GPL-2.0-or-later). Its license accompanies the system under system/atom/ATOMULATOR-LICENSE.txt. Original Acorn system ROMs and Atom games are not included.
+
+The Amstrad NC implementation follows MAME and nc100em hardware references (GPL-2.0-or-later). See licenses/NC-NOTICE.txt. Original Amstrad firmware remains separately copyrighted. SymbOS is separate software and is not included.

@@ -66,6 +66,8 @@ See [AROS licensing and compatibility notes](system/amiga/ROM_SETUP_EN.md).
 | mz700 | 0 | 0 | [Open](system/mz700/ROM_SETUP_EN.md) |
 | mz800 | 0 | 0 | [Open](system/mz800/ROM_SETUP_EN.md) |
 | n64 | 0 | 0 | [Open](system/n64/ROM_SETUP_EN.md) |
+| nc100 | 1 | 0 | [Open](system/nc100/ROM_SETUP_EN.md) |
+| nc200 | 1 | 0 | [Open](system/nc200/ROM_SETUP_EN.md) |
 | nes | 0 | 0 | [Open](system/nes/ROM_SETUP_EN.md) |
 | next | 0 | 0 | [Open](system/next/ROM_SETUP_EN.md) |
 | ngp | 1 | 0 | [Open](system/ngp/ROM_SETUP_EN.md) |

@@ -8,3 +8,13 @@ PASS: NKC ROM protection, RAM upper boundary, KEY latch/ack, CAS receive/pause/r
 PASS: NKC Pong executes and returns to monitor with ESC; about 50 FPS with Windows audio after warm-up.
 PASS: Sharp MZ-700/MZ-800 automatic tape motor and shared cassette transport regressions.
 GDP/serial timing and initial Sharp compatibility remain approximate; this is not full NKC peripheral coverage.
+
+NC100 / NC200 update - 2026-12-11
+PASS: compiled portable JAR with eight NC source files and 57 allowlisted external firmware resources.
+PASS: original firmware/BBC BASIC and SymbOS desktop boot tests on both models (SymbOS supplied separately).
+PASS: battery RAM, SRAM banking/save/eject/protection, RTC binary/BCD and persistence.
+PASS: NC200 single/multiple-sector reads and writes, including final-byte terminal count.
+PASS: about 50 FPS at full emulated speed with Windows audio on both models.
+PASS: real Windows mouse movement repeatedly returns from pixel controls to the LCD; middle click releases.
+PASS: colored pixel controls, mouse button mapping and release, and emulator pointer rendering.
+Manufacturer menus and selectors sort brands alphabetically while retaining model order.

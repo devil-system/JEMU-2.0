@@ -37,7 +37,9 @@
     "0862597d23e0073a95905c20f4cd93f26b0937b094be66613f8c34477338f8c0": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
     "7c9ab336bff211c183d930f6f3aabc47c781d4fabda469d5d0cf9e4fe3b400df": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
     "9bafd2a27b51f9375898a42473f84c2c4f4cf592deaf2114a417b60dfd651718": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
-    "239ec062df9a92ee19806279c91f55814d7bf0388f2e39596236df0e26894ca3": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained"
+    "239ec062df9a92ee19806279c91f55814d7bf0388f2e39596236df0e26894ca3": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+    "bf2796d8f92d452e8e027397782a25df1ff55de2af6ef3e90102481e56ed58b6": "Original Amstrad NC firmware; redistribution permission confirmed by the maintainer, copyright retained",
+    "fc96417391b00562e22d23c00ad0fad93ed956cdf06f0bb230166bdd07dcae98": "Original Amstrad NC firmware; redistribution permission confirmed by the maintainer, copyright retained"
   },
   "inclusion_exceptions": {
     "8aa7ca13d31f38105291185ac412dc995424bf3143d4bbc2bc0bae8380c25820": {

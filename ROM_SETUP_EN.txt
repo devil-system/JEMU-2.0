@@ -211,6 +211,14 @@ INTELLIVISION
   sp0256-012.bin | 2048 bytes | Included
   sp0256-al2.bin | 2048 bytes | Included
 
+NC100
+  Destination: system/nc100/rom/
+  nc100.rom | 262144 bytes | Included
+
+NC200
+  Destination: system/nc200/rom/
+  nc200.rom | 524288 bytes | Included
+
 NGP
   Destination: system/ngp/rom/
   bios_hle.bin | 65536 bytes | Included

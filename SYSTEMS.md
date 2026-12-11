@@ -2,7 +2,7 @@
 
 JEMU 2.0 provides computer, console and handheld emulation through a common Java application. The default machine is **Amstrad CPC 6128 Plus**.
 
-**Registry snapshot: 11 December 2026.** There are **141 registered profiles**, of which **99 are visible in the standard system menu**, across **30 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 63 registered implementation classes.
+**Registry snapshot: 11 December 2026.** There are **143 registered profiles**, of which **101 are visible in the standard system menu**, across **30 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 64 registered implementation classes.
 
 All entries below describe the current project implementation. A selectable machine or an implemented device is not a guarantee of complete compatibility, cycle accuracy or full peripheral support. Explicit development and preview limitations are retained.
 
@@ -114,6 +114,21 @@ Acorn Electron core with 6502 CPU, ULA-based display and keyboard/audio paths.
 [ROM installation](system/electron/ROM_SETUP_EN.md) · [Machine source](src/jemu/system/electron/Electron.java)
 
 ## Amstrad
+
+### NC100 / NC200
+
+Portable Z80 computers with banked memory, native LCD output, original firmware/BBC BASIC,
+two-channel sound, RTC and persistent battery RAM. PCMCIA SRAM cards up to 1 MB are supported;
+NC200 adds raw 720 KB floppy images. SymbOS can be installed separately on a prepared card.
+Serial mouse input and pixel-rendered F1-F4 controls are available. Peripheral compatibility
+remains under development.
+
+| Menu model | Profile ID |
+|---|---|
+| NC 100 Notepad | `NC100` |
+| NC 200 Notebook | `NC200` |
+
+[Guide](AMSTRAD_NC_EN.md)
 
 ### 464 Plus / 6128 Plus / GX4000
 
@@ -1000,6 +1015,8 @@ Thomson TO-8 implementation with MC6809, banked memory, colour video, keyboard a
 | Acorn | BBC Model B | `BBC-B` | Yes |
 | Acorn | Electron | `ELECTRON` | Yes |
 | Acorn | Risc PC 700 (RISC OS 3.71) | `RISCPC` | Yes |
+| Amstrad | NC 100 Notepad | `NC100` | Yes |
+| Amstrad | NC 200 Notebook | `NC200` | Yes |
 | Amstrad | 464 Plus | `464PLUS` | Yes |
 | Amstrad | 464 Plus (128K expansion) | `464PLUS128` | No — registered variant |
 | Amstrad | 6128 Plus | `6128PLUS` | Yes |

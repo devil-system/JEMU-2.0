@@ -11,6 +11,15 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    "jemu/system/nc/NC.java",
+    "jemu/system/nc/NCColorKeys.java",
+    "jemu/system/nc/NCSerialMouse.java",
+    "jemu/system/nc/NCMemory.java",
+    "jemu/system/nc/NCKeyboard.java",
+    "jemu/system/nc/NCRTC.java",
+    "jemu/system/nc/NCSound.java",
+    "jemu/system/nc/NCDisk.java",
+
     "jemu/system/nkc/NKC.java",
     "jemu/system/nkc/NKCGDP.java",
     "jemu/system/nkc/NKCMemory.java",
@@ -245,6 +254,7 @@ def main():
         # external runtime/media directories (Plus, ZX80/81, SMS, etc.) too.
         systems.update(p.name for p in (ROOT/'system').iterdir() if p.is_dir())
         systems.discard('mz')
+        systems.discard('nc')
         systems.update({'mz700', 'mz800', 'amiga600', 'amiga1200_030', 'amiga1200_040'})
         for name in sorted(systems):
             for folder in ('rom', 'file', 'state', 'save'):(out/'system'/name/folder).mkdir(parents=True, exist_ok=True)
@@ -331,7 +341,7 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md', 'CASSETTE_EN.md', 'SHARP_MZ_EN.md', 'NKC_EN.md'):
+    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md', 'CASSETTE_EN.md', 'SHARP_MZ_EN.md', 'NKC_EN.md', 'AMSTRAD_NC_EN.md'):
         if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
             shutil.copy2(ROOT / name, out / name)
     for name in ('CloantoRomTest.java', 'RELEASE_README.md'):

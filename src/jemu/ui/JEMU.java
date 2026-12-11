@@ -179,7 +179,9 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
                 brands.add(desc.brand);
             }
         }
-        return new ArrayList<>(brands);
+        List<String> sorted = new ArrayList<>(brands);
+        sorted.sort(String.CASE_INSENSITIVE_ORDER);
+        return sorted;
     }
 
     /**

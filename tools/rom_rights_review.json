@@ -734,6 +734,24 @@
         "https://github.com/Nightwulf/NKCEmu",
         "https://www.ndr-nkc.de/compo/z80/roms.htm"
       ]
+    },
+    "nc100": {
+      "title": "Amstrad NC100",
+      "copyright": "Amstrad plc / original firmware authors, including BBC BASIC by R. T. Russell.",
+      "assessment": "Original Amstrad firmware included externally under the redistribution permission confirmed by the maintainer. Original copyright is retained; firmware is separate from the JEMU source license.",
+      "installation": "Included nc100.rom (262144 bytes), in system/nc100/rom/. Custom matching firmware may also be selected in Settings > ROM selector.",
+      "sources": [
+        "https://oldwiki.cpcwiki.eu/index.php/NC_Series"
+      ]
+    },
+    "nc200": {
+      "title": "Amstrad NC200",
+      "copyright": "Amstrad plc / original firmware authors, including BBC BASIC by R. T. Russell.",
+      "assessment": "Original Amstrad firmware included externally under the redistribution permission confirmed by the maintainer. Original copyright is retained; firmware is separate from the JEMU source license.",
+      "installation": "Included nc200.rom (524288 bytes), in system/nc200/rom/. Custom matching firmware may also be selected in Settings > ROM selector.",
+      "sources": [
+        "https://oldwiki.cpcwiki.eu/index.php/NC_Series"
+      ]
     }
   }
 }

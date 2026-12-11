@@ -16,7 +16,6 @@ import jemu.ui.DisplayOverlay.FontStyle;
 public class Display extends JComponent {
 
     private JScrollPane startupNotice;
-
     /** Persistent, selectable installation help, independent of emulated frames. */
     public void showStartupNotice(String text) {
         clearStartupNotice();
@@ -59,6 +58,10 @@ public class Display extends JComponent {
     public int getPointerSourceHeight(){BufferedImage frame=externalFrame;return frame==null?imageHeight:frame.getHeight();}
     /** On-screen source viewport, for scale-correct relative pointer input. */
     public Dimension getPointerViewportSize(){return new Dimension(imageRect.width,imageRect.height);}
+    public Rectangle getPointerViewportBounds(){return fullscreen
+            ? new Rectangle(0,0,getWidth(),Math.max(0,getHeight()))
+            : new Rectangle(imageRect);}
+
     JFrame parent;
 
     public BufferedImage getImage(){

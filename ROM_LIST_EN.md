@@ -16,6 +16,8 @@ without renaming them. **Reset to default** restores the lookup below. See
 | Sharp MZ-700 | `system/mz700/rom/` | `1z-013a.rom` + `mz700fon.int` (4096 bytes each); BASIC is loaded from cassette |
 | Sharp MZ-800 | `system/mz800/rom/` | `mz800.rom` (16384 bytes); BASIC is loaded from cassette |
 | Acorn Atom | `system/atom/rom/` | `abasic.rom` + `afloat.rom` + `akernel.rom` (4096 bytes each); optional `dosrom.rom` (4096 bytes) for the disc pack; optional `utility.rom` (4096 bytes) |
+| Amstrad NC100 | `system/nc100/rom/` | Included: `nc100.rom` (262144 bytes); built-in BBC BASIC |
+| Amstrad NC200 | `system/nc200/rom/` | Included: `nc200.rom` (524288 bytes); built-in BBC BASIC |
 | Amstrad CPC 464 | `system/cpc/rom/` | `OS464.ROM` + `BASIC464.ROM`; `AMSDOS.ROM` for disk interface |
 | Amstrad CPC 664 | `system/cpc/rom/` | `OS664.ROM` + `BASIC664.ROM` + `AMSDOS.ROM` |
 | Amstrad CPC 6128 | `system/cpc/rom/` | `CPCLOW.ROM` + `CPCBASIC.ROM` + `AMSDOS.ROM` |

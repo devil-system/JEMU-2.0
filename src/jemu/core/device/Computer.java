@@ -45,6 +45,8 @@ public abstract class Computer extends Device implements Runnable {
 
     public static final ComputerDescriptor[] COMPUTERS = {
         // active systems
+        new ComputerDescriptor("NC100", "Amstrad", "NC 100 Notepad", "jemu.system.nc.NC", true),
+        new ComputerDescriptor("NC200", "Amstrad", "NC 200 Notebook", "jemu.system.nc.NC", true),
         new ComputerDescriptor("NKCZ80", "NDR", "NDR-Klein-Computer (Z80 / GDP64K)", "jemu.system.nkc.NKC", true),
         new ComputerDescriptor("ARCHIMEDES", "Acorn", "A3000", "jemu.system.archimedes.Archimedes", true),
         new ComputerDescriptor("RISCPC", "Acorn", "Risc PC 700 (RISC OS 3.71)", "jemu.system.riscpc.RiscPC", true),
@@ -358,7 +360,7 @@ public abstract class Computer extends Device implements Runnable {
         ".rom",
         ".rpk",
         ".ccc",
-        ".bas",
+        ".bas", ".card", ".sram",
         // NKC machine code and decoded cassette images
         ".hex", ".ihx", ".dat", ".gosi",
         // Acorn Atom native program and cassette formats
@@ -921,7 +923,7 @@ public abstract class Computer extends Device implements Runnable {
                 return medium;
             } catch (IOException ignored) { return false; }
         }
-        return lower.matches(".*\\.(dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
+        return lower.matches(".*\\.(card|sram|dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
     }
 
     /** Clear the restart entry as well as preventing restoration on eject. */
@@ -932,8 +934,11 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /** Clear native persistent mounts before the front end creates a clean machine. */
+    protected boolean ejectCustomMedium(String path) throws Exception { return false; }
+
     public final void ejectLastMedia() throws Exception {
         String path = getLastMediaPath();
+        if (!path.isEmpty() && ejectCustomMedium(path)) { forgetLastMedia(); return; }
         String loader = Settings.get(mediaSetting("LOADER"), "load");
         String method = null;
         if (loader.equals("mountHardDisk")) method = "ejectHardDisk";

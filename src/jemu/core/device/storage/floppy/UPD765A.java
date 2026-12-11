@@ -685,6 +685,15 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
         if (action != READ && action != WRITE) {
             return;
         }
+        // A non-DMA host can assert TC immediately after writing the last
+        // byte, before its scheduled byte slot consumes the data register.
+        if (action == WRITE && !overrun && data >= 0 && buffer != null
+                && offset == buffer.length - 1) {
+            buffer[offset++] = (byte) data;
+            data = -1;
+            drive.writeSector(params[1], params[2], params[3], params[4], buffer);
+            boardMedia.transfer(-buffer.length);
+        }
         status = (status | REQ_MASTER | DATA_IN_OUT) & ~EXEC_MODE;
         result[0] = params[0] & 0x07;
         result[1] = 0;
@@ -759,6 +768,14 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             } else {
                 buffer[offset++] = (byte) data;
                 data = -1;
+                // The final byte completes the sector. Requesting another byte
+                // here falsely reports overrun at EOT on non-DMA writers.
+                if (offset == buffer.length) {
+                    drive.writeSector(params[1], params[2], params[3], params[4], buffer);
+                    boardMedia.transfer(-buffer.length);
+                    endBuffer(WRITE, false);
+                    return;
+                }
                 overrun = true;
             }
             next = count + ((command & 0x40) != 0 ? countMFM : countFM);

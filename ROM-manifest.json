@@ -1,5 +1,5 @@
 {
-  "source_files": 1196,
+  "source_files": 1204,
   "systems": [
     "a5105",
     "a520ex",
@@ -49,6 +49,8 @@
     "mz700",
     "mz800",
     "n64",
+    "nc100",
+    "nc200",
     "nes",
     "next",
     "ngp",
@@ -265,6 +267,22 @@
       "sha256": "98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9",
       "origin": "system\\intellivision\\rom\\sp0256-al2.bin",
       "redistribution": "Maintainer-authorized speech firmware inclusion (10 December 2026); General Instrument SP0256 internal speech ROM data; original rights retained; no independent redistribution grant verified",
+      "included": true
+    },
+    {
+      "path": "system/nc100/rom/nc100.rom",
+      "size": 262144,
+      "sha256": "bf2796d8f92d452e8e027397782a25df1ff55de2af6ef3e90102481e56ed58b6",
+      "origin": "system\\nc100\\rom\\nc100.rom",
+      "redistribution": "Original Amstrad NC firmware; redistribution permission confirmed by the maintainer, copyright retained",
+      "included": true
+    },
+    {
+      "path": "system/nc200/rom/nc200.rom",
+      "size": 524288,
+      "sha256": "fc96417391b00562e22d23c00ad0fad93ed956cdf06f0bb230166bdd07dcae98",
+      "origin": "system\\nc200\\rom\\nc200.rom",
+      "redistribution": "Original Amstrad NC firmware; redistribution permission confirmed by the maintainer, copyright retained",
       "included": true
     },
     {
@@ -524,6 +542,6 @@
       "included": true
     }
   ],
-  "public_resources": 55,
+  "public_resources": 57,
   "excluded_resources": 0
 }
