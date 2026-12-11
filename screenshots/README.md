@@ -61,6 +61,7 @@ Game, demo and firmware artwork remains the property of its respective authors. 
 | MSX | [MSX 2 (512K mapper)](msx2/README.md) | 2 |
 | MSX | [MSX 2+ (512K mapper)](msx2p/README.md) | 2 |
 | PC | [486 (SiS 496)](pc486/README.md) | 5 |
+| NDR | [NDR-Klein-Computer (Z80 / GDP64K)](nkc/README.md) | 3 |
 | Nintendo | [Famicom Disk-System](famicom_disk/README.md) | 1 |
 | Nintendo | [Gameboy Advance](gba/README.md) | 2 |
 | Nintendo | [Gameboy Advance (HD)](gba_hd/README.md) | 2 |
@@ -86,6 +87,8 @@ Game, demo and firmware artwork remains the property of its respective authors. 
 | Sega | [Master System (PAL)](mastersystem_pal/README.md) | 1 |
 | Sega | [Master System (USA)](mastersystem_ntsc/README.md) | 1 |
 | Sega | [SG-1000](sg1000/README.md) | 2 |
+| Sharp | [MZ-700](mz700/README.md) | 3 |
+| Sharp | [MZ-800](mz800/README.md) | 3 |
 | Sharp | [Twin-Famicom](twinfamicom/README.md) | 1 |
 | Sinclair | [ZX Spectrum 128K](spectrum128/README.md) | 1 |
 | Sinclair | [ZX Spectrum Next](spectrumnext/README.md) | 1 |

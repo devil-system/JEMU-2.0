@@ -589,7 +589,7 @@ Z80 at 4 MHz, 32 KB ROM + 32 KB RAM, GDP64K four-page 512 x 256 monochrome graph
 
 **Implementation notes:** Initial Z80 configuration; GDP/serial timing is approximate. No 68000, floppy/BANKBOOT or light pen. New Pong, graphics and sound tests are included.
 
-[NKC guide](NKC_EN.md) · [Machine source](src/jemu/system/nkc/NKC.java)
+[NKC guide](NKC_EN.md) · [Screenshots](screenshots/nkc/README.md) · [Machine source](src/jemu/system/nkc/NKC.java)
 
 ## Nintendo
 
@@ -819,7 +819,7 @@ Original monitor boot, Z80, keyboard, cassette transport and sound; MZ-800 inclu
 
 **Implementation notes:** Initial compatibility; QuickDisk is not implemented and broader MZ-800 graphics/floppy compatibility remains under development.
 
-[Sharp guide](SHARP_MZ_EN.md) · [Machine source](src/jemu/system/mz/MZ.java)
+[Sharp guide](SHARP_MZ_EN.md) · [MZ-700 screenshots](screenshots/mz700/README.md) · [MZ-800 screenshots](screenshots/mz800/README.md) · [Machine source](src/jemu/system/mz/MZ.java)
 
 ### Twin-Famicom
 
