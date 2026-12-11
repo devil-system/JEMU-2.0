@@ -303,7 +303,7 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md'):
+    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md'):
         if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
             shutil.copy2(ROOT / name, out / name)
     for name in ('CloantoRomTest.java', 'RELEASE_README.md'):

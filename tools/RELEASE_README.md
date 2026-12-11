@@ -136,3 +136,10 @@ It includes official and undocumented opcodes, ACME-oriented source syntax,
 macros, conditional assembly, loops, pseudo-PC, zero-page optimization,
 configurable include paths, raw/PRG export, listings and symbols.
 See [6502 assembler instructions](ASSEMBLER_6502_EN.md).
+
+## Z80 assembler guide
+
+**Tools → Z80 Assembler…** provides source editing, assembly, RAM transfer and
+raw binary export on supported Z80 machines. See the detailed
+[Z80 assembler instructions](ASSEMBLER_Z80_EN.md) for instruction syntax,
+macros, expressions, loops, includes, relocation, CPC execution and limitations.

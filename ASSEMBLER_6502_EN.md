@@ -168,3 +168,7 @@ Compilation errors include the source file, line and offending source text.
 
 The JEMU implementation is Java source. External reference/test downloads are
 not packaged as emulator dependencies.
+
+## Related guide
+
+[Z80 assembler](ASSEMBLER_Z80_EN.md) describes the separate Z80 backend.
