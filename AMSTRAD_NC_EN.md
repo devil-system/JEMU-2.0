@@ -60,8 +60,17 @@ The [official NC package](https://www.symbos.org/download.htm) contains
 insert it using Extras → PCMCIA SRAM card → Insert card image, and select
 Extras → Boot memory card (Function+X).
 
-SymbOS card images are not bundled with JEMU. Download the matching NC image from
-the official site and retain its accompanying readme.
+The official, unmodified NC images are bundled with permission from Prodatron:
+
+| Selected model | Included card |
+|---|---|
+| NC100 | `system/nc100/file/SymbOS.card` |
+| NC200 | `system/nc200/file/SymbOS.card` |
+
+Insert the matching image through Extras > PCMCIA SRAM card > Insert card image,
+then choose Extras > Boot memory card (Function+X). Keep the image writable.
+The original `SymbOS-readme.txt` is beside each image; see also
+[distribution notice](licenses/SYMBOS-NC-NOTICE.txt).
 
 The NC100 shows only a shallow part of the virtual desktop because its LCD has 64 rows.
 The Extras → Microsoft serial mouse option supplies Microsoft-protocol mouse packets

@@ -19,8 +19,8 @@ NC100 and NC200 provide original firmware/BBC BASIC, RTC, persistent battery RAM
 PCMCIA SRAM cards and two-channel sound. NC200 also supports raw 720 KB floppy images.
 Colored F1-F4 controls and their pointer are rendered below the LCD in the pixel buffer.
 The LCD and controls share mouse capture; middle click releases it.
-See the [NC guide](AMSTRAD_NC_EN.md) for keys, storage and installing SymbOS separately.
-SymbOS images are not included.
+See the [NC guide](AMSTRAD_NC_EN.md) for keys, storage and starting the bundled SymbOS NC images.
+The official NC100/NC200 card images and readme are included with permission from Prodatron.
 
 ## Command-line startup
 

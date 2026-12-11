@@ -13,6 +13,7 @@ copyright, including R. T. Russell's BBC BASIC, are retained.
 ROM images are external, not embedded in the JAR.
 
 SymbOS by Prodatron / SymbiosiS and contributors is separate freeware.
-The local test card images come from the official NC release package:
+The bundled card images come from the official NC release package, included
+with permission from Prodatron (confirmed 11 December 2026):
 https://www.symbos.org/download.htm
 No claim is made that SymbOS is licensed under JEMU's source-code license.

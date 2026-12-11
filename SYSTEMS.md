@@ -119,7 +119,7 @@ Acorn Electron core with 6502 CPU, ULA-based display and keyboard/audio paths.
 
 Portable Z80 computers with banked memory, native LCD output, original firmware/BBC BASIC,
 two-channel sound, RTC and persistent battery RAM. PCMCIA SRAM cards up to 1 MB are supported;
-NC200 adds raw 720 KB floppy images. SymbOS can be installed separately on a prepared card.
+NC200 adds raw 720 KB floppy images. Official SymbOS NC card images are bundled with permission.
 Serial mouse input and pixel-rendered F1-F4 controls are available. Peripheral compatibility
 remains under development.
 

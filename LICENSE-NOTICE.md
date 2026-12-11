@@ -10,4 +10,4 @@ The complete Plus system cartridge includes the separately copyrighted Ocean gam
 
 The Acorn Atom MC6847 character-generator bitmap is derived from Tom Walker's Atomulator (GPL-2.0-or-later). Its license accompanies the system under system/atom/ATOMULATOR-LICENSE.txt. Original Acorn system ROMs and Atom games are not included.
 
-The Amstrad NC implementation follows MAME and nc100em hardware references (GPL-2.0-or-later). See licenses/NC-NOTICE.txt. Original Amstrad firmware remains separately copyrighted. SymbOS is separate software and is not included.
+The Amstrad NC implementation follows MAME and nc100em hardware references (GPL-2.0-or-later). See licenses/NC-NOTICE.txt. Original Amstrad firmware remains separately copyrighted. SymbOS NC is bundled as separate freeware with permission from Prodatron; see licenses/SYMBOS-NC-NOTICE.txt.

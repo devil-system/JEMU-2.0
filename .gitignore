@@ -76,3 +76,8 @@
 !/system/spectrum128k/rom/ZX128_1.ROM
 !/system/zx80/rom/ZX80.ROM
 !/system/zx81/rom/ZX81.ROM
+# Explicitly permitted original distribution media.
+!/system/nc100/file/SymbOS.card
+!/system/nc100/file/SymbOS-readme.txt
+!/system/nc200/file/SymbOS.card
+!/system/nc200/file/SymbOS-readme.txt

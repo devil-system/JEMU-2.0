@@ -10,6 +10,37 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+
+def copy_bundled_media(out, root):
+    """Include only explicitly permitted, pristine distribution images."""
+    catalogue = root / 'tools/bundled_media.json'
+    if not catalogue.is_file():
+        return
+    data = json.loads(catalogue.read_text(encoding='utf-8'))
+    exceptions = []
+    for item in data['files']:
+        relative = Path(item['path'])
+        if relative.is_absolute() or '..' in relative.parts or relative.parts[:1] != ('system',):
+            raise ValueError('Invalid bundled-media path: ' + item['path'])
+        source = root / relative
+        contents = source.read_bytes()
+        if len(contents) != item['size'] or hashlib.sha256(contents).hexdigest() != item['sha256']:
+            raise ValueError('Bundled image changed; restore the unmodified official NC package: ' + item['path'])
+        target = out / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if source.resolve() != target.resolve():
+            target.write_bytes(contents)
+        exceptions.append('!/' + relative.as_posix())
+    (out / 'tools').mkdir(exist_ok=True)
+    target = out / 'tools/bundled_media.json'
+    if catalogue.resolve() != target.resolve():
+        shutil.copy2(catalogue, target)
+    ignore = out / '.gitignore'
+    existing = ignore.read_text(encoding='utf-8') if ignore.is_file() else ''
+    missing = [line for line in exceptions if line not in existing.splitlines()]
+    if missing:
+        ignore.write_text(existing.rstrip() + '\n# Explicitly permitted original distribution media.\n' + '\n'.join(missing) + '\n', encoding='utf-8')
+
 CHANGED = [
     "jemu/system/nc/NC.java",
     "jemu/system/nc/NCColorKeys.java",
@@ -324,7 +355,7 @@ JEMU.jar: Programm ohne eingebettete ROM-Dateien oder Spielmedien.
 src/: Java-Sourcen und Programmressourcen ohne ROM-Dateien und Medien.
 system/<system>/rom/: externe ROMs; Unterordner, z.B. pc486/rom/video,
 muessen erhalten bleiben. ROMs werden zuerst neben dem JAR gesucht.
-system/<system>/file/: leerer Ordner fuer eigene Programme/Spiele.
+system/<system>/file/: eigene Programme/Spiele und freigegebene NC-Karten.
 state/, save/ und ggf. hdd/: leer; keine persoenlichen Daten uebernommen.
 
 Amiga: Kickstarts liegen gemeinsam in system/amiga/rom/.
@@ -360,6 +391,7 @@ Die portable Kopie allein ist kein eigenstaendiges Build-System.
     (out/'ROM-manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     from release_rom_setup import prepare_release
     prepare_release(out, ROOT)
+    copy_bundled_media(out, ROOT)
     for notice in (ROOT / "licenses").glob("*.txt"):
         target = out / "licenses" / notice.name
         if target.resolve() != notice.resolve(): shutil.copy2(notice, target)

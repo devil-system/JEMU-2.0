@@ -1,0 +1,17 @@
+SymbOS 4.0 - Amstrad NC100 / NC200 package
+
+Copyright Prodatron / SymbiosiS and contributors.
+Included with permission from Prodatron, confirmed by the JEMU maintainer
+on 11 December 2026. This permission covers inclusion of the official NC
+package with JEMU; it is not a general relicensing of SymbOS.
+
+SymbOS is separate freeware, not covered by JEMU's GPL source-code license.
+The original card images and accompanying package readme are unchanged.
+Official website: https://www.symbos.org/
+Package: https://www.symbos.org/download/20250131-V40/symbos-nc40.zip
+
+NC100: system/nc100/file/SymbOS.card
+NC200: system/nc200/file/SymbOS.card
+Select the matching model, insert its card in Extras > PCMCIA SRAM card,
+then choose Extras > Boot memory card (Function+X).
+Use a writable copy: SymbOS also uses the card as additional RAM.

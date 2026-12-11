@@ -29,3 +29,7 @@ Eine gespeicherte Computerauswahl hat weiterhin Vorrang.
 English installation guide: ROM_SETUP_EN.txt
 Quick system / files / folder list: ROM_LIST_EN.md
 Firmware redistribution notes: ROM_RIGHTS_EN.txt
+
+SymbOS NC100/NC200: official card images included with permission from Prodatron.
+See AMSTRAD_NC_EN.md; insert the matching system/nc100/file/SymbOS.card or
+system/nc200/file/SymbOS.card, then Extras > Boot memory card (Function+X).

@@ -1,0 +1,27 @@
+{
+  "title": "SymbOS 4.0 for Amstrad NC100 and NC200",
+  "source": "https://www.symbos.org/download/20250131-V40/symbos-nc40.zip",
+  "permission": "Included with permission from Prodatron, confirmed by the JEMU maintainer on 2026-12-11. Separate freeware; not relicensed under JEMU GPL.",
+  "files": [
+    {
+      "path": "system/nc100/file/SymbOS.card",
+      "size": 1048576,
+      "sha256": "dfdde5fb1f72b36ef437cb0448c52c6929905d5eaa9b1396e202b85bb0fa4fbd"
+    },
+    {
+      "path": "system/nc100/file/SymbOS-readme.txt",
+      "size": 1008,
+      "sha256": "931f3baf4b2555a0061eb8cac915beb4a2d66f196fde1f99be305f1e8143d4b7"
+    },
+    {
+      "path": "system/nc200/file/SymbOS.card",
+      "size": 1048576,
+      "sha256": "dfdde5fb1f72b36ef437cb0448c52c6929905d5eaa9b1396e202b85bb0fa4fbd"
+    },
+    {
+      "path": "system/nc200/file/SymbOS-readme.txt",
+      "size": 1008,
+      "sha256": "931f3baf4b2555a0061eb8cac915beb4a2d66f196fde1f99be305f1e8143d4b7"
+    }
+  ]
+}

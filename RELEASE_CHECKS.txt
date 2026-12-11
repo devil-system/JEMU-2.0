@@ -18,3 +18,7 @@ PASS: about 50 FPS at full emulated speed with Windows audio on both models.
 PASS: real Windows mouse movement repeatedly returns from pixel controls to the LCD; middle click releases.
 PASS: colored pixel controls, mouse button mapping and release, and emulator pointer rendering.
 Manufacturer menus and selectors sort brands alphabetically while retaining model order.
+
+SymbOS NC distribution update - 2026-12-11
+PASS: Prodatron permission confirmed by the maintainer; original NC 4.0 images and readmes match official archive hashes.
+PASS: explicit media allowlist preserves all other private-media exclusions; modified cards are rejected by packaging.
