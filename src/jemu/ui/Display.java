@@ -177,7 +177,11 @@ public class Display extends JComponent {
     // =====================================================================
     // ===  KONSTRUKTOR                                                   ===
     // =====================================================================
+    private CrtProfile crtProfile;
+
     public Display() {
+        crtProfile = CrtProfile.load();
+        crtProfile.apply(effects);
         setDoubleBuffered(false);
         enableEvents(AWTEvent.FOCUS_EVENT_MASK);
         setFocusTraversalKeysEnabled(false);
@@ -1093,11 +1097,18 @@ public class Display extends JComponent {
     // =====================================================================
     public void setCRTFilter(boolean set) {
         effects.crtFilterEnabled = set;
-        effects.vhsEffectEnabled = set;
+        effects.vhsEffectEnabled = set && crtProfile.vhs;
         if (!set) {
             effects.clearPhosphor();
         }
         effects.frameSkipCounter = 0;
+        repaint();
+    }
+
+    CrtProfile getCrtProfile() { return CrtProfile.capture(effects, crtProfile.vhs); }
+    void setCrtProfile(CrtProfile profile) {
+        crtProfile = profile.copy();crtProfile.apply(effects);
+        effects.vhsEffectEnabled = effects.crtFilterEnabled && crtProfile.vhs;
         repaint();
     }
 

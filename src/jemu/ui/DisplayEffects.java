@@ -11,7 +11,7 @@ public class DisplayEffects {
     // =====================================================================
     // ===  ALLE EFFEKT-BOOLEANS UND PARAMETER                           ===
     // =====================================================================
-    protected boolean crtFilterEnabled = false;
+    protected volatile boolean crtFilterEnabled = false;
 
     protected boolean crtFrameSkipEnabled = true;
     protected int frameSkipCounter = 0;
@@ -31,11 +31,12 @@ public class DisplayEffects {
     protected float curvature = 0.05f;
     protected float cornerRadiusFactor = 0.03f;
 
-    protected float phosphorDecay = 0.70f;
+    // Remaining signal after 20 ms (one 50 Hz frame), not after each rendered frame.
+    protected float phosphorDecay = 0.18f;
     protected float phosphorMinimum = 0.02f;
 
     // --- VHS Effekt ---
-    protected boolean vhsEffectEnabled = false;
+    protected volatile boolean vhsEffectEnabled = false;
 
     protected boolean vhsRGBShiftEnabled = true;
     protected int vhsRGBShiftAmount = 2;
@@ -97,6 +98,9 @@ public class DisplayEffects {
     // =====================================================================
     // ===  PHOSPHOR BUFFER                                               ===
     // =====================================================================
+    private final java.util.function.LongSupplier phosphorClock;
+    private long lastPhosphorNanos;
+    private boolean phosphorClockStarted;
     protected float[] phosphorBuffer;
     protected int[] previousFrame;
 
@@ -124,7 +128,10 @@ public class DisplayEffects {
     // =====================================================================
     // ===  KONSTRUKTOR                                                   ===
     // =====================================================================
-    public DisplayEffects() {
+    public DisplayEffects() { this(System::nanoTime); }
+
+    DisplayEffects(java.util.function.LongSupplier phosphorClock) {
+        this.phosphorClock = java.util.Objects.requireNonNull(phosphorClock);
         initCRTLookupTables();
         setPhosphorMode(PhosphorMode.NORMAL);
     }
@@ -146,6 +153,7 @@ public class DisplayEffects {
 
         int totalPixels = displayWidth * displayHeight;
 
+        phosphorClockStarted = false;
         phosphorBuffer = new float[totalPixels * 3];
         previousFrame = new int[totalPixels];
 
@@ -179,6 +187,11 @@ public class DisplayEffects {
         updateBrightnessLUT();
         initRGBMaskPattern();
         updateRGBMaskFactorsLUT();
+    }
+
+    void refreshCRTParameters() {
+        updateBrightnessLUT();updateRGBMaskFactorsLUT();updateScanlineFactors();
+        invalidateCurvatureMap();clearPhosphor();frameSkipCounter=0;
     }
 
     private void updateBrightnessLUT() {
@@ -315,25 +328,26 @@ public class DisplayEffects {
                 break;
             case FAST:
                 phosphorEnabled = true;
-                phosphorDecay = 0.50f;
+                phosphorDecay = 0.06f;
                 phosphorMinimum = 0.03f;
                 break;
             case NORMAL:
                 phosphorEnabled = true;
-                phosphorDecay = 0.70f;
+                phosphorDecay = 0.18f;
                 phosphorMinimum = 0.02f;
                 break;
             case SLOW:
                 phosphorEnabled = true;
-                phosphorDecay = 0.85f;
+                phosphorDecay = 0.40f;
                 phosphorMinimum = 0.015f;
                 break;
             case VERY_SLOW:
                 phosphorEnabled = true;
-                phosphorDecay = 0.92f;
+                phosphorDecay = 0.65f;
                 phosphorMinimum = 0.01f;
                 break;
         }
+        clearPhosphor();
     }
 
     public PhosphorMode getPhosphorMode() {
@@ -353,10 +367,8 @@ public class DisplayEffects {
     }
 
     public void setPhosphorEnabled(boolean enabled) {
+        if (this.phosphorEnabled != enabled || !enabled) clearPhosphor();
         this.phosphorEnabled = enabled;
-        if (!enabled && phosphorBuffer != null) {
-            java.util.Arrays.fill(phosphorBuffer, 0.0f);
-        }
     }
 
     public boolean isPhosphorEnabled() {
@@ -371,7 +383,8 @@ public class DisplayEffects {
         return phosphorDecay;
     }
 
-    public void clearPhosphor() {
+    public synchronized void clearPhosphor() {
+        phosphorClockStarted = false;
         if (phosphorBuffer != null) {
             java.util.Arrays.fill(phosphorBuffer, 0.0f);
         }
@@ -498,7 +511,7 @@ public class DisplayEffects {
     /**
      * Wendet alle aktivierten CRT-Effekte auf displayPixels an.
      */
-    public void applyCRTFilter() {
+    public synchronized void applyCRTFilter() {
         if (phosphorEnabled && phosphorBuffer != null) {
             applyPhosphorPersistence();
         }
@@ -545,7 +558,14 @@ public class DisplayEffects {
     // ===  CRT EFFEKTE - IMPLEMENTIERUNG                                 ===
     // =====================================================================
     private void applyPhosphorPersistence() {
-        final float decay = phosphorDecay;
+        // Host monitor persistence must not depend on frame skipping, guest refresh
+        // rate, or warp speed. One scalar pow per rendered frame, not per pixel.
+        long now = phosphorClock.getAsLong();
+        long elapsed = now - lastPhosphorNanos;
+        final float decay = !phosphorClockStarted || elapsed < 0 || phosphorDecay <= 0
+                ? 0f : (float)Math.pow(phosphorDecay, elapsed / 20_000_000.0);
+        lastPhosphorNanos = now;
+        phosphorClockStarted = true;
         final float minThreshold = phosphorMinimum * 255f;
         final int len = displayPixels.length;
 

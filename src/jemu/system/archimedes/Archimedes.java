@@ -220,6 +220,11 @@ public final class Archimedes extends Computer {
         return memory.floppy.drives;
     }
 
+    public void ejectFloppy(int slot) throws java.io.IOException {
+        if(slot<0||slot>=memory.floppy.drives.length)throw new java.io.IOException("Invalid floppy slot: "+slot);
+        memory.floppy.insert(slot,null);notifyDriveIndicatorsChanged();
+    }
+
     public void mountFloppy(int slot,String path) throws java.io.IOException {
         if(slot<0||slot>=memory.floppy.drives.length)throw new java.io.IOException("Invalid floppy slot: "+slot);
         memory.floppy.insert(slot,new ArchimedesDiscImage(path,java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path))));

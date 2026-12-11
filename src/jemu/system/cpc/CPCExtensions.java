@@ -73,6 +73,7 @@ public final class CPCExtensions extends Device {
         byte[] rom=enabled?m4.getROM():cpcDos.isEnabled()?cpcDos.getROM():null;m4.setEnabled(enabled);
         if(computer instanceof CPC){CPC c=(CPC)computer;c.memory.setM4(m4);c.memory.setUpperROM(6,rom);c.gateArray.setMemory(c.memory.getMemory());}
         else{CPCPlus c=(CPCPlus)computer;c.memory.setM4(m4);c.memory.setUpperROM(6,rom);}
+        applySelectedRoms();
     }
     public void setCPCDosEnabled(boolean enabled)throws IOException {
         if(enabled)m4.setEnabled(false);
@@ -80,6 +81,7 @@ public final class CPCExtensions extends Device {
         byte[] rom=enabled?cpcDos.getROM():m4.isEnabled()?m4.getROM():null;
         if(computer instanceof CPC){CPC c=(CPC)computer;c.memory.setCPCDos(cpcDos);c.memory.setUpperROM(6,rom);c.gateArray.setMemory(c.memory.getMemory());}
         else{CPCPlus c=(CPCPlus)computer;c.memory.setCPCDos(cpcDos);c.memory.setUpperROM(6,rom);}
+        applySelectedRoms();
     }
     public int readAudioSample(){
         int value=dac.isEnabled()?dac.readSample():Integer.MIN_VALUE;
@@ -93,7 +95,9 @@ public final class CPCExtensions extends Device {
             if(computer instanceof CPC){CPC c=(CPC)computer;c.memory.setUpperROM(5,rom);c.gateArray.setMemory(c.memory.getMemory());}
             else ((CPCPlus)computer).memory.setUpperROM(5,rom);
         }
+        applySelectedRoms();
     }
+    private void applySelectedRoms(){if(computer instanceof CPC)((CPC)computer).applySelectedRoms();else ((CPCPlus)computer).applySelectedRoms();}
     private void helper(int port){
         int src=cpu.getHL(),dest=cpu.getDE(),length=(cpu.getIY()&0xff00)|(cpu.getBC()&255),destBank=cpu.getAF()>>>8,sourceBank=cpu.getIY()&255;
         int saved,segment;

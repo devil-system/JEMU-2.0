@@ -23,16 +23,32 @@ java -jar JEMU.jar --system CPC6128 --theme retro-dark --disk "Demo.dsk" --boot 
 
 Use `--help` or see the [command-line and drive-selection guide](COMMAND_LINE_EN.md).
 
+## System and expansion ROM selection
+
+Use **Settings → ROM selector…** to choose firmware without renaming or copying it.
+CPC offers Lower ROM and Upper ROM 0–15. Other models expose their system, BIOS
+and expansion firmware. Save for next start, Save & restart, single-entry defaults
+and whole-system **Reset to default** are available. Game cartridges are separate;
+ROM-less systems do not show the selector. See the [ROM selector guide](ROM_SELECTOR_EN.md).
+
 ## BASIC Workbench and interface styles
 
 Choose **Retro-Dark**, **Retro Bright**, **Terminal** or **Classic** on first startup.
-JEMU remembers your choice. Use **View → Select Theme…** to change it:
+JEMU remembers your choice. Use **Settings → Select Theme…** to change it:
 **Restart** applies it now, **Next start** saves it for later, and **Cancel**
 keeps your previous choice.
 The Retro variants share a compact layout with horizontal drive indicators and
 aligned display switches. Retro Bright uses a beige computer-style shell.
 Retro-Dark and Terminal give auxiliary tools and dialogs a dark style while
 preserving the main menu appearance.
+
+Open **Settings → CRT settings…** for an animated preview and individual controls for
+scanlines, RGB mask, afterglow, brightness, contrast, blur, bloom and curvature.
+**Save** stores monitor preferences for all systems; **Cancel** restores the
+previous display without writing settings. Natural, Soft and Sharp presets and
+Reset defaults are available. The default afterglow is shorter and decays with
+elapsed time, independently of CRT frame skipping. VHS/tape artifacts are a
+separate optional effect and are disabled by default.
 
 For **C64/SX-64 and CPC/Plus**, open **Extras → BASIC Workbench…**. It provides
 syntax highlighting, direct tokenized RAM transfer, reading programs back,
@@ -108,3 +124,12 @@ Credits include Richard Wilson (original JEMU), Markus Hohmann / Devil-System, a
 ## Report problems
 
 Please include the machine model, JEMU version, Java version, operating system, settings and reproduction steps. Screenshots or logs are helpful. **Do not attach ROMs, games, disk/HDD images, keys, credentials or other private files.**
+
+## 6502 / 6510 assembler
+
+**Tools → 6502 Assembler…** provides an integrated Java assembler for C64,
+PET, VIC-20, C16, Plus 4, C128's 8502 and other supported NMOS 6502 targets.
+It includes official and undocumented opcodes, ACME-oriented source syntax,
+macros, conditional assembly, loops, pseudo-PC, zero-page optimization,
+configurable include paths, raw/PRG export, listings and symbols.
+See [6502 assembler instructions](ASSEMBLER_6502_EN.md).

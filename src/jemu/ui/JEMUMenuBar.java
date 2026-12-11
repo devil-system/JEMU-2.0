@@ -2,14 +2,17 @@ package jemu.ui;
 import jemu.core.device.*;import javax.swing.*;import javax.swing.event.*;import java.awt.*;import java.awt.event.*;import java.awt.image.BufferedImage;import java.nio.file.*;import java.io.*;import java.util.*;
 /** Main-window menus; extras are derived from the currently active machine. */
 public final class JEMUMenuBar extends JMenuBar {
+ final JMenuItem romSelector=new JMenuItem("ROM selector...");
  final JMenu diskDrives=new JMenu("Disk drives");String diskSignature="";
- final EmulatorMenuHost host;final JMenu extras=new JMenu("Extras"),programs=new JMenu("Programs"),tools=new JMenu("Tools");final JCheckBoxMenuItem pause=new JCheckBoxMenuItem("Pause"),crt=new JCheckBoxMenuItem("CRT filter"),skip=new JCheckBoxMenuItem("Automatic frameskip"),border=new JCheckBoxMenuItem("Decorative border");final JMenuItem assembler=new JMenuItem("Z80 Assembler...");Computer last,toolsComputer;boolean toolsInitialized,toolsAssembler;Z80AssemblerFrame editor;jemu.tools.wav2cpc.WAVtoCPC wav2cpc;jemu.tools.mod2mdl.ModConverterFrame mod2mdl;jemu.tools.sid2cpc.Studio sid2cpc;
+ final EmulatorMenuHost host;final JMenu extras=new JMenu("Extras"),programs=new JMenu("Programs"),tools=new JMenu("Tools");final JCheckBoxMenuItem pause=new JCheckBoxMenuItem("Pause"),crt=new JCheckBoxMenuItem("CRT filter"),skip=new JCheckBoxMenuItem("Automatic frameskip"),border=new JCheckBoxMenuItem("Decorative border");final JMenuItem assembler=new JMenuItem("Z80 Assembler...");final JMenuItem assembler6502=new JMenuItem("6502 Assembler...");MOS6502AssemblerFrame editor6502;Computer last,toolsComputer;boolean toolsInitialized,toolsAssembler,tools6502;Z80AssemblerFrame editor;jemu.tools.wav2cpc.WAVtoCPC wav2cpc;jemu.tools.mod2mdl.ModConverterFrame mod2mdl;jemu.tools.sid2cpc.Studio sid2cpc;
  static final class Shortcut {final String label,method;final int key,modifiers;Shortcut(String label,int key,int modifiers){this.label=label;this.key=key;this.modifiers=modifiers;this.method=null;}Shortcut(String label,String method){this.label=label;this.method=method;key=modifiers=0;}}
  public JEMUMenuBar(JEMU host){this(new ClassicMenuHost(host));}
  public JEMUMenuBar(EmulatorMenuHost host){this.host=host;JMenu file=new JMenu("File");item(file,"Open emulator file...",()->open());file.add(diskDrives);item(file,"Eject last medium and restart",()->{host.ejectLastMedia();refresh();focus();});file.add(programs);item(file,"Save screenshot...",()->screenshot());file.addSeparator();item(file,"Close",()->{Window window=SwingUtilities.getWindowAncestor(host.menuComponent());if(window!=null)window.dispatchEvent(new WindowEvent(window,WindowEvent.WINDOW_CLOSING));});add(file);
  JMenu emulation=new JMenu("Emulation");emulation.add(pause);pause.addActionListener(e->{Computer c=host.getComputer();if(c!=null){if(pause.isSelected())c.stop();else c.start();}focus();});item(emulation,"Reset",()->{if(host.getComputer()!=null)host.getComputer().reset();focus();});add(emulation);
  JMenu system=new JMenu("Computer");Map<String,JMenu> brands=new LinkedHashMap<String,JMenu>();ButtonGroup group=new ButtonGroup();for(ComputerDescriptor desc:Computer.COMPUTERS)if(desc.shown){JMenu brand=brands.get(desc.brand);if(brand==null){brand=new JMenu(desc.brand);brands.put(desc.brand,brand);system.add(brand);}JRadioButtonMenuItem choice=new JRadioButtonMenuItem(desc.name);choice.putClientProperty("computerKey",desc.key);group.add(choice);brand.add(choice);choice.addActionListener(e->{try{host.setComputer(desc.key);Window w=SwingUtilities.getWindowAncestor(host.menuComponent());if(w!=null)w.pack();}catch(Exception ex){error(ex);}refresh();focus();});}system.addMenuListener(new MenuListener(){public void menuSelected(MenuEvent e){Computer c=host.getComputer();for(JMenu brand:brands.values())for(Component item:brand.getMenuComponents())if(item instanceof JRadioButtonMenuItem)((JRadioButtonMenuItem)item).setSelected(c!=null&&Computer.canonicalModelKey(c.getName()).equalsIgnoreCase((String)((JRadioButtonMenuItem)item).getClientProperty("computerKey")));}public void menuDeselected(MenuEvent e){}public void menuCanceled(MenuEvent e){}});add(system);
- JMenu view=new JMenu("View");item(view,"Select Theme...",()->{LauncherDialog.selectTheme(host.menuComponent());focus();});view.addSeparator();item(view,"Fullscreen",()->{host.menuDisplay().toggleFullscreen();focus();});view.add(crt);crt.addActionListener(e->{host.setMenuCrt(crt.isSelected());focus();});view.add(skip);skip.addActionListener(e->{host.setMenuFrameskip(skip.isSelected());focus();});view.add(border);border.addActionListener(e->{host.setMenuBorder(border.isSelected());focus();});add(view);
+ JMenu settings=new JMenu("Settings");item(settings,"Select Theme...",()->{LauncherDialog.selectTheme(host.menuComponent());focus();});settings.addSeparator();romSelector.addActionListener(e->RomSelectorDialog.show(host));settings.add(romSelector);item(settings,"CRT settings...",()->CrtSettingsDialog.show(host));
+ JMenu view=new JMenu("View");item(view,"Fullscreen",()->{host.menuDisplay().toggleFullscreen();focus();});view.add(crt);crt.addActionListener(e->{host.setMenuCrt(crt.isSelected());focus();});view.add(skip);skip.addActionListener(e->{host.setMenuFrameskip(skip.isSelected());focus();});view.add(border);border.addActionListener(e->{host.setMenuBorder(border.isSelected());focus();});add(view);add(settings);
+ assembler6502.addActionListener(e->{if(!MOS6502AssemblerFrame.supports(host.getComputer()))return;if(editor6502==null||!editor6502.isDisplayable())editor6502=new MOS6502AssemblerFrame(host::getComputer);editor6502.setVisible(true);editor6502.toFront();});
  assembler.addActionListener(e->{if(!Z80AssemblerFrame.supports(host.getComputer()))return;if(editor==null||!editor.isDisplayable())editor=new Z80AssemblerFrame(host::getComputer);editor.setVisible(true);editor.toFront();});
  tools.addMenuListener(new MenuListener(){public void menuSelected(MenuEvent e){refresh();}public void menuDeselected(MenuEvent e){}public void menuCanceled(MenuEvent e){}});
  add(tools);add(extras);JMenu help=new JMenu("Help");item(help,"About JEMU",()->JOptionPane.showMessageDialog(host.menuComponent(),"JEMU 2.0 — Java Emulation Platform\n\nDeveloped by Markus Hohmann / Devil-System\n\nBased on the original JEMU by Richard Wilson.\nOriginal project: https://sourceforge.net/projects/jemu/\n\nJEMU 2.0: https://github.com/devil-system/JEMU-2.0\n\nIncludes third-party components; see LICENSE-NOTICE.md.","JEMU",JOptionPane.INFORMATION_MESSAGE));add(help);refresh();new javax.swing.Timer(500,e->{if(host.menuComponent().isDisplayable())refresh();else if(host.isStarted())((javax.swing.Timer)e.getSource()).stop();}).start();}
@@ -17,12 +20,13 @@ public final class JEMUMenuBar extends JMenuBar {
  public static void restoreMachineExtras(Computer computer){MachineExtras.restore(computer);}
  static boolean cpcToolTarget(Computer c){return c instanceof jemu.system.cpc.CPC||c instanceof jemu.system.cpc.CPCPlus;}
  void refreshTools(Computer c){
-  boolean z80=Z80AssemblerFrame.supports(c);
-  if(toolsInitialized&&toolsComputer==c&&toolsAssembler==z80)return;
-  toolsAssembler=z80;toolsInitialized=true;toolsComputer=c;tools.removeAll();
+  boolean z80=Z80AssemblerFrame.supports(c),mos6502=MOS6502AssemblerFrame.supports(c);
+  if(toolsInitialized&&toolsComputer==c&&toolsAssembler==z80&&tools6502==mos6502)return;
+  toolsAssembler=z80;tools6502=mos6502;toolsInitialized=true;toolsComputer=c;tools.removeAll();
   item(tools,"Debugger...",()->{if(host.getComputer()==null)return;host.showMenuDebugger();});
   tools.getItem(0).setEnabled(c!=null);
   if(z80)tools.add(assembler);
+  if(MOS6502AssemblerFrame.supports(c))tools.add(assembler6502);
   if(cpcToolTarget(c)){
    tools.addSeparator();
    item(tools,"WAV2CPC...",this::openWAV2CPC);
@@ -34,7 +38,7 @@ public final class JEMUMenuBar extends JMenuBar {
  void openMOD2MDL(){if(!cpcToolTarget(host.getComputer()))return;if(mod2mdl==null||!mod2mdl.isDisplayable())mod2mdl=new jemu.tools.mod2mdl.ModConverterFrame();mod2mdl.setVisible(true);mod2mdl.toFront();}
  void item(JMenu menu,String name,Runnable action){JMenuItem item=new JMenuItem(name);item.addActionListener(e->{try{action.run();}catch(Exception ex){error(ex);}});menu.add(item);}
  void focus(){host.focusDisplay();}void error(Exception e){JOptionPane.showMessageDialog(host.menuComponent(),e.getMessage(),"JEMU",JOptionPane.ERROR_MESSAGE);}
- void refresh(){Computer c=host.getComputer();refreshDisks(c);refreshTools(c);pause.setEnabled(c!=null);pause.setSelected(c!=null&&!c.isRunning());crt.setSelected(host.menuCrtSelected());skip.setSelected(host.menuFrameskipSelected());border.setSelected(host.menuBorderSelected());assembler.setEnabled(Z80AssemblerFrame.supports(c));if(c!=last){putClientProperty("jemu.retro.menus.styled",false);last=c;extras.removeAll();programs.removeAll();if(c!=null){new MachineExtras(host,this).populate(extras,c);if(c instanceof jemu.system.jaguar.Jaguar)JaguarExtras.populate(extras,(jemu.system.jaguar.Jaguar)c,host,this);for(Shortcut s:shortcuts(c.getClass().getSimpleName(),c instanceof jemu.system.vz.VZ?(((jemu.system.vz.VZ)c).hasFloppyController()?"fdc":""):c.getName()))item(extras,s.label,()->shortcut(s));for(jemu.core.device.FileDescriptor f:c.getFiles())item(programs,f.description,()->{host.loadFile(f.filename);focus();});}extras.setVisible(extras.getItemCount()>0);programs.setEnabled(programs.getItemCount()>0);}refreshOptionStates();if(host instanceof jemu.ui_retro.RetroJEMU && !Boolean.TRUE.equals(getClientProperty("jemu.retro.menus.styled"))){jemu.ui_retro.RetroMenuTheme.apply(this);putClientProperty("jemu.retro.menus.styled",true);}}
+ void refresh(){Computer c=host.getComputer();romSelector.setVisible(jemu.util.RomOverrides.available(RomSelectorDialog.model(host)));refreshDisks(c);refreshTools(c);pause.setEnabled(c!=null);pause.setSelected(c!=null&&!c.isRunning());crt.setSelected(host.menuCrtSelected());skip.setSelected(host.menuFrameskipSelected());border.setSelected(host.menuBorderSelected());assembler.setEnabled(Z80AssemblerFrame.supports(c));if(c!=last){putClientProperty("jemu.retro.menus.styled",false);last=c;extras.removeAll();programs.removeAll();if(c!=null){new MachineExtras(host,this).populate(extras,c);if(c instanceof jemu.system.jaguar.Jaguar)JaguarExtras.populate(extras,(jemu.system.jaguar.Jaguar)c,host,this);for(Shortcut s:shortcuts(c.getClass().getSimpleName(),c instanceof jemu.system.vz.VZ?(((jemu.system.vz.VZ)c).hasFloppyController()?"fdc":""):c.getName()))item(extras,s.label,()->shortcut(s));for(jemu.core.device.FileDescriptor f:c.getFiles())item(programs,f.description,()->{host.loadFile(f.filename);focus();});}extras.setVisible(extras.getItemCount()>0);programs.setEnabled(programs.getItemCount()>0);}refreshOptionStates();if(host instanceof jemu.ui_retro.RetroJEMU && !Boolean.TRUE.equals(getClientProperty("jemu.retro.menus.styled"))){jemu.ui_retro.RetroMenuTheme.apply(this);putClientProperty("jemu.retro.menus.styled",true);}}
  void refreshDisks(Computer c){
   jemu.core.device.storage.floppy.Drive[] drives=FloppyMedia.drives(c);
   StringBuilder signature=new StringBuilder().append(System.identityHashCode(c));
@@ -55,6 +59,13 @@ public final class JEMUMenuBar extends JMenuBar {
    });
    menu.getItem(0).setEnabled(FloppyMedia.canMount(c,slot));
    if(!FloppyMedia.canMount(c,slot))menu.getItem(0).setToolTipText("This model needs its system-specific disk manager for this drive");
+   item(menu,"Eject",()->{
+    if(host.getComputer()!=c)return;
+    boolean resume=c.isRunning();c.stop();
+    try{FloppyMedia.eject(c,slot);host.refreshDriveIndicators();}
+    catch(Exception ex){error(ex);}finally{if(resume)c.start();refresh();focus();}
+   });
+   menu.getItem(1).setEnabled(!path.isEmpty());
    diskDrives.add(menu);
   }
   putClientProperty("jemu.retro.menus.styled",false);

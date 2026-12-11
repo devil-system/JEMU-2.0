@@ -2,6 +2,10 @@
 
 **Which files go where?** All folders below are relative to the directory containing **JEMU.jar**. Create a folder if it does not exist. Preserve filename case, especially on Linux.
 
+Use **Settings → ROM selector…** to select system/expansion ROMs from other locations
+without renaming them. **Reset to default** restores the lookup below. See
+[ROM selector instructions](ROM_SELECTOR_EN.md).
+
 **`+` means install all listed files. `OR` means choose one matching alternative.** This is the normal system ROM list, not the historical archive inventory. Games, disks and HDD images are separate.
 
 ## Computers

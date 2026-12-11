@@ -9,6 +9,7 @@ final class ClassicMenuHost implements EmulatorMenuHost {
     public void ejectLastMedia() { ui.ejectLastMedia(); }
     private final JEMU ui;
     ClassicMenuHost(JEMU ui) { this.ui = ui; }
+    public void reloadComputer(String key,boolean start)throws Exception{ui.setComputer(key,start,true);}
     public Component menuComponent(){return ui;}
     public Display menuDisplay(){return ui.display;}
     public Computer getComputer(){return ui.getComputer();}

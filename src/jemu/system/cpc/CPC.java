@@ -125,6 +125,21 @@ public class CPC extends Computer {
         setBasePath("cpc");
     }
 
+    /** Apply explicit ROM-box choices after automatic expansion assignments. */
+    public void applySelectedRoms() {
+        java.util.Map<String,String> selected=jemu.util.RomOverrides.load(getName());
+        if(selected.isEmpty())return;
+        try {
+            String lower=selected.get(jemu.util.RomOverrides.LOWER);
+            if(lower!=null)memory.setLowerROM(jemu.util.RomOverrides.readSlot(lower));
+            for(int slot=0;slot<16;slot++) {
+                String path=selected.get(jemu.util.RomOverrides.upper(slot));
+                if(path!=null)memory.setUpperROM(slot,jemu.util.RomOverrides.readSlot(path));
+            }
+            gateArray.setMemory(memory.getMemory());
+        } catch(java.io.IOException error){throw new IllegalStateException("Selected CPC ROM could not be loaded: "+error.getMessage(),error);}
+    }
+
     @Override
     public void initialise() {
         switch (romType) {
@@ -858,6 +873,13 @@ public class CPC extends Computer {
             psg.setRegister(i, data[PSG_REGS + i] & 0xff);
         }
 
+    }
+
+    public void ejectFloppy(int slot) throws java.io.IOException {
+        if (floppies == null || slot < 0 || slot >= floppies.length || floppies[slot] == null)
+            throw new java.io.IOException("Floppy not enabled: " + slot);
+        floppies[slot].removeDisc();
+        fdc.diskChanged(slot);
     }
 
     public void mountFloppy(int slot, String path) throws java.io.IOException {

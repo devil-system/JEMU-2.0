@@ -8,11 +8,29 @@ import java.util.Arrays;
 public final class RomFiles {
     private RomFiles() {}
 
+    private static volatile String activeModel = "";
+    private static final InheritableThreadLocal<String> modelContext = new InheritableThreadLocal<String>();
+    public static void selectModel(String model) { activeModel = model == null ? "" : model; }
+    public static String currentModel() { String model=modelContext.get();return model==null?activeModel:model; }
+    public static final class ModelScope implements AutoCloseable {
+        private final String previous;
+        private ModelScope(String model) { previous=modelContext.get();modelContext.set(model); }
+        @Override public void close() { if(previous==null)modelContext.remove();else modelContext.set(previous); }
+    }
+    public static ModelScope forModel(String model) { return new ModelScope(model); }
+    public static void beginStartup(String model) { beginStartup();selectModel(model);modelContext.set(model); }
+    public static String canonicalPath(String name) { return externalPath(name); }
+    private static void record(String name) {
+        String path=externalPath(name);
+        if(startup.get()!=null)startup.get().add(path);
+        RomOverrides.observe(currentModel(),path);
+    }
+
     // Only the selecting thread records startup requests; optional probes never
     // become fatal by themselves (e.g. alternate ST ROMs or SAM speech ROMs).
     private static final ThreadLocal<java.util.LinkedHashSet<String>> startup = new ThreadLocal<>();
     public static void beginStartup() { startup.set(new java.util.LinkedHashSet<String>()); }
-    public static void endStartup() { startup.remove(); }
+    public static void endStartup() { startup.remove();modelContext.remove(); }
     public static boolean isStarting() { return startup.get() != null; }
     public static boolean isRomFailure(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
@@ -27,7 +45,9 @@ public final class RomFiles {
                 ? java.util.Collections.<String>emptyList() : new java.util.ArrayList<>(startup.get());
         StringBuilder text = new StringBuilder("ROM files missing or could not be loaded\n\n");
         text.append("System: ").append(model).append("\n\n");
-        text.append("Copy the required ROM files next to JEMU.jar into:\n");
+        text.append("Open Settings > ROM selector to choose system/expansion ROMs, or copy defaults into:\n");
+        java.util.Map<String,String> custom=RomOverrides.load(currentModel());
+        if(!custom.isEmpty()){text.append("Configured ROM files:\n");for(String file:custom.values())text.append("  ").append(file).append('\n');text.append('\n');}
         java.util.LinkedHashSet<String> folders = new java.util.LinkedHashSet<>();
         if (romPath != null) folders.add(externalPath(romPath));
         for (String path : requested) folders.add(path.substring(0, path.lastIndexOf('/') + 1));
@@ -118,6 +138,12 @@ public final class RomFiles {
     }
 
     private static File externalFile(String name) {
+        String custom=RomOverrides.replacement(currentModel(),externalPath(name));
+        if(custom!=null&&!custom.isEmpty())return new File(custom);
+        return defaultFile(name);
+    }
+
+    public static File defaultFile(String name) {
         String path = externalPath(name), alias = officialAmigaPath(path);
         for (File base : new File[]{applicationDirectory(), new File(".")}) {
             File file = new File(base, path);
@@ -135,7 +161,7 @@ public final class RomFiles {
     }
 
     public static InputStream open(String name) throws IOException {
-        if (startup.get() != null) startup.get().add(externalPath(name));
+        record(name);
         File file = externalFile(name);
         if (file != null) return new FileInputStream(file);
         String resource = name.replace('\\', '/');
@@ -146,11 +172,15 @@ public final class RomFiles {
 
     public static boolean exists(String name) {
         try (InputStream in = open(name)) { return in != null; }
-        catch (IOException e) { return false; }
+        catch (IOException e) {
+            if(RomOverrides.replacement(currentModel(),externalPath(name))!=null)
+                throw new IllegalStateException("Selected ROM could not be opened: "+name+": "+e.getMessage(),e);
+            return false;
+        }
     }
 
     public static byte[] read(String name) throws IOException {
-        if (startup.get() != null) startup.get().add(externalPath(name));
+        record(name);
         File file = externalFile(name);
         try (InputStream in = file == null ? open(name) : new FileInputStream(file)) {
             if (in == null) throw new FileNotFoundException("ROM not found: " + new File(applicationDirectory(), externalPath(name)));
@@ -165,6 +195,15 @@ public final class RomFiles {
             }
             return data;
         }
+    }
+
+    /** Read a selected image directly, including official encrypted Cloanto images. */
+    public static byte[] readFile(File file) throws IOException {
+        if(!file.isFile())throw new FileNotFoundException("Selected ROM not found: " + file);
+        if(file.length()>64L*1024*1024)throw new IOException("ROM image is too large: "+file);
+        byte[] data=java.nio.file.Files.readAllBytes(file.toPath());
+        byte[] header="AMIROMTYPE1".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        return data.length>=header.length&&Arrays.equals(header,Arrays.copyOf(data,header.length))?decodeCloanto(data,file):data;
     }
 
     /** Decode only in memory using the user's key. Never persist decoded firmware. */

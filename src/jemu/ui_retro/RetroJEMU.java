@@ -894,6 +894,8 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         focusDisplay();
     }
 
+    @Override public void reloadComputer(String key,boolean start)throws Exception{setComputer(key,start,true);}
+
     public void setComputer(String name) throws Exception {
         setComputer(name, true);
     }
@@ -905,8 +907,14 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     public void setComputer(String name, boolean start, boolean force) throws Exception {
         boolean retry = display.hasStartupNotice();
         display.clearStartupNotice();
-        jemu.util.RomFiles.beginStartup();
+        setParameter("COMPUTER",name);
+        jemu.util.RomFiles.beginStartup(name);
         try {
+            try {
+                if(jemu.util.RomOverrides.available(name))jemu.util.RomOverrides.validate(jemu.util.RomOverrides.load(name));
+            } catch(java.io.IOException error) {
+                throw new IllegalStateException("Selected ROM could not be loaded: "+error.getMessage(),error);
+            }
             setComputerInternal(name, start, force || retry);
         } catch (RuntimeException error) {
             if (!jemu.util.RomFiles.isRomFailure(error)) throw error;
@@ -988,6 +996,8 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             setFullSize(large);
             computer.initialise();
             JEMUMenuBar.restoreMachineExtras(computer);
+            if(computer instanceof jemu.system.cpc.CPC)((jemu.system.cpc.CPC)computer).applySelectedRoms();
+            else if(computer instanceof jemu.system.cpc.CPCPlus)((jemu.system.cpc.CPCPlus)computer).applySelectedRoms();
             computer.beginMediaSession(!skipLastMediaRestore && jemu.ui.StartupOptions.restoreMedia());
             jemu.ui.StartupOptions.prepareComputer(computer);
 

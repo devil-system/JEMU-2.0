@@ -238,7 +238,9 @@ public abstract class Computer extends Device implements Runnable {
             if (COMPUTERS[index].key.equalsIgnoreCase(name)) {
                 Class cl = Util.findClass(null, COMPUTERS[index].className);
                 Constructor con = cl.getConstructor(new Class[]{String.class});
-                return (Computer) con.newInstance(new Object[]{name});
+                try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(name)) {
+                    return (Computer) con.newInstance(new Object[]{name});
+                }
             }
         }
         throw new Exception("Computer " + name + " not found");
@@ -252,7 +254,9 @@ public abstract class Computer extends Device implements Runnable {
                 if (COMPUTERS[index].key.equalsIgnoreCase(name)) {
                     Class cl = Util.findClass(null, COMPUTERS[index].className);
                     Constructor con = cl.getConstructor(new Class[]{String.class});
+                    try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(name)) {
                     return (Computer) con.newInstance(new Object[]{name});
+                }
                 }
             }
         } catch (Exception ex) {
@@ -300,6 +304,7 @@ public abstract class Computer extends Device implements Runnable {
     public Computer(String name) {
         super("Computer: " + name);
         this.name = name;
+        jemu.util.RomFiles.selectModel(name);
         thread.start();
     }
 
@@ -737,17 +742,17 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     public byte[] getRom(String name, int size) {
-        try { return jemu.util.RomFiles.read(name, size); }
+        try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(this.name)) { return jemu.util.RomFiles.read(name, size); }
         catch (IOException e) { throw new RuntimeException("Failed to load ROM: " + name + ": " + e.getMessage(), e); }
     }
 
     public byte[] getRom(String name) {
-        try { return jemu.util.RomFiles.read(name); }
+        try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(this.name)) { return jemu.util.RomFiles.read(name); }
         catch (IOException e) { throw new RuntimeException("Failed to load ROM: " + name + ": " + e.getMessage(), e); }
     }
 
     protected boolean hasRom(String name) {
-        return jemu.util.RomFiles.exists(name);
+        try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(this.name)) { return jemu.util.RomFiles.exists(name); }
     }
 
     /**
@@ -969,6 +974,25 @@ public abstract class Computer extends Device implements Runnable {
         } catch (InvocationTargetException error) {
             if (error.getCause() instanceof Exception) throw (Exception)error.getCause();
             throw error;
+        } finally { mediaLoadDepth--; bindMediaDrives(); }
+    }
+
+    @FunctionalInterface
+    public interface MediaEjector { void eject() throws Exception; }
+
+    /** Keep per-drive eject callbacks from clearing another slot's restart entry. */
+    public final void ejectFloppyMedia(int slot, String path, MediaEjector operation) throws Exception {
+        mediaLoadDepth++;
+        try {
+            operation.eject();
+            String loader = Settings.get(mediaSetting("LOADER"), "load");
+            if ((loader.equals("mountDisk") || loader.equals("mountFloppy"))
+                    && slot == Settings.getInt(mediaSetting("TYPE"), 0)) forgetLastMedia();
+            else if (loader.equals("load") && slot == 0 && path != null && !path.isEmpty()) {
+                String saved = getLastMediaPath();
+                if (!saved.isEmpty() && new File(path).getCanonicalPath().equals(new File(saved).getCanonicalPath()))
+                    forgetLastMedia();
+            }
         } finally { mediaLoadDepth--; bindMediaDrives(); }
     }
 

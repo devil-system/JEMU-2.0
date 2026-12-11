@@ -33,6 +33,23 @@ public final class FloppyMedia {
         if(drive instanceof C1571){jemu.system.c64.D64DiscImage d=((C1571)drive).getDisk();return d==null?"":d.getDiskName();}
         DiscImage disk=drive.getDisc(Drive.HEAD_0);return disk==null?"":disk.getName();
     }
+    public static void eject(Computer c,int slot)throws Exception {
+        Drive[] drives=drives(c);
+        if(slot<0||slot>=drives.length||drives[slot]==null)throw new IOException("Drive "+slot+" is not enabled");
+        Drive drive=drives[slot];String path=filename(drive);
+        c.ejectFloppyMedia(slot,path,()->{
+            for(String name:new String[]{"ejectFloppy","ejectDisk"})try {
+                Method method=c.getClass().getMethod(name,int.class);
+                try{method.invoke(c,slot);}catch(InvocationTargetException error){
+                    Throwable cause=error.getCause();if(cause instanceof Exception)throw (Exception)cause;throw error;
+                }
+                return;
+            }catch(NoSuchMethodException absent){ }
+            if(drive instanceof C1541)((C1541)drive).ejectDisk();
+            else if(drive instanceof C1571)((C1571)drive).ejectDisk();
+            else drive.removeDisc();
+        });
+    }
     public static void mount(Computer c,int slot,String path)throws Exception {
         Drive[] drives=drives(c);
         if(slot<0||slot>=drives.length||drives[slot]==null)throw new IOException("Drive "+slot+" is not enabled");

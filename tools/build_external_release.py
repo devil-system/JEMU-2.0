@@ -11,6 +11,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    "jemu/util/assembler/MOS6502Assembler.java", "jemu/util/assembler/MOS6502Expression.java", "jemu/ui/MOS6502AssemblerFrame.java", "jemu/ui/MOS6502SyntaxEditor.java",
+    'jemu/util/RomOverrides.java', 'jemu/ui/RomSelectorDialog.java',
+    'jemu/ui/DisplayEffects.java', 'jemu/ui/CrtProfile.java', 'jemu/ui/CrtSettingsDialog.java',
     'jemu/ui/StartupOptions.java', 'jemu/ui/StartupBoot.java', 'jemu/ui/FloppyMedia.java', 'jemu/system/vz/VZ.java', 'jemu/system/cpc/CPCAutotype.java', 'jemu/system/archimedes/Archimedes.java', 'jemu/system/enterprise/Enterprise.java', 'jemu/system/msx2/MSX2.java', 'jemu/system/pcw/PCW.java', 'jemu/system/pc486/PC486.java', 'jemu/ui/JEMULauncher.java', 'jemu/ui/Settings.java',
     'jemu/ui/ApplicationRestart.java',
     'jemu/system/cpc/M4Network.java',
@@ -228,12 +231,14 @@ def main():
             for entry in jar.infolist():
                 if entry.is_dir():continue
                 name = entry.filename
+                if name == 'jemu/ui/rom-catalog.properties':continue
                 if name.endswith('.class') and name.split('$', 1)[0].removesuffix('.class') in rebuilt_outers and name not in patched:
                     continue
                 if unused_resource(name, jar.read(entry)) or firmware_target(name) or skip_media(name) or name.startswith('jemu/system/jaguar/native/') or (name.startswith('jemu/system/') and Path(name).suffix.lower() == '.mdv'):
                     excluded.append(name);continue
                 result.writestr(entry, patched.pop(name).read_bytes() if name in patched else jar.read(entry))
             for name,path in patched.items():result.writestr(name,path.read_bytes())
+            result.writestr('jemu/ui/rom-catalog.properties', (ROOT/'src/jemu/ui/rom-catalog.properties').read_bytes())
     os.replace(tmp, out/'JEMU.jar')
     with ZipFile(out/'JEMU.jar') as check:
         obsolete_api = [n for n in check.namelist() if n.endswith('.class') and
@@ -297,7 +302,7 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md'):
+    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md'):
         if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
             shutil.copy2(ROOT / name, out / name)
     for name in ('CloantoRomTest.java', 'RELEASE_README.md'):
