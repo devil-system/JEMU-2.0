@@ -27,6 +27,8 @@ Game, demo and firmware artwork remains the property of its respective authors. 
 | Amstrad | [CPC 6128](cpc6128/README.md) | 2 |
 | Amstrad | [CPC 664](cpc664/README.md) | 1 |
 | Amstrad | [GX4000](gx4000/README.md) | 1 |
+| Amstrad | [NC100](nc100/README.md) | 2 |
+| Amstrad | [NC200](nc200/README.md) | 3 |
 | Amstrad | [PCW 8256](pcw8256/README.md) | 1 |
 | Amstrad | [PCW 8512](pcw8512/README.md) | 3 |
 | Amstrad | [PCW 9512](pcw9512/README.md) | 2 |

@@ -1315,5 +1315,70 @@
     "game_or_media": "Tetris 2 - title screen",
     "blank": false,
     "sha256": "96e7d4624ce8009dc60dd073ab5def63c183e9b566850febb3b4ed36384aff3f"
+  },
+  {
+    "profile": "NC100",
+    "brand": "Amstrad",
+    "system": "NC100",
+    "folder": "nc100",
+    "file": "01-original-desktop.png",
+    "width": 960,
+    "height": 172,
+    "source": "JEMU presented framebuffer at native emulator display scale",
+    "game_or_media": "Original NC100 desktop",
+    "blank": false,
+    "sha256": "52e7cc6abd1b14544e685a40f2e3d268b5989b63da59024f258054ccd5009c43"
+  },
+  {
+    "profile": "NC100",
+    "brand": "Amstrad",
+    "system": "NC100",
+    "folder": "nc100",
+    "file": "02-bbc-basic.png",
+    "width": 960,
+    "height": 172,
+    "source": "JEMU presented framebuffer at native emulator display scale",
+    "game_or_media": "BBC BASIC - running the squares example",
+    "blank": false,
+    "sha256": "ddfd992f4f9631a81b731bb2e6dc39769551e01e0d61913d484619d6a5673230"
+  },
+  {
+    "profile": "NC200",
+    "brand": "Amstrad",
+    "system": "NC200",
+    "folder": "nc200",
+    "file": "01-original-desktop.png",
+    "width": 960,
+    "height": 300,
+    "source": "JEMU presented framebuffer at native emulator display scale",
+    "game_or_media": "Original NC200 desktop",
+    "blank": false,
+    "sha256": "410d494ed4f31aca7885dfac4f10a673be5af56b0f8a169ba442cf99ef707090"
+  },
+  {
+    "profile": "NC200",
+    "brand": "Amstrad",
+    "system": "NC200",
+    "folder": "nc200",
+    "file": "02-bbc-basic.png",
+    "width": 960,
+    "height": 300,
+    "source": "JEMU presented framebuffer at native emulator display scale",
+    "game_or_media": "BBC BASIC - running the squares example",
+    "blank": false,
+    "sha256": "2313141219f4bb75f44e4d5a8b28c9ab0d7c52f317a808f7c14ce65b82d508e4"
+  },
+  {
+    "profile": "NC200",
+    "brand": "Amstrad",
+    "system": "NC200",
+    "folder": "nc200",
+    "file": "03-symbos-desktop.png",
+    "width": 960,
+    "height": 300,
+    "source": "JEMU presented framebuffer at native emulator display scale",
+    "game_or_media": "SymbOS 4.0 desktop",
+    "blank": false,
+    "sha256": "95873d4ca09acb860c326f9c28699987d4f5e8face52c02ea24441ef8da818f1"
   }
 ]
