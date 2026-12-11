@@ -111,7 +111,7 @@ public CPCTapeDrive(CPC cpc) {
     pulseHead = pulseTail = 0;
 
     // Create and show the tape control panel
-    control = new CPCTapeDriveControls(this);
+    // The common cassette dialog is opened lazily after insertion.
 }
 
 public void remove() {
@@ -136,43 +136,14 @@ public void remove() {
 }
 
 public void openWindow(){
-    if (frame == null){
-    frame = new JFrame("Tape Controls");
-    frame.setLayout(new BorderLayout());
-    frame.add(control.getControls(), BorderLayout.CENTER);
-    frame.setResizable(false);
-    frame.setUndecorated(true);
-    frame.pack();
-    frame.setAlwaysOnTop(true);
-    frame.setOpacity(0.45f);
-
-    Display mainWindow = cpc.getDisplay();
-    JFrame mainFrame = cpc.getDisplay().getFrame();
-
-    if (mainWindow != null) {
-        Runnable updatePos = () -> {
-            java.awt.Point loc = mainWindow.getLocationOnScreen();
-            int mainHeight     = mainWindow.getHeight();
-            int mainWidth     = mainWindow.getWidth();
-            frame.setLocation(loc.x + mainWidth - frame.getWidth(), loc.y + mainWindow.getHeight()-frame.getHeight());
-        };
-        updatePos.run();
-
-        mainFrame.addComponentListener(new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentMoved(java.awt.event.ComponentEvent e) {
-                updatePos.run();
-            }
-
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                updatePos.run();
-            }
-        });
-    }
-    }
-    frame.setVisible(true);
+    if(!java.awt.GraphicsEnvironment.isHeadless())
+        javax.swing.SwingUtilities.invokeLater(()->jemu.ui.TapeControlsDialog.show(cpc));
 }
+    private boolean transportPaused;
+    public boolean isTransportPaused(){return transportPaused;}
+    public void setTransportPaused(boolean value){transportPaused=value;if(value){portBBit=0;cpc.tapeAudioLevel=0;}}
+    private String imageName="";
+    public String getImageName(){return imageName;}
 
     // ================================================================
     // PUBLIC API
@@ -198,9 +169,10 @@ public void openWindow(){
 
         data       = cdtData;
         tapeLoaded = true;
+        transportPaused = false;
         tapeEnded  = false;
         rewind();
-        control.notifyTapeLoaded(fileName);
+        imageName=fileName;
         System.out.println("[Tape] CDT loaded: " + numBlocks + " blocks");
         return true;
     }
@@ -248,6 +220,7 @@ public void openWindow(){
     /** Ejects the tape and resets all state. */
     public void unload() {
         tapeLoaded        = false;
+        transportPaused   = false;
         motorOn           = false;
         data              = null;
         blockStart        = null;
@@ -282,7 +255,7 @@ public void openWindow(){
     // ================================================================
 
     public void cycle() {
-        if (!motorOn || !tapeLoaded || tapeEnded) {
+        if (transportPaused || !motorOn || !tapeLoaded || tapeEnded) {
             cpc.tapeAudioLevel = 0;
             return;
         }

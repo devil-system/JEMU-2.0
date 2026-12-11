@@ -2,7 +2,7 @@
 
 JEMU 2.0 provides computer, console and handheld emulation through a common Java application. The default machine is **Amstrad CPC 6128 Plus**.
 
-**Registry snapshot: 9 December 2026.** There are **138 registered profiles**, of which **96 are visible in the standard system menu**, across **29 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 61 registered implementation classes.
+**Registry snapshot: 11 December 2026.** There are **141 registered profiles**, of which **99 are visible in the standard system menu**, across **30 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 63 registered implementation classes.
 
 All entries below describe the current project implementation. A selectable machine or an implemented device is not a guarantee of complete compatibility, cycle accuracy or full peripheral support. Explicit development and preview limitations are retained.
 
@@ -23,6 +23,7 @@ All entries below describe the current project implementation. A selectable mach
 - [Memotech](#memotech)
 - [MGT](#mgt)
 - [MSX](#msx)
+- [NDR](#ndr)
 - [Nintendo](#nintendo)
 - [Oric](#oric)
 - [Patisonic](#patisonic)
@@ -576,6 +577,20 @@ MSX2/MSX2+ implementations with expanded video and banked mapper memory.
 
 [ROM installation](system/msx2/ROM_SETUP_EN.md) · [Machine source](src/jemu/system/msx2/MSX2.java)
 
+## NDR
+
+### NDR-Klein-Computer (Z80 / GDP64K)
+
+Z80 at 4 MHz, 32 KB ROM + 32 KB RAM, GDP64K four-page 512 x 256 monochrome graphics, KEY keyboard, CAS cassette stream, IOE, CENT and optional AY SOUND. Original Grundprogramm, BASIC, GOSI and assembler/debugger ROMs are included externally.
+
+| Menu model | Profile ID |
+|---|---|
+| NDR-Klein-Computer (Z80 / GDP64K) | `NKCZ80` |
+
+**Implementation notes:** Initial Z80 configuration; GDP/serial timing is approximate. No 68000, floppy/BANKBOOT or light pen. New Pong, graphics and sound tests are included.
+
+[NKC guide](NKC_EN.md) · [Machine source](src/jemu/system/nkc/NKC.java)
+
 ## Nintendo
 
 ### Famicom Disk-System / NES (PAL) / NES (USA)
@@ -793,6 +808,19 @@ Sega SG-1000 with Z80, TMS9918-family video, SN76489-family sound and cartridges
 
 ## Sharp
 
+### MZ-700 / MZ-800
+
+Original monitor boot, Z80, keyboard, cassette transport and sound; MZ-800 includes the initial GDG and floppy implementation. BASIC is loaded from cassette, not installed as a replacement boot ROM. Original firmware is installed separately.
+
+| Menu model | Profile ID |
+|---|---|
+| MZ-700 | `MZ700` |
+| MZ-800 | `MZ800` |
+
+**Implementation notes:** Initial compatibility; QuickDisk is not implemented and broader MZ-800 graphics/floppy compatibility remains under development.
+
+[Sharp guide](SHARP_MZ_EN.md) · [Machine source](src/jemu/system/mz/MZ.java)
+
 ### Twin-Famicom
 
 NES/Famicom CPU, PPU, audio, cartridge and disk-system paths.
@@ -876,7 +904,7 @@ Neo Geo Pocket and Pocket Color frontend using the NgpCraft core through JNI; ca
 
 ### Turbo Spectrum
 
-Sorin Cismaș Turbo Spectrum with Z80 and its machine-specific startup/memory/video behaviour.
+Sorin CismaÈ™ Turbo Spectrum with Z80 and its machine-specific startup/memory/video behaviour.
 
 | Menu model | Profile ID |
 |---|---|
@@ -1052,6 +1080,7 @@ Thomson TO-8 implementation with MC6809, banked memory, colour video, keyboard a
 | MSX | MSX 2 (2MB mapper) | `MSX22M` | No — registered variant |
 | MSX | MSX 2 (4MB mapper) | `MSX24M` | No — registered variant |
 | MSX | MSX 2+ (512K mapper) | `MSX2P` | Yes |
+| NDR | NDR-Klein-Computer (Z80 / GDP64K) | `NKCZ80` | Yes |
 | Nintendo | Famicom Disk-System | `FAMICOM` | Yes |
 | Nintendo | Gameboy Classic | `GB` | Yes |
 | Nintendo | Gameboy Advance (HD) | `GBA` | Yes |
@@ -1089,6 +1118,8 @@ Thomson TO-8 implementation with MC6809, banked memory, colour video, keyboard a
 | Sega | Master System (PAL) | `SEGAMASTER` | Yes |
 | Sega | Master System (USA) | `SEGAMASTERNTSC` | Yes |
 | Sega | SG-1000 | `SG1000` | Yes |
+| Sharp | MZ-700 | `MZ700` | Yes |
+| Sharp | MZ-800 | `MZ800` | Yes |
 | Sharp | Twin-Famicom | `SHARPFAMICOM` | Yes |
 | Sinclair | ZX Spectrum 128K | `SPECTRUM128` | Yes |
 | Sinclair | ZX Spectrum +3 | `SPECTRUM128+3` | Yes |
@@ -1113,4 +1144,3 @@ Thomson TO-8 implementation with MC6809, banked memory, colour video, keyboard a
 This list was checked against [`Computer.COMPUTERS`](src/jemu/core/device/Computer.java), the selected machine entry points, [`MachineExtras`](src/jemu/ui/MachineExtras.java), and available machine documentation. Source comments may describe older implementation stages; current device wiring and visible options take precedence. No new full-system compatibility testing was performed for this documentation update.
 
 Please report issues with the exact profile ID, firmware revision, Java/OS version and reproduction steps. Do not upload proprietary firmware, games, disk/HDD images or keys. See the [README](README.md) for running JEMU and reporting problems.
-

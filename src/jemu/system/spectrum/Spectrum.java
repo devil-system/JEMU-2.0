@@ -397,4 +397,14 @@ public class Spectrum extends Computer {
         display.setBorderColor(video.border);
         return video.border;
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->tapeLoader.getTape()!=null,"tap")
+            .transport(null,null,()->tapeLoader.getTape().rewind(),()->tapeLoader.setTape(null))
+            .name(()->tapeLoader.getTape().getFilename())
+            .progress(()->tapeLoader.getTape().getBlockCount()==0?0:100*tapeLoader.getTape().getCurrentBlockIndex()/tapeLoader.getTape().getBlockCount())
+            .status(()->"ROM-controlled instant loader; use LOAD. Block selection is available.")
+            .blocks(()->tapeLoader.getTape().getBlockCount(),()->tapeLoader.getTape().getCurrentBlockIndex(),
+                i->"Block "+(i+1)+": "+tapeLoader.getTape().getBlock(i).toString(),i->tapeLoader.getTape().setCurrentBlock(i));
+    }
 }

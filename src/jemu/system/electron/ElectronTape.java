@@ -43,6 +43,7 @@ public final class ElectronTape {
     private int segmentIndex;
     private int segmentOffset;
     private boolean inserted;
+    private boolean paused;
     private String imageName;
 
     public void connect(ElectronULA ula) {
@@ -66,6 +67,7 @@ public final class ElectronTape {
             throw new IOException("Electron tape contains no playable pulses: " + name);
         }
         inserted = true;
+        paused = false;
         if (ula != null) {
             ula.setTapeInput(false);
         }
@@ -104,7 +106,7 @@ public final class ElectronTape {
      * Advance the tape by ULA pixel clocks; called from Electron.cycle().
      */
     public void tick(int pixelClocks) {
-        if (ula == null || !inserted || !ula.isMotorOn()
+        if (paused || ula == null || !inserted || !ula.isMotorOn()
                 || !ula.isTapeInputEnabled()) {
             playtape = false;
             if (ula != null) {
@@ -431,4 +433,7 @@ public final class ElectronTape {
         return (int) Math.min(Integer.MAX_VALUE,
                 Math.round(seconds * ULA_CLOCK));
     }
+    public void setPaused(boolean value){paused=value;}
+    public boolean isPaused(){return paused;}
+    public int getProgress(){return segments.isEmpty()?0:(int)((long)segmentIndex*100/segments.size());}
 }

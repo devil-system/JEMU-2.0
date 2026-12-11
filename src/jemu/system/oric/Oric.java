@@ -430,4 +430,10 @@ public class Oric extends Computer {
         }
         return done;
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->getTape().isLoaded(),"tap")
+            .transport(null,null,()->getTape().rewind(),()->getTape().eject())
+            .progress(()->getTape().getProgress()).status(()->"ROM-controlled instant cassette reader; use CLOAD");
+    }
 }

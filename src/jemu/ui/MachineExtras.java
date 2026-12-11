@@ -19,19 +19,30 @@ final class MachineExtras {
     }
     private void drives(JMenu parent,int count,int min,int max,Computer c,java.util.function.IntConsumer setter){JMenu menu=new JMenu("Floppy drives");ButtonGroup group=new ButtonGroup();for(int n=min;n<=max;n++){final int value=n;JRadioButtonMenuItem item=new JRadioButtonMenuItem(n==0?"None":Integer.toString(n),n==count);group.add(item);menu.add(item);item.addActionListener(e->change(c,()->{setter.accept(value);Settings.set("EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_DRIVES",Integer.toString(value));}));}parent.add(menu);}
     void populate(JMenu menu,Computer c){
+        if(c.getTapeDeck()!=null)bar.item(menu,"Cassette controls...",()->TapeControlsDialog.show(c));
         if(jemu.tools.basic.BasicWorkbench.supports(c))bar.item(menu,"BASIC Workbench...",()->{jemu.tools.basic.BasicWorkbench w=new jemu.tools.basic.BasicWorkbench(host.menuComponent(),host::getComputer);w.setVisible(true);});
         CPCExtensions bus=null;
-        if(c instanceof jemu.system.atom.Atom){
+        if(c instanceof jemu.system.nkc.NKC){
+            jemu.system.nkc.NKC nkc=(jemu.system.nkc.NKC)c;
+            bar.item(menu,"Start BASIC ROM (4000h; then press Shift+C)",()->change(c,()->nkc.startROM(0x4000)));
+            bar.item(menu,"Start GOSI ROM (2000h)",()->change(c,()->nkc.startROM(0x2000)));
+            bar.item(menu,"Start assembler / debugger ROM (6000h)",()->change(c,()->nkc.startROM(0x6000)));
+            bar.item(menu,"Run loaded RAM program",()->change(c,nkc::runLoadedProgram));
+            bar.item(menu,"Raw BIN load address...",()->{String value=JOptionPane.showInputDialog(host.menuComponent(),"RAM load address (hexadecimal, 8000-FFFF)",String.format("%04X",nkc.getBinaryLoadAddress()));if(value!=null)change(c,()->nkc.setBinaryLoadAddress(Integer.parseInt(value.trim().replace("#",""),16)));});
+            bar.item(menu,"Stop text transfer",()->change(c,nkc::stopAutoType));
+            JCheckBoxMenuItem sound=new JCheckBoxMenuItem("SOUND board (AY, ports 50h/51h)",nkc.isSoundEnabled());sound.addActionListener(e->change(c,()->{nkc.setSoundEnabled(sound.isSelected());Settings.setBoolean("EXTRAS_NKCZ80_NKCSOUND",sound.isSelected());}));menu.add(sound);
+            JCheckBoxMenuItem warp=new JCheckBoxMenuItem("Warp mode",nkc.isWarpMode());warp.addActionListener(e->change(c,()->nkc.setWarpMode(warp.isSelected())));menu.add(warp);
+            bar.item(menu,"IOE input switches...",()->{JPanel panel=new JPanel(new java.awt.GridLayout(0,4));JCheckBox[] bits=new JCheckBox[16];for(int i=0;i<16;i++){int port=i/8,bit=i%8;bits[i]=new JCheckBox(String.format("%02Xh bit %d",0x30+port,bit),(nkc.getIOInput(port)&1<<bit)!=0);panel.add(bits[i]);}if(JOptionPane.showConfirmDialog(host.menuComponent(),panel,"NKC IOE inputs",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION)change(c,()->{for(int port=0;port<2;port++){int value=0;for(int bit=0;bit<8;bit++)if(bits[port*8+bit].isSelected())value|=1<<bit;nkc.setIOInput(port,value);}});});
+            bar.item(menu,"IOE port status...",()->JOptionPane.showMessageDialog(host.menuComponent(),nkc.getIOStatus(),"NKC IOE",JOptionPane.INFORMATION_MESSAGE));
+            bar.item(menu,"Save CAS output recording...",()->{JFileChooser chooser=new JFileChooser(nkc.getFilePath());chooser.setSelectedFile(new java.io.File("NKC-recording.dat"));if(chooser.showSaveDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION){java.io.File file=chooser.getSelectedFile();if(!file.exists()||JOptionPane.showConfirmDialog(host.menuComponent(),"Replace "+file.getName()+"?","CAS recording",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)change(c,()->nkc.saveCassetteRecording(file.getAbsolutePath()));}});
+            bar.item(menu,"Printer output...",()->{JTextArea text=new JTextArea(nkc.getPrinterText(),24,80);text.setEditable(false);JOptionPane.showMessageDialog(host.menuComponent(),new JScrollPane(text),"NKC CENT",JOptionPane.PLAIN_MESSAGE);});
+        }else if(c instanceof jemu.system.atom.Atom){
             jemu.system.atom.Atom atom=(jemu.system.atom.Atom)c;
             sizes(menu,"RAM size",new int[]{2,12,28,38},atom.getRamKB(),c,n->{atom.setRamKB(n);atom.reset();});
             JCheckBoxMenuItem colour=new JCheckBoxMenuItem("Atom colour board",atom.isColour());
             colour.addActionListener(e->change(c,()->{atom.setColour(colour.isSelected());Settings.setBoolean("EXTRAS_ATOM_COLOUR",colour.isSelected());}));menu.add(colour);
             JCheckBoxMenuItem disc=new JCheckBoxMenuItem("Atom disc pack (8271)",atom.isDiskEnabled());
             disc.addActionListener(e->change(c,()->{atom.setDiskEnabled(disc.isSelected());Settings.setBoolean("EXTRAS_ATOM_DISK",disc.isSelected());atom.reset();}));menu.add(disc);
-            bar.item(menu,"Load Atom program / cassette...",()->{JFileChooser chooser=new JFileChooser("system/atom/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Atom program / tape","atm","bas","uef","csw","wav","tap","gz"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->atom.loadFile(0,chooser.getSelectedFile().getAbsolutePath()));});
-            JCheckBoxMenuItem play=new JCheckBoxMenuItem("Play cassette",atom.isTapePlaying());play.addActionListener(e->change(c,()->atom.playTape(play.isSelected())));menu.add(play);
-            bar.item(menu,"Rewind cassette",()->change(c,atom::rewindTape));bar.item(menu,"Eject cassette",()->change(c,()->{atom.ejectTape();c.forgetLastTapeMedia();}));
-            bar.item(menu,"Cassette status...",()->JOptionPane.showMessageDialog(host.menuComponent(),atom.getTapeStatus(),"Atom cassette",JOptionPane.INFORMATION_MESSAGE));
             for(int i=0;i<2;i++){final int drive=i;JMenu diskMenu=new JMenu("Atom drive "+i);bar.item(diskMenu,"Insert SSD disk...",()->{JFileChooser chooser=new JFileChooser("system/atom/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Atom SSD disk","ssd","dsk"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->c.loadMountedMedia("mountDisk",drive,chooser.getSelectedFile().getAbsolutePath()));});bar.item(diskMenu,"New blank SSD",()->change(c,()->atom.newDisk(drive)));bar.item(diskMenu,"Save SSD as...",()->{JFileChooser chooser=new JFileChooser("system/atom/file");chooser.setSelectedFile(new java.io.File("ATOM.ssd"));if(chooser.showSaveDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION){java.io.File out=chooser.getSelectedFile();if(!out.exists()||JOptionPane.showConfirmDialog(host.menuComponent(),"Replace "+out.getName()+"?","Save Atom disk",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)change(c,()->atom.saveDisk(drive,out.getAbsolutePath()));}});bar.item(diskMenu,"Eject disk",()->change(c,()->{atom.ejectDisk(drive);c.forgetMountedMedia("mountDisk",drive);}));menu.add(diskMenu);}
             bar.item(menu,"View printer output...",()->{JTextArea text=new JTextArea(atom.getPrinterText(),24,80);text.setEditable(false);JOptionPane.showMessageDialog(host.menuComponent(),new JScrollPane(text),"Atom printer output",JOptionPane.PLAIN_MESSAGE);});
         } else if(c instanceof jemu.system.lynx.Lynx){
@@ -40,24 +51,22 @@ final class MachineExtras {
             interference.putClientProperty("jemu.option.source",(java.util.function.BooleanSupplier)lynx::isVideoInterferenceEnabled);
             interference.setToolTipText("Off: stable frame output. On: raster output with CPU-access blanking. Does not alter CPU or RAM behavior.");
             interference.addActionListener(e->change(c,()->{lynx.setVideoInterferenceEnabled(interference.isSelected());Settings.setBoolean("EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_VIDEOINTERFERENCE",lynx.isVideoInterferenceEnabled());}));menu.add(interference);
-            bar.item(menu,"Insert Lynx cassette...",()->{JFileChooser chooser=new JFileChooser("system/lynx/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Lynx cassette (*.tap, *.wav)","tap","wav"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->lynx.loadFile(0,chooser.getSelectedFile().getAbsolutePath()));});
-            bar.item(menu,"Cassette directory...",()->JOptionPane.showMessageDialog(host.menuComponent(),lynx.getTapeDirectory()+"\nPosition: "+lynx.getTapePosition()+"%","Lynx cassette",JOptionPane.INFORMATION_MESSAGE));
-            bar.item(menu,"Rewind cassette",()->change(c,lynx::rewindTape));bar.item(menu,"Play cassette",()->change(c,()->lynx.playTape(true)));bar.item(menu,"Pause cassette",()->change(c,()->lynx.playTape(false)));bar.item(menu,"Eject cassette",()->change(c,()->{lynx.ejectTape();c.forgetLastTapeMedia();}));
             bar.item(menu,"Start cassette recording",()->change(c,lynx::startTapeRecording));
             bar.item(menu,"Save recording as WAV...",()->{JFileChooser chooser=new JFileChooser("system/lynx/file");chooser.setSelectedFile(new java.io.File("lynx-recording.wav"));if(chooser.showSaveDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->lynx.saveTapeRecording(chooser.getSelectedFile().getAbsolutePath()));});
             if(lynx.getModel()!=48)for(int i=0;i<2;i++){final int drive=i;JMenu dm=new JMenu("Drive "+i);bar.item(dm,"Insert LDF disk...",()->{JFileChooser chooser=new JFileChooser("system/lynx/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Lynx disk (*.ldf)","ldf"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->c.loadMountedMedia("mountDisk",drive,chooser.getSelectedFile().getAbsolutePath()));});bar.item(dm,"Eject disk",()->change(c,()->lynx.getFloppyDrives()[drive].removeDisc()));JCheckBoxMenuItem protect=new JCheckBoxMenuItem("Write protected",lynx.getFloppyDrives()[drive].isWriteProtected());protect.addActionListener(e->change(c,()->lynx.getFloppyDrives()[drive].setWriteProtected(protect.isSelected())));dm.add(protect);menu.add(dm);}
+        }else if(c instanceof jemu.system.mz.MZ){
+            jemu.system.mz.MZ mz=(jemu.system.mz.MZ)c;
+            if(mz.enhanced)sizes(menu,"Video RAM",new int[]{16,32},mz.getVideoRamKB(),c,mz::setVideoRamKB);
+            JCheckBoxMenuItem floppy=new JCheckBoxMenuItem("MZ-1E05 floppy interface",mz.isFloppyEnabled());floppy.addActionListener(e->change(c,()->{mz.setFloppyEnabled(floppy.isSelected());Settings.setBoolean("EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_MZFDC",floppy.isSelected());mz.reset();}));menu.add(floppy);if(mz.isFloppyEnabled())drives(menu,mz.getDriveCount(),1,4,c,mz::setDriveCount);
+            bar.item(menu,"Quick-load MZF machine code",()->change(c,mz::quickLoadTape));
+            JCheckBoxMenuItem warp=new JCheckBoxMenuItem("Warp mode",mz.isWarpMode());warp.addActionListener(e->change(c,()->mz.setWarpMode(warp.isSelected())));menu.add(warp);
+            bar.item(menu,"Printer output...",()->{JTextArea text=new JTextArea(mz.getPrinterText(),24,80);text.setEditable(false);JOptionPane.showMessageDialog(host.menuComponent(),new JScrollPane(text),"MZ printer",JOptionPane.PLAIN_MESSAGE);});
         }else if(c instanceof jemu.system.mtx.MTX){
             jemu.system.mtx.MTX mtx=(jemu.system.mtx.MTX)c;
-            bar.item(menu,"Insert MTX cassette...",()->{JFileChooser chooser=new JFileChooser("system/mtx/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Memotech cassette (*.mtx)","mtx"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->mtx.loadFile(0,chooser.getSelectedFile().getAbsolutePath()));});
-            bar.item(menu,"Rewind cassette",()->change(c,mtx::rewindTape));bar.item(menu,"Eject cassette",()->change(c,()->{mtx.ejectTape();c.forgetLastTapeMedia();}));
-            JMenuItem state=new JMenuItem(mtx.isTapeRunning()?"Cassette motor: running":"Cassette motor: stopped (ROM controlled)");state.setEnabled(false);menu.add(state);
             bar.item(menu,"View printer output...",()->{JTextArea text=new JTextArea(mtx.getPrinterText(),24,80);text.setEditable(false);JOptionPane.showMessageDialog(host.menuComponent(),new JScrollPane(text),"MTX Centronics output",JOptionPane.PLAIN_MESSAGE);});
         } else if(c instanceof jemu.system.ace.Ace){
             jemu.system.ace.Ace ace=(jemu.system.ace.Ace)c;
             sizes(menu,"RAM size",new int[]{3,19,35,51},ace.getRamKB(),c,n->{ace.setRamKB(n);ace.reset();});
-            bar.item(menu,"Insert Ace tape / snapshot...",()->{JFileChooser chooser=new JFileChooser("system/ace/file");chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Ace cassette / snapshot","tap","ace"));if(chooser.showOpenDialog(host.menuComponent())==JFileChooser.APPROVE_OPTION)change(c,()->ace.loadFile(0,chooser.getSelectedFile().getAbsolutePath()));});
-            JCheckBoxMenuItem play=new JCheckBoxMenuItem("Play cassette",ace.isTapePlaying());play.addActionListener(e->change(c,()->ace.playTape(play.isSelected())));menu.add(play);
-            bar.item(menu,"Rewind cassette",()->change(c,ace::rewindTape));bar.item(menu,"Eject cassette",()->change(c,()->{ace.ejectTape();c.forgetLastTapeMedia();}));
         } else if (c instanceof jemu.system.einstein.Einstein) {
             jemu.system.einstein.Einstein einstein=(jemu.system.einstein.Einstein)c;
             bar.item(menu,"Boot drive 0 (Ctrl-Break)",()->change(c,einstein::bootDisk));
@@ -249,13 +258,15 @@ final class MachineExtras {
     }
     static void restore(Computer c){
         String prefix="EXTRAS_"+Computer.canonicalModelKey(c.getName())+"_";
-        boolean saved=false;for(String key:new String[]{"VIDEOINTERFERENCE","VIDEOSNOW","RAM size","RAM expansion","CPUMODEL","EXPERIMENTALCPU","CPU clock","BASIC version","DD20 floppy controller","RAM configuration","RAM mapper","Slot 3 RAM mapper","MSXMOUSE","COLOR","BASICROM","DRIVES","Chip RAM","Slow RAM","Fast RAM","HOSTFOLDER","CPU accelerator","M4","M4ROOT","V9990","DISPLAY","SF2MOUSE","SF2RTC","CPCDOS","CPCDOSROOT","CPCDOSCWD","DAC","SPEECH","SPEECHVOLUME","SPEECHRATE","V9990STRETCHED","CRTC","HDDSOUND","HDDSEEK","HDDMOTOR"})if(!Settings.get(prefix+key,"").isEmpty())saved=true;
+        boolean saved=false;for(String key:new String[]{"NKCSOUND","MZFDC","Video RAM","VIDEOINTERFERENCE","VIDEOSNOW","RAM size","RAM expansion","CPUMODEL","EXPERIMENTALCPU","CPU clock","BASIC version","DD20 floppy controller","RAM configuration","RAM mapper","Slot 3 RAM mapper","MSXMOUSE","COLOR","BASICROM","DRIVES","Chip RAM","Slow RAM","Fast RAM","HOSTFOLDER","CPU accelerator","M4","M4ROOT","V9990","DISPLAY","SF2MOUSE","SF2RTC","CPCDOS","CPCDOSROOT","CPCDOSCWD","DAC","SPEECH","SPEECHVOLUME","SPEECHRATE","V9990STRETCHED","CRTC","HDDSOUND","HDDSEEK","HDDMOTOR"})if(!Settings.get(prefix+key,"").isEmpty())saved=true;
         if(!saved)return;
         try{
             int ram=Settings.getInt(prefix+"RAM configuration",-1),drives=Settings.getInt(prefix+"DRIVES",-1);
             if(ram==512){ram=576;Settings.set(prefix+"RAM configuration","576");}
             CPCExtensions bus=null;
-            if(c instanceof jemu.system.lynx.Lynx){((jemu.system.lynx.Lynx)c).setVideoInterferenceEnabled(Settings.getBoolean(prefix+"VIDEOINTERFERENCE",false));}
+            if(c instanceof jemu.system.nkc.NKC)((jemu.system.nkc.NKC)c).setSoundEnabled(Settings.getBoolean(prefix+"NKCSOUND",true));
+            if(c instanceof jemu.system.mz.MZ){jemu.system.mz.MZ m=(jemu.system.mz.MZ)c;m.setVideoRamKB(Settings.getInt(prefix+"Video RAM",16));m.setFloppyEnabled(Settings.getBoolean(prefix+"MZFDC",false));if(drives>0)m.setDriveCount(drives);}
+            else if(c instanceof jemu.system.lynx.Lynx){((jemu.system.lynx.Lynx)c).setVideoInterferenceEnabled(Settings.getBoolean(prefix+"VIDEOINTERFERENCE",false));}
             else if(c instanceof jemu.system.z9001.Z9001){jemu.system.z9001.Z9001 m=(jemu.system.z9001.Z9001)c;m.setRamKB(Settings.getInt(prefix+"RAM size",16));m.setColor(Settings.getBoolean(prefix+"COLOR",true));m.setBasicModule(Settings.getBoolean(prefix+"BASICROM",false));}
             else if(c instanceof jemu.system.a5105.A5105){jemu.system.a5105.A5105 m=(jemu.system.a5105.A5105)c;m.setMapperSizeKB(Settings.getInt(prefix+"Slot 3 RAM mapper",0));m.setMouseEnabled(Settings.getBoolean(prefix+"MSXMOUSE",true));}
             else if(c instanceof CPC){CPC m=(CPC)c;int type=Settings.getInt(prefix+"CRTC",-1);if(type>=0)m.setCRTCType(type);if(ram>0)m.setRAMSize(ram);if(drives>=0)m.setDriveCount(drives);bus=m.getExtensions();}

@@ -11,6 +11,28 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    "jemu/system/nkc/NKC.java",
+    "jemu/system/nkc/NKCGDP.java",
+    "jemu/system/nkc/NKCMemory.java",
+    "jemu/system/nkc/NKCSound.java",
+    "jemu/system/nkc/NKCCassette.java",
+    "jemu/system/nkc/NKCCharset.java",
+
+    "jemu/system/ace/AceTape.java",
+    "jemu/system/lynx/LynxTape.java",
+
+    "jemu/core/device/tape/TapeDeck.java",
+    "jemu/ui/TapeControlsDialog.java",
+    "jemu/system/cpc/CPCTapeDrive.java",
+    "jemu/system/c64/Datasette.java",
+    "jemu/system/vic20/VIC20Datasette.java",
+    "jemu/system/bbc/BBCTape.java",
+    "jemu/system/electron/ElectronTape.java",
+    "jemu/system/enterprise/EnterpriseTape.java",
+    "jemu/system/oric/OricTape.java",
+    "jemu/system/mtx/MTXTape.java",
+
+    "jemu/system/mz/MZ.java", "jemu/system/mz/MZMemory.java", "jemu/system/mz/MZVideo.java", "jemu/system/mz/MZSound.java", "jemu/system/mz/MZKeyboard.java", "jemu/system/mz/MZPIT.java", "jemu/system/mz/MZTape.java", "jemu/system/mz/MZDisk.java", "jemu/system/mz/MZFDC.java",
     "jemu/util/RomProfiles.java",
     "jemu/util/assembler/MOS6502Assembler.java", "jemu/util/assembler/MOS6502Expression.java", "jemu/ui/MOS6502AssemblerFrame.java", "jemu/ui/MOS6502SyntaxEditor.java",
     'jemu/util/RomOverrides.java', 'jemu/ui/RomSelectorDialog.java',
@@ -89,13 +111,11 @@ CHANGED = [
     'jemu/system/vz/VZ.java',
     'jemu/system/z9001/Z9001.java',
     'jemu/system/zx/ZX.java',
-    'jemu/system/c64/C64RoundFrames.java',
-    'jemu/system/enterprise/NickDiff.java',
     'jemu/system/archimedes/ArchimedesVideo.java',
     'jemu/system/a500/Amiga500.java',
     'jemu/ui_retro/RetroMenuTheme.java',
     'jemu/ui/JEMUMenuBar.java',
-    'jemu/ui/LauncherDialog.java', 'jemu/ui_retro/RetroPalette.java', 'jemu/ui_retro/RetroButton.java', 'jemu/ui_retro/RetroSmallButton.java', 'jemu/ui_retro/RetroComboBox.java', 'jemu/ui_retro/RetroMenu.java', 'jemu/ui_retro/RetroMenuBar.java', 'jemu/ui_retro/RetroMenuItem.java', 'jemu/ui_retro/RetroSubMenu.java', 'jemu/ui_retro/RetroCheckMenuItem.java', 'jemu/ui_retro/RetroLEDMenuItem.java', 'jemu/ui_retro/StyledToggleButton.java',
+    'jemu/ui/LauncherDialog.java', 'jemu/ui_retro/RetroPalette.java', 'jemu/ui_retro/RetroButton.java', 'jemu/ui_retro/RetroSmallButton.java', 'jemu/ui_retro/RetroMenu.java', 'jemu/ui_retro/RetroMenuBar.java', 'jemu/ui_retro/RetroMenuItem.java', 'jemu/ui_retro/RetroSubMenu.java', 'jemu/ui_retro/RetroLEDMenuItem.java', 'jemu/ui_retro/StyledToggleButton.java',
     'jemu/ui/ToolTheme.java', 'jemu/ui_retro/RetroPowerLED.java', 'jemu/ui_retro/RetroFloppyLED.java',
     'jemu/tools/basic/BasicTokens.java', 'jemu/tools/basic/BasicCodec.java',
     'jemu/tools/basic/BasicMachine.java', 'jemu/tools/basic/BasicWorkbench.java',
@@ -117,6 +137,9 @@ CHANGED = [
     'jemu/system/oric/Oric.java', 'jemu/system/atarilynx/AtariLynx.java',
     'jemu/system/samcoupe/SamCoupe.java', 'jemu/system/dragon/Dragon.java', 'jemu/system/zx/Z80.java',
 ]
+UNUSED_FILE = ROOT / 'tools/excluded_unused.json'
+UNUSED = set(json.loads(UNUSED_FILE.read_text(encoding='utf-8'))) if UNUSED_FILE.is_file() else set()
+
 DOCS = {'.txt', '.md', '.py', '.asm', '.s', '.c', '.h'}
 MEDIA = {'file', 'files', 'state', 'save', 'saves', 'hdd', 'modules'}
 DIAGNOSTICS_FILE = ROOT / 'tools/excluded_diagnostics.json'
@@ -138,12 +161,14 @@ def binary_text(data):
 def unused_resource(name, data):
     path = Path(name)
     normalized = path.as_posix()
-    if normalized in DIAGNOSTICS:
+    if normalized in DIAGNOSTICS or normalized in UNUSED:
         return True
     if path.suffix == '.class':
         outer = normalized.split('$', 1)[0].removesuffix('.class') + '.java'
-        if outer in DIAGNOSTICS:
+        if outer in DIAGNOSTICS or outer in UNUSED:
             return True
+    if '.java.' in path.name or path.suffix.lower() in {'.before', '.bak', '.backup', '.works', '.last', '.gpt', '.orig', '.rej', '.tmp', '.old'}:
+        return True
     if path.name.lower() == 'rom.key' or path.suffix.lower() in {'.py', '.pyc', '.zip', '.7z', '.rar'}:
         return True
     if path.suffix.lower() == '.txt' and binary_text(data):
@@ -219,7 +244,8 @@ def main():
         # Published source exports omit alias-only source folders. Keep their
         # external runtime/media directories (Plus, ZX80/81, SMS, etc.) too.
         systems.update(p.name for p in (ROOT/'system').iterdir() if p.is_dir())
-        systems.update({'amiga600', 'amiga1200_030', 'amiga1200_040'})
+        systems.discard('mz')
+        systems.update({'mz700', 'mz800', 'amiga600', 'amiga1200_030', 'amiga1200_040'})
         for name in sorted(systems):
             for folder in ('rom', 'file', 'state', 'save'):(out/'system'/name/folder).mkdir(parents=True, exist_ok=True)
             if name.startswith('amiga') or name == 'pc486':(out/'system'/name/'hdd').mkdir(exist_ok=True)
@@ -273,6 +299,8 @@ def main():
     if script.resolve()!=Path(__file__).resolve():shutil.copy2(__file__,script)
     if DIAGNOSTICS_FILE.is_file() and DIAGNOSTICS_FILE.resolve() != (out/'tools/excluded_diagnostics.json').resolve():
         shutil.copy2(DIAGNOSTICS_FILE, out/'tools/excluded_diagnostics.json')
+    if UNUSED_FILE.is_file() and UNUSED_FILE.resolve() != (out/'tools/excluded_unused.json').resolve():
+        shutil.copy2(UNUSED_FILE, out/'tools/excluded_unused.json')
     for name in ('LICENSE','LICENSE.txt','LICENSE.TXT','COPYING','COPYING.txt','NOTICE.txt'):
         if (ROOT/name).is_file() and (ROOT/name).resolve()!=(out/name).resolve():shutil.copy2(ROOT/name,out/name)
     (out/'Start_JEMU.bat').write_text('@echo off\ncd /d "%~dp0"\njava -jar JEMU.jar %*\n', encoding='ascii')
@@ -303,7 +331,7 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md'):
+    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md', 'CASSETTE_EN.md', 'SHARP_MZ_EN.md', 'NKC_EN.md'):
         if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
             shutil.copy2(ROOT / name, out / name)
     for name in ('CloantoRomTest.java', 'RELEASE_README.md'):

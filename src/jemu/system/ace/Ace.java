@@ -65,4 +65,10 @@ public class Ace extends Computer {
         cpu.setAF(word(image,0x2100));cpu.setBC(word(image,0x2104));cpu.setDE(word(image,0x2108));cpu.setHL(word(image,0x210c));cpu.setIX(word(image,0x2110));cpu.setIY(word(image,0x2114));cpu.setSP(word(image,0x2118));cpu.setPC(word(image,0x211c));cpu.setAF1(word(image,0x2120));cpu.setBC1(word(image,0x2124));cpu.setDE1(word(image,0x2128));cpu.setHL1(word(image,0x212c));cpu.setIM(image[0x2130]&3);cpu.setIFF1(image[0x2134]!=0);cpu.setIFF2(image[0x2138]!=0);cpu.setI(image[0x213c]&255);cpu.setR(image[0x2140]&255);
     }
     public void dispose(){super.dispose();player.dispose();}
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->tape!=null,"tap")
+            .transport(()->playTape(true),()->playTape(false),this::rewindTape,this::ejectTape)
+            .progress(()->tape==null?0:tape.percent()).status(()->isTapePlaying()?"Playing":"Paused");
+    }
 }

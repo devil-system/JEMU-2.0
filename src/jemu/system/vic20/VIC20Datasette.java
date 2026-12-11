@@ -96,6 +96,11 @@ public class VIC20Datasette extends Device {
 
     /** "Press PLAY" — arms playback; the tape runs once the motor turns on. */
     public void play() {
+        if(tapFile!=null&&tapFile.isLoaded()&&playbackStarted){
+            playPressed=true;
+            return;
+        }
+
         if (tapFile != null && tapFile.isLoaded() && !playbackStarted) {
             playPressed = true;
             playbackStarted = true;
@@ -150,7 +155,7 @@ public class VIC20Datasette extends Device {
 
     /** Advance one VIC-20 CPU cycle. Fires one VIA2 CA1 falling edge per TAP pulse. */
     public void cycle() {
-        if (!playbackStarted || !motorOn) {
+        if (!playbackStarted || !playPressed || !motorOn) {
             return;
         }
         if (tapFile == null || !tapFile.isLoaded()) {
@@ -184,7 +189,7 @@ public class VIC20Datasette extends Device {
     }
 
     public boolean isPlaying() {
-        return playbackStarted && motorOn;
+        return playbackStarted && playPressed && motorOn;
     }
 
     public boolean isPlayPressed() {
@@ -197,5 +202,8 @@ public class VIC20Datasette extends Device {
 
     public TAPFile getTAPFile() {
         return tapFile;
+    }
+    /** Release PLAY without losing the remaining duration of the current pulse. */
+    public void pause(){playPressed=false;
     }
 }

@@ -548,4 +548,8 @@ public class Coco extends Computer {
         super.setFrameSkip(value);
         video.setRendering(value == 0);
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return jemu.core.device.tape.TapeDeck.directLoader(this,"cas");
+    }
 }

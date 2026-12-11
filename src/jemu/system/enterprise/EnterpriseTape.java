@@ -17,6 +17,7 @@ final class EnterpriseTape {
     private int position;
     private long phase;
     private boolean motor;
+    boolean paused;
     private boolean feedback;
     private boolean input;
     private boolean level;
@@ -45,6 +46,7 @@ final class EnterpriseTape {
             }
         }
         name = fileName;
+        paused = false;
         position = 0;
         phase = 0;
         input = false;
@@ -52,7 +54,7 @@ final class EnterpriseTape {
     }
 
     void cycle() {
-        if (!motor || samples.length == 0 || position >= samples.length) return;
+        if (paused || !motor || samples.length == 0 || position >= samples.length) return;
         phase += sampleRate;
         /* The cassette is an external, wall-clock time base.  The EXOS tape
          * routines were calibrated against a 3.125 MHz Z80, so the number of
@@ -112,4 +114,8 @@ final class EnterpriseTape {
     String getName() {
         return name;
     }
+    boolean isInserted(){return samples.length>0;}
+    int percent(){return samples.length==0?0:(int)((long)position*100/samples.length);}
+    void rewind(){position=0;phase=0;input=level=false;}
+    void eject(){samples=new short[0];name=null;rewind();resetTransport();}
 }

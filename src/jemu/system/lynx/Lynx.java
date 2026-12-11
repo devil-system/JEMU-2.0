@@ -53,4 +53,10 @@ public class Lynx extends Computer {
  public void startTapeRecording(){recording=new ByteArrayOutputStream();}public boolean isTapeRecording(){return recording!=null;}
  public void saveTapeRecording(String path)throws Exception{if(recording==null)throw new IOException("No cassette recording");byte[] data=recording.toByteArray();javax.sound.sampled.AudioFormat fmt=new javax.sound.sampled.AudioFormat(player.getSampleRate(),16,1,true,false);try(javax.sound.sampled.AudioInputStream audio=new javax.sound.sampled.AudioInputStream(new ByteArrayInputStream(data),fmt,data.length/2)){javax.sound.sampled.AudioSystem.write(audio,javax.sound.sampled.AudioFileFormat.Type.WAVE,new File(path));}recording=null;}
  public void dispose(){super.dispose();fdc.reset();for(Drive d:drives)d.setActive(false);player.dispose();}
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->tape!=null,"tap","wav")
+            .transport(()->playTape(true),()->playTape(false),this::rewindTape,this::ejectTape)
+            .progress(this::getTapePosition).status(()->(tape!=null&&tape.isPlaying()?"Playing: ":"Paused: ")+getTapeDirectory());
+    }
 }

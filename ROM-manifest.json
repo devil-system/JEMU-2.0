@@ -1,5 +1,5 @@
 {
-  "source_files": 1222,
+  "source_files": 1196,
   "systems": [
     "a5105",
     "a520ex",
@@ -46,10 +46,13 @@
     "msx",
     "msx2",
     "mtx",
+    "mz700",
+    "mz800",
     "n64",
     "nes",
     "next",
     "ngp",
+    "nkc",
     "oric",
     "pc486",
     "pcw",
@@ -273,6 +276,38 @@
       "included": true
     },
     {
+      "path": "system/nkc/rom/basic13.rom",
+      "size": 8192,
+      "sha256": "0862597d23e0073a95905c20f4cd93f26b0937b094be66613f8c34477338f8c0",
+      "origin": "system\\nkc\\rom\\basic13.rom",
+      "redistribution": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+      "included": true
+    },
+    {
+      "path": "system/nkc/rom/ezass20.rom",
+      "size": 8192,
+      "sha256": "7c9ab336bff211c183d930f6f3aabc47c781d4fabda469d5d0cf9e4fe3b400df",
+      "origin": "system\\nkc\\rom\\ezass20.rom",
+      "redistribution": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+      "included": true
+    },
+    {
+      "path": "system/nkc/rom/gosi11.rom",
+      "size": 8192,
+      "sha256": "9bafd2a27b51f9375898a42473f84c2c4f4cf592deaf2114a417b60dfd651718",
+      "origin": "system\\nkc\\rom\\gosi11.rom",
+      "redistribution": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+      "included": true
+    },
+    {
+      "path": "system/nkc/rom/gp20.rom",
+      "size": 8192,
+      "sha256": "239ec062df9a92ee19806279c91f55814d7bf0388f2e39596236df0e26894ca3",
+      "origin": "system\\nkc\\rom\\gp20.rom",
+      "redistribution": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+      "included": true
+    },
+    {
       "path": "system/pcw/rom/40026.ic701",
       "size": 1024,
       "sha256": "addbbbf9d1e997004d10212f898c09438041dc0dd6209f8aebd3e182ebb5ca2c",
@@ -489,6 +524,6 @@
       "included": true
     }
   ],
-  "public_resources": 51,
+  "public_resources": 55,
   "excluded_resources": 0
 }

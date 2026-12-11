@@ -138,4 +138,10 @@ public class Atom extends Computer {
     }
     public String getScreenText(){StringBuilder s=new StringBuilder();for(int i=0;i<512;i++){int ch=memory.ram[0x8000+i]&63;s.append((char)(ch<32?ch+64:ch));if((i&31)==31)s.append('\n');}return s.toString();}
     public void dispose(){super.dispose();audio.dispose();}
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->tape!=null,"uef","uef.gz","csw","csw.gz","wav")
+            .transport(()->playTape(true),()->playTape(false),this::rewindTape,this::ejectTape)
+            .progress(()->tape==null?0:tape.percent()).status(this::getTapeStatus);
+    }
 }

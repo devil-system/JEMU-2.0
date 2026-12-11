@@ -1,6 +1,6 @@
 # JEMU firmware review and installation index
 
-Reviewed 2026-12-09. Firmware rights are separate from the emulator license.
+Reviewed 2026-12-11. Firmware rights are separate from the emulator license.
 A withheld file means no applicable redistribution grant was verified; it is not a legal finding that all use is prohibited.
 Only exact allowlisted hashes are bundled, including documented maintainer-requested exceptions. Author names below describe historical attribution, not an assertion about every present-day rights transfer.
 
@@ -63,10 +63,13 @@ See [AROS licensing and compatibility notes](system/amiga/ROM_SETUP_EN.md).
 | msx | 0 | 0 | [Open](system/msx/ROM_SETUP_EN.md) |
 | msx2 | 0 | 0 | [Open](system/msx2/ROM_SETUP_EN.md) |
 | mtx | 0 | 0 | [Open](system/mtx/ROM_SETUP_EN.md) |
+| mz700 | 0 | 0 | [Open](system/mz700/ROM_SETUP_EN.md) |
+| mz800 | 0 | 0 | [Open](system/mz800/ROM_SETUP_EN.md) |
 | n64 | 0 | 0 | [Open](system/n64/ROM_SETUP_EN.md) |
 | nes | 0 | 0 | [Open](system/nes/ROM_SETUP_EN.md) |
 | next | 0 | 0 | [Open](system/next/ROM_SETUP_EN.md) |
 | ngp | 1 | 0 | [Open](system/ngp/ROM_SETUP_EN.md) |
+| nkc | 4 | 0 | [Open](system/nkc/ROM_SETUP_EN.md) |
 | oric | 0 | 0 | [Open](system/oric/ROM_SETUP_EN.md) |
 | pc486 | 0 | 0 | [Open](system/pc486/ROM_SETUP_EN.md) |
 | pcw | 6 | 0 | [Open](system/pcw/ROM_SETUP_EN.md) |

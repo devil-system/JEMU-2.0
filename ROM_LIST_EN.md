@@ -4,7 +4,7 @@
 
 Use **Settings → ROM selector…** to select system/expansion ROMs from other locations
 without renaming them. **Reset to default** restores the lookup below. See
-[ROM selector instructions](ROM_SELECTOR_EN.md).
+[ROM selector instructions](../ROM_SELECTOR_EN.md).
 
 **`+` means install all listed files. `OR` means choose one matching alternative.** This is the normal system ROM list, not the historical archive inventory. Games, disks and HDD images are separate.
 
@@ -12,6 +12,9 @@ without renaming them. **Reset to default** restores the lookup below. See
 
 | System | Destination folder | ROM files |
 |---|---|---|
+| NDR-Klein-Computer Z80 | `system/nkc/rom/` | Included: `gp20.rom` + `gosi11.rom` + `basic13.rom` + `ezass20.rom` (8192 bytes each) |
+| Sharp MZ-700 | `system/mz700/rom/` | `1z-013a.rom` + `mz700fon.int` (4096 bytes each); BASIC is loaded from cassette |
+| Sharp MZ-800 | `system/mz800/rom/` | `mz800.rom` (16384 bytes); BASIC is loaded from cassette |
 | Acorn Atom | `system/atom/rom/` | `abasic.rom` + `afloat.rom` + `akernel.rom` (4096 bytes each); optional `dosrom.rom` (4096 bytes) for the disc pack; optional `utility.rom` (4096 bytes) |
 | Amstrad CPC 464 | `system/cpc/rom/` | `OS464.ROM` + `BASIC464.ROM`; `AMSDOS.ROM` for disk interface |
 | Amstrad CPC 664 | `system/cpc/rom/` | `OS664.ROM` + `BASIC664.ROM` + `AMSDOS.ROM` |

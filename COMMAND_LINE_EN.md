@@ -104,7 +104,10 @@ Open **File → Disk drives → A:/B:/C:/D: → Insert disk…**. Amiga entries 
 Commodore entries use device numbers, and Acorn entries use numbered drives. Only
 activated floppy drives are shown; PC IDE/CD indicators are excluded. The menu
 updates after changing the drive count in Extras. Insertion pauses and resumes the
-machine while preserving an already paused state.
+machine while preserving an already paused state. Each drive also has an **Eject**
+action, disabled when empty. Eject removes only that disk and clears its saved
+restart entry when applicable; it does not reset the computer. Native eject
+routines are used where the controller maintains its own disk state.
 
 Addressed mounting uses native APIs for CPC/Plus, Amiga, C64/C128/VIC-20, Apple IIe, VZ, BBC, MSX2,
 PCW/PcW16, Enterprise, Einstein, Atom, Archimedes/Risc PC and PC floppy A. Other

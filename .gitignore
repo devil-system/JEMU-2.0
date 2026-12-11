@@ -43,6 +43,10 @@
 !/system/intellivision/rom/sp0256-012.bin
 !/system/intellivision/rom/sp0256-al2.bin
 !/system/ngp/rom/bios_hle.bin
+!/system/nkc/rom/basic13.rom
+!/system/nkc/rom/ezass20.rom
+!/system/nkc/rom/gosi11.rom
+!/system/nkc/rom/gp20.rom
 !/system/pcw/rom/40026.ic701
 !/system/pcw/rom/40027.ic801
 !/system/pcw/rom/40103.ic109

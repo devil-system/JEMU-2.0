@@ -33,7 +33,11 @@
     "8aa7ca13d31f38105291185ac412dc995424bf3143d4bbc2bc0bae8380c25820": "Maintainer-requested complete Plus system cartridge; Amstrad/Locomotive firmware and separately copyrighted Ocean game; no independent game redistribution grant verified",
     "c1d65c5b756957f72fbc0d0a97ee9886b6e7cd47564cabe08cbb269c7513727d": "Maintainer-authorized speech firmware inclusion (10 December 2026); Dk'tronics Speech ROM 1.1; original rights retained; no independent redistribution grant verified",
     "98c280fd082169c54081e503dfe7d7d9a6fd46d4ffcc973e199ea0e1d9bc1ac9": "Maintainer-authorized speech firmware inclusion (10 December 2026); General Instrument SP0256 internal speech ROM data; original rights retained; no independent redistribution grant verified",
-    "dabade432af1523f43029057071ca8c1ed3604498c784603e8733023382ad7a5": "Maintainer-authorized speech firmware inclusion (10 December 2026); General Instrument SP0256 internal speech ROM data; original rights retained; no independent redistribution grant verified"
+    "dabade432af1523f43029057071ca8c1ed3604498c784603e8733023382ad7a5": "Maintainer-authorized speech firmware inclusion (10 December 2026); General Instrument SP0256 internal speech ROM data; original rights retained; no independent redistribution grant verified",
+    "0862597d23e0073a95905c20f4cd93f26b0937b094be66613f8c34477338f8c0": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+    "7c9ab336bff211c183d930f6f3aabc47c781d4fabda469d5d0cf9e4fe3b400df": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+    "9bafd2a27b51f9375898a42473f84c2c4f4cf592deaf2114a417b60dfd651718": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
+    "239ec062df9a92ee19806279c91f55814d7bf0388f2e39596236df0e26894ca3": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained"
   },
   "inclusion_exceptions": {
     "8aa7ca13d31f38105291185ac412dc995424bf3143d4bbc2bc0bae8380c25820": {

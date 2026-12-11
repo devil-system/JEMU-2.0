@@ -154,6 +154,12 @@ public class Datasette extends Device {
     }
 
     public void play() {
+        if(tapFile!=null&&tapFile.isLoaded()&&playbackStarted){
+            playPressed=true;
+            state=STATE_PLAYING;
+            return;
+        }
+
         if (tapFile != null && tapFile.isLoaded() && !playbackStarted) {
             playPressed = true;
             state = STATE_PLAYING;
@@ -224,7 +230,7 @@ public class Datasette extends Device {
     }
 
     public void cycle() {
-        if (!playbackStarted || !motorOn) {
+        if (!playbackStarted || !playPressed || !motorOn) {
             return;
         }
 
@@ -356,5 +362,9 @@ public class Datasette extends Device {
 
     public static boolean isDebugEnabled() {
         return debug;
+    }
+    /** Release PLAY without losing the remaining duration of the current pulse. */
+    public void pause(){playPressed=false;
+        state=STATE_STOPPED;currentAudioLevel=0;
     }
 }

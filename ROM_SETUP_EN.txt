@@ -215,6 +215,13 @@ NGP
   Destination: system/ngp/rom/
   bios_hle.bin | 65536 bytes | Included
 
+NKC
+  Destination: system/nkc/rom/
+  basic13.rom | 8192 bytes | Included
+  ezass20.rom | 8192 bytes | Included
+  gosi11.rom | 8192 bytes | Included
+  gp20.rom | 8192 bytes | Included
+
 PCW
   Destination: system/pcw/rom/
   40026.ic701 | 1024 bytes | Included
@@ -271,4 +278,4 @@ ZX81
 
 System folders without inventory entries (no additional ROM requirement is
 implied by their existence):
-a5105, ace, amiga, amiga1200, amiga1200_030, amiga1200_040, amiga500, amiga600, aquarius, archimedes, atari2600, atarilynx, atom, axl, bbc, c128, c16, c64, cc64, coco, dragon, einstein, electron, famicom, gamegear, gb, gba, gbc, genesis, hc85, iie, iiedrive, iigs, jaguar, lynx, msx, msx2, mtx, n64, nes, next, oric, pc486, pcw16, pet, plus4, riscpc, sega, sg1000, sms, snes, ti99, to8, trs80, vic20, vz, z9001, zx
+a5105, ace, amiga, amiga1200, amiga1200_030, amiga1200_040, amiga500, amiga600, aquarius, archimedes, atari2600, atarilynx, atom, axl, bbc, c128, c16, c64, cc64, coco, dragon, einstein, electron, famicom, gamegear, gb, gba, gbc, genesis, hc85, iie, iiedrive, iigs, jaguar, lynx, msx, msx2, mtx, mz700, mz800, n64, nes, next, oric, pc486, pcw16, pet, plus4, riscpc, sega, sg1000, sms, snes, ti99, to8, trs80, vic20, vz, z9001, zx

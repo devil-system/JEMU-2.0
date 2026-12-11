@@ -470,4 +470,8 @@ public class TRS80 extends Computer {
     public void displayLostFocus() {
         keyboard.reset();
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return jemu.core.device.tape.TapeDeck.directLoader(this,"cas");
+    }
 }

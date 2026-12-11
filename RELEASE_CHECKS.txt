@@ -1,11 +1,10 @@
-JEMU 2.0.1 update checks - 2026-12-10
-PASS: external firmware hash allowlist; ROMs remain outside JEMU.jar and src/.
-PASS: 51 explicitly allowlisted firmware resources, including five speech-ROM paths.
-PASS: SSA-1 / DK'tronics port, LPC output, handshake, volume and rate regressions.
-PASS: original SSA-1 and DK'tronics drivers on CPC and Plus; Roland/Stunt speech compared.
-PASS: M4 packet-interface TCP/UDP loopback tests, limits, malformed packets, EOF and cleanup.
-PASS: Duke's unmodified tcpserv.bin echoes data through the emulated CPC and external M4 ROM.
-PASS: uPD765 transfer cadence and sound retrigger regressions.
-PASS: Applet-free JAR; no personal settings, keys, user media or private archive exported.
-Networking UDP is a JEMU extension; no M4 web administration interface is claimed.
-This update is not a full compatibility guarantee for every machine or title.
+JEMU 2.0.6 checks - 2026-12-11
+PASS: full local compilation of 1064 Java sources before final export.
+PASS: source/JAR cleanup removes obsolete copies and unreferenced helper classes.
+PASS: 55 allowlisted external firmware resources, including four NKC ROM images.
+PASS: no embedded NKC firmware, private keys or personal settings in the JAR.
+PASS: NKC original Grundprogramm, BASIC arithmetic/listing execution, GOSI and assembler/debugger boot.
+PASS: NKC ROM protection, RAM upper boundary, KEY latch/ack, CAS receive/pause/rewind/recording.
+PASS: NKC Pong executes and returns to monitor with ESC; about 50 FPS with Windows audio after warm-up.
+PASS: Sharp MZ-700/MZ-800 automatic tape motor and shared cassette transport regressions.
+GDP/serial timing and initial Sharp compatibility remain approximate; this is not full NKC peripheral coverage.

@@ -143,3 +143,10 @@ See [6502 assembler instructions](ASSEMBLER_6502_EN.md).
 raw binary export on supported Z80 machines. See the detailed
 [Z80 assembler instructions](ASSEMBLER_Z80_EN.md) for instruction syntax,
 macros, expressions, loops, includes, relocation, CPC execution and limitations.
+
+## New in 2.0.6
+
+- NDR-Klein-Computer Z80/GDP64K with external original ROMs, BASIC, GOSI, assembler/debugger and AY sound; [guide and test programs](NKC_EN.md).
+- Initial Sharp MZ-700/MZ-800 models; [setup and BASIC loading](SHARP_MZ_EN.md). Sharp firmware is installed separately.
+- [Common cassette controls](CASSETTE_EN.md) across supported tape-equipped systems, including automatic Sharp tape motor control.
+- Source and JAR cleanup removes obsolete backups and unused diagnostics; required runtime resources and component licenses remain included.

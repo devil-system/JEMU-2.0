@@ -659,4 +659,11 @@ public class Electron extends Computer {
     public Disassembler getDisassembler() {
         return disassembler;
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,tape::isInserted,"uef","csw")
+            .transport(()->tape.setPaused(false),()->tape.setPaused(true),tape::rewind,tape::eject)
+            .name(tape::getImageName).progress(tape::getProgress)
+            .status(()->tape.isPaused()?"Paused":ula.isMotorOn()?"Playing / motor on":"Ready / software-controlled motor");
+    }
 }

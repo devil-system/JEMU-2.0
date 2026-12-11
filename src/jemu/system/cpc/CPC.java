@@ -901,6 +901,7 @@ public class CPC extends Computer {
             psg.getSoundPlayer().resync();
             return;
         }
+        if(type==TYPE_TAPE_IMAGE)throw new java.io.IOException("Not a supported CDT/TZX cassette image: "+name);
         if (data.length >= 8 && SNA_HEADER.equals(new String(data, 0, 8, java.nio.charset.StandardCharsets.US_ASCII))) {
             loadSnapshot(data);
         } else {
@@ -929,4 +930,13 @@ public class CPC extends Computer {
         return gateArray.inkTranslate[0];
     }
 
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->tapeDrive.isTapeLoaded(),"cdt","tzx")
+            .transport(()->tapeDrive.setTransportPaused(false),()->tapeDrive.setTransportPaused(true),tapeDrive::rewind,tapeDrive::unload)
+            .name(tapeDrive::getImageName)
+            .progress(()->tapeDrive.getNumBlocks()==0?0:100*tapeDrive.getCurrentBlock()/tapeDrive.getNumBlocks())
+            .status(()->tapeDrive.isTapeEnded()?"End of tape":tapeDrive.isTransportPaused()?"Paused":tapeDrive.isMotorOn()?"Playing":"Ready / software-controlled motor stopped")
+            .blocks(tapeDrive::getNumBlocks,tapeDrive::getCurrentBlock,tapeDrive::getBlockDescription,tapeDrive::jumpToBlock);
+    }
 }

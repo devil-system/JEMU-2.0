@@ -151,4 +151,8 @@ public class OricTape {
         sp = (sp - 1) & 0xFF;
         regs[3] = sp;
     }
+    public boolean isLoaded(){return tapeData!=null&&tapeData.length>0;}
+    public int getProgress(){return !isLoaded()?0:(int)((long)tapePos*100/tapeData.length);}
+    public void rewind(){tapePos=0;inputLineTrapArmed=inputLineTrapFired=false;}
+    public void eject(){tapeData=null;rewind();}
 }

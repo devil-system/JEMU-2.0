@@ -49,6 +49,7 @@ public final class BBCTape {
     private int eventIndex;
     private int eventOffset;
     private boolean inserted;
+    private boolean paused;
     private boolean motorOn;
     private boolean cassetteEnabled;
     private String imageName;
@@ -74,6 +75,7 @@ public final class BBCTape {
             throw new IOException("BBC tape contains no playable data: " + name);
         }
         inserted = true;
+        paused = false;
         motorOn = false;
         cassetteEnabled = false;
     }
@@ -106,7 +108,7 @@ public final class BBCTape {
 
     /** Advance the serial tape clock by BBC CPU cycles. */
     public void tick(int cycles) {
-        if (!inserted || !motorOn || !cassetteEnabled || receiver == null) {
+        if (paused || !inserted || !motorOn || !cassetteEnabled || receiver == null) {
             return;
         }
         int remaining = Math.max(0, cycles);
@@ -140,7 +142,7 @@ public final class BBCTape {
 
     /** True while the transport still has a signal/data stream to play. */
     public boolean isActive() {
-        return inserted && motorOn && cassetteEnabled
+        return !paused && inserted && motorOn && cassetteEnabled
                 && eventIndex < events.size();
     }
 
@@ -472,4 +474,8 @@ public final class BBCTape {
                 | ((data[offset + 2] & 0xffL) << 16)
                 | ((data[offset + 3] & 0xffL) << 24);
     }
+    public void setPaused(boolean value){paused=value;}
+    public boolean isPaused(){return paused;}
+    public void rewind(){eventIndex=eventOffset=0;}
+    public int getProgress(){return events.isEmpty()?0:(int)((long)eventIndex*100/events.size());}
 }

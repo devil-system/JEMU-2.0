@@ -640,4 +640,11 @@ public class Enterprise extends Computer {
     public Dimension getDisplayScale(boolean large) {
         return large ? Display.SCALE_1X2 : Display.SCALE_1;
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,tape::isInserted,"wav")
+            .transport(()->tape.paused=false,()->tape.paused=true,tape::rewind,tape::eject)
+            .name(tape::getName).progress(tape::percent)
+            .status(()->tape.paused?"Paused":tape.isMotorOn()?"Playing":"Ready / software-controlled motor");
+    }
 }

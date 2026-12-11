@@ -27,4 +27,5 @@ final class AceTape {
     boolean isPlaying(){return playing;}
     boolean high(){return playing&&high;}
     void cycle(){if(!playing)return;clock+=44100;if(clock>=Ace.CLOCK_HZ){clock-=Ace.CLOCK_HZ;if(--remaining==0){if(++index==pulses.length){playing=false;high=false;return;}remaining=Math.abs(pulses[index]);high=pulses[index]>0;}}}
+    int percent(){return pulses.length==0?0:(int)((long)index*100/pulses.length);}
 }

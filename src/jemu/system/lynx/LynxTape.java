@@ -35,4 +35,5 @@ final class LynxTape {
  void rewind(){position=0;remaining=pulses.length==0?0:duration(pulses[0]);high=pulses.length>0&&pulses[0]>0;}
  void cycle(){if(!playing||position>=pulses.length)return;if(--remaining<=0){position++;if(position<pulses.length){remaining=duration(pulses[position]);high=pulses[position]>0;}}}
  int bit(){return high?1:0;}void play(boolean on){playing=on;}boolean playing(){return playing&&position<pulses.length;}int percent(){return pulses.length==0?0:position*100/pulses.length;}
+ boolean isPlaying(){return playing&&position<pulses.length;}
 }

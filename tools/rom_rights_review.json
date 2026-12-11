@@ -706,6 +706,34 @@
       "notes": [
         "The MC6847 character-generator bitmap used by the renderer is derived from GPL-licensed Atomulator code, rather than distributed as an original Atom system ROM. See ATOMULATOR-LICENSE.txt."
       ]
+    },
+    "mz700": {
+      "title": "Sharp MZ-700",
+      "copyright": "Sharp Corporation / original firmware authors.",
+      "assessment": "No redistribution permission verified; original firmware is not bundled.",
+      "installation": "Place 1z-013a.rom (4096 bytes) and mz700fon.int (4096 bytes) in system/mz700/rom/. Alternatively choose matching files in the ROM selector. BASIC is loaded separately from cassette, not included in the monitor ROM.",
+      "sources": [
+        "https://github.com/mamedev/mame/blob/master/src/mame/sharp/mz700.cpp"
+      ]
+    },
+    "mz800": {
+      "title": "Sharp MZ-800",
+      "copyright": "Sharp Corporation / original firmware authors.",
+      "assessment": "No redistribution permission verified; original firmware is not bundled.",
+      "installation": "Place mz800.rom (16384 bytes) in system/mz800/rom/. Alternatively choose matching files in the ROM selector. BASIC is loaded separately from cassette, not included in the monitor ROM.",
+      "sources": [
+        "https://github.com/mamedev/mame/blob/master/src/mame/sharp/mz700.cpp"
+      ]
+    },
+    "nkc": {
+      "title": "NDR-Klein-Computer (Z80 / GDP64K)",
+      "copyright": "Original NKC firmware: Rolf-Dieter Klein and other original authors.",
+      "assessment": "Redistribution with JEMU has been confirmed by the maintainer. These four original NKC firmware images are bundled externally; they retain their original copyright and are separate from the JEMU source-code license.",
+      "installation": "Place gp20.rom, gosi11.rom, basic13.rom and ezass20.rom (8192 bytes each) in system/nkc/rom/. Alternatively choose matching files in the ROM selector.",
+      "sources": [
+        "https://github.com/Nightwulf/NKCEmu",
+        "https://www.ndr-nkc.de/compo/z80/roms.htm"
+      ]
     }
   }
 }

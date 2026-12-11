@@ -1,0 +1,17 @@
+NKC implementation references
+
+Torsten Evers, NKCEmu (2007): GDP64/KEY/CAS register behaviour and
+EF9366 character patterns. Source files carry GNU GPL version 2 or later.
+https://github.com/Nightwulf/NKCEmu
+The repository-level MIT notice does not replace the explicit GPL notices
+inside the historical source files. JEMU retains those component credits.
+
+Jean-Francois DEL NERO, MAME ef9365.cpp: EF936x command, vector and glyph
+behaviour reference (BSD-3-Clause). No MAME binary or ROM is embedded.
+https://github.com/mamedev/mame/blob/master/src/devices/video/ef9365.cpp
+
+Original NKC firmware and cassette software are separate from JEMU.
+Local testing images were obtained from Nightwulf/NKCEmu resources/full.bin
+and resources/cassample.dat. Redistribution of the four firmware images with JEMU has been confirmed by
+the maintainer. Original copyright is retained; the firmware is separate
+from the JEMU source-code license. The cassette example is not bundled.

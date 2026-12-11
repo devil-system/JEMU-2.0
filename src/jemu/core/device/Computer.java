@@ -45,6 +45,7 @@ public abstract class Computer extends Device implements Runnable {
 
     public static final ComputerDescriptor[] COMPUTERS = {
         // active systems
+        new ComputerDescriptor("NKCZ80", "NDR", "NDR-Klein-Computer (Z80 / GDP64K)", "jemu.system.nkc.NKC", true),
         new ComputerDescriptor("ARCHIMEDES", "Acorn", "A3000", "jemu.system.archimedes.Archimedes", true),
         new ComputerDescriptor("RISCPC", "Acorn", "Risc PC 700 (RISC OS 3.71)", "jemu.system.riscpc.RiscPC", true),
         new ComputerDescriptor("BBC-B", "Acorn", "BBC Model B", "jemu.system.bbc.BBC", true),
@@ -171,6 +172,8 @@ public abstract class Computer extends Device implements Runnable {
         new ComputerDescriptor("SPECTRUM128+3", "Sinclair", "ZX Spectrum +3", "jemu.system.spectrum128k.Spectrum128k", true),
         new ComputerDescriptor("ZX80", "Sinclair", "ZX80", "jemu.system.zx.ZX", true),
         new ComputerDescriptor("ZX81", "Sinclair", "ZX81", "jemu.system.zx.ZX", true),
+        new ComputerDescriptor("MZ700", "Sharp", "MZ-700", "jemu.system.mz.MZ", true),
+        new ComputerDescriptor("MZ800", "Sharp", "MZ-800", "jemu.system.mz.MZ", true),
         new ComputerDescriptor("MTX500", "Memotech", "MTX500 (32 KB)", "jemu.system.mtx.MTX", true),
         new ComputerDescriptor("MTX512", "Memotech", "MTX512 (64 KB)", "jemu.system.mtx.MTX", true),
         new ComputerDescriptor("ACE", "Jupiter Cantab", "Jupiter Ace", "jemu.system.ace.Ace", true),
@@ -356,6 +359,8 @@ public abstract class Computer extends Device implements Runnable {
         ".rpk",
         ".ccc",
         ".bas",
+        // NKC machine code and decoded cassette images
+        ".hex", ".ihx", ".dat", ".gosi",
         // Acorn Atom native program and cassette formats
         ".atm", ".uef", ".uef.gz", ".csw", ".csw.gz", ".wav",
         ".prg",
@@ -382,7 +387,7 @@ public abstract class Computer extends Device implements Runnable {
         ".d71",
         ".tap",
         ".ace",
-        ".mtx",
+        ".mtx", ".mzf", ".mzt",
         ".crt",
         ".vsf",
         ".t64",
@@ -916,7 +921,7 @@ public abstract class Computer extends Device implements Runnable {
                 return medium;
             } catch (IOException ignored) { return false; }
         }
-        return lower.matches(".*\\.(dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
+        return lower.matches(".*\\.(dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
     }
 
     /** Clear the restart entry as well as preventing restoration on eject. */
@@ -1004,7 +1009,7 @@ public abstract class Computer extends Device implements Runnable {
 
     public final void forgetLastTapeMedia() {
         String path = getLastMediaPath().toLowerCase(Locale.ROOT);
-        if (path.matches(".*\\.(tap|tzx|cdt|csw|uef|wav|mtx|t64|cas|k7|gz)$")) forgetLastMedia();
+        if (path.matches(".*\\.(tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|gz)$")) forgetLastMedia();
     }
 
     private void bindMediaDrives() {
@@ -1052,10 +1057,19 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /** All machine loaders enter here; only successful outer loads are saved. */
+    private jemu.core.device.tape.TapeDeck cassetteDeck;
+    /** Null for models without an implemented cassette-image reader. */
+    protected jemu.core.device.tape.TapeDeck createTapeDeck(){return null;}
+    public final jemu.core.device.tape.TapeDeck getTapeDeck(){
+        if(cassetteDeck==null)cassetteDeck=createTapeDeck();
+        return cassetteDeck;
+    }
+
     public final void loadFile(int type, String name) throws Exception {
         boolean outer = mediaLoadDepth++ == 0;
         try {
             loadFileImpl(type, name);
+            if(outer && name!=null){jemu.core.device.tape.TapeDeck deck=getTapeDeck();if(deck!=null&&deck.accepts(name))deck.inserted(name);}
             if (outer && mediaSession && !restoringMedia && name != null) {
                 rememberMedia(type, name, "load");
             }

@@ -413,4 +413,10 @@ public class Aquarius extends Computer {
     public AquariusTape getTape() {
         return tape;
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,tape::hasTape,"caq","taq")
+            .transport(null,null,tape::rewind,tape::clear)
+            .status(()->"Automatic cassette reader; queued files: "+String.join(", ",tape.getImageNames()));
+    }
 }

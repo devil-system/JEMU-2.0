@@ -12,7 +12,7 @@ def write_system_docs(out, root, manifest):
     for entry in manifest['roms']:
         groups.setdefault(entry['path'].split('/')[1], []).append(entry)
     index = ['# JEMU firmware review and installation index', '',
-             'Reviewed 2026-12-09. Firmware rights are separate from the emulator license.',
+             'Reviewed 2026-12-11. Firmware rights are separate from the emulator license.',
              'A withheld file means no applicable redistribution grant was verified; it is not a legal finding that all use is prohibited.',
              'Only exact allowlisted hashes are bundled, including documented maintainer-requested exceptions. Author names below describe historical attribution, not an assertion about every present-day rights transfer.', '',
              '## Additional verified firmware', '',

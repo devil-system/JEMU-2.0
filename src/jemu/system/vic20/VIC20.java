@@ -1237,4 +1237,11 @@ public class VIC20 extends Computer implements IECHost {
     public void printState() {
         System.out.println(getStateInfo());
     }
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->datasette.isLoaded(),"tap")
+            .transport(datasette::play,datasette::pause,datasette::rewind,datasette::ejectTape)
+            .progress(datasette::getPosition)
+            .status(()->datasette.isPlaying()?"Playing":datasette.isPlayPressed()?"Play engaged / motor stopped":"Paused / press Play");
+    }
 }

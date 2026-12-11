@@ -40,4 +40,11 @@ public class MTX extends Computer {
     public boolean isTapeRunning(){return tape!=null&&tape.running();}
     public void loadFileImpl(int type,String name)throws Exception{if(!name.toLowerCase(java.util.Locale.ROOT).endsWith(".mtx"))throw new IOException("Select an MTX cassette file");tape=new MTXTape(getFile(name));}
     public void dispose(){super.dispose();sound.player.dispose();}
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,()->tape!=null,"mtx")
+            .transport(()->{if(tape!=null)tape.paused=false;},()->{if(tape!=null)tape.paused=true;},this::rewindTape,this::ejectTape)
+            .progress(()->tape==null?0:tape.percent())
+            .status(()->tape==null?"No cassette":tape.paused?"Paused":isTapeRunning()?"Playing":"Ready / ROM-controlled motor stopped");
+    }
 }

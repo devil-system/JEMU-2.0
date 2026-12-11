@@ -807,4 +807,11 @@ public class BBC extends Computer {
         return floppies;
     }
 
+
+    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
+        return new jemu.core.device.tape.TapeDeck(this,tape::isInserted,"uef","uef.gz","csw","csw.gz")
+            .transport(()->tape.setPaused(false),()->tape.setPaused(true),tape::rewind,tape::eject)
+            .name(tape::getImageName).progress(tape::getProgress)
+            .status(()->tape.isPaused()?"Paused":tape.isActive()?"Playing":"Ready / software-controlled motor");
+    }
 }
