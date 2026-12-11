@@ -11,6 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CHANGED = [
+    "jemu/util/RomProfiles.java",
     "jemu/util/assembler/MOS6502Assembler.java", "jemu/util/assembler/MOS6502Expression.java", "jemu/ui/MOS6502AssemblerFrame.java", "jemu/ui/MOS6502SyntaxEditor.java",
     'jemu/util/RomOverrides.java', 'jemu/ui/RomSelectorDialog.java',
     'jemu/ui/DisplayEffects.java', 'jemu/ui/CrtProfile.java', 'jemu/ui/CrtSettingsDialog.java',

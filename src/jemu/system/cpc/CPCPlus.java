@@ -151,7 +151,7 @@ public class CPCPlus extends Computer {
     
     /** Apply explicit ROM-box choices after automatic expansion assignments. */
     public void applySelectedRoms() {
-        java.util.Map<String,String> selected=jemu.util.RomOverrides.load(getName());
+        java.util.Map<String,String> selected=jemu.util.RomOverrides.activeSelection(getName());
         if(selected.isEmpty())return;
         try {
             for(int slot=0;slot<16;slot++) {

@@ -305,6 +305,7 @@ public abstract class Computer extends Device implements Runnable {
         super("Computer: " + name);
         this.name = name;
         jemu.util.RomFiles.selectModel(name);
+        jemu.util.RomOverrides.captureForMachine(name);
         thread.start();
     }
 

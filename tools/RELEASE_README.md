@@ -26,6 +26,9 @@ Use `--help` or see the [command-line and drive-selection guide](COMMAND_LINE_EN
 ## System and expansion ROM selection
 
 Use **Settings → ROM selector…** to choose firmware without renaming or copying it.
+Create any number of named ROM profiles per machine, duplicate or rename them,
+and switch profiles for the next start or restart immediately. Custom ROMs also
+work when the default firmware folders contain no ROM files.
 CPC offers Lower ROM and Upper ROM 0–15. Other models expose their system, BIOS
 and expansion firmware. Save for next start, Save & restart, single-entry defaults
 and whole-system **Reset to default** are available. Game cartridges are separate;

@@ -127,7 +127,7 @@ public class CPC extends Computer {
 
     /** Apply explicit ROM-box choices after automatic expansion assignments. */
     public void applySelectedRoms() {
-        java.util.Map<String,String> selected=jemu.util.RomOverrides.load(getName());
+        java.util.Map<String,String> selected=jemu.util.RomOverrides.activeSelection(getName());
         if(selected.isEmpty())return;
         try {
             String lower=selected.get(jemu.util.RomOverrides.LOWER);

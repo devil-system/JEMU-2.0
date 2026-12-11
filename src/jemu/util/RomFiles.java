@@ -74,7 +74,7 @@ public final class RomFiles {
             text.append("\nRequested ROM filenames (some may be alternatives):\n");
             for (String path : requested) text.append("  ").append(path).append('\n');
         }
-        text.append("\nKeep the exact filenames and subfolders. Extract ROMs from ZIP archives first.\n");
+        text.append("\nWhen copying defaults, keep their exact filenames and subfolders. Selected custom ROMs may keep their own names. Extract ROMs from ZIP archives first.\n");
         text.append("For encrypted Cloanto ROMs, put your rom.key beside the ROM.\n\n");
         text.append("Installation instructions: ROM_LIST_EN.md and ROM_SETUP_EN.txt\n");
         for (String folder : folders) {
@@ -83,7 +83,7 @@ public final class RomFiles {
                 text.append(folder.substring(0, slash)).append("/ROM_SETUP_EN.md\n");
             }
         }
-        text.append("\nAfter copying the files, select this system again (or restart JEMU).\n");
+        text.append("\nAfter copying defaults, select this system again; after selecting a ROM profile, use Save & restart.\n");
         text.append("You can also select another system from the Computer menu.\n\n");
         Throwable detail = error;
         while (detail.getCause() != null) detail = detail.getCause();

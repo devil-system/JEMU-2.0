@@ -14,27 +14,36 @@ public final class RomOverrides {
     public static String upper(int slot){return "@cpc/upper/"+slot;}
     private static final Properties catalogue=new Properties();
     private static final Map<String,Set<String>> observed=new ConcurrentHashMap<String,Set<String>>();
+    private static final Map<String,Map<String,String>> runtime=new ConcurrentHashMap<String,Map<String,String>>();
     private static final Map<String,Cached> cache=new ConcurrentHashMap<String,Cached>();
     static {try(InputStream in=RomOverrides.class.getResourceAsStream("/jemu/ui/rom-catalog.properties")){if(in!=null)catalogue.load(new InputStreamReader(in,StandardCharsets.UTF_8));}catch(IOException e){throw new ExceptionInInitializerError(e);}}
     private static String key(String model){return model==null?"":model.toUpperCase(Locale.ROOT);}
     private static final class Cached {final String encoded;final Map<String,String> values;Cached(String e,Map<String,String> v){encoded=e;values=Collections.unmodifiableMap(v);}}
-    public static Map<String,String> load(String model){
-        String id=key(model),value=Settings.get("ROM_SELECTION_"+id,"");Cached old=cache.get(id);if(old!=null&&old.encoded.equals(value))return new LinkedHashMap<String,String>(old.values);
+    static Map<String,String> decode(String value){
         Map<String,String> map=new LinkedHashMap<String,String>();
-        if(!value.isEmpty())try{Properties p=new Properties();p.load(new StringReader(new String(Base64.getDecoder().decode(value),StandardCharsets.UTF_8)));for(String name:p.stringPropertyNames())if(!p.getProperty(name).isEmpty())map.put(name,p.getProperty(name));}catch(IllegalArgumentException|IOException e){System.err.println("Invalid saved ROM selection for "+id+"; using defaults");}
+        if(!value.isEmpty())try{Properties p=new Properties();p.load(new StringReader(new String(Base64.getDecoder().decode(value),StandardCharsets.UTF_8)));for(String name:p.stringPropertyNames())if(!p.getProperty(name).isEmpty())map.put(name,p.getProperty(name));}catch(IllegalArgumentException|IOException e){System.err.println("Invalid saved ROM selection; using defaults");}
+        return map;
+    }
+    public static Map<String,String> load(String model){
+        String id=key(model),profiles=RomProfiles.encoded(model),value=profiles.isEmpty()?"legacy:"+Settings.get("ROM_SELECTION_"+id,""):"profiles:"+profiles;
+        Cached old=cache.get(id);if(old!=null&&old.encoded.equals(value))return new LinkedHashMap<String,String>(old.values);
+        Map<String,String> map=profiles.isEmpty()?decode(value.substring(7)):new LinkedHashMap<String,String>(RomProfiles.load(model).active().paths);
         cache.put(id,new Cached(value,map));return new LinkedHashMap<String,String>(map);
     }
     public static void save(String model,Map<String,String> paths)throws IOException {
+        if(!RomProfiles.encoded(model).isEmpty()){RomProfiles.State state=RomProfiles.load(model);state.active().paths.clear();state.active().paths.putAll(paths);RomProfiles.save(model,state);return;}
         Map<String,String> clean=new TreeMap<String,String>();for(Map.Entry<String,String> e:paths.entrySet())if(e.getValue()!=null&&!e.getValue().isEmpty())clean.put(e.getKey(),new File(e.getValue()).getCanonicalPath());
         if(clean.isEmpty()){Settings.set("ROM_SELECTION_"+key(model),"");return;}
         Properties p=new Properties();p.putAll(clean);StringWriter out=new StringWriter();p.store(out,"ROM paths");Settings.set("ROM_SELECTION_"+key(model),Base64.getEncoder().encodeToString(out.toString().getBytes(StandardCharsets.UTF_8)));
     }
+    public static void captureForMachine(String model){runtime.put(key(model),Collections.unmodifiableMap(new LinkedHashMap<String,String>(load(model))));}
+    public static Map<String,String> activeSelection(String model){Map<String,String> saved=runtime.get(key(model));return saved==null?load(model):new LinkedHashMap<String,String>(saved);}
     public static boolean isCpc(String model){String id=key(model);for(ComputerDescriptor d:Computer.COMPUTERS)if(d.key.equalsIgnoreCase(id))return d.className.startsWith("jemu.system.cpc.")&&!id.startsWith("GX4000");return false;}
     public static boolean isPlus(String model){return isCpc(model)&&key(model).contains("PLUS");}
     public static void observe(String model,String path){if(model==null||path==null||!path.contains("/rom/")||path.toLowerCase(Locale.ROOT).endsWith(".mem"))return;observed.computeIfAbsent(key(model),k->new ConcurrentSkipListSet<String>()).add(path);}
     public static boolean requested(String model,String path){Set<String> paths=observed.get(key(model));return paths!=null&&paths.contains(RomFiles.canonicalPath(path));}
     public static String replacement(String model,String path){
-        Map<String,String> map=load(model);String special=null;
+        Map<String,String> map=activeSelection(model);String special=null;
         if(isCpc(model)) {
             String file=path.substring(path.lastIndexOf('/')+1).toUpperCase(Locale.ROOT);
             if(!isPlus(model)&&(file.equals("CPCLOW.ROM")||file.equals("OS464.ROM")||file.equals("OS664.ROM")))special=LOWER;
@@ -51,10 +60,12 @@ public final class RomOverrides {
         Slot(String id,String label,String path,int size){this.id=id;this.label=label;defaultPath=path;exactSize=size;}
         public String selection(Map<String,String> map){String s=map.get(id);return s==null?"":s;}
     }
-    public static List<Slot> slots(String model){
+    public static List<Slot> slots(String model){return slots(model,Collections.<String>emptySet());}
+    public static List<Slot> slots(String model,Collection<String> additional){
         String id=key(model);
         if(id.equals("ATARI2600")||id.equals("SG1000")||id.startsWith("GX4000"))return Collections.emptyList();
         Set<String> paths=new TreeSet<String>();String list=catalogue.getProperty(id,"");if(!list.isEmpty())paths.addAll(Arrays.asList(list.split(",")));paths.addAll(observed.getOrDefault(id,Collections.<String>emptySet()));
+        for(String saved:additional)if(!saved.startsWith("@"))paths.add(saved);
         for(String saved:load(model).keySet())if(!saved.startsWith("@"))paths.add(saved);
         List<Slot> rows=new ArrayList<Slot>();
         if(isCpc(model)) {
@@ -80,7 +91,7 @@ public final class RomOverrides {
     }
     /** Patch selected system-ROM pages in a private copy; never edit a user's CPR. */
     public static byte[] patchPlusSystem(String model,byte[] cartridge)throws IOException {
-        Map<String,String> map=load(model);int[] banks={0,1,3};String[] keys={LOWER,upper(0),upper(7)};byte[] result=cartridge;
+        Map<String,String> map=activeSelection(model);int[] banks={0,1,3};String[] keys={LOWER,upper(0),upper(7)};byte[] result=cartridge;
         for(int index=0;index<keys.length;index++)if(map.containsKey(keys[index])) {
             if(result==cartridge)result=cartridge.clone();byte[] replacement=readSlot(map.get(keys[index]));int offset=-1;
             if(result.length>=12&&result[0]=='R'&&result[1]=='I'&&result[2]=='F'&&result[3]=='F') {

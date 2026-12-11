@@ -35,8 +35,8 @@ this selector does not select games.
 ## Reset to default
 
 **Reset selected to default** removes the custom assignment from one row.
-**Reset to default (this system)** removes all custom assignments for the selected
-model. Both are staged changes until Save; Cancel preserves the previous saved
+**Reset current profile to defaults** removes all custom assignments in the selected
+profile. Both are staged changes until Save; Cancel preserves the previous saved
 configuration. Neither operation deletes or changes ROM files. Default lookup
 resumes using the standard external ROM directories and filename aliases.
 
@@ -68,3 +68,52 @@ images are decoded only in memory using `rom.key` beside the selected image.
 The key must match; no decoded firmware is written to disk. Select a Kickstart
 revision supported by the configured Amiga model. This does not add a separate
 AROS extension-ROM implementation.
+
+## Named ROM profiles
+
+Each exact machine/model can store any number of named ROM profiles; there is
+no fixed profile-count limit. Profile names must be distinct within that model.
+All profiles contain file paths only, never copies of ROM data.
+
+The profile selector offers:
+
+- **New…**: create an empty profile using normal default firmware lookup.
+- **Duplicate…**: copy the selected profile, including edits made in the dialog.
+- **Rename…**: change a profile name without changing its ROM assignments.
+- **Delete…**: remove a profile definition; its ROM files are never deleted.
+  At least one profile is retained for each model.
+
+Switching profiles preserves edits to the other profiles in the open dialog.
+New profiles, edits, renames, deletions and the selected profile are all staged:
+**Cancel** or closing the dialog discards the entire transaction.
+**Save for next start** saves all profile changes and the chosen profile while
+keeping the running machine's existing firmware selection. **Save & restart**
+saves and recreates the selected machine with that profile, preserving whether
+it was paused. Later ROM/expansion accesses also retain the running selection
+until a new machine instance is created.
+
+**Reset current profile to defaults** clears only the selected profile's custom
+assignments. Other profiles and their files remain unchanged.
+
+Existing installations with a single custom ROM selection show it as **Custom**;
+installations using the normal lookup start with **Default**. Opening the dialog
+does not migrate/write settings. The named profile collection is persisted only
+when Save is clicked, and is restored on the next JEMU launch.
+
+## Using your own ROMs without installing default filenames
+
+Custom selections are used directly from their selected folders, even when the
+usual `system/<machine>/rom/` files do not exist. You may keep arbitrary names
+for your own ROM files. Select all firmware required by the configured hardware.
+A compatible ROM image is still required; an arbitrary file is not valid firmware.
+
+After selecting a machine that cannot boot due to missing ROMs, open
+**Settings → ROM selector…**, create/select a profile and assign the necessary
+files, then choose **Save & restart**. The selector remains accessible on the
+missing-ROM screen.
+
+For PC 486's default configuration, select the motherboard BIOS, VGA BIOS and
+IBM EGA ROM. All three are exposed before the first successful boot. For an
+Amiga, assign the Kickstart slot requested by its model; encrypted Cloanto ROMs
+also need the user's `rom.key` beside the selected file. Nothing needs to be
+copied into JEMU's standard firmware folders when using a custom profile.
