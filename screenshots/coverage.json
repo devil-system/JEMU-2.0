@@ -1,0 +1,810 @@
+[
+  {
+    "profile": "ARCHIMEDES",
+    "brand": "Acorn",
+    "system": "A3000",
+    "folder": "archimedes",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "RISCPC",
+    "brand": "Acorn",
+    "system": "Risc PC 700 (RISC OS 3.71)",
+    "folder": "riscpc",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "BBC-B",
+    "brand": "Acorn",
+    "system": "BBC Model B",
+    "folder": "bbc-b",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "ELECTRON",
+    "brand": "Acorn",
+    "system": "Electron",
+    "folder": "electron",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "464PLUS",
+    "brand": "Amstrad",
+    "system": "464 Plus",
+    "folder": "464plus",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "6128PLUS",
+    "brand": "Amstrad",
+    "system": "6128 Plus",
+    "folder": "6128plus",
+    "screenshots": 4,
+    "nonblank": 4
+  },
+  {
+    "profile": "CPC464",
+    "brand": "Amstrad",
+    "system": "CPC 464",
+    "folder": "cpc464",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "CPC6128",
+    "brand": "Amstrad",
+    "system": "CPC 6128",
+    "folder": "cpc6128",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "CPC664",
+    "brand": "Amstrad",
+    "system": "CPC 664",
+    "folder": "cpc664",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "GX4000",
+    "brand": "Amstrad",
+    "system": "GX4000",
+    "folder": "gx4000",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "PCW8256",
+    "brand": "Amstrad",
+    "system": "PCW 8256",
+    "folder": "pcw8256",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "PCW8512",
+    "brand": "Amstrad",
+    "system": "PCW 8512",
+    "folder": "pcw8512",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "PCW9512",
+    "brand": "Amstrad",
+    "system": "PCW 9512",
+    "folder": "pcw9512",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "PCW16",
+    "brand": "Amstrad",
+    "system": "PCW 16",
+    "folder": "pcw16",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "IIE",
+    "brand": "Apple",
+    "system": "IIe",
+    "folder": "apple2e",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "ATARILYNX",
+    "brand": "Atari",
+    "system": "Lynx I (development)",
+    "folder": "atarilynx",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "JAGUAR",
+    "brand": "Atari",
+    "system": "Jaguar (development)",
+    "folder": "jaguar",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "NGP",
+    "brand": "SNK",
+    "system": "Neo Geo Pocket",
+    "folder": "ngp",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "NGPC",
+    "brand": "SNK",
+    "system": "Neo Geo Pocket Color",
+    "folder": "ngpc",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "ATARI2600",
+    "brand": "Atari",
+    "system": "2600",
+    "folder": "atari2600",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "AXL",
+    "brand": "Atari",
+    "system": "800XL",
+    "folder": "atari800xl",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "AST",
+    "brand": "Atari",
+    "system": "ST",
+    "folder": "atarist",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "LYNX48",
+    "brand": "Camputers",
+    "system": "Lynx 48K",
+    "folder": "lynx48",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "LYNX96",
+    "brand": "Camputers",
+    "system": "Lynx 96K",
+    "folder": "lynx96",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "LYNX128",
+    "brand": "Camputers",
+    "system": "Lynx 128K",
+    "folder": "lynx128",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "C128D",
+    "brand": "Commodore",
+    "system": "128D",
+    "folder": "c128",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "C64",
+    "brand": "Commodore",
+    "system": "64",
+    "folder": "c64",
+    "screenshots": 6,
+    "nonblank": 6
+  },
+  {
+    "profile": "AMIGA",
+    "brand": "Commodore",
+    "system": "Amiga 500",
+    "folder": "amiga500",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "AMIGA600",
+    "brand": "Commodore",
+    "system": "Amiga 600",
+    "folder": "amiga600",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "AMIGA1200",
+    "brand": "Commodore",
+    "system": "Amiga 1200",
+    "folder": "amiga1200",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "C16",
+    "brand": "Commodore",
+    "system": "C16",
+    "folder": "c16",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "PETV232K",
+    "brand": "Commodore",
+    "system": "PET",
+    "folder": "pet",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "PLUS4",
+    "brand": "Commodore",
+    "system": "Plus 4",
+    "folder": "plus4",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SX64",
+    "brand": "Commodore",
+    "system": "SX64",
+    "folder": "sx64",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "VIC20",
+    "brand": "Commodore",
+    "system": "VIC-20",
+    "folder": "vic20",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "VZ200",
+    "brand": "Dick Smith",
+    "system": "VZ-200",
+    "folder": "vz200",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "VZ300",
+    "brand": "Dick Smith",
+    "system": "VZ-300",
+    "folder": "vz300",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "DRAGON32",
+    "brand": "Dragon Data Ltd.",
+    "system": "Dragon 32",
+    "folder": "dragon32",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "DRAGON64",
+    "brand": "Dragon Data Ltd.",
+    "system": "Dragon 64",
+    "folder": "dragon64",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "EP128",
+    "brand": "Enterprise",
+    "system": "Enterprise",
+    "folder": "enterprise128",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SAMCOUPE",
+    "brand": "MGT",
+    "system": "SAM Coupé",
+    "folder": "samcoupe",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "AQUARIUS",
+    "brand": "Mattel",
+    "system": "Aquarius",
+    "folder": "aquarius",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "INTELLIVISION",
+    "brand": "Mattel",
+    "system": "Intellivision",
+    "folder": "intellivision",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "MSX",
+    "brand": "MSX",
+    "system": "MSX 1",
+    "folder": "msx",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "MSX2",
+    "brand": "MSX",
+    "system": "MSX 2 (512K mapper)",
+    "folder": "msx2",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "MSX2P",
+    "brand": "MSX",
+    "system": "MSX 2+ (512K mapper)",
+    "folder": "msx2p",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "PC48633",
+    "brand": "PC",
+    "system": "486 (SiS 496)",
+    "folder": "pc486",
+    "screenshots": 5,
+    "nonblank": 5
+  },
+  {
+    "profile": "FAMICOM",
+    "brand": "Nintendo",
+    "system": "Famicom Disk-System",
+    "folder": "famicom_disk",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "GBASM",
+    "brand": "Nintendo",
+    "system": "Gameboy Advance",
+    "folder": "gba",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "GBA",
+    "brand": "Nintendo",
+    "system": "Gameboy Advance (HD)",
+    "folder": "gba_hd",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "GB",
+    "brand": "Nintendo",
+    "system": "Gameboy Classic",
+    "folder": "gb",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "GBC",
+    "brand": "Nintendo",
+    "system": "Gameboy Color",
+    "folder": "gbc",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "SGB",
+    "brand": "Nintendo",
+    "system": "Gameboy Super",
+    "folder": "sgb",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "NESPAL",
+    "brand": "Nintendo",
+    "system": "NES (PAL)",
+    "folder": "nespal",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "NESNTSC",
+    "brand": "Nintendo",
+    "system": "NES (USA)",
+    "folder": "nesntsc",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "SNESNTSC",
+    "brand": "Nintendo",
+    "system": "Super Nintendo",
+    "folder": "snesntsc",
+    "screenshots": 13,
+    "nonblank": 13
+  },
+  {
+    "profile": "SNESNTSCLOW",
+    "brand": "Nintendo",
+    "system": "Super Nintendo (Lo-Res)",
+    "folder": "snesntsclow",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "N64",
+    "brand": "Nintendo",
+    "system": "N64",
+    "folder": "n64",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "ORIC",
+    "brand": "Oric",
+    "system": "Oric Atmos",
+    "folder": "oric",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "ORIC1",
+    "brand": "Oric",
+    "system": "Oric-1 (BASIC 1.0)",
+    "folder": "oric1",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "A520EX",
+    "brand": "Patisonic",
+    "system": "Aleste 520 EX",
+    "folder": "a520ex",
+    "screenshots": 5,
+    "nonblank": 5
+  },
+  {
+    "profile": "Z9001",
+    "brand": "Robotron",
+    "system": "Z9001",
+    "folder": "z9001",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "KC85_1",
+    "brand": "Robotron",
+    "system": "KC 85/1",
+    "folder": "kc85_1",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "KC87",
+    "brand": "Robotron",
+    "system": "KC 87",
+    "folder": "kc87",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "A5105",
+    "brand": "Robotron",
+    "system": "KC A5105 (BIC)",
+    "folder": "a5105",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "TRS80",
+    "brand": "Radio-Shack",
+    "system": "TRS-80",
+    "folder": "trs80",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "COCO1",
+    "brand": "Radio-Shack",
+    "system": "Color Computer 1",
+    "folder": "coco1",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "COCO2",
+    "brand": "Radio-Shack",
+    "system": "Color Computer 2",
+    "folder": "coco2",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "COCO3",
+    "brand": "Radio-Shack",
+    "system": "Color Computer 3",
+    "folder": "coco3",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SEGAGEAR",
+    "brand": "Sega",
+    "system": "Game Gear",
+    "folder": "gamegear",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "GENESIS",
+    "brand": "Sega",
+    "system": "Genesis / Mega-Drive",
+    "folder": "genesis",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "GENESISNTSC",
+    "brand": "Sega",
+    "system": "Genesis / Mega-Drive (NTSC)",
+    "folder": "genesisntsc",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "GENESISPAL",
+    "brand": "Sega",
+    "system": "Genesis / Mega-Drive (PAL)",
+    "folder": "genesispal",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SEGAMASTER",
+    "brand": "Sega",
+    "system": "Master System (PAL)",
+    "folder": "mastersystem_pal",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SEGAMASTERNTSC",
+    "brand": "Sega",
+    "system": "Master System (USA)",
+    "folder": "mastersystem_ntsc",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SG1000",
+    "brand": "Sega",
+    "system": "SG-1000",
+    "folder": "sg1000",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "SHARPFAMICOM",
+    "brand": "Sharp",
+    "system": "Twin-Famicom",
+    "folder": "twinfamicom",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SPECTRUM128",
+    "brand": "Sinclair",
+    "system": "ZX Spectrum 128K",
+    "folder": "spectrum128",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SPECTRUMNEXT",
+    "brand": "Sinclair",
+    "system": "ZX Spectrum Next",
+    "folder": "spectrumnext",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "TURBOSPECTRUM",
+    "brand": "Sorin Cismas",
+    "system": "Turbo Spectrum",
+    "folder": "turbospectrum",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "HC85",
+    "brand": "ICE Felix",
+    "system": "HC-85",
+    "folder": "hc85",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "SPECTRUM48",
+    "brand": "Sinclair",
+    "system": "ZX Spectrum 48K",
+    "folder": "spectrum48",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "SPECTRUM128+3",
+    "brand": "Sinclair",
+    "system": "ZX Spectrum +3",
+    "folder": "spectrum_plus3",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "ZX80",
+    "brand": "Sinclair",
+    "system": "ZX80",
+    "folder": "zx80",
+    "screenshots": 2,
+    "nonblank": 2
+  },
+  {
+    "profile": "ZX81",
+    "brand": "Sinclair",
+    "system": "ZX81",
+    "folder": "zx81",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "MTX500",
+    "brand": "Memotech",
+    "system": "MTX500 (32 KB)",
+    "folder": "mtx500",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "MTX512",
+    "brand": "Memotech",
+    "system": "MTX512 (64 KB)",
+    "folder": "mtx512",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "ACE",
+    "brand": "Jupiter Cantab",
+    "system": "Jupiter Ace",
+    "folder": "ace",
+    "screenshots": 0,
+    "nonblank": 0
+  },
+  {
+    "profile": "EINSTEIN",
+    "brand": "Tatung",
+    "system": "Einstein TC-01",
+    "folder": "einstein",
+    "screenshots": 4,
+    "nonblank": 4
+  },
+  {
+    "profile": "TI99",
+    "brand": "Texas Instruments",
+    "system": "TI-99/4A",
+    "folder": "ti99",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "TI99F18A",
+    "brand": "Texas Instruments",
+    "system": "TI-99/4A (F18A)",
+    "folder": "ti99f18a",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "TI99XB",
+    "brand": "Texas Instruments",
+    "system": "TI-99/4A (Extended BASIC)",
+    "folder": "ti99xb",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "TI99EA",
+    "brand": "Texas Instruments",
+    "system": "TI-99/4A (Editor/Assembler)",
+    "folder": "ti99ea",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "TO8",
+    "brand": "Thomson",
+    "system": "TO-8",
+    "folder": "to8",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "IIGS",
+    "brand": "Apple",
+    "system": "II GS",
+    "folder": "apple2gs",
+    "screenshots": 1,
+    "nonblank": 1
+  },
+  {
+    "profile": "ATOM",
+    "brand": "Acorn",
+    "system": "Atom",
+    "folder": "atom",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "CBM610",
+    "brand": "Commodore",
+    "system": "CBM 610 (128K)",
+    "folder": "cbm610",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "CBM620",
+    "brand": "Commodore",
+    "system": "CBM 620 (256K)",
+    "folder": "cbm620",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "CBM710",
+    "brand": "Commodore",
+    "system": "CBM 710 (128K)",
+    "folder": "cbm710",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "CBM720",
+    "brand": "Commodore",
+    "system": "CBM 720 (256K)",
+    "folder": "cbm720",
+    "screenshots": 3,
+    "nonblank": 3
+  },
+  {
+    "profile": "P500",
+    "brand": "Commodore",
+    "system": "CBM 510 / P500",
+    "folder": "p500",
+    "screenshots": 3,
+    "nonblank": 3
+  }
+]

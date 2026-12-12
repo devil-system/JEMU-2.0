@@ -29,7 +29,7 @@ public class PET extends Computer {
     protected PETMemory memory;
     protected PETVideo video;
     protected PETIO io;
-    protected PETIEEE ieee;
+    protected jemu.system.cbm2.IEEE488DriveService ieee;
     protected PETKeyboard keyboard;
     protected PETSound sound;
 
@@ -78,7 +78,7 @@ public class PET extends Computer {
         video.setMemory(memory.getVideoRAM());
 
         // Create IEEE-488 bus
-        ieee = new PETIEEE();
+        ieee = new jemu.system.cbm2.IEEE488DriveService(this, CYCLES_PER_SECOND);
 
         // Create keyboard
         keyboard = new PETKeyboard();
@@ -111,6 +111,7 @@ public class PET extends Computer {
     @Override
     public void initialise() {
         // Load system ROMs
+        ieee.initialise();
         loadRoms();
 
         // Load character ROMs
@@ -188,7 +189,7 @@ public class PET extends Computer {
         // Audio synchronization (wie bei CPC/Spectrum)
         if ((audioCount += audioAdd) >= AUDIO_TEST) {
             audioCount -= AUDIO_TEST;
-            sound.writeAudio();
+            if (!GraphicsEnvironment.isHeadless()) sound.writeAudio();
         }
 
         if (irq_signal != 0) {
@@ -297,6 +298,9 @@ public class PET extends Computer {
     public int getDriveCount(){return ieee.isEnabled()?1:0;}
     public void setDriveCount(int count){if(count<0||count>1)throw new IllegalArgumentException("Drive count");ieee.setEnabled(count>0);}
 
+    public boolean isLowLevelDrive() { return ieee.isLowLevel(); }
+    public void setLowLevelDrive(boolean value) { ieee.setLowLevel(value); reset(); }
+
     public PETIEEE getIEEE() {
         return ieee;
     }
@@ -342,7 +346,7 @@ public class PET extends Computer {
             return;
         }
 
-        if (nameLower.endsWith(".d64")) {
+        if (nameLower.endsWith(".d64") || nameLower.endsWith(".d80") || nameLower.endsWith(".d82")) {
             loadD64(name);
             return;
         }
@@ -811,11 +815,14 @@ public class PET extends Computer {
     }
     // ==================== D64 Disk Operations ====================
     
+    public jemu.core.device.storage.floppy.Drive[] getFloppyDrives() { return ieee.getDrives(); }
+    public void ejectDisk(int unit) { ieee.eject(unit); }
+    public void mountDisk(int unit, String filename) throws Exception { ieee.mount(unit,new jemu.system.cbm2.CBM2Disk(filename,getFile(filename))); }
+
     public void loadD64(String filename) throws Exception {
         InputStream in = openFile(filename);
         try {
-            D64DiscImage disk = new D64DiscImage();
-            disk.load(in, filename);
+            D64DiscImage disk = new jemu.system.cbm2.CBM2Disk(filename, getFile(filename));
             ieee.insertDisk(disk);
             System.out.println("D64 loaded into IEEE drive 8: " + filename);
             System.out.println("Use LOAD\"$\",8 to see directory");

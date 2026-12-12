@@ -2,7 +2,7 @@
 
 JEMU 2.0 provides computer, console and handheld emulation through a common Java application. The default machine is **Amstrad CPC 6128 Plus**.
 
-**Registry snapshot: 12 December 2026.** There are **144 registered profiles**, of which **102 are visible in the standard system menu**, across **31 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 65 registered implementation classes.
+**Registry snapshot: 12 December 2026.** There are **149 registered profiles**, of which **107 are visible in the standard system menu**, across **31 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 66 registered implementation classes.
 
 All entries below describe the current project implementation. A selectable machine or an implemented device is not a guarantee of complete compatibility, cycle accuracy or full peripheral support. Explicit development and preview limitations are retained.
 
@@ -429,6 +429,18 @@ Commodore VIC-20 with 6502, VIC display/sound and peripheral paths.
 **Implementation notes:** Expansion profiles specify added RAM (3, 8, 16, 24, 32 or 35K), not the total address space.
 
 [ROM installation](system/vic20/ROM_SETUP_EN.md) · [Machine source](src/jemu/system/vic20/VIC20.java)
+
+### CBM-II
+
+| Model | Profile |
+|---|---|
+| CBM 610 (128K) | `CBM610` |
+| CBM 620 (256K) | `CBM620` |
+| CBM 710 (128K) | `CBM710` |
+| CBM 720 (256K) | `CBM720` |
+| CBM 510 / P500 | `P500` |
+
+6509 banked CPU, original BASIC/KERNAL, keyboard, TPI/CIA, SID and selectable Low-Level IEEE drive emulation / Direct IEEE file service. CRTC 80-column low/high-profile models and PAL P500 VIC-II graphics. D64/D80/D82 and PRG loading; persistent image writes. See [CBM-II guide and limitations](CBM2_EN.md).
 
 ## Dick Smith
 

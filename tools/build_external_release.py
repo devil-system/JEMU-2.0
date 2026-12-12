@@ -42,6 +42,24 @@ def copy_bundled_media(out, root):
         ignore.write_text(existing.rstrip() + '\n# Explicitly permitted original distribution media.\n' + '\n'.join(missing) + '\n', encoding='utf-8')
 
 CHANGED = [
+    "jemu/system/cbm2/IEEE488Bus.java",
+    "jemu/system/cbm2/IEEE488DriveService.java",
+    "jemu/system/cbm2/MOS653x.java",
+    "jemu/system/cbm2/C2031.java",
+    "jemu/system/cbm2/C8050.java",
+    "jemu/core/device/io/VIA6522.java",
+
+    "jemu/system/pet/PETIEEE.java",
+    "jemu/system/c64/VICII.java",
+    "jemu/core/cpu/MC6502.java",
+    "jemu/system/cbm2/CBM2Serial.java",
+    "jemu/core/cpu/MC6509.java",
+    "jemu/system/cbm2/CBM2.java",
+    "jemu/system/cbm2/CBM2Memory.java",
+    "jemu/system/cbm2/CBM2TPI.java",
+    "jemu/system/cbm2/CBM2Keyboard.java",
+    "jemu/system/cbm2/CBM2Disk.java",
+
     "jemu/system/osborne/Osborne.java",
     "jemu/system/osborne/OsborneMemory.java",
     "jemu/system/osborne/OsbornePIA.java",

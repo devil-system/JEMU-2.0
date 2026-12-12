@@ -403,6 +403,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     public void start() {
         try {
             System.out.println("start()");
+            Computer.printAvailableSystems();
             removeAll();
             background = DARK_BG;
             setBackground(DARK_BG);
@@ -572,12 +573,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
         List<String> brands = getUniqueBrands();
 
-        System.out.println();
-        System.out.println("Available brands:");
-        System.out.println("=======================================");
-
         for (String brand : brands) {
-            System.out.println(brand);
             RetroLEDMenuItem item = new RetroLEDMenuItem(brand);
             item.setSelected(brand.equals(currentBrand));
 
@@ -594,8 +590,6 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             menuBrand.add(item);
         }
 
-        System.out.println("=======================================");
-        System.out.println();
     }
 
     protected void populateComputerMenu(String brand) {

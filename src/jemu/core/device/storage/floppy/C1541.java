@@ -452,12 +452,15 @@ public class C1541 extends Drive {
             case 0xac: case 0xad: case 0xae: case 0xcc: case 0xcd:
             case 0xec: case 0xed:
                 int address=memory.readByte((pc+1)&65535) | (memory.readByte((pc+2)&65535)<<8);
-                return (address & 0xfc0f)==0x1800 && cpu.getCycles()+3>targetCycles;
+                return isHostInputRegister(address) && cpu.getCycles()+3>targetCycles;
             default: return false;
         }
     }
 
-    private void queueIECOutput() {
+    protected boolean isHostInputRegister(int address) { return (address & 0xfc0f)==0x1800; }
+    protected long getHostTargetCycles() { return targetCycles; }
+
+    protected void queueIECOutput() {
         // VIA inputs float high at the IEC inverter/ATN acknowledge logic.
         int value=0x100 | ((via1.getORB() | ~via1.getDDRB()) & 0xff);
         // MC6502 calls writeByte before advancing its clock. The VIA output
@@ -470,7 +473,7 @@ public class C1541 extends Drive {
         else { iecPending2=value; iecPendingCycle2=at; }
     }
 
-    private void publishIECOutput() {
+    protected void publishIECOutput() {
         while(iecPending1!=0 && iecPendingCycle1<=targetCycles) {
             iecOutputLatch=iecPending1;
             iecPending1=iecPending2; iecPendingCycle1=iecPendingCycle2;
@@ -726,8 +729,10 @@ public class C1541 extends Drive {
             return;
         }
 
-        if (writeLatchReady && via2.getDDRA() == 0xFF) {
-            int byteToWrite = currentWriteByte & 0xFF;
+        // The write shift register repeats the VIA output until the CPU changes it.
+        // SYNC runs deliberately hold $FF across several byte clocks.
+        if (via2.getDDRA() == 0xFF) {
+            int byteToWrite = via2.getORA() & 0xFF;
             gcrSector[sectorPos] = byteToWrite;
             boardActivity.gcr(true);
             bytesWritten++;
@@ -754,6 +759,9 @@ public class C1541 extends Drive {
     }
 
     private void fireByteReady() {
+        // VIA2 CA2 gates byte-ready/SO. With it LOW, disk rotation must not
+        // overwrite V while the DOS CPU uses BIT/BVC for bus handshakes.
+        if (!via2.getCA2()) return;
         cpu.setOverflowFlag(true);
         via2.setCA1(true);
         via2.setCA1(false);
@@ -802,10 +810,17 @@ public class C1541 extends Drive {
                 commitWrite();
                 sectorDirty = false;
             }
+            // The spindle keeps rotating while the head moves. Restarting
+            // each track at sector zero makes DOS miss the same header after
+            // every settle delay, adding a whole revolution to each seek.
+            double rotation = (currentSector + (double) sectorPos / Math.max(1, sectorLength))
+                    / getSectorsPerTrack(currentTrack);
             currentTrack = newTrack;
-            currentSector = 0;
-            sectorPos = 0;
+            double position = rotation * getSectorsPerTrack(currentTrack);
+            currentSector = Math.min(getSectorsPerTrack(currentTrack) - 1, (int) position);
             loadGcrSector();
+            sectorPos = Math.min(sectorLength - 1,
+                    (int) ((position - currentSector) * sectorLength));
         }
 
         long elapsed = System.currentTimeMillis() - currentMillis;

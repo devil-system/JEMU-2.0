@@ -22,3 +22,11 @@ Manufacturer menus and selectors sort brands alphabetically while retaining mode
 SymbOS NC distribution update - 2026-12-11
 PASS: Prodatron permission confirmed by the maintainer; original NC 4.0 images and readmes match official archive hashes.
 PASS: explicit media allowlist preserves all other private-media exclusions; modified cards are rejected by packaging.
+
+JEMU 2.0.7 validation:
+PASS: five CBM-II original firmware boots and BASIC execution.
+PASS: nine 2031 phase/directory/chained-load/rapid-RUN regression cases.
+PASS: P500/CBM720 and Direct/Low-Level/reset/disk replacement transitions.
+PASS: C64 real 1541 SAVE and reload; PET Low-Level directory/LOAD/SAVE/reload.
+PASS: three emulator-scaled screenshots for each of five new CBM-II models.
+The CBM-II 2031 ATN/NRFD workaround remains explicitly provisional.

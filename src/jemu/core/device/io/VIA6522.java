@@ -44,6 +44,7 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
     public static final int INT_IRQ = 0x80;
 
     // Registers
+    protected int ira = 255, irb = 255;
     protected int ora;
     protected int orb;
     protected int ddra;
@@ -111,6 +112,7 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
 
     @Override
     public void reset() {
+        ira = irb = 255;
         ora = 0;
         orb = 0;
         ddra = 0;
@@ -169,11 +171,11 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
         switch (reg) {
             case REG_ORB:
                 clearInterrupt(INT_CB1 | INT_CB2);
-                return readPortB();
+                return (acr & 2) != 0 ? (orb & ddrb) | (irb & ~ddrb & 255) : readPortB();
             case REG_ORA:
                 clearInterrupt(INT_CA1 | INT_CA2);
                 handleCA2Handshake(true);
-                return readPortA();
+                return (acr & 1) != 0 ? (ora & ddra) | (ira & ~ddra & 255) : readPortA();
             case REG_DDRB:
                 return ddrb;
             case REG_DDRA:
@@ -204,7 +206,7 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
             case REG_IER:
                 return ier | 0x80;
             case REG_ORA_NH:
-                return readPortA();
+                return (acr & 1) != 0 ? (ora & ddra) | (ira & ~ddra & 255) : readPortA();
             default:
                 return 0xFF;
         }
@@ -456,6 +458,7 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
         }
 
         if (triggered) {
+            if ((acr & 1) != 0) ira = readPortA();
             setInterrupt(INT_CA1);
 
             // In handshake mode, CA1 active edge sets CA2 HIGH
@@ -498,6 +501,7 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
         }
 
         if (triggered) {
+            if ((acr & 2) != 0) irb = readPortB();
             setInterrupt(INT_CB1);
 
             // In handshake mode, CB1 active edge sets CB2 HIGH

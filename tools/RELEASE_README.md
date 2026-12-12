@@ -13,6 +13,24 @@ A Java platform for emulating classic computers and consoles, developed by **Mar
 
 Alternatively, run `java -jar JEMU.jar`. The original firmware for many other machines must be installed separately. The current native Neo Geo Pocket library is supplied for Windows x86-64; other platforms need a suitable native build.
 
+## Amstrad NC100 / NC200
+
+NC100 and NC200 provide original firmware/BBC BASIC, RTC, persistent battery RAM,
+PCMCIA SRAM cards and two-channel sound. NC200 also supports raw 720 KB floppy images.
+Colored F1-F4 controls and their pointer are rendered below the LCD in the pixel buffer.
+The LCD and controls share mouse capture; middle click releases it.
+See the [NC guide](AMSTRAD_NC_EN.md) for keys, storage and starting the bundled SymbOS NC images.
+The official NC100/NC200 card images and readme are included with permission from Prodatron.
+
+## Commodore CBM-II
+
+CBM 610/620, 710/720 and CBM 510 / P500 are now selectable, with the banked
+6509 CPU, original BASIC/KERNAL, keyboard, CRTC or VIC-II display and SID sound.
+PET and CBM-II offer Low-Level IEEE drive emulation or Direct IEEE file service.
+The CBM-II 2031 includes a documented provisional handshake workaround.
+See the [CBM-II guide](CBM2_EN.md), [IEEE drive guide](IEEE_DRIVES_EN.md) and
+[screenshot galleries](screenshots/README.md). Original firmware is installed separately.
+
 ## Osborne 1
 
 Original 52-column display, Z80, banked RAM, keyboard, speaker and two floppy drives.
@@ -150,3 +168,10 @@ See [6502 assembler instructions](ASSEMBLER_6502_EN.md).
 raw binary export on supported Z80 machines. See the detailed
 [Z80 assembler instructions](ASSEMBLER_Z80_EN.md) for instruction syntax,
 macros, expressions, loops, includes, relocation, CPC execution and limitations.
+
+## New in 2.0.6
+
+- NDR-Klein-Computer Z80/GDP64K with external original ROMs, BASIC, GOSI, assembler/debugger and AY sound; [guide and test programs](NKC_EN.md).
+- Initial Sharp MZ-700/MZ-800 models; [setup and BASIC loading](SHARP_MZ_EN.md). Sharp firmware is installed separately.
+- [Common cassette controls](CASSETTE_EN.md) across supported tape-equipped systems, including automatic Sharp tape motor control.
+- Source and JAR cleanup removes obsolete backups and unused diagnostics; required runtime resources and component licenses remain included.

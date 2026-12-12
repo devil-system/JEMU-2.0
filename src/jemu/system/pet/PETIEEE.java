@@ -34,6 +34,7 @@ public class PETIEEE {
 
     // IEEE-488 signals
     private int dio = 0x00;
+    private int hostDio = 0xff;
     private boolean ndac_i = true;
     private boolean ndac_o = true;
     private boolean nrfd_i = true;
@@ -82,6 +83,7 @@ public class PETIEEE {
         secondaryAddress = 0;
 
         dio = 0x00;
+        hostDio = 0xff;
         ndac_i = true;
         ndac_o = true;
         nrfd_i = true;
@@ -525,11 +527,14 @@ public class PETIEEE {
 
     // ==================== Directory Listing ====================
 
+    protected int directoryLoadAddress = 0x0401;
+    public void setDirectoryLoadAddress(int address) { directoryLoadAddress=address&65535; }
+
     private byte[] generateDirectoryListing() {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
         // PET BASIC start address
-        int basicStart = 0x0401;
+        int basicStart = directoryLoadAddress;
         int currentAddr = basicStart;
 
         // Load address bytes
@@ -601,7 +606,7 @@ public class PETIEEE {
         return nextAddr;
     }
 
-    private String getDiskHeader() {
+    protected String getDiskHeader() {
         StringBuilder sb = new StringBuilder();
         sb.append("\"");
 
@@ -713,7 +718,7 @@ public class PETIEEE {
         }
     }
 
-    private int getBlocksFree() {
+    protected int getBlocksFree() {
         byte[] bam = disk.readSector(18, 0);
         if (bam == null) return 0;
 
@@ -738,8 +743,10 @@ public class PETIEEE {
     // ==================== IEEE-488 Signal Methods ====================
 
     public void DIOout(int d8) {
-        dio = d8 & 0xFF;
+        hostDio = d8 & 0xFF;
     }
+
+    public boolean isTalking() { return state == STATE_LOAD; }
 
     public int DIOin() {
         return dio;
@@ -832,7 +839,7 @@ public class PETIEEE {
             // DAV asserted - data valid
             ndac_i = true;
             nrfd_i = false;
-            dataIn(dio ^ 0xFF);
+            dataIn(hostDio ^ 0xFF);
         } else if (!dav_o && flag) {
             // DAV released
             ndac_i = false;

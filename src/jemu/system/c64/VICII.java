@@ -770,6 +770,9 @@ public class VICII extends Renderer {
         java.util.List<java.util.function.IntConsumer> next=new java.util.ArrayList<java.util.function.IntConsumer>(java.util.Arrays.asList(boardAccessObservers));
         next.remove(observer);boardAccessObservers=next.toArray(new java.util.function.IntConsumer[next.size()]);
     }
+    /** Separate PHI2 matrix source on machines such as the CBM P500. */
+    protected int readVideoMatrixByte(int addr) { return readVicByte(addr); }
+
     protected int readVicByte(int addr) {
         int bankAddr = addr & 0x3fff;
         int fullAddr = vicBank | bankAddr;
@@ -826,7 +829,7 @@ public class VICII extends Renderer {
     protected void fetchMatrixData() {
         int idx = vmli;
         if (idx >= 0 && idx < cdata.length) {
-            cdata[idx] = (readVicByte(vicBank | videoMatrix | vc) & 0xff) << 3;
+            cdata[idx] = (readVideoMatrixByte(vicBank | videoMatrix | vc) & 0xff) << 3;
             pdata[idx] = pmem[vc & 0x3ff] & 0x0f;
         }
     }
@@ -1245,7 +1248,7 @@ public class VICII extends Renderer {
                 pdata[i] = 0;
             } else {
                 int counter = (vcbase + i) & 0x3ff;
-                cdata[i] = (readVicByte(vicBank | videoMatrix | counter) & 0xff) << 3;
+                cdata[i] = (readVideoMatrixByte(vicBank | videoMatrix | counter) & 0xff) << 3;
                 pdata[i] = pmem[counter] & 0x0f;
             }
         }
@@ -1861,7 +1864,7 @@ public class VICII extends Renderer {
                 if (badLine) {
                     nextPal = pdata[0] = pmem[vc & 0x3ff] & 0x0f;
                     nextCData = cdata[0]
-                            = (readVicByte(vicBank | videoMatrix | vc) & 0xff) << 3;
+                            = (readVideoMatrixByte(vicBank | videoMatrix | vc) & 0xff) << 3;
                 } else {
                     nextPal = pdata[0];
                     nextCData = cdata[0];
@@ -1883,7 +1886,7 @@ public class VICII extends Renderer {
             if (vmli >= 0 && vmli < cdata.length) {
                 nextPal = pdata[vmli] = pmem[vc & 0x3ff] & 0x0f;
                 nextCData = cdata[vmli++]
-                        = (readVicByte(vicBank | videoMatrix | vc) & 0xff) << 3;
+                        = (readVideoMatrixByte(vicBank | videoMatrix | vc) & 0xff) << 3;
             } else {
                 nextPal = nextCData = 0;
                 vmli++;

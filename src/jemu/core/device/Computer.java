@@ -43,8 +43,41 @@ public abstract class Computer extends Device implements Runnable {
         return key;
     }
 
+    private static boolean systemListPrinted;
+
+    /** Print the visible registry once, independently of menu rebuilds. */
+    public static synchronized void printAvailableSystems() {
+        if (systemListPrinted) return;
+        systemListPrinted = true;
+        java.util.Map<String, java.util.List<ComputerDescriptor>> brands =
+                new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (ComputerDescriptor descriptor : COMPUTERS) {
+            if (!descriptor.shown) continue;
+            java.util.List<ComputerDescriptor> models = brands.get(descriptor.brand);
+            if (models == null) {
+                models = new java.util.ArrayList<>();
+                brands.put(descriptor.brand, models);
+            }
+            models.add(descriptor);
+        }
+        System.out.println("\nAvailable computers / consoles:");
+        System.out.println("=======================================");
+        for (java.util.Map.Entry<String, java.util.List<ComputerDescriptor>> entry : brands.entrySet()) {
+            System.out.println(entry.getKey() + ":");
+            for (ComputerDescriptor model : entry.getValue()) {
+                System.out.println("  " + model.name + " [" + model.key + "]");
+            }
+        }
+        System.out.println("=======================================\n");
+    }
+
     public static final ComputerDescriptor[] COMPUTERS = {
         // active systems
+        new ComputerDescriptor("CBM610", "Commodore", "CBM 610 (128K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor("CBM620", "Commodore", "CBM 620 (256K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor("CBM710", "Commodore", "CBM 710 (128K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor("CBM720", "Commodore", "CBM 720 (256K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor("P500", "Commodore", "CBM 510 / P500", "jemu.system.cbm2.CBM2", true),
         new ComputerDescriptor("OSBORNE1", "Osborne", "Osborne 1", "jemu.system.osborne.Osborne", true),
         new ComputerDescriptor("NC100", "Amstrad", "NC 100 Notepad", "jemu.system.nc.NC", true),
         new ComputerDescriptor("NC200", "Amstrad", "NC 200 Notebook", "jemu.system.nc.NC", true),
@@ -363,7 +396,7 @@ public abstract class Computer extends Device implements Runnable {
         ".ccc",
         ".bas", ".card", ".sram",
         // NKC machine code and decoded cassette images
-        ".hex", ".ihx", ".dat", ".gosi", ".imd",
+        ".hex", ".ihx", ".dat", ".gosi", ".imd", ".d80", ".d82",
         // Acorn Atom native program and cassette formats
         ".atm", ".uef", ".uef.gz", ".csw", ".csw.gz", ".wav",
         ".prg",
@@ -924,7 +957,7 @@ public abstract class Computer extends Device implements Runnable {
                 return medium;
             } catch (IOException ignored) { return false; }
         }
-        return lower.matches(".*\\.(imd|card|sram|dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
+        return lower.matches(".*\\.(d80|d82|imd|card|sram|dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
     }
 
     /** Clear the restart entry as well as preventing restoration on eject. */

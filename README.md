@@ -22,6 +22,15 @@ The LCD and controls share mouse capture; middle click releases it.
 See the [NC guide](AMSTRAD_NC_EN.md) for keys, storage and starting the bundled SymbOS NC images.
 The official NC100/NC200 card images and readme are included with permission from Prodatron.
 
+## Commodore CBM-II
+
+CBM 610/620, 710/720 and CBM 510 / P500 are now selectable, with the banked
+6509 CPU, original BASIC/KERNAL, keyboard, CRTC or VIC-II display and SID sound.
+PET and CBM-II offer Low-Level IEEE drive emulation or Direct IEEE file service.
+The CBM-II 2031 includes a documented provisional handshake workaround.
+See the [CBM-II guide](CBM2_EN.md), [IEEE drive guide](IEEE_DRIVES_EN.md) and
+[screenshot galleries](screenshots/README.md). Original firmware is installed separately.
+
 ## Osborne 1
 
 Original 52-column display, Z80, banked RAM, keyboard, speaker and two floppy drives.

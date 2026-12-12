@@ -24,6 +24,7 @@ public final class FloppyMedia {
     public static boolean canMount(Computer c,int slot){return c!=null&&(slot==0||loader(c)!=null);}
     public static String label(Computer c,int slot) {
         if(c.getClass().getName().contains(".amiga."))return "DF"+slot+":";
+        if(c instanceof jemu.system.cbm2.CBM2 || c instanceof jemu.system.pet.PET)return "Device 8, unit "+slot;
         if(c.getBrand().toLowerCase(java.util.Locale.ROOT).contains("commodore"))return "Device "+(8+slot);
         if(c.getBrand().equalsIgnoreCase("Acorn"))return "Drive "+slot;
         return (char)('A'+slot)+":";

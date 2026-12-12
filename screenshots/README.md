@@ -48,6 +48,11 @@ Game, demo and firmware artwork remains the property of its respective authors. 
 | Commodore | [Amiga 500](amiga500/README.md) | 1 |
 | Commodore | [Amiga 600](amiga600/README.md) | 1 |
 | Commodore | [C16](c16/README.md) | 1 |
+| Commodore | [CBM 510 / P500](p500/README.md) | 3 |
+| Commodore | [CBM 610 (128K)](cbm610/README.md) | 3 |
+| Commodore | [CBM 620 (256K)](cbm620/README.md) | 3 |
+| Commodore | [CBM 710 (128K)](cbm710/README.md) | 3 |
+| Commodore | [CBM 720 (256K)](cbm720/README.md) | 3 |
 | Commodore | [PET](pet/README.md) | 1 |
 | Commodore | [Plus 4](plus4/README.md) | 1 |
 | Commodore | [SX64](sx64/README.md) | 1 |

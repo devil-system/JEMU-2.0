@@ -1,5 +1,5 @@
 {
-  "source_files": 1204,
+  "source_files": 1223,
   "systems": [
     "a5105",
     "a520ex",
@@ -21,6 +21,7 @@
     "c128",
     "c16",
     "c64",
+    "cbm2",
     "cc64",
     "cobra2",
     "coco",

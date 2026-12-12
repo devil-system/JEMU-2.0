@@ -1380,5 +1380,125 @@
     "game_or_media": "SymbOS 4.0 desktop",
     "blank": false,
     "sha256": "95873d4ca09acb860c326f9c28699987d4f5e8face52c02ea24441ef8da818f1"
+  },
+  {
+    "profile": "CBM610",
+    "folder": "cbm610",
+    "file": "01-boot.png",
+    "width": 640,
+    "height": 400,
+    "sha256": "978ce78def76000198eba4326ee11d85eca377246830172ae19fc4b16885ff23"
+  },
+  {
+    "profile": "CBM610",
+    "folder": "cbm610",
+    "file": "02-basic.png",
+    "width": 640,
+    "height": 400,
+    "sha256": "38b75fe552822eb041ccd4630b8599f14d54bbc6c1598ce06cf6034135ba594f"
+  },
+  {
+    "profile": "CBM610",
+    "folder": "cbm610",
+    "file": "03-basic-program.png",
+    "width": 640,
+    "height": 400,
+    "sha256": "9597e64f1406d99b23eec8639dc0e68c43253a2cb3d48e28dffcd5c88be6dd3d"
+  },
+  {
+    "profile": "CBM620",
+    "folder": "cbm620",
+    "file": "01-boot.png",
+    "width": 640,
+    "height": 400,
+    "sha256": "c62f81b25e7cc59d27d0e5d5a86f16762f7344f4c9dc56ff8b3955e11add8cb2"
+  },
+  {
+    "profile": "CBM620",
+    "folder": "cbm620",
+    "file": "02-basic.png",
+    "width": 640,
+    "height": 400,
+    "sha256": "8952235558e8c83a2ffe397192559ba58f303b3f204614ba6d083f594e02679c"
+  },
+  {
+    "profile": "CBM620",
+    "folder": "cbm620",
+    "file": "03-binvaders.png",
+    "width": 640,
+    "height": 400,
+    "sha256": "591a2808f79f9d8a6844ab3db5bc9ead13280124ddf9b5773f1084f652577e7c"
+  },
+  {
+    "profile": "CBM710",
+    "folder": "cbm710",
+    "file": "01-boot.png",
+    "width": 640,
+    "height": 350,
+    "sha256": "5c961c73dc6c161002766731ca82dc1cf17f29f003f4b581d6393b023a84951f"
+  },
+  {
+    "profile": "CBM710",
+    "folder": "cbm710",
+    "file": "02-basic.png",
+    "width": 640,
+    "height": 350,
+    "sha256": "edb2f44b2b433d635b5413bc9a77a4f9ca85ddc1b704c563519454a0e2e10a5c"
+  },
+  {
+    "profile": "CBM710",
+    "folder": "cbm710",
+    "file": "03-basic-program.png",
+    "width": 640,
+    "height": 350,
+    "sha256": "93bff72634ffd343c7db4f6a8bdddfabd4fe71937da0a6e3cb6b6a37cd8f8760"
+  },
+  {
+    "profile": "CBM720",
+    "folder": "cbm720",
+    "file": "01-boot.png",
+    "width": 640,
+    "height": 350,
+    "sha256": "8dc9252a9b2854fae0b3396bb8df7b05173291ff640325e26cbe8fd348d4a220"
+  },
+  {
+    "profile": "CBM720",
+    "folder": "cbm720",
+    "file": "02-basic.png",
+    "width": 640,
+    "height": 350,
+    "sha256": "bdcc3ab2fb0aeb6bf653c36219a1b1b9cf98f0fd6a60acc598805329708963f9"
+  },
+  {
+    "profile": "CBM720",
+    "folder": "cbm720",
+    "file": "03-binvaders.png",
+    "width": 640,
+    "height": 350,
+    "sha256": "f0625e5c2dbcfe94a8d8bbefd5a057b9f10077d0e4f4a8f799304bcd580f8dc3"
+  },
+  {
+    "profile": "P500",
+    "folder": "p500",
+    "file": "01-boot.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "1d1ca67cfe4ae288f2dc0f073ea263deb07fffd83a64396177b9f6a92f3f1009"
+  },
+  {
+    "profile": "P500",
+    "folder": "p500",
+    "file": "02-basic.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "2ae1a7a5943bda062f581381428f78b4f073a03a92cf796034896500c0cb27fd"
+  },
+  {
+    "profile": "P500",
+    "folder": "p500",
+    "file": "03-wizard-of-war.png",
+    "width": 768,
+    "height": 544,
+    "sha256": "2dfc98d94004e18df10dc4265ad5366d51252f9c59fff8c256673146dc09a056"
   }
 ]

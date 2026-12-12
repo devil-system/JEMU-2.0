@@ -229,6 +229,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
     public void start() {
         try {
             System.out.println("start()");
+            Computer.printAvailableSystems();
             removeAll();
             background = getBackground();
             setBackground(Color.black);

@@ -375,6 +375,10 @@ public class MC6502 extends Processor {
         return readByte(zp) | (readByte((zp + 1) & 0xff) << 8);
     }
 
+    /** CPU-specific bank selection; ordinary NMOS 6502 behavior by default. */
+    protected int loadAccumulatorIndirectY() { return indyrd(); }
+    protected void storeAccumulatorIndirectY() { writeByte(indywr(), A); }
+
     public final int indyrd() {
         int zp = fetch();
         int lo = readByte(zp);
@@ -719,7 +723,7 @@ public class MC6502 extends Processor {
             case 0x8f: writeByte(fetchWord(), A & X); break;
 
             case 0x90: branch((P & FC) == 0); break;
-            case 0x91: writeByte(indywr(), A); break;
+            case 0x91: storeAccumulatorIndirectY(); break;
             case 0x92: kil(); break;
             case 0x93: sha_indy(); break;
             case 0x94: writeByte(zprmw(X), Y); break;
@@ -753,7 +757,7 @@ public class MC6502 extends Processor {
             case 0xaf: setNZ(A = X = readByte(fetchWord())); break;
 
             case 0xb0: branch((P & FC) != 0); break;
-            case 0xb1: setNZ(A = indyrd()); break;
+            case 0xb1: setNZ(A = loadAccumulatorIndirectY()); break;
             case 0xb2: kil(); break;
             case 0xb3: setNZ(A = X = indyrd()); break;
             case 0xb4: setNZ(Y = zprd(X)); break;
