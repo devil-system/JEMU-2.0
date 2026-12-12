@@ -21,6 +21,7 @@ final class StartupBoot {
     static boolean cpc(Computer c){return c instanceof jemu.system.cpc.CPC||c instanceof jemu.system.cpc.CPCPlus;}
     static boolean commodore(Computer c){return c.getBrand().toLowerCase(Locale.ROOT).contains("commodore");}
     static String command(Computer c,String name) {
+        if(c.getName().equalsIgnoreCase("OSBORNE1")&&name.equalsIgnoreCase("CPM"))return "\n";
         if(cpc(c))return name.equalsIgnoreCase("CPM")?"|CPM\n":"RUN\""+name+"\"\n";
         if(commodore(c))return "LOAD\""+name+"\",8,1\n";
         if(c instanceof jemu.system.bbc.BBC)return "CHAIN\""+name+"\"\n";

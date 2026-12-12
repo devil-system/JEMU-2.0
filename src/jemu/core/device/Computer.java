@@ -45,6 +45,7 @@ public abstract class Computer extends Device implements Runnable {
 
     public static final ComputerDescriptor[] COMPUTERS = {
         // active systems
+        new ComputerDescriptor("OSBORNE1", "Osborne", "Osborne 1", "jemu.system.osborne.Osborne", true),
         new ComputerDescriptor("NC100", "Amstrad", "NC 100 Notepad", "jemu.system.nc.NC", true),
         new ComputerDescriptor("NC200", "Amstrad", "NC 200 Notebook", "jemu.system.nc.NC", true),
         new ComputerDescriptor("NKCZ80", "NDR", "NDR-Klein-Computer (Z80 / GDP64K)", "jemu.system.nkc.NKC", true),
@@ -362,7 +363,7 @@ public abstract class Computer extends Device implements Runnable {
         ".ccc",
         ".bas", ".card", ".sram",
         // NKC machine code and decoded cassette images
-        ".hex", ".ihx", ".dat", ".gosi",
+        ".hex", ".ihx", ".dat", ".gosi", ".imd",
         // Acorn Atom native program and cassette formats
         ".atm", ".uef", ".uef.gz", ".csw", ".csw.gz", ".wav",
         ".prg",
@@ -923,7 +924,7 @@ public abstract class Computer extends Device implements Runnable {
                 return medium;
             } catch (IOException ignored) { return false; }
         }
-        return lower.matches(".*\\.(card|sram|dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
+        return lower.matches(".*\\.(imd|card|sram|dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
     }
 
     /** Clear the restart entry as well as preventing restoration on eject. */
@@ -1349,8 +1350,17 @@ public abstract class Computer extends Device implements Runnable {
             System.out.println(" E: " + startTime + ", " + time + ", " + deviation
                     + ", cycles=" + startCycles + " @ " + System.currentTimeMillis());
         }
+        // Native audio clocks advance in blocks. A small positive offset is
+        // bounded presentation jitter, not a reason to skip up to twenty frames.
+        // Use the timer's own units and advertised tolerance; large overruns
+        // still follow the existing catch-up and resynchronisation paths.
+        if (timer != null && time > startTime
+                && time - startTime <= Math.max(0L, deviation)) {
+            setFrameSkip(0);
+            return;
+        }
         if (time < startTime - (deviation * 2)) {
-            System.out.println(" P: " + (startTime - time));
+            if (debugTiming) System.out.println(" P: " + (startTime - time));
             setFrameSkip(0);
             startTime = time;
         } else if (time > startTime) {

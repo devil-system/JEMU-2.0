@@ -2,7 +2,7 @@
 
 JEMU 2.0 provides computer, console and handheld emulation through a common Java application. The default machine is **Amstrad CPC 6128 Plus**.
 
-**Registry snapshot: 11 December 2026.** There are **143 registered profiles**, of which **101 are visible in the standard system menu**, across **30 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 64 registered implementation classes.
+**Registry snapshot: 12 December 2026.** There are **144 registered profiles**, of which **102 are visible in the standard system menu**, across **31 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 65 registered implementation classes.
 
 All entries below describe the current project implementation. A selectable machine or an implemented device is not a guarantee of complete compatibility, cycle accuracy or full peripheral support. Explicit development and preview limitations are retained.
 
@@ -26,6 +26,7 @@ All entries below describe the current project implementation. A selectable mach
 - [NDR](#ndr)
 - [Nintendo](#nintendo)
 - [Oric](#oric)
+- [Osborne](#osborne)
 - [Patisonic](#patisonic)
 - [PC](#pc)
 - [Radio-Shack](#radio-shack)
@@ -692,6 +693,14 @@ Oric-1 and Atmos with 6502-family CPU, ULA display, AY sound and peripheral path
 
 [ROM installation](system/oric/ROM_SETUP_EN.md) · [Machine source](src/jemu/system/oric/Oric.java)
 
+## Osborne
+
+| Profile | Model | Implementation |
+|---|---|---|
+| `OSBORNE1` | Osborne 1 | Original 52×24 text, Z80, ROM/RAM banking, video attributes/scrolling, keyboard, speaker, two FM/MFM floppy drives, PIA/ACIA registers. CP/M boots from disk. |
+
+CP/M 2.2, Microsoft BASIC execution and SAVE/LOAD, WordStar main menu and SuperCalc startup have been tested. External IEEE/serial hardware and flux-level protection are not fully emulated. See the [guide](OSBORNE_EN.md).
+
 ## Patisonic
 
 ### Aleste 520 EX
@@ -1112,6 +1121,7 @@ Thomson TO-8 implementation with MC6809, banked memory, colour video, keyboard a
 | Nintendo | SNES (PAL) | `SNESPAL` | No — registered variant |
 | Nintendo | SNES (PAL)(Lo-Res) | `SNESPALLOW` | No — registered variant |
 | Oric | Oric Atmos | `ORIC` | Yes |
+| Osborne | Osborne 1 | `OSBORNE1` | Yes |
 | Oric | Oric-1 (BASIC 1.0) | `ORIC1` | Yes |
 | Patisonic | Aleste 520 EX | `A520EX` | Yes |
 | PC | 486SX/20 (SiS 496) | `PC48620` | No — registered variant |

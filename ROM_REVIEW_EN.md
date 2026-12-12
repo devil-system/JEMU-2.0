@@ -4,6 +4,8 @@ Reviewed 2026-12-11. Firmware rights are separate from the emulator license.
 A withheld file means no applicable redistribution grant was verified; it is not a legal finding that all use is prohibited.
 Only exact allowlisted hashes are bundled, including documented maintainer-requested exceptions. Author names below describe historical attribution, not an assertion about every present-day rights transfer.
 
+See [additional firmware candidates and Osborne media review](FIRMWARE_CANDIDATES_EN.md).
+
 ## Additional verified firmware
 
 - SAM Coupe ROM 3.1: Andrew Wright redistribution grant; documented variant of ROM30.

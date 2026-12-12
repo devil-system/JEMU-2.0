@@ -325,26 +325,6 @@ public class CPC extends Computer {
     }
 
     @Override
-    protected void syncProcessor(long count, long deviation) {
-        // The audio clock advances in native device blocks, while Swing paints
-        // can finish just after that block boundary. Treat that bounded jitter
-        // as a full-frame presentation, not twenty consecutively skipped frames.
-        // Guest CPU/device clocks and the existing large-overrun recovery stay
-        // unchanged. The tolerance is expressed in the timer's own units.
-        if (timer != null) {
-            long target = startTime + count;
-            long now = timer.getCount();
-            if (now > target && now - target <= Math.max(0L, deviation)) {
-                startTime = target;
-                startCycles = getProcessor().getCycles();
-                setFrameSkip(0);
-                return;
-            }
-        }
-        super.syncProcessor(count, deviation);
-    }
-
-    @Override
     public Memory getMemory() {
         return memory;
     }

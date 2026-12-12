@@ -13,6 +13,13 @@ A Java platform for emulating classic computers and consoles, developed by **Mar
 
 Alternatively, run `java -jar JEMU.jar`. The original firmware for many other machines must be installed separately. The current native Neo Geo Pocket library is supplied for Windows x86-64; other platforms need a suitable native build.
 
+## Osborne 1
+
+Original 52-column display, Z80, banked RAM, keyboard, speaker and two floppy drives.
+Verified with CP/M 2.2, Microsoft BASIC disk SAVE/LOAD, WordStar and SuperCalc startup.
+Firmware and historical application media are supplied separately.
+See the [Osborne guide](OSBORNE_EN.md) and [screenshots](screenshots/osborne/README.md).
+
 ## Command-line startup
 
 Select a system, theme and media directly, for example:

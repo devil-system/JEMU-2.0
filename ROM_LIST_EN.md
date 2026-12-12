@@ -12,6 +12,7 @@ without renaming them. **Reset to default** restores the lookup below. See
 
 | System | Destination folder | ROM files |
 |---|---|---|
+| Osborne 1 | `system/osborne/rom/` | `OCC1_v144.BIN` (4096 bytes) + `OCC1_char.BIN` (2048 bytes); CP/M loads from disk. See [guide](OSBORNE_EN.md). |
 | NDR-Klein-Computer Z80 | `system/nkc/rom/` | Included: `gp20.rom` + `gosi11.rom` + `basic13.rom` + `ezass20.rom` (8192 bytes each) |
 | Sharp MZ-700 | `system/mz700/rom/` | `1z-013a.rom` + `mz700fon.int` (4096 bytes each); BASIC is loaded from cassette |
 | Sharp MZ-800 | `system/mz800/rom/` | `mz800.rom` (16384 bytes); BASIC is loaded from cassette |

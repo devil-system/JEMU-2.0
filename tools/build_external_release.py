@@ -42,6 +42,14 @@ def copy_bundled_media(out, root):
         ignore.write_text(existing.rstrip() + '\n# Explicitly permitted original distribution media.\n' + '\n'.join(missing) + '\n', encoding='utf-8')
 
 CHANGED = [
+    "jemu/system/osborne/Osborne.java",
+    "jemu/system/osborne/OsborneMemory.java",
+    "jemu/system/osborne/OsbornePIA.java",
+    "jemu/system/osborne/OsborneKeyboard.java",
+    "jemu/system/osborne/OsborneSerial.java",
+    "jemu/system/osborne/OsborneDisk.java",
+    "jemu/system/osborne/OsborneFDC.java",
+
     "jemu/system/nc/NC.java",
     "jemu/system/nc/NCColorKeys.java",
     "jemu/system/nc/NCSerialMouse.java",
