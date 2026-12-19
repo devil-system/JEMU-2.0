@@ -73,18 +73,19 @@ final class N64SoundPlayer extends SoundPlayer {
     private void outputLoop(){
         byte[] block=new byte[BLOCK_FRAMES*4];long applied=-1;
         boolean nativeStarted=false,needsPrefill=true;
+        int restartBytes=prefillBytes;
         try{
             while(!closed){
                 long requested;boolean enabled;
                 synchronized(queueLock){requested=generation;enabled=playing;}
                 if(requested!=applied){
-                    line.stop();line.flush();nativeStarted=false;needsPrefill=true;applied=requested;
+                    line.stop();line.flush();nativeStarted=false;needsPrefill=true;restartBytes=prefillBytes;applied=requested;
                     continue;
                 }
                 if(!enabled){awaitData();continue;}
                 int count=0;
                 synchronized(queueLock){
-                    if(generation==applied&&playing&&(!needsPrefill||size>=prefillBytes)){
+                    if(generation==applied&&playing&&(!needsPrefill||size>=restartBytes)){
                         count=Math.min(size,block.length);
                         int first=Math.min(count,ring.length-head);
                         System.arraycopy(ring,head,block,0,first);System.arraycopy(ring,0,block,first,count-first);
@@ -94,6 +95,11 @@ final class N64SoundPlayer extends SoundPlayer {
                 if(count==0){
                     if(nativeStarted&&line.available()>=line.getBufferSize()){
                         line.stop();nativeStarted=false;needsPrefill=true;
+                        // A bursty renderer can starve the device. Increase only the
+                        // restart reserve, in 256-frame steps, up to twice the
+                        // initial prefill. Reset and resync restore low latency.
+                        restartBytes=Math.min(Math.min(ring.length,2*prefillBytes),
+                                restartBytes+BLOCK_FRAMES*4);
                         synchronized(queueLock){underruns++;}
                     }
                     awaitData();continue;

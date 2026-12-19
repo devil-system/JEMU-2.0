@@ -2,7 +2,7 @@
 
 JEMU 2.0 provides computer, console and handheld emulation through a common Java application. The default machine is **Amstrad CPC 6128 Plus**.
 
-**Registry snapshot: 12 December 2026.** There are **149 registered profiles**, of which **107 are visible in the standard system menu**, across **31 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 66 registered implementation classes.
+**Registry snapshot: 13 December 2026.** There are **150 registered profiles**, of which **108 are visible in the standard system menu**, across **31 manufacturer/platform groups**. Profiles include RAM, drive-count, region and presentation variants; these numbers are **not counts of distinct physical machines**. The entries use 66 registered implementation classes.
 
 All entries below describe the current project implementation. A selectable machine or an implemented device is not a guarantee of complete compatibility, cycle accuracy or full peripheral support. Explicit development and preview limitations are retained.
 
@@ -729,6 +729,14 @@ Patisonic Aleste 520 EX implementation with its machine-specific memory, display
 
 ## PC
 
+### 386DX / OPTi 495 preview
+
+`PC38633`: 386DX/33 with an external 387, AMI BIOS and basic OPTi 495 board
+configuration. Shares the PC device cores, with model-specific CPU features,
+AMI CMOS and keyboard-controller A20 handling. Original firmware is external.
+See [PC386_EN.md](PC386_EN.md) for tested operation and preview limitations.
+
+
 ### 486 (SiS 496)
 
 486 PC with SiS 496 platform, BIOS, EGA/VGA/S3 video paths, disk controllers, PIT/PIC/DMA and Sound Blaster/InterWave options.
@@ -1138,6 +1146,7 @@ Thomson TO-8 implementation with MC6809, banked memory, colour video, keyboard a
 | Patisonic | Aleste 520 EX | `A520EX` | Yes |
 | PC | 486SX/20 (SiS 496) | `PC48620` | No — registered variant |
 | PC | 486DX/25 (SiS 496) | `PC48625` | No — registered variant |
+| PC | 386DX/33 + 387 (OPTi 495, preview) | `PC38633` | Yes |
 | PC | 486 (SiS 496) | `PC48633` | Yes |
 | PC | 486DX/40 (SiS 496) | `PC48640` | No — registered variant |
 | PC | 486DX2/50 (SiS 496) | `PC48650` | No — registered variant |

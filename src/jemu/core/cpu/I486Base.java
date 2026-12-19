@@ -138,6 +138,54 @@ abstract class I486Base extends Processor {
      *  Debug-Register
      * ==================================================================== */
     protected int dr0, dr1, dr2, dr3, dr6, dr7;
+    private boolean debugRecording, debugFault;
+    protected boolean debugKeepResumeFlag, debugTaskSwitched, debugTaskTrapPending;
+    protected boolean debugSuppressNext;
+    private int debugDataMatches;
+    private boolean debugDataEnabled;
+    private boolean debugSingleStepAtStart;
+
+    protected final void debugRegisterAccess() {
+        if ((dr7 & 0x2000) != 0) {
+            dr6 |= 0x2000; // BD: MOV DR fault, before the register is accessed.
+            debugFault = true;
+            throw new CpuException(EXC_DEBUG);
+        }
+    }
+    protected final int normalizeDR6(int value) { return (value & 0xe00f) | 0xffff0ff0; }
+    protected final int normalizeDR7(int value) { return (value & 0xffff23ff) | 0x400; }
+    protected final boolean debugRepTrapPending() {
+        return debugSingleStepAtStart || debugDataEnabled;
+    }
+    private int debugAddress(int slot) {
+        switch(slot) { case 0:return dr0; case 1:return dr1; case 2:return dr2; default:return dr3; }
+    }
+    private int executionBreakpointMatches(int linear) {
+        int matches = 0;
+        for (int i=0;i<4;i++) if (((dr7 >>> (16+i*4)) & 15) == 0
+                && debugAddress(i) == linear) matches |= 1<<i;
+        return matches;
+    }
+    private boolean enabledDebugMatch(int matches) {
+        for(int i=0;i<4;i++) if ((matches & (1<<i)) != 0 && ((dr7 >>> (i*2)) & 3) != 0) return true;
+        return false;
+    }
+    private void recordDebugData(int linear, int bytes, boolean write) {
+        if (!debugRecording || (dr7 & 255) == 0) return;
+        int matches = 0;
+        for(int i=0;i<4;i++) {
+            int control = dr7 >>> (16+i*4), rw=control&3, len=(control>>>2)&3;
+            if (rw == 0 || rw == 2 || (!write && rw == 1) || len == 2) continue;
+            int size = len == 0 ? 1 : len == 1 ? 2 : 4;
+            int address = debugAddress(i) & ~(size-1);
+            for(int j=0;j<bytes;j++) if (Integer.compareUnsigned(linear+j-address,size)<0) {
+                matches |= 1<<i; break;
+            }
+        }
+        debugDataMatches |= matches;
+        debugDataEnabled |= enabledDebugMatch(matches);
+    }
+
 
     /* ====================================================================
      *  Descriptor-Table-Register
@@ -210,6 +258,8 @@ abstract class I486Base extends Processor {
     /* ====================================================================
      *  Paritätstabelle
      * ==================================================================== */
+    private static final int[] PARITY_FLAGS = new int[256];
+    private static final int[] BYTE_FLAGS = new int[256];
     protected static final boolean[] PARITY = new boolean[256];
     static {
         for (int i = 0; i < 256; i++) {
@@ -220,6 +270,8 @@ abstract class I486Base extends Processor {
                 v >>= 1;
             }
             PARITY[i] = (bits & 1) == 0;
+            PARITY_FLAGS[i] = PARITY[i] ? FLAG_PF : 0;
+            BYTE_FLAGS[i] = PARITY_FLAGS[i] | (i & FLAG_SF) | (i == 0 ? FLAG_ZF : 0);
         }
     }
 
@@ -259,6 +311,74 @@ abstract class I486Base extends Processor {
     /* ====================================================================
      *  TLB
      * ==================================================================== */
+    protected int tr6, tr7;
+    private final int[] testTlbTags = new int[32], testTlbData = new int[32];
+    private final int[] testTlbPde = new int[32], testTlbPte = new int[32];
+    private final int[] testTlbReplacement = new int[8];
+    protected boolean supportsTlbTestRegisters() { return false; }
+
+    protected final int readTestRegister(int register) { return register == 6 ? tr6 : tr7; }
+    protected final void writeTestRegister(int register, int value) {
+        if (register == 7) { tr7 = value & 0xfffff01c; return; }
+        tr6 = value & 0xffffffe1;
+        int row = (tr6 >>> 12) & 7;
+        if ((tr6 & 1) == 0) {
+            if ((tr7 & 16) == 0) return; // undefined write without HT: no change
+            int slot = (((tr7 >>> 2) & 3) * 8) + row;
+            invalidateTestTlbSlot(slot);
+            testTlbTags[slot] = tr6 & 0xfffffd40;
+            testTlbData[slot] = tr7 & 0xfffff000;
+            testTlbPde[slot] = testTlbPte[slot] = -1;
+        } else {
+            int hit = -1;
+            for (int way=0;way<4;way++) {
+                int slot=way*8+row, tag=testTlbTags[slot];
+                if ((tag & 0xfffff800) != (tr6 & 0xfffff800)) continue;
+                boolean match=true;
+                for(int bit=5;bit<=9;bit+=2) {
+                    int pair=(tr6>>>bit)&3;
+                    if (pair==0 || pair==3 || (pair==2) != ((tag & (1<<(bit+1)))!=0)) match=false;
+                }
+                if(match) { if(hit>=0) {hit=-2;break;} hit=slot; }
+            }
+            tr7 &= ~16;
+            if(hit>=0) {
+                int tag=testTlbTags[hit];
+                tr6=tag|1|((tag&0x400)==0?0x200:0)|((tag&0x100)==0?0x80:0)|((tag&0x40)==0?0x20:0);
+                tr7=testTlbData[hit]|16|((hit/8)<<2);
+            }
+        }
+    }
+    private void invalidateTestTlbSlot(int slot) {
+        int page=testTlbTags[slot]>>>12, idx=page&(TLB_SIZE-1);
+        if(tlbValid[idx] && tlbVirtual[idx]==page)tlbValid[idx]=false;
+    }
+    private int findTestTlbPage(int page) {
+        int row=page&7;
+        for(int way=0;way<4;way++) {
+            int slot=way*8+row;
+            if((testTlbTags[slot]&0x800)!=0 && (testTlbTags[slot]>>>12)==page)return slot;
+        }
+        return -1;
+    }
+    private boolean restoreTestTlbPage(int linear) {
+        int page=linear>>>12, slot=findTestTlbPage(page);
+        if(slot<0)return false;
+        int idx=page&(TLB_SIZE-1),tag=testTlbTags[slot];
+        tlbVirtual[idx]=page;tlbPhysical[idx]=testTlbData[slot];tlbValid[idx]=true;
+        tlbWritable[idx]=(tag&0x40)!=0;tlbUser[idx]=(tag&0x100)!=0;tlbDirty[idx]=(tag&0x400)!=0;
+        tlbLargePage[idx]=false;tlbPdeAddress[idx]=testTlbPde[slot];tlbPteAddress[idx]=testTlbPte[slot];return true;
+    }
+    private void recordTestTlbFill(int idx) {
+        if(!supportsTlbTestRegisters())return;
+        int page=tlbVirtual[idx],row=page&7,slot=findTestTlbPage(page);
+        if(slot<0) {
+            for(int way=0;way<4;way++)if((testTlbTags[way*8+row]&0x800)==0){slot=way*8+row;break;}
+            if(slot<0){slot=((testTlbReplacement[row]++)&3)*8+row;invalidateTestTlbSlot(slot);}
+        }
+        testTlbTags[slot]=(page<<12)|0x800|(tlbDirty[idx]?0x400:0)|(tlbUser[idx]?0x100:0)|(tlbWritable[idx]?0x40:0);
+        testTlbData[slot]=tlbPhysical[idx];testTlbPde[slot]=tlbPdeAddress[idx];testTlbPte[slot]=tlbPteAddress[idx];
+    }
     protected static final int TLB_SIZE = 1024;
     protected int[] tlbVirtual   = new int[TLB_SIZE];
     protected int[] tlbPhysical  = new int[TLB_SIZE];
@@ -492,6 +612,12 @@ abstract class I486Base extends Processor {
         dr0 = 0; dr1 = 0; dr2 = 0; dr3 = 0;
         dr6 = 0xFFFF0FF0;
         dr7 = 0x00000400;
+        tr6 = tr7 = 0;
+        java.util.Arrays.fill(testTlbTags, 0);
+        java.util.Arrays.fill(testTlbReplacement, 0);
+        debugRecording = debugFault = debugKeepResumeFlag = debugTaskSwitched = false;
+        debugTaskTrapPending = debugSuppressNext = debugDataEnabled = debugSingleStepAtStart = false;
+        debugDataMatches = 0;
         gdtBase = 0; gdtLimit = 0;
         idtBase = 0; idtLimit = 0x03FF;
         ldtSelector = 0; ldtBase = 0; ldtLimit = 0; ldtDesc = 0;
@@ -533,7 +659,9 @@ abstract class I486Base extends Processor {
         if (a20Enabled != enabled) {
             a20Enabled = enabled;
             a20Mask = enabled ? 0xFFFFFFFF : 0xFFEFFFFF;
-            flushTLB();
+            // The external A20 gate changes physical bus addresses, not
+            // the 386 TLB's linear/physical tags visible through TR6/TR7.
+            invalidateSoftwareTlb();
         }
     }
 
@@ -545,6 +673,10 @@ abstract class I486Base extends Processor {
      *  TLB
      * ==================================================================== */
     protected void flushTLB() {
+        if (supportsTlbTestRegisters()) for(int i=0;i<32;i++)testTlbTags[i]&=~0x800;
+        invalidateSoftwareTlb();
+    }
+    protected final void invalidateSoftwareTlb() {
         for (int i = 0; i < TLB_SIZE; i++) {
             tlbValid[i] = false;
         }
@@ -552,6 +684,7 @@ abstract class I486Base extends Processor {
 
     protected void flushTLBEntry(int virtualAddr) {
         int page = virtualAddr >>> 12;
+        if(supportsTlbTestRegisters()) {int slot=findTestTlbPage(page);if(slot>=0)testTlbTags[slot]&=~0x800;}
         int idx = page & (TLB_SIZE - 1);
         if (tlbValid[idx] && tlbVirtual[idx] == page) {
             tlbValid[idx] = false;
@@ -585,6 +718,10 @@ abstract class I486Base extends Processor {
         return translateAddressTLBMiss(linear, false);
     }
 
+    /** The 386 reads reserved CR0 bits as ones, including the later WP bit.
+     * Their readback must not enable the 486 supervisor write-protection feature. */
+    protected boolean hasSupervisorWriteProtection() { return true; }
+
     protected int translateAddressWrite(int linear) {
         if (!pagingEnabled) {
             return linear & a20Mask;
@@ -605,7 +742,7 @@ abstract class I486Base extends Processor {
             // nicht beim TLB-Fill aus einem damaligen CPL heraus fest verdrahtet
             // werden. Sonst kann ein CPL0-Zugriff eine read-only User-Seite als
             // schreibbar cachen und spaeter CPL3-Schreibschutz umgehen.
-            if (!tlbWritable[idx] && (cpl == 3 || (cr0 & CR0_WP) != 0)) {
+            if (!tlbWritable[idx] && (cpl == 3 || ((cr0 & CR0_WP) != 0 && hasSupervisorWriteProtection()))) {
                 cr2 = linear;
                 throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
             }
@@ -635,9 +772,12 @@ abstract class I486Base extends Processor {
             }
         }
         tlbDirty[idx] = true;
+        if(supportsTlbTestRegisters()) {int slot=findTestTlbPage(tlbVirtual[idx]);if(slot>=0)testTlbTags[slot]|=0x400;}
     }
 
     private int translateAddressTLBMiss(int linear, boolean isWrite) {
+        if(supportsTlbTestRegisters() && restoreTestTlbPage(linear))
+            return isWrite ? translateAddressWrite(linear) : translateAddress(linear);
         int page = linear >>> 12;
         int idx = page & (TLB_SIZE - 1);
 
@@ -661,7 +801,7 @@ abstract class I486Base extends Processor {
                 cr2 = linear;
                 throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
             }
-            if (isWrite && !pageWrite && (cpl == 3 || (cr0 & CR0_WP) != 0)) {
+            if (isWrite && !pageWrite && (cpl == 3 || ((cr0 & CR0_WP) != 0 && hasSupervisorWriteProtection()))) {
                 cr2 = linear;
                 throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
             }
@@ -682,7 +822,8 @@ abstract class I486Base extends Processor {
             tlbPdeAddress[idx] = pdAddr;
             tlbPteAddress[idx] = -1;
 
-            return (physPage | (linear & 0xFFF)) & a20Mask;
+            recordTestTlbFill(idx);
+        return (physPage | (linear & 0xFFF)) & a20Mask;
         }
 
         int ptIdx = (linear >>> 12) & 0x3FF;
@@ -706,7 +847,7 @@ abstract class I486Base extends Processor {
                 cr2 = linear;
                 throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
             }
-            if (cpl < 3 && (cr0 & CR0_WP) != 0 && !pageWrite) {
+            if (cpl < 3 && ((cr0 & CR0_WP) != 0 && hasSupervisorWriteProtection()) && !pageWrite) {
                 cr2 = linear;
                 throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
             }
@@ -739,6 +880,7 @@ abstract class I486Base extends Processor {
         tlbPdeAddress[idx] = pdAddr;
         tlbPteAddress[idx] = ptAddr;
 
+        recordTestTlbFill(idx);
         return (physPage | (linear & 0xFFF)) & a20Mask;
     }
 
@@ -792,7 +934,7 @@ abstract class I486Base extends Processor {
         int page = linear >>> 12;
         int idx = page & (TLB_SIZE - 1);
         if (tlbValid[idx] && tlbVirtual[idx] == page) {
-            if (isWrite && !tlbWritable[idx] && (cr0 & CR0_WP) != 0) {
+            if (isWrite && !tlbWritable[idx] && ((cr0 & CR0_WP) != 0 && hasSupervisorWriteProtection())) {
                 cr2 = linear;
                 throw new CpuException(EXC_PAGE_FAULT, 0x03);
             }
@@ -802,6 +944,7 @@ abstract class I486Base extends Processor {
             return (tlbPhysical[idx] | (linear & 0xFFF)) & a20Mask;
         }
 
+        if(supportsTlbTestRegisters() && restoreTestTlbPage(linear))return translateSystemAddress(linear,isWrite);
         int errorCode = isWrite ? 0x02 : 0x00; // Supervisor-Zugriff, kein U/S-Bit
         int pdIdx = (linear >>> 22) & 0x3FF;
         int pdAddr = (cr3 & 0xFFFFF000) | (pdIdx << 2);
@@ -813,7 +956,7 @@ abstract class I486Base extends Processor {
 
         if ((pde & 0x80) != 0 && (cr4 & CR4_PSE) != 0) {
             boolean pageWrite = (pde & 0x02) != 0;
-            if (isWrite && !pageWrite && (cr0 & CR0_WP) != 0) {
+            if (isWrite && !pageWrite && ((cr0 & CR0_WP) != 0 && hasSupervisorWriteProtection())) {
                 cr2 = linear;
                 throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
             }
@@ -834,7 +977,8 @@ abstract class I486Base extends Processor {
             tlbPdeAddress[idx] = pdAddr;
             tlbPteAddress[idx] = -1;
 
-            return (physPage | (linear & 0xFFF)) & a20Mask;
+            recordTestTlbFill(idx);
+        return (physPage | (linear & 0xFFF)) & a20Mask;
         }
 
         int ptIdx = (linear >>> 12) & 0x3FF;
@@ -846,7 +990,7 @@ abstract class I486Base extends Processor {
         }
 
         boolean pageWrite = ((pde & 0x02) != 0) && ((pte & 0x02) != 0);
-        if (isWrite && !pageWrite && (cr0 & CR0_WP) != 0) {
+        if (isWrite && !pageWrite && ((cr0 & CR0_WP) != 0 && hasSupervisorWriteProtection())) {
             cr2 = linear;
             throw new CpuException(EXC_PAGE_FAULT, errorCode | 0x01);
         }
@@ -873,6 +1017,7 @@ abstract class I486Base extends Processor {
         tlbPdeAddress[idx] = pdAddr;
         tlbPteAddress[idx] = ptAddr;
 
+        recordTestTlbFill(idx);
         return (physPage | (linear & 0xFFF)) & a20Mask;
     }
 
@@ -1084,6 +1229,7 @@ abstract class I486Base extends Processor {
     protected int readMem8(int seg, int offset) {
         checkSegmentAccess(seg, offset, 1, false);
         int linear = linearAddress(seg, offset);
+        if (debugRecording && (dr7 & 255) != 0) recordDebugData(linear, 1, false);
         int phys = translateAddress(linear);
         cycle();
         return boardDirectreadByte(phys) & 0xFF;
@@ -1092,6 +1238,7 @@ abstract class I486Base extends Processor {
     protected void writeMem8(int seg, int offset, int val) {
         checkSegmentAccess(seg, offset, 1, true);
         int linear = linearAddress(seg, offset);
+        if (debugRecording && (dr7 & 255) != 0) recordDebugData(linear, 1, true);
         int phys = translateAddressWrite(linear);
         rememberVmStackWrite(linear, 1, val);
         traceWin95LowWrite(linear, phys, 1, val);
@@ -1102,6 +1249,7 @@ abstract class I486Base extends Processor {
     protected int readMem16(int seg, int offset) {
         checkSegmentAccess(seg, offset, 2, false);
         int linear = linearAddress(seg, offset);
+        if (debugRecording && (dr7 & 255) != 0) recordDebugData(linear, 2, false);
         if (sameLinearPage(linear, 2)) {
             int phys = translateAddress(linear);
             cycle();
@@ -1119,6 +1267,7 @@ abstract class I486Base extends Processor {
     protected void writeMem16(int seg, int offset, int val) {
         checkSegmentAccess(seg, offset, 2, true);
         int linear = linearAddress(seg, offset);
+        if (debugRecording && (dr7 & 255) != 0) recordDebugData(linear, 2, true);
         if (sameLinearPage(linear, 2)) {
             int phys = translateAddressWrite(linear);
             rememberVmStackWrite(linear, 2, val);
@@ -1144,6 +1293,7 @@ abstract class I486Base extends Processor {
     protected int readMem32(int seg, int offset) {
         checkSegmentAccess(seg, offset, 4, false);
         int linear = linearAddress(seg, offset);
+        if (debugRecording && (dr7 & 255) != 0) recordDebugData(linear, 4, false);
         if (sameLinearPage(linear, 4)) {
             int phys = translateAddress(linear);
             cycle();
@@ -1165,6 +1315,7 @@ abstract class I486Base extends Processor {
     protected void writeMem32(int seg, int offset, int val) {
         checkSegmentAccess(seg, offset, 4, true);
         int linear = linearAddress(seg, offset);
+        if (debugRecording && (dr7 & 255) != 0) recordDebugData(linear, 4, true);
         if (sameLinearPage(linear, 4)) {
             int phys = translateAddressWrite(linear);
             rememberVmStackWrite(linear, 4, val);
@@ -1607,9 +1758,7 @@ abstract class I486Base extends Processor {
     protected void setFlagsLogic8(int result) {
         result &= 0xFF;
         eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
-                | ((result & 0x80) != 0 ? FLAG_SF : 0)
-                | (result == 0 ? FLAG_ZF : 0)
-                | (PARITY[result & 0xFF] ? FLAG_PF : 0);
+                | BYTE_FLAGS[result & 255];
     }
 
     protected void setFlagsLogic16(int result) {
@@ -1617,14 +1766,14 @@ abstract class I486Base extends Processor {
         eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
                 | ((result & 0x8000) != 0 ? FLAG_SF : 0)
                 | (result == 0 ? FLAG_ZF : 0)
-                | (PARITY[result & 0xFF] ? FLAG_PF : 0);
+                | PARITY_FLAGS[result & 255];
     }
 
     protected void setFlagsLogic32(int result) {
         eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
                 | ((result & 0x80000000) != 0 ? FLAG_SF : 0)
                 | (result == 0 ? FLAG_ZF : 0)
-                | (PARITY[result & 0xFF] ? FLAG_PF : 0);
+                | PARITY_FLAGS[result & 255];
     }
 
     /* ====================================================================
@@ -1632,34 +1781,36 @@ abstract class I486Base extends Processor {
      * ==================================================================== */
     protected void setFlagsAdd8(int a, int b, int result) {
         int r = result & 0xFF;
-        setCF((result & 0x100) != 0);
-        setOF(((~(a ^ b)) & (a ^ result) & 0x80) != 0);
-        setAF(((a ^ b ^ result) & 0x10) != 0);
-        setSF((r & 0x80) != 0);
-        setZF(r == 0);
-        setPF(PARITY[r]);
+        // Keep control flags intact; publish the arithmetic flags together.
+        eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
+                | ((result & 0x100) != 0 ? FLAG_CF : 0)
+                | (((~(a ^ b) & (a ^ result) & 0x80) != 0) ? FLAG_OF : 0)
+                | ((a ^ b ^ result) & FLAG_AF)
+                | BYTE_FLAGS[r & 255];
     }
 
     protected void setFlagsAdd16(int a, int b, int result) {
         int r = result & 0xFFFF;
-        setCF((result & 0x10000) != 0);
-        setOF(((~(a ^ b)) & (a ^ result) & 0x8000) != 0);
-        setAF(((a ^ b ^ result) & 0x10) != 0);
-        setSF((r & 0x8000) != 0);
-        setZF(r == 0);
-        setPF(PARITY[r & 0xFF]);
+        // Keep control flags intact; publish the arithmetic flags together.
+        eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
+                | ((result & 0x10000) != 0 ? FLAG_CF : 0)
+                | (((~(a ^ b) & (a ^ result) & 0x8000) != 0) ? FLAG_OF : 0)
+                | ((a ^ b ^ result) & FLAG_AF)
+                | ((r & 0x8000) != 0 ? FLAG_SF : 0)
+                | (r == 0 ? FLAG_ZF : 0)
+                | PARITY_FLAGS[r & 255];
     }
 
     protected void setFlagsAdd32(int a, int b, int result) {
-        long al = a & 0xFFFFFFFFL;
-        long bl = b & 0xFFFFFFFFL;
-        long rl = al + bl;
-        setCF(rl > 0xFFFFFFFFL);
-        setOF(((~(a ^ b)) & (a ^ result) & 0x80000000) != 0);
-        setAF(((a ^ b ^ result) & 0x10) != 0);
-        setSF((result & 0x80000000) != 0);
-        setZF(result == 0);
-        setPF(PARITY[result & 0xFF]);
+        int r = result;
+        // Keep control flags intact; publish the arithmetic flags together.
+        eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
+                | (((a & 0xFFFFFFFFL) + (b & 0xFFFFFFFFL)) > 0xFFFFFFFFL ? FLAG_CF : 0)
+                | (((~(a ^ b) & (a ^ result) & 0x80000000) != 0) ? FLAG_OF : 0)
+                | ((a ^ b ^ result) & FLAG_AF)
+                | ((r & 0x80000000) != 0 ? FLAG_SF : 0)
+                | (r == 0 ? FLAG_ZF : 0)
+                | PARITY_FLAGS[r & 255];
     }
 
     /* ====================================================================
@@ -1667,33 +1818,36 @@ abstract class I486Base extends Processor {
      * ==================================================================== */
     protected void setFlagsSub8(int a, int b, int result) {
         int r = result & 0xFF;
-        setCF((a & 0xFF) < (b & 0xFF));
-        setOF(((a ^ b) & (a ^ result) & 0x80) != 0);
-        setAF(((a ^ b ^ result) & 0x10) != 0);
-        setSF((r & 0x80) != 0);
-        setZF(r == 0);
-        setPF(PARITY[r]);
+        // Keep control flags intact; publish the arithmetic flags together.
+        eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
+                | ((a & 0xFF) < (b & 0xFF) ? FLAG_CF : 0)
+                | ((((a ^ b) & (a ^ result) & 0x80) != 0) ? FLAG_OF : 0)
+                | ((a ^ b ^ result) & FLAG_AF)
+                | BYTE_FLAGS[r & 255];
     }
 
     protected void setFlagsSub16(int a, int b, int result) {
         int r = result & 0xFFFF;
-        setCF((a & 0xFFFF) < (b & 0xFFFF));
-        setOF(((a ^ b) & (a ^ result) & 0x8000) != 0);
-        setAF(((a ^ b ^ result) & 0x10) != 0);
-        setSF((r & 0x8000) != 0);
-        setZF(r == 0);
-        setPF(PARITY[r & 0xFF]);
+        // Keep control flags intact; publish the arithmetic flags together.
+        eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
+                | ((a & 0xFFFF) < (b & 0xFFFF) ? FLAG_CF : 0)
+                | ((((a ^ b) & (a ^ result) & 0x8000) != 0) ? FLAG_OF : 0)
+                | ((a ^ b ^ result) & FLAG_AF)
+                | ((r & 0x8000) != 0 ? FLAG_SF : 0)
+                | (r == 0 ? FLAG_ZF : 0)
+                | PARITY_FLAGS[r & 255];
     }
 
     protected void setFlagsSub32(int a, int b, int result) {
-        long al = a & 0xFFFFFFFFL;
-        long bl = b & 0xFFFFFFFFL;
-        setCF(al < bl);
-        setOF(((a ^ b) & (a ^ result) & 0x80000000) != 0);
-        setAF(((a ^ b ^ result) & 0x10) != 0);
-        setSF((result & 0x80000000) != 0);
-        setZF(result == 0);
-        setPF(PARITY[result & 0xFF]);
+        int r = result;
+        // Keep control flags intact; publish the arithmetic flags together.
+        eflags = (eflags & ~(FLAG_CF | FLAG_OF | FLAG_AF | FLAG_SF | FLAG_ZF | FLAG_PF))
+                | ((a & 0xFFFFFFFFL) < (b & 0xFFFFFFFFL) ? FLAG_CF : 0)
+                | ((((a ^ b) & (a ^ result) & 0x80000000) != 0) ? FLAG_OF : 0)
+                | ((a ^ b ^ result) & FLAG_AF)
+                | ((r & 0x80000000) != 0 ? FLAG_SF : 0)
+                | (r == 0 ? FLAG_ZF : 0)
+                | PARITY_FLAGS[r & 255];
     }
 
     /* ====================================================================
@@ -1851,6 +2005,7 @@ abstract class I486Base extends Processor {
                 loadSegmentProtected(idx, val);
                 if (idx == SEG_SS) {
                     inhibitInterrupt = true;
+                    debugSuppressNext = true;
                     stackSize32 = (ssDesc & (1L << 54)) != 0;
                 }
                 return;
@@ -1869,6 +2024,7 @@ abstract class I486Base extends Processor {
             case SEG_SS:
                 ss = val; ssBase = val << 4; ssLimit = 0xFFFF; ssDesc = 0;
                 inhibitInterrupt = true;
+                    debugSuppressNext = true;
                 stackSize32 = false;
                 break;
             case SEG_DS:
@@ -2441,10 +2597,12 @@ abstract class I486Base extends Processor {
     }
 
     protected void raiseInterruptRealMode(int vector) {
+        debugRecording = false;
+        if (vector == EXC_DEBUG) dr7 &= ~0x2000;
         push16(eflags & 0xFFFF);
         push16(cs);
         push16(eip & 0xFFFF);
-        eflags &= ~(FLAG_IF | FLAG_TF | FLAG_AC);
+        eflags &= ~(FLAG_IF | FLAG_TF | FLAG_AC | FLAG_RF);
         int addr = vector * 4;
         int newIP;
         int newCS;
@@ -2504,6 +2662,8 @@ abstract class I486Base extends Processor {
 
     protected void raiseInterruptProtected(int vector, boolean isExternal,
                                            boolean hasErrorCode, int errorCode) {
+        debugRecording = false;
+        if (vector == EXC_DEBUG) dr7 &= ~0x2000;
         raiseInterruptProtected(vector, isExternal, hasErrorCode, errorCode, false);
     }
 
@@ -3129,6 +3289,15 @@ abstract class I486Base extends Processor {
             return;
         }
 
+        boolean debugShadow = debugSuppressNext;
+        boolean debugActive = debugShadow || (dr7 & 0x20ff) != 0
+                || (eflags & (FLAG_TF | FLAG_RF)) != 0;
+        debugSuppressNext = false;
+        if (debugActive) {
+            if (!debugShadow) { debugDataMatches = 0; debugDataEnabled = false; }
+            debugSingleStepAtStart = (eflags & FLAG_TF) != 0;
+            debugRecording = true;
+        }
         inhibitInterrupt = false;
         int savedEIP = eip;
         int savedCS = cs;
@@ -3166,7 +3335,27 @@ abstract class I486Base extends Processor {
         repProgressCommitted = false;
 
         try {
+            if (!debugShadow && (eflags & FLAG_RF) == 0 && (dr7 & 255) != 0) {
+                int matches = executionBreakpointMatches(csBase + eip);
+                if (enabledDebugMatch(matches)) {
+                    dr6 |= matches;
+                    debugFault = true;
+                    throw new CpuException(EXC_DEBUG);
+                }
+            }
             executeInstruction();
+            if (debugActive || debugTaskTrapPending) {
+                boolean debugCompleted = debugRecording;
+                debugRecording = false;
+                if (!debugKeepResumeFlag) eflags &= ~FLAG_RF;
+                int debugStatus = debugDataEnabled ? debugDataMatches : 0;
+                if (debugSingleStepAtStart && debugCompleted && !debugTaskSwitched) debugStatus |= 0x4000;
+                if (debugTaskTrapPending) debugStatus |= 0x8000;
+                if ((debugCompleted || debugTaskTrapPending) && !debugSuppressNext && debugStatus != 0) {
+                    dr6 |= debugStatus;
+                    throw new CpuException(EXC_DEBUG);
+                }
+            }
             if (TRACE_VM_TRANSITIONS
                     && ((instructionSnapshot.eflags ^ eflags) & FLAG_VM) != 0) {
                 System.err.printf("[I486] VM %s->%s at %04X:%08X bytes=%s "
@@ -3187,6 +3376,15 @@ abstract class I486Base extends Processor {
                         Boolean.toString(pagingEnabled));
             }
         } catch (CpuException e) {
+            debugRecording = false;
+            if (e.vector == EXC_DEBUG) {
+                halted = false;
+                dr7 &= ~0x2000; // GD is released on debug-handler entry.
+                if (debugFault) {
+                    eip = savedEIP; cs = savedCS; csBase = savedCSBase;
+                    eflags |= FLAG_RF;
+                }
+            }
             profileCpuException(e, savedCS, savedCSBase, savedEIP);
             if (TRACE_EXCEPTIONS) {
                 System.out.printf("[I486] EXC #%02X err=%04X at %04X:%08X bytes=%s "
@@ -3220,6 +3418,12 @@ abstract class I486Base extends Processor {
                     restoreCpu(instructionSnapshot);
                 }
             }
+            // Fault frames carry RF so retrying the faulting instruction does
+            // not re-enter an instruction-address breakpoint first. Traps
+            // (INT3/INTO/data/TF) and aborts do not acquire RF this way.
+            if (e.vector != EXC_DEBUG && e.vector != EXC_BREAKPOINT
+                    && e.vector != EXC_OVERFLOW && e.vector != EXC_DOUBLE_FAULT)
+                eflags |= FLAG_RF;
             try {
                 if (inExceptionHandler) {
                     int prevVec = lastExceptionVector;
@@ -3285,6 +3489,10 @@ abstract class I486Base extends Processor {
         } catch (TripleFaultException tf) {
             reset();
         } finally {
+            if (debugActive || debugKeepResumeFlag || debugTaskSwitched || debugTaskTrapPending) {
+                debugRecording = debugFault = debugKeepResumeFlag = false;
+                debugTaskSwitched = debugTaskTrapPending = debugSingleStepAtStart = false;
+            }
             lazySnapshotActive=false;
         }
     }

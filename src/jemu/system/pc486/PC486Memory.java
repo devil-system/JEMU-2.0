@@ -168,7 +168,7 @@ final class PC486Memory extends Memory {
     }
 
     boolean hasInt13HardDisk(int drive) {
-        int index = drive - 0x80;
+        int index = int13HardDiskSlot(drive);
         if (index < 0 || index > 3) {
             return false;
         }
@@ -178,7 +178,7 @@ final class PC486Memory extends Memory {
 
     boolean readInt13HardDiskSectors(int drive, long lba, int count,
             byte[] destination, int destinationOffset) {
-        int index = drive - 0x80;
+        int index = int13HardDiskSlot(drive);
         if (index < 0 || index > 3) {
             return false;
         }
@@ -189,7 +189,7 @@ final class PC486Memory extends Memory {
 
     boolean writeInt13HardDiskSectors(int drive, long lba, int count,
             byte[] source, int sourceOffset) {
-        int index = drive - 0x80;
+        int index = int13HardDiskSlot(drive);
         if (index < 0 || index > 3) {
             return false;
         }
@@ -199,7 +199,7 @@ final class PC486Memory extends Memory {
     }
 
     int getInt13HardDiskSectorCount(int drive) {
-        int index = drive - 0x80;
+        int index = int13HardDiskSlot(drive);
         if (index < 0 || index > 3) {
             return 0;
         }
@@ -209,16 +209,26 @@ final class PC486Memory extends Memory {
 
     int getInt13HardDiskCount() {
         int count = 0;
-        for (int drive = 0x80; drive <= 0x83; drive++) {
-            if (hasInt13HardDisk(drive)) {
-                count++;
-            }
+        for (int slot = 0; slot < 4; slot++) {
+            PC486IDEChannel channel = slot < 2 ? primaryIde : secondaryIde;
+            if (channel.hasHardDiskImage(slot & 1)) count++;
         }
         return count;
     }
 
+    /** BIOS numbers enumerate disks, not empty controller slots. */
+    private int int13HardDiskSlot(int drive) {
+        int ordinal = drive - 0x80;
+        if (ordinal < 0 || ordinal > 3) return -1;
+        for (int slot = 0; slot < 4; slot++) {
+            PC486IDEChannel channel = slot < 2 ? primaryIde : secondaryIde;
+            if (channel.hasHardDiskImage(slot & 1) && ordinal-- == 0) return slot;
+        }
+        return -1;
+    }
+
     boolean getInt13HardDiskGeometry(int drive, int[] values) {
-        int index = drive - 0x80;
+        int index = int13HardDiskSlot(drive);
         if (index < 0 || index > 3) {
             return false;
         }
@@ -232,8 +242,10 @@ final class PC486Memory extends Memory {
             interWave.reset();
         }
         parallel.reset();
-        port92 = 0x02;
-        a20Enabled = true;
+        // The 386 AMI firmware uses the KBC gate. A fast gate forced high
+        // would prevent HIMEM from disabling A20 through the keyboard controller.
+        port92 = pci.is386Board() ? 0 : 0x02;
+        a20Enabled = (port92 & 2) != 0;
         keyboardA20Enabled = true;
         updateCpuA20();
         lastPostCode = 0;
@@ -313,6 +325,12 @@ final class PC486Memory extends Memory {
         if(vga.handlesLinearMemory(address))return vga.readLinearMemory(address);
         if (address >= 0 && address < installedRamBytes
                 && (address < 0xa0000 || address >= 0x100000)) return ram[address] & 255;
+        return readMappedByte(address);
+    }
+
+    // Keep the ordinary RAM entry small enough for HotSpot to inline into
+    // instruction fetches. Device/ROM decoding retains its original order.
+    private int readMappedByte(int address) {
         long a = address & 0xFFFFFFFFL;
 
         if (isResetBios(a)) {
@@ -367,6 +385,10 @@ final class PC486Memory extends Memory {
             ram[address] = (byte) value;
             return value;
         }
+        return writeMappedByte(address, value);
+    }
+
+    private int writeMappedByte(int address, int value) {
         long a = address & 0xFFFFFFFFL;
 
         if (WATCH_PHYSICAL != -1 && cpu != null && cpu.isPagingEnabled()
@@ -548,7 +570,7 @@ final class PC486Memory extends Memory {
 
         // ─── SiS-496 CPU-Level-Konfiguration (Index 0x22 / Daten 0x23) ───
         // Wird vom BIOS u. a. zur CPU-Typ-Erkennung genutzt (Register 0xBF).
-        if (port == 0x22 || port == 0x23) {
+        if (port == 0x22 || port == 0x23 || port == 0x24) {
             return pci.readPort(port);
         }
 
@@ -726,7 +748,7 @@ final class PC486Memory extends Memory {
         if(port>=0x378&&port<=0x37f){parallel.writePort(port,value);return;}
 
         // ─── SiS-496 CPU-Level-Konfiguration (Index 0x22 / Daten 0x23) ───
-        if (port == 0x22 || port == 0x23) {
+        if (port == 0x22 || port == 0x23 || port == 0x24) {
             pci.writePort(port, value);
             return;
         }

@@ -7,7 +7,7 @@ JEMU.jar: Programm ohne eingebettete ROM-Dateien oder Spielmedien.
 src/: Java-Sourcen und Programmressourcen ohne ROM-Dateien und Medien.
 system/<system>/rom/: externe ROMs; Unterordner, z.B. pc486/rom/video,
 muessen erhalten bleiben. ROMs werden zuerst neben dem JAR gesucht.
-system/<system>/file/: leerer Ordner fuer eigene Programme/Spiele.
+system/<system>/file/: eigene Programme/Spiele und freigegebene NC-Karten.
 state/, save/ und ggf. hdd/: leer; keine persoenlichen Daten uebernommen.
 
 Amiga: Kickstarts liegen gemeinsam in system/amiga/rom/.
@@ -29,7 +29,3 @@ Eine gespeicherte Computerauswahl hat weiterhin Vorrang.
 English installation guide: ROM_SETUP_EN.txt
 Quick system / files / folder list: ROM_LIST_EN.md
 Firmware redistribution notes: ROM_RIGHTS_EN.txt
-
-SymbOS NC100/NC200: official card images included with permission from Prodatron.
-See AMSTRAD_NC_EN.md; insert the matching system/nc100/file/SymbOS.card or
-system/nc200/file/SymbOS.card, then Extras > Boot memory card (Function+X).

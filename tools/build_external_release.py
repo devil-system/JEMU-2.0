@@ -42,6 +42,42 @@ def copy_bundled_media(out, root):
         ignore.write_text(existing.rstrip() + '\n# Explicitly permitted original distribution media.\n' + '\n'.join(missing) + '\n', encoding='utf-8')
 
 CHANGED = [
+    "jemu/system/cpc/CPCPlusASIC.java",
+    "jemu/system/n64/N64State.java",
+    "jemu/system/n64/N64SoundPlayer.java",
+    "jemu/system/n64/N64RDP.java",
+    "jemu/system/n64/N64Memory.java",
+    "jemu/system/n64/N64RSP.java",
+    "jemu/core/cpu/MC68000.java",
+    "jemu/core/cpu/MC68020.java",
+    "jemu/system/n64/N64Video.java",
+    "jemu/system/n64/R4300i.java",
+    "jemu/system/cpc/CPCV9990.java",
+    "jemu/tools/plusvideo/V9990Video.java",
+    "jemu/tools/plusvideo/V9990PatternVideo.java",
+    "jemu/tools/plusvideo/V9990VideoPlayer.java",
+    "jemu/tools/plusvideo/ClassicVideoPalette.java",
+    "jemu/tools/plusvideo/PlusVideoPlayer.java",
+    "jemu/tools/plusvideo/PlusVideoM4Player.java",
+    "jemu/tools/plusvideo/PlusVideoCodec.java",
+    "jemu/tools/plusvideo/PlusVideoM4.java",
+    "jemu/tools/plusvideo/PlusVideoConverter.java",
+    "jemu/tools/plusvideo/PlusVideoFrame.java",
+
+    "jemu/system/pc486/PC486AudioWorker.java",
+    "jemu/system/pc486/PC486SoundBlaster.java",
+    "jemu/ui/DisplayFrame.java",
+    "jemu/ui/DisplayFramePipeline.java",
+    'jemu/core/cpu/I386.java',
+    'jemu/core/cpu/I486Base.java',
+    'jemu/core/cpu/I486.java',
+    'jemu/system/pc486/PC386CPU.java',
+    'jemu/system/pc486/PC486CPU.java',
+    'jemu/system/pc486/PC486CMOS.java',
+    'jemu/system/pc486/PC486Memory.java',
+    'jemu/system/pc486/PC486PCI.java',
+    'jemu/system/pc486/PC486SaveState.java',
+
     "jemu/system/cbm2/IEEE488Bus.java",
     "jemu/system/cbm2/IEEE488DriveService.java",
     "jemu/system/cbm2/MOS653x.java",
@@ -398,7 +434,7 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md', 'CASSETTE_EN.md', 'SHARP_MZ_EN.md', 'NKC_EN.md', 'AMSTRAD_NC_EN.md'):
+    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md', 'CASSETTE_EN.md', 'SHARP_MZ_EN.md', 'NKC_EN.md', 'AMSTRAD_NC_EN.md', 'PC386_EN.md', 'PLUS_VIDEO_EN.md', 'X86_DEBUG_EN.md', 'CBM2_EN.md', 'IEEE_DRIVES_EN.md', 'OSBORNE_EN.md', 'BASIC_WORKBENCH.md'):
         if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
             shutil.copy2(ROOT / name, out / name)
     for name in ('CloantoRomTest.java', 'RELEASE_README.md'):

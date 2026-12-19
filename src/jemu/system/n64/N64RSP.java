@@ -15,7 +15,7 @@ public final class N64RSP extends Device {
     private final int[] r=new int[32];
     private final short[][] v=new short[32][8];
     private final long[] acc=new long[8];
-    private final int[] aliasedVT=new int[8];
+    private final short[] aliasedVT=new short[8];
     private int vco,vcc,vce,pc,nextPC,divIn,divOut;private boolean divDP;
     private static final int[] RECIPROCAL=new int[512],INVERSE_SQRT=new int[512];
     static{RECIPROCAL[0]=0xffff;for(int i=1;i<512;i++){long a=i+512L,b=(1L<<34)/a;RECIPROCAL[i]=(int)((b+1)>>>8)&0xffff;}for(int i=0;i<512;i++){int shift=(i&1);long a=(i+512L)>>>shift,b=1L<<17;while(a*(b+1)*(b+1)<(1L<<44))b++;INVERSE_SQRT[i]=(int)(b>>>1)&0xffff;}}
@@ -77,12 +77,103 @@ public final class N64RSP extends Device {
     private static int reciprocal(int input){int mask=input>>31,data=input^mask;if(input>-32768)data-=mask;if(data==0)return 0x7fffffff;if(input==-32768)return 0xffff0000;int shift=Integer.numberOfLeadingZeros(data),index=(int)(((long)data<<shift)&0x7fc00000L)>>>22,result=(0x10000|RECIPROCAL[index])<<14;return(result>>>(31-shift))^mask;}
     private static int inverseSqrt(int input){int mask=input>>31,data=input^mask;if(input>-32768)data-=mask;if(data==0)return 0x7fffffff;if(input==-32768)return 0xffff0000;int shift=Integer.numberOfLeadingZeros(data),index=(int)(((long)data<<shift)&0x7fc00000L)>>>22,result=(0x10000|INVERSE_SQRT[(index&0x1fe)|(shift&1)])<<14;return(result>>>((31-shift)>>>1))^mask;}
     private void vectorDivide(int op,int e,int vt,int d,int vd,int fn){if(fn==55)return;for(int i=0;i<8;i++)setAccLow(i,v[vt][E[e][i]]);int source=v[vt][e&7],dest=d&7,result;if(fn==51){v[vd][dest]=v[vt][E[e][dest]];return;}if(fn==50||fn==54){divDP=true;divIn=(short)source;v[vd][dest]=(short)divOut;return;}int input=divDP&&(fn==49||fn==53)?(divIn<<16)|(source&0xffff):(short)source;result=fn==52||fn==53?inverseSqrt(input):reciprocal(input);divDP=false;divOut=(short)(result>>>16);v[vd][dest]=(short)result;}
-    private void vectorALU(int op){int e=(op>>>21)&15,vt=(op>>>16)&31,vs=(op>>>11)&31,vd=(op>>>6)&31,fn=op&63;if(PROFILE_COUNTERS)vectorCount[fn]++;if(!supportsVectorFunction(fn)){unsupported((pc-4)&0xffc,op);return;}if(fn>=48&&fn<=55){vectorDivide(op,e,vt,vs,vd,fn);return;}int oldVco=vco,oldVcc=vcc,oldVce=vce,newVco=0,newVcc=0,newVce=0;short[] sourceS=v[vs],sourceT=v[vt],dest=v[vd];int[] elements=E[e];boolean aliasedShuffle=vd==vt&&e>=2;if(aliasedShuffle)for(int i=0;i<8;i++)aliasedVT[i]=sourceT[elements[i]];
-        for(int i=0;i<8;i++){int a=sourceS[i],b=aliasedShuffle?aliasedVT[i]:sourceT[elements[i]],z=0;long q;
-            switch(fn){case 0:q=clip48((long)a*b*2+0x8000);acc[i]=q;z=sat(q>>16);break;case 1:q=clip48((long)a*b*2+0x8000);acc[i]=q;z=clampUnsignedMiddle(q);break;
-            case 4:q=(long)(a&0xffff)*(b&0xffff);z=(int)(q>>>16);acc[i]=z&0xffffL;break;case 5:q=clip48((long)a*(b&0xffff));acc[i]=q;z=(int)(q>>16);break;case 6:q=clip48((long)(a&0xffff)*b);acc[i]=q;z=(int)q;break;case 7:q=clip48((long)a*b<<16);acc[i]=q;z=sat(q>>16);break;
-            case 8:q=clip48(acc[i]+(long)a*b*2);acc[i]=q;z=sat(q>>16);break;case 9:q=clip48(acc[i]+(long)a*b*2);acc[i]=q;z=clampUnsignedMiddle(q);break;case 12:q=clip48(acc[i]+(((long)(a&0xffff)*(b&0xffff))>>>16));acc[i]=q;z=clampUnsignedLow(q);break;case 13:q=clip48(acc[i]+(long)a*(b&0xffff));acc[i]=q;z=sat(q>>16);break;case 14:q=clip48(acc[i]+(long)(a&0xffff)*b);acc[i]=q;z=clampUnsignedLow(q);break;case 15:q=clip48(acc[i]+((long)a*b<<16));acc[i]=q;z=sat(q>>16);break;
-            case 16:{int raw=a+b+((vco>>>i)&1);setAccLow(i,raw);z=sat(raw);break;}case 17:{int raw=a-b-((vco>>>i)&1);setAccLow(i,raw);z=sat(raw);break;}case 19:{int raw=a<0?-b:a==0?0:b;setAccLow(i,raw);z=sat(raw);break;}
+    private void vectorALU(int op){int e=(op>>>21)&15,vt=(op>>>16)&31,vs=(op>>>11)&31,vd=(op>>>6)&31,fn=op&63;if(PROFILE_COUNTERS)vectorCount[fn]++;if(!supportsVectorFunction(fn)){unsupported((pc-4)&0xffc,op);return;}if(fn>=48&&fn<=55){vectorDivide(op,e,vt,vs,vd,fn);return;}int oldVco=vco,oldVcc=vcc,oldVce=vce,newVco=0,newVcc=0,newVce=0;short[] sourceS=v[vs],sourceT=v[vt],dest=v[vd];int[] elements=E[e];if(vd==vt&&e>=2){
+            System.arraycopy(sourceT,0,aliasedVT,0,8);
+            sourceT=aliasedVT;
+        }
+        // Select the operation once per vector. An aliased shuffle reads the
+        // original VT above, even when the destination also aliases VS.
+        switch(fn){
+            case 0:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48((long)a*b*2+0x8000);acc[i]=q;z=sat(q>>16);dest[i]=(short)z;
+                }
+                return;
+            case 1:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48((long)a*b*2+0x8000);acc[i]=q;z=clampUnsignedMiddle(q);dest[i]=(short)z;
+                }
+                return;
+            case 4:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=(long)(a&0xffff)*(b&0xffff);z=(int)(q>>>16);acc[i]=z&0xffffL;dest[i]=(short)z;
+                }
+                return;
+            case 5:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48((long)a*(b&0xffff));acc[i]=q;z=(int)(q>>16);dest[i]=(short)z;
+                }
+                return;
+            case 6:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48((long)(a&0xffff)*b);acc[i]=q;z=(int)q;dest[i]=(short)z;
+                }
+                return;
+            case 7:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48((long)a*b<<16);acc[i]=q;z=sat(q>>16);dest[i]=(short)z;
+                }
+                return;
+            case 8:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48(acc[i]+(long)a*b*2);acc[i]=q;z=sat(q>>16);dest[i]=(short)z;
+                }
+                return;
+            case 9:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48(acc[i]+(long)a*b*2);acc[i]=q;z=clampUnsignedMiddle(q);dest[i]=(short)z;
+                }
+                return;
+            case 12:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48(acc[i]+(((long)(a&0xffff)*(b&0xffff))>>>16));acc[i]=q;z=clampUnsignedLow(q);dest[i]=(short)z;
+                }
+                return;
+            case 13:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48(acc[i]+(long)a*(b&0xffff));acc[i]=q;z=sat(q>>16);dest[i]=(short)z;
+                }
+                return;
+            case 14:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48(acc[i]+(long)(a&0xffff)*b);acc[i]=q;z=clampUnsignedLow(q);dest[i]=(short)z;
+                }
+                return;
+            case 15:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    q=clip48(acc[i]+((long)a*b<<16));acc[i]=q;z=sat(q>>16);dest[i]=(short)z;
+                }
+                return;
+            case 16:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    int raw=a+b+((vco>>>i)&1);setAccLow(i,raw);z=sat(raw);dest[i]=(short)z;
+                }
+                vco=0;
+                return;
+            case 17:
+                for(int i=0;i<8;i++){
+                    int a=sourceS[i],b=sourceT[elements[i]],z;long q;
+                    int raw=a-b-((vco>>>i)&1);setAccLow(i,raw);z=sat(raw);dest[i]=(short)z;
+                }
+                vco=0;
+                return;
+        }
+        for(int i=0;i<8;i++){int a=sourceS[i],b=sourceT[elements[i]],z=0;long q;
+            switch(fn){
+            case 19:{int raw=a<0?-b:a==0?0:b;setAccLow(i,raw);z=sat(raw);break;}
             case 20:{int sum=(a&0xffff)+(b&0xffff);z=sum;setAccLow(i,sum);if(sum>0xffff)newVco|=1<<i;break;}case 21:{int diff=(a&0xffff)-(b&0xffff);z=diff;setAccLow(i,diff);if(diff<0)newVco|=1<<i;if((diff&0xffff)!=0)newVco|=1<<(i+8);break;}case 29:z=e==8?(int)(acc[i]>>32):e==9?(int)(acc[i]>>16):e==10?(int)acc[i]:0;break;
             case 32:{boolean select=a<b||(a==b&&((oldVco>>>(i+8))&1)!=0&&((oldVco>>>i)&1)!=0);z=select?a:b;if(select)newVcc|=1<<i;setAccLow(i,z);break;}
             case 33:{boolean select=a==b&&((oldVco>>>(i+8))&1)==0;z=select?a:b;if(select)newVcc|=1<<i;setAccLow(i,z);break;}
@@ -95,7 +186,7 @@ public final class N64RSP extends Device {
             case 40:z=a&b;setAccLow(i,z);break;case 41:z=~(a&b);setAccLow(i,z);break;case 42:z=a|b;setAccLow(i,z);break;case 43:z=~(a|b);setAccLow(i,z);break;case 44:z=a^b;setAccLow(i,z);break;case 45:z=~(a^b);setAccLow(i,z);break;case 51:z=b;setAccLow(i,z);break;default:z=0;break;}
             dest[i]=(short)z;
         }
-        if(fn==20||fn==21)vco=newVco;else if(fn==16||fn==17)vco=0;if(fn>=32&&fn<=35){vcc=newVcc;vco=0;}else if(fn==36){vcc=newVcc;vco=vce=0;}else if(fn==37){vcc=newVcc;vco=newVco;vce=newVce;}else if(fn==38){vcc=newVcc;vco=vce=0;}else if(fn==39)vco=0;
+        if(fn==20||fn==21)vco=newVco;if(fn>=32&&fn<=35){vcc=newVcc;vco=0;}else if(fn==36){vcc=newVcc;vco=vce=0;}else if(fn==37){vcc=newVcc;vco=newVco;vce=newVce;}else if(fn==38){vcc=newVcc;vco=vce=0;}else if(fn==39)vco=0;
     }
     private void unsupported(int at,int opcode){unsupportedCount++;lastUnsupportedPC=at&0xffc;lastUnsupportedOpcode=opcode;}
 }

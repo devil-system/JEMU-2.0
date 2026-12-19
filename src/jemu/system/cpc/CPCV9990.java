@@ -162,11 +162,24 @@ public final class CPCV9990 extends V9990 {
     private void renderNative(){
         int w=frameWidth(),h=frameHeight();String m=getModeName();if(nativeColors.length<w*h)nativeColors=new int[w*h];cachedSpriteY=-1;
         if(!isOutputActive()){Arrays.fill(nativeColors,0,w*h,getBackdropColor());return;}
-        for(int y=0;y<h;y++)for(int x=0;x<w;x++)nativeColors[y*w+x]=m.equals("P1")?p1(x,y):cursor(color(x+scrollX,rolledY(y,8191)),x,y);
+        if(m.equals("P1")){for(int y=0;y<h;y++)for(int x=0;x<w;x++)nativeColors[y*w+x]=p1(x,y);return;}
+        // Bitmap geometry and format are constant for this frame. Keep mode-name
+        // decoding, pitch and palette selection out of the per-pixel loop.
+        int pitch=width(),b=depth(),format=regs[13]>>>6,sx=Math.floorMod(scrollX,pitch);
+        boolean hires=m.equals("B4")||m.equals("B7");
+        int base=b==4?(hires?(regs[13]&3)*16:(regs[13]&15)*16):(hires?(regs[13]&7)*4:(regs[13]&15)*4);
+        for(int y=0;y<h;y++){int row=(rolledY(y,8191)&4095)*pitch,xx=sx;
+            for(int x=0;x<w;x++){int address=transform(((row+xx)*b)/8),value=vram[address]&255,c;
+                if(b==16)c=rgb((value|((vram[address^0x40000]&255)<<8))>>>5,(value|((vram[address^0x40000]&255)<<8))>>>10,value);
+                else if(b==8)c=format==0?paletteValues[value&63]:format==1?rgb(MAP_RG[value>>>2&7],MAP_RG[value>>>5&7],MAP_B[value&3]):rgb(value>>>3,value>>>3,value>>>3);
+                else{int pen=b==4?value>>>((xx&1)==0?4:0)&15:value>>>(6-2*(xx&3))&3;c=paletteValues[(base+pen+(hires?(xx&1)*32:0))&63];}
+                nativeColors[y*w+x]=spritesEnabled?cursor(c,x,y):c;if(++xx==pitch)xx=0;
+            }
+        }
     }
     public java.awt.image.BufferedImage renderNativeImage(){
-        renderNative();int w=frameWidth(),h=frameHeight();if(nativeImage==null||nativeImage.getWidth()!=w||nativeImage.getHeight()!=h)nativeImage=new java.awt.image.BufferedImage(w,h,java.awt.image.BufferedImage.TYPE_INT_RGB);
-        nativeImage.setRGB(0,0,w,h,nativeColors,0,w);return nativeImage;
+        int w=frameWidth(),h=frameHeight();if(nativeImage==null||nativeImage.getWidth()!=w||nativeImage.getHeight()!=h)nativeImage=new java.awt.image.BufferedImage(w,h,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        nativeColors=((java.awt.image.DataBufferInt)nativeImage.getRaster().getDataBuffer()).getData();renderNative();return nativeImage;
     }
     public void renderMonitor(int[] target,int outWidth,int outHeight){
         Arrays.fill(target,getBackdropColor());if(!isOutputActive())return;

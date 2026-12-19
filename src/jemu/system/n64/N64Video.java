@@ -52,8 +52,6 @@ public final class N64Video extends Renderer implements jemu.core.device.VideoBu
         boolean coverageAA=(status&0x300)<0x200;
         boolean divot=(status&0x10)!=0;
         prepareSource(origin,srcW,sampleW,srcH,type,coverageAA,divot);
-        Arrays.fill(pixels,0xff000000);
-
         // The scale registers describe how many framebuffer samples feed the
         // programmable active timing window. The window itself is the output
         // size, e.g. Tarzan PAL feeds 400x252 samples into a 640x504 window.
@@ -61,6 +59,11 @@ public final class N64Video extends Renderer implements jemu.core.device.VideoBu
         int drawW=Math.min(WIDTH,timingW>0&&timingW<=WIDTH?timingW:sampleW*(sampleW<=320?2:1));
         int drawH=Math.min(HEIGHT,timingH>0&&timingH<=HEIGHT?timingH:srcH*(srcH<=288?2:1));
         int offX=(WIDTH-drawW)/2,offY=(HEIGHT-drawH)/2;
+        // The active window is completely overwritten on every VI scan.
+        if(drawW==WIDTH){
+            Arrays.fill(pixels,0,offY*WIDTH,0xff000000);
+            Arrays.fill(pixels,(offY+drawH)*WIDTH,WIDTH*HEIGHT,0xff000000);
+        }else Arrays.fill(pixels,0xff000000);
         if(drawW==sampleW*2&&drawH==srcH*2){
             for(int sy=0;sy<srcH;sy++){
                 int src=sy*sampleW,d0=(offY+sy*2)*WIDTH+offX,d1=d0+WIDTH;
@@ -75,6 +78,10 @@ public final class N64Video extends Renderer implements jemu.core.device.VideoBu
             for(int x=0;x<drawW;x++)xMap[x]=Math.min(sampleW-1,x*sampleW/drawW);
             for(int y=0;y<drawH;y++){
                 int sy=Math.min(srcH-1,y*srcH/drawH),dst=(offY+y)*WIDTH+offX,row=sy*sampleW;
+                if(y>0 && sy==(y-1)*srcH/drawH){
+                    System.arraycopy(pixels,dst-WIDTH,pixels,dst,drawW);
+                    continue;
+                }
                 for(int x=0;x<drawW;x++)pixels[dst++]=sourcePixels[row+xMap[x]];
             }
         }
@@ -102,9 +109,9 @@ public final class N64Video extends Renderer implements jemu.core.device.VideoBu
         for(int y=0;y<srcH;y++)for(int x=0,raw=(y+1)*rawStride+2;x<sampleW;x++,raw++,index++){
             int coverage=rawCoverage[raw]&7,color=rawPixels[raw];
             if(coverage<7)color=antiAlias(raw,color,coverage);
-            aaPixels[index]=color;sourceCoverage[index]=(byte)coverage;
+            if(divot){aaPixels[index]=color;sourceCoverage[index]=(byte)coverage;}else sourcePixels[index]=color;
         }
-        if(!divot){System.arraycopy(aaPixels,0,sourcePixels,0,count);return;}
+        if(!divot)return;
         for(int y=0;y<srcH;y++){
             int row=y*sampleW;
             for(int x=0;x<sampleW;x++){
@@ -154,7 +161,7 @@ public final class N64Video extends Renderer implements jemu.core.device.VideoBu
                 |(median((left>>>8)&255,(center>>>8)&255,(right>>>8)&255)<<8)
                 |median(left&255,center&255,right&255);
     }
-    private static int median(int a,int b,int c){return a<b?(b<c?b:a<c?c:a):(a<c?a:b<c?c:b);}
+    private static int median(int a,int b,int c){return Math.max(Math.min(a,b),Math.min(Math.max(a,b),c));}
     private int read16(int a){boardVideo.transfer(2);return((rdram[a]&255)<<8)|(rdram[a+1]&255);}
     private int read32(int a){boardVideo.transfer(4);return((rdram[a]&255)<<24)|((rdram[a+1]&255)<<16)|((rdram[a+2]&255)<<8)|(rdram[a+3]&255);}
     public void clear(){if(pixels!=null)Arrays.fill(pixels,0xff000000);}

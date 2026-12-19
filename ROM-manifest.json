@@ -1,5 +1,5 @@
 {
-  "source_files": 1223,
+  "source_files": 1239,
   "systems": [
     "a5105",
     "a520ex",
@@ -57,6 +57,8 @@
     "ngp",
     "nkc",
     "oric",
+    "osborne",
+    "pc386",
     "pc486",
     "pcw",
     "pcw16",
@@ -117,6 +119,14 @@
       "origin": "system\\atari_st\\rom\\emutos.img",
       "redistribution": "EmuTOS 1.0 GPL-2.0-or-later; exact official image matched; source and license in firmware_sources/ and licenses/",
       "included": true
+    },
+    {
+      "path": "system/cbm2/rom/README.txt",
+      "size": 75,
+      "sha256": "166b55ed8ff56f3e34e31a60b34f26e42b2322e5ce3299002ce6308d6166a33c",
+      "origin": "system\\cbm2\\rom\\README.txt",
+      "redistribution": "Permission not verified; excluded from public release",
+      "included": false
     },
     {
       "path": "system/cobra2/rom/LICENSE.txt",
@@ -271,6 +281,14 @@
       "included": true
     },
     {
+      "path": "system/mz800/rom/mz800.rom",
+      "size": 16384,
+      "sha256": "6799fdc0af70719cd475ca123b838c5a736f5c7ade7a8d9b68b95b0ce3e6ce07",
+      "origin": "system\\mz800\\rom\\mz800.rom",
+      "redistribution": "Permission not verified; excluded from public release",
+      "included": false
+    },
+    {
       "path": "system/nc100/rom/nc100.rom",
       "size": 262144,
       "sha256": "bf2796d8f92d452e8e027397782a25df1ff55de2af6ef3e90102481e56ed58b6",
@@ -325,6 +343,14 @@
       "origin": "system\\nkc\\rom\\gp20.rom",
       "redistribution": "NKC firmware; redistribution with JEMU confirmed by the maintainer; original copyright retained",
       "included": true
+    },
+    {
+      "path": "system/osborne/rom/README.txt",
+      "size": 89,
+      "sha256": "ef7cf531de817b4493cca373e1ac2e048acf636e1c90b28aa407d355a05f977e",
+      "origin": "system\\osborne\\rom\\README.txt",
+      "redistribution": "Permission not verified; excluded from public release",
+      "included": false
     },
     {
       "path": "system/pcw/rom/40026.ic701",
@@ -544,5 +570,5 @@
     }
   ],
   "public_resources": 57,
-  "excluded_resources": 0
+  "excluded_resources": 3
 }

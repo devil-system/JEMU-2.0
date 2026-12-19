@@ -33,6 +33,7 @@ public abstract class Computer extends Device implements Runnable {
         String k=key.toUpperCase(java.util.Locale.ROOT);
         if(k.startsWith("VIC20"))return "VIC20";
         if(k.startsWith("PETV"))return "PETV232K";
+        if(k.startsWith("PC386"))return "PC38633";
         if(k.startsWith("PC486"))return "PC48633";
         if(k.startsWith("AMIGA1200"))return "AMIGA1200";
         if(k.equals("IIEDRIVE"))return "IIE";
@@ -164,6 +165,7 @@ public abstract class Computer extends Device implements Runnable {
         new ComputerDescriptor("MSX21M", "MSX", "MSX 2 (1MB mapper)", "jemu.system.msx2.MSX2", false),
         new ComputerDescriptor("MSX22M", "MSX", "MSX 2 (2MB mapper)", "jemu.system.msx2.MSX2", false),
         new ComputerDescriptor("MSX24M", "MSX", "MSX 2 (4MB mapper)", "jemu.system.msx2.MSX2", false),
+        new ComputerDescriptor("PC38633", "PC", "386DX/33 + 387 (OPTi 495, preview)", "jemu.system.pc486.PC486", true),
         new ComputerDescriptor("PC48620", "PC", "486SX/20 (SiS 496)", "jemu.system.pc486.PC486", false),
         new ComputerDescriptor("PC48625", "PC", "486DX/25 (SiS 496)", "jemu.system.pc486.PC486", false),
         new ComputerDescriptor("PC48633", "PC", "486 (SiS 496)", "jemu.system.pc486.PC486", true),

@@ -89,6 +89,8 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
      */
     private final PC486MediaDrive cdromDrive;
     private final Drive[] storageDrives;
+    private static final boolean HOST_HDD_BIOS = Boolean.parseBoolean(
+            System.getProperty("jemu.pc486.int13.interceptHardDisk", "true"));
     private final byte[] initialNvram;
     private long frameCycleAccumulator;
     private long frameCounter;
@@ -160,25 +162,29 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
 
     public PC486(String name) {
         super(name);
-        setBasePath("pc486");
+        setBasePath(name != null && name.startsWith("PC386") ? "pc386" : "pc486");
+        setRomBasePath(name != null && name.startsWith("PC386") ? "pc386" : "pc486");
         cpuClock = getSpeedFromModelName(name);
         cyclesPerVideoFrame = Math.max(1, cpuClock / FRAME_RATE);
         hardwareOptions = PC486HardwareOptions.defaultsAndApplyProperties();
 
-        byte[] bios = getRom(romPath + BIOS_NAME);
+        byte[] bios = getRom(romPath + (name != null && name.startsWith("PC386") ? "opt495sx.ami" : BIOS_NAME));
         videoBiosName = System.getProperty("jemu.pc486.videoBios", DEFAULT_VGA_BIOS);
-        byte[] videoBios = getRom(romPath + "video/" + videoBiosName);
+        byte[] videoBios = getRom((name != null && name.startsWith("PC386") ? "system/pc486/rom/" : romPath) + "video/" + videoBiosName);
         if(videoBios==null)throw new IllegalArgumentException("Video BIOS not found: "+videoBiosName);
         checkROM();
         initialNvram = new byte[256];
         System.arraycopy(nvram, 0, initialNvram, 0, 128);
         System.arraycopy(nvram, 0, initialNvram, 128, 128);
+        if (name != null && name.startsWith("PC386"))
+            System.arraycopy(PC486CMOS.ami386Defaults(), 0, initialNvram, 0, initialNvram.length);
 
-        cpu = PC486CPU.create(cpuClock);
+        cpu = name != null && name.startsWith("PC386") ? new PC386CPU(cpuClock) : PC486CPU.create(cpuClock);
         vga = new PC486VGA(videoBios, videoBiosName);
         pic = new PC486PIC(cpu);
         pit = new PC486PIT(pic);
         cmos = new PC486CMOS(cpuClock);
+        if (cpu instanceof PC386CPU) cmos.configureAmi386();
         keyboard = new PC486Keyboard(pic, cpu);
         mouse = new PC486Mouse(pic);
         if (mouse != null && mouse.isPs2()) {
@@ -187,6 +193,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             keyboard.setMouse(mouse);
         }
         pci = new PC486PCI();
+        if (cpu instanceof PC386CPU) pci.configure386Board();
         pci.configureVga(vga);
         dma = new PC486DMA();
         floppy = new PC486Floppy(pic);
@@ -250,7 +257,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         // NVRAM laden: Zuerst gespeicherte BIOS-Einstellungen versuchen,
         // dann Fallback auf mitgelieferte .nvr-Datei
         if (!cmos.loadNvramFromFile()) {
-            cmos.loadNvram(nvram);
+            cmos.loadNvram(initialNvram);
             System.out.println("[PC486] Using default NVRAM from ROM package");
         } else {
             System.out.println("[PC486] Loaded saved BIOS settings from BIOS.MEM");
@@ -259,7 +266,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         // PIT und SoundBlaster laufen mit dem echten CPU-Takt. Peripherie
         // wird ueber die vom CPU-Core gemeldeten Zyklen vorgerueckt; zusaetzliche
         // Device-Ticks in PC486CPU sind nur noch ein Diagnose-Schalter.
-        cmos.configureCpuIdentity(cpuBiosType());
+        if (!is386Model()) cmos.configureCpuIdentity(cpuBiosType());
         cmos.configureMemory(memory.getInstalledRamKB());
         cmos.configureFloppy(driveCount>0);
         pit.setCpuClock(cpuClock);
@@ -332,6 +339,8 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             }
         });
     }
+
+    public boolean is386Model() { return cpu instanceof PC386CPU; }
 
     public int getCPUClockMHz(){return cpuClock/1000000;}
     public void setCPUClockMHz(int mhz){
@@ -843,7 +852,14 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         pendingDeviceCycles++;
         totalCycles++;
         frameCycleAccumulator++;
+        // Most clocks merely accumulate. Keep device/frame callbacks on the
+        // same exact boundary while allowing this entry to inline into fetch.
+        if (pendingDeviceCycles < DEVICE_BATCH_CYCLES
+                && frameCycleAccumulator < cyclesPerVideoFrame && !DEBUG && !Profiling) return;
+        finishDeviceClock();
+    }
 
+    private void finishDeviceClock() {
         if (pendingDeviceCycles >= DEVICE_BATCH_CYCLES) {
             flushPendingDeviceCycles();
         }
@@ -1152,7 +1168,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     private String defaultStatePath() {
-        return LOCAL_STATE_DIR + "slot_0" + STATE_EXTENSION;
+        return (is386Model() ? "system/pc386/state/" : LOCAL_STATE_DIR) + "slot_0" + STATE_EXTENSION;
     }
 
     public void saveState(String path) throws Exception {
@@ -1537,8 +1553,28 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
      * 101/102-Tastatur installiert (manche Quellen: PS/2-style pointing device)
      */
     private void patchBdaForPs2Mouse() {
-        if (memory == null) {
+        if (memory == null || cpu == null || (cpu.getEFLAGS() & 0x200) == 0) {
             return;
+        }
+        // Never patch host device metadata into POST's RAM test patterns.
+        // The firmware must first establish a valid BDA keyboard buffer and
+        // conventional-memory size. In particular AMI tests 0000:0400 too.
+        int head = readBdaWord(0x41a), tail = readBdaWord(0x41c);
+        int baseKB = readBdaWord(0x413);
+        if (head < 0x1e || head > 0x3e || (head & 1) != 0
+                || tail < 0x1e || tail > 0x3e || (tail & 1) != 0
+                || baseKB < 128 || baseKB > 640) return;
+        // INT 13h uses contiguous BIOS drive numbers, independent of empty
+        // IDE slots (e.g. primary master + secondary master, no slave).
+        if (HOST_HDD_BIOS) {
+            int disks = memory.getInt13HardDiskCount();
+            if (memory.readByte(0x475) != disks) memory.writeByte(0x475, disks);
+        }
+        // INT 13h uses contiguous BIOS drive numbers, independent of empty
+        // IDE slots (e.g. primary master + secondary master, no slave).
+        if (HOST_HDD_BIOS) {
+            int disks = memory.getInt13HardDiskCount();
+            if (memory.readByte(0x475) != disks) memory.writeByte(0x475, disks);
         }
         if (mouse==null||!mouse.isPs2()||!hardwareOptions.mouseEnabled) {
             boolean serialMouse = hardwareOptions != null
@@ -1624,9 +1660,11 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     private void resetDevices() {
         int cpuType = cpuBiosType();
         // Keep JEMU's default NVRAM template consistent with the installed CPU.
-        initialNvram[0x3d] = nvram[0x3d] = (byte)cpuType;
-        initialNvram[0x3f] = (byte)PC486CMOS.cpuFlags(cpuType, initialNvram[0x3f] & 255);
-        nvram[0x3f] = (byte)PC486CMOS.cpuFlags(cpuType, nvram[0x3f] & 255);
+        if (!is386Model()) {
+            initialNvram[0x3d] = nvram[0x3d] = (byte)cpuType;
+            initialNvram[0x3f] = (byte)PC486CMOS.cpuFlags(cpuType, initialNvram[0x3f] & 255);
+            nvram[0x3f] = (byte)PC486CMOS.cpuFlags(cpuType, nvram[0x3f] & 255);
+        }
         pendingDeviceCycles = 0;
         memory.reset();
         vga.reset();
@@ -1655,7 +1693,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         applyHardwareOptions();
         // PIT und SoundBlaster laufen mit dem echten CPU-Takt. Peripherie
         // wird ueber die vom CPU-Core gemeldeten Zyklen vorgerueckt.
-        cmos.configureCpuIdentity(cpuType);
+        if (!is386Model()) cmos.configureCpuIdentity(cpuType);
         cmos.configureMemory(memory.getInstalledRamKB());
         cmos.configureFloppy(driveCount>0);
         pit.setCpuClock(cpuClock);

@@ -119,3 +119,10 @@ Source escapes are deliberately explicit; not every petcat/Style64 macro is
 implemented. Modified BASIC ROMs and unusual memory configurations need separate
 adapters. The friend's Windows/C implementation is a reference for the workflow;
 its executables are not used by JEMU.
+
+### Character-set labels
+
+The character button follows the active machine: **PETSCII...** for C64,
+**AMSCII...** for CPC/Plus. The C64 PETSCII picker is unchanged. CPC character
+bytes can be entered in strings with hexadecimal escapes such as `{#A0}`;
+the CPC button explains this notation.

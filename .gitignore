@@ -81,3 +81,7 @@
 !/system/nc100/file/SymbOS-readme.txt
 !/system/nc200/file/SymbOS.card
 !/system/nc200/file/SymbOS-readme.txt
+
+# Local Python bytecode is never a release input.
+__pycache__/
+*.py[cod]

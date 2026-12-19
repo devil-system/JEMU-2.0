@@ -53,14 +53,35 @@ public class I486 extends I486FPU {
         return supportsBlockDecoder();
     }
 
+    /** Architectural distinction, independent of host speed or selected clock. */
+    protected boolean supports486Extensions() { return true; }
+    protected int normalizeControlRegister3(int value) {
+        return value & (supports486Extensions() ? 0xfffff018 : 0xfffff000);
+    }
+    protected int normalizeControlRegister0(int value) {
+        return supports486Extensions() ? value | CR0_ET : (value & 0x8000001F) | 0x7FFFFFE0;
+    }
+
+    private boolean deferModRMSnapshot;
+
+    @Override protected void decodeModRM() {
+        super.decodeModRM();
+        // Register-only ALU/MOV/TEST/XCHG has no faulting writeback. Memory
+        // forms need rollback protection before reading/modifying the operand.
+        if (deferModRMSnapshot && modrmMod != 3) requireInstructionSnapshot();
+    }
+
     private void dispatchInterpretedOpcode(int opcode) {
-        // These instructions only modify registers after their instruction bytes
-        // have been fetched. Faults during fetch only need the saved instruction IP.
-        if (!((opcode >= 0x40 && opcode <= 0x4f)
-                || (opcode >= 0xb0 && opcode <= 0xbf) || opcode == 0x90)) {
+        deferModRMSnapshot = (opcode < 0x40 && (opcode & 7) < 4)
+                || (opcode >= 0x80 && opcode <= 0x8b);
+        if (!(deferModRMSnapshot || (opcode >= 0x40 && opcode <= 0x4f)
+                || (opcode >= 0xb0 && opcode <= 0xbf) || opcode == 0x90
+                || (opcode < 0x40 && ((opcode & 7) == 4 || (opcode & 7) == 5))
+                || (opcode >= 0x70 && opcode <= 0x7f) || opcode == 0xe9 || opcode == 0xeb)) {
             requireInstructionSnapshot();
         }
-        executeOpcode(opcode);
+        try { executeOpcode(opcode); }
+        finally { deferModRMSnapshot = false; }
     }
 
     protected void executeInstruction() {
@@ -840,6 +861,7 @@ public class I486 extends I486FPU {
             // POPF (0x9D)
             // ----------------------------------------------------------
             case 0x9D: {
+                debugKeepResumeFlag = true;
                 if (inProtectedMode && (eflags & FLAG_VM) != 0 && getIOPL() < 3) {
                     cycle();
                     throw new CpuException(EXC_GENERAL_PROTECTION, 0);
@@ -853,7 +875,7 @@ public class I486 extends I486FPU {
                     } else {
                         lowMask = 0x4DD5;
                     }
-                    highMask = FLAG_AC | FLAG_ID;
+                    highMask = supports486Extensions() ? FLAG_AC | FLAG_ID : 0;
                     eflags = (eflags & ~(lowMask | highMask))
                             | (val & lowMask)
                             | (val & highMask)
@@ -1498,6 +1520,7 @@ public class I486 extends I486FPU {
      *  IRET
      * ==================================================================== */
     protected void opIRET() {
+        debugKeepResumeFlag = true;
         if (inProtectedMode) {
             // In virtual-8086 mode IRET follows the VM86/IOPL rules even
             // when NT is set. Only protected-mode IRET can return to a task.
@@ -1828,7 +1851,7 @@ public class I486 extends I486FPU {
             // 386/486 IRETD restores the high EFLAGS word from the stack.
             // For this core that means RF/AC/ID; VM is handled by the
             // dedicated V86 return path above.
-            modifiableMask |= FLAG_RF | FLAG_AC | FLAG_ID;
+            modifiableMask |= FLAG_RF | (supports486Extensions() ? FLAG_AC | FLAG_ID : 0);
         } else {
             newEflags = (newEflags & 0xFFFF) | (oldEflags & 0xFFFF0000);
         }
@@ -1959,6 +1982,11 @@ public class I486 extends I486FPU {
 
     protected void executeTwoByteOpcode() {
         int op2 = fetchByte();
+        if (!supports486Extensions() && (op2 == 0x30 || op2 == 0x31 || op2 == 0x32 || op2 == 0x08 || op2 == 0x09 || op2 == 0xA2
+                || op2 == 0xB0 || op2 == 0xB1 || op2 == 0xC0 || op2 == 0xC1
+                || (op2 >= 0xC8 && op2 <= 0xCF))) {
+            throw new CpuException(EXC_INVALID_OPCODE);
+        }
         switch (op2) {
             case 0x00: opGroup6(); break;
             case 0x01: opGroup7(); break;
@@ -2004,7 +2032,7 @@ public class I486 extends I486FPU {
                     case 0: setReg32(modrmRM, cr0); break;
                     case 2: setReg32(modrmRM, cr2); break;
                     case 3: setReg32(modrmRM, cr3); break;
-                    case 4: setReg32(modrmRM, cr4); break;
+                    case 4: if (!supports486Extensions()) throw new CpuException(EXC_INVALID_OPCODE); setReg32(modrmRM, cr4); break;
                     default: throw new CpuException(EXC_INVALID_OPCODE);
                 }
                 cycle();
@@ -2017,6 +2045,7 @@ public class I486 extends I486FPU {
                     throw new CpuException(EXC_GENERAL_PROTECTION, 0);
                 }
                 decodeModRM();
+                debugRegisterAccess();
                 switch (modrmReg) {
                     case 0: setReg32(modrmRM, dr0); break;
                     case 1: setReg32(modrmRM, dr1); break;
@@ -2057,7 +2086,7 @@ public class I486 extends I486FPU {
                         }
                         int oldCR0 = cr0;
                         boolean oldPE = (oldCR0 & CR0_PE) != 0;
-                        cr0 = val | CR0_ET;
+                        cr0 = normalizeControlRegister0(val);
                         inProtectedMode = (cr0 & CR0_PE) != 0;
                         pagingEnabled = (cr0 & CR0_PG) != 0;
                         if (!oldPE && inProtectedMode) {
@@ -2080,8 +2109,8 @@ public class I486 extends I486FPU {
                         break;
                     }
                     case 2: cr2 = val; break;
-                    case 3: cr3 = val; flushTLB(); break;
-                    case 4: setCR4(val); break;
+                    case 3: cr3 = normalizeControlRegister3(val); flushTLB(); break;
+                    case 4: if (!supports486Extensions()) throw new CpuException(EXC_INVALID_OPCODE); setCR4(val); break;
                     default: throw new CpuException(EXC_INVALID_OPCODE);
                 }
                 cycle();
@@ -2095,6 +2124,7 @@ public class I486 extends I486FPU {
                     throw new CpuException(EXC_GENERAL_PROTECTION, 0);
                 }
                 decodeModRM();
+                debugRegisterAccess();
                 switch (modrmReg) {
                     case 0: dr0 = getReg32(modrmRM); break;
                     case 1: dr1 = getReg32(modrmRM); break;
@@ -2104,19 +2134,29 @@ public class I486 extends I486FPU {
                         if ((cr4 & CR4_DE) != 0) {
                             throw new CpuException(EXC_INVALID_OPCODE);
                         }
-                        dr6 = getReg32(modrmRM);
+                        dr6 = normalizeDR6(getReg32(modrmRM));
                         break;
                     case 5:
                         if ((cr4 & CR4_DE) != 0) {
                             throw new CpuException(EXC_INVALID_OPCODE);
                         }
-                        dr7 = getReg32(modrmRM);
+                        dr7 = normalizeDR7(getReg32(modrmRM));
                         break;
-                    case 6: dr6 = getReg32(modrmRM); break;
-                    case 7: dr7 = getReg32(modrmRM); break;
+                    case 6: dr6 = normalizeDR6(getReg32(modrmRM)); break;
+                    case 7: dr7 = normalizeDR7(getReg32(modrmRM)); break;
                     default: throw new CpuException(EXC_INVALID_OPCODE);
                 }
                 cycle();
+                break;
+            // 386 TLB test registers; 486 cache-test registers are a separate model.
+            case 0x24: case 0x26:
+                if (!supportsTlbTestRegisters()) throw new CpuException(EXC_INVALID_OPCODE);
+                if (protectedPrivilegedInstructionDenied()) throw new CpuException(EXC_GENERAL_PROTECTION,0);
+                decodeModRM();
+                if (modrmMod != 3 || (modrmReg != 6 && modrmReg != 7)) throw new CpuException(EXC_INVALID_OPCODE);
+                if (op2 == 0x24) setReg32(modrmRM,readTestRegister(modrmReg));
+                else writeTestRegister(modrmReg,getReg32(modrmRM));
+                cycle(9); // three opcode/ModRM bytes already consumed three clocks
                 break;
             // ----------------------------------------------------------
             // WRMSR – stub (Pentium+, für 486 nicht relevant)
@@ -2607,10 +2647,8 @@ public class I486 extends I486FPU {
                     setOF(((result >>> 31) != 0) ^ cf());
                 } else {
                     long v = (val & 0xFFFFFFFFL) | (cf() ? 0x100000000L : 0);
-                    for (int i = 0; i < count; i++) {
-                        long bit33 = (v >> 32) & 1;
-                        v = ((v << 1) & 0x1FFFFFFFFL) | bit33;
-                    }
+                    // Rotate the carry and operand as a single 33-bit ring.
+                    v = ((v << count) | (v >>> (33 - count))) & 0x1FFFFFFFFL;
                     result = (int)(v & 0xFFFFFFFF);
                     setCF((v & 0x100000000L) != 0);
                 }
@@ -2624,10 +2662,8 @@ public class I486 extends I486FPU {
                     setOF(((result >>> 31) ^ ((result >>> 30) & 1)) != 0);
                 } else {
                     long v = (val & 0xFFFFFFFFL) | (cf() ? 0x100000000L : 0);
-                    for (int i = 0; i < count; i++) {
-                        long bit0 = v & 1;
-                        v = (v >>> 1) | (bit0 << 32);
-                    }
+                    // Rotate the carry and operand as a single 33-bit ring.
+                    v = ((v >>> count) | (v << (33 - count))) & 0x1FFFFFFFFL;
                     result = (int)(v & 0xFFFFFFFF);
                     setCF((v & 0x100000000L) != 0);
                 }
@@ -2782,7 +2818,11 @@ public class I486 extends I486FPU {
                 case 6: {
                     long dividend = ((edx & 0xFFFFFFFFL) << 32) | (eax & 0xFFFFFFFFL);
                     long divisor = val & 0xFFFFFFFFL;
-                    if (divisor == 0) throw new CpuException(EXC_DIVIDE_ERROR);
+                    // A quotient fits 32 bits iff the high dividend is below
+                    // the divisor. A signed long comparison of the quotient
+                    // misses overflows whose unsigned bit 63 is set.
+                    if (divisor == 0 || (edx & 0xFFFFFFFFL) >= divisor)
+                        throw new CpuException(EXC_DIVIDE_ERROR);
                     long quot = Long.divideUnsigned(dividend, divisor);
                     long rem = Long.remainderUnsigned(dividend, divisor);
                     if (quot > 0xFFFFFFFFL) throw new CpuException(EXC_DIVIDE_ERROR);
@@ -2983,7 +3023,7 @@ public class I486 extends I486FPU {
 
     private boolean shouldYieldRepInstruction(int remainingCount) {
         return remainingCount != 0
-            && (nmiPending || (irqLine && iflag() && !inhibitInterrupt));
+            && (debugRepTrapPending() || nmiPending || (irqLine && iflag() && !inhibitInterrupt));
     }
 
     private void restartRepInstruction() {
@@ -3959,8 +3999,11 @@ public class I486 extends I486FPU {
         esi = readSystemDword(newBase + 0x40);
         edi = readSystemDword(newBase + 0x44);
 
+        dr7 &= ~0x155;
+        debugTaskSwitched = debugKeepResumeFlag = true;
+        debugTaskTrapPending = (readSystemWord(newBase + 0x64) & 1) != 0;
         cr0 |= CR0_TS;
-        cr3 = newCR3;
+        cr3 = normalizeControlRegister3(newCR3);
         flushTLB();
         trSelector = newTssSelector;
         trBase = newBase;
@@ -4685,6 +4728,9 @@ public class I486 extends I486FPU {
      *  LAR / LSL
      * ==================================================================== */
     protected void opLAR() {
+        // Intel 386 PRM: these selector-validation/system instructions
+        // are undefined in real-address mode and virtual-8086 mode.
+        if (!inProtectedMode || v86Mode()) throw new CpuException(EXC_INVALID_OPCODE);
         decodeModRM();
         int selector = readRM16();
         if ((selector & 0xFFFC) == 0) {
@@ -4707,12 +4753,16 @@ public class I486 extends I486FPU {
             }
             setZF(true);
         } catch (CpuException e) {
+            if (e.vector != EXC_GENERAL_PROTECTION) throw e;
             setZF(false);
         }
         cycle();
     }
 
     protected void opLSL() {
+        // Intel 386 PRM: these selector-validation/system instructions
+        // are undefined in real-address mode and virtual-8086 mode.
+        if (!inProtectedMode || v86Mode()) throw new CpuException(EXC_INVALID_OPCODE);
         decodeModRM();
         int selector = readRM16();
         if ((selector & 0xFFFC) == 0) {
@@ -4727,13 +4777,14 @@ public class I486 extends I486FPU {
             }
 
             int limit = getDescriptorLimit(desc);
-            if (operandSize32 && (desc & (1L << 55)) != 0) {
+            if ((desc & (1L << 55)) != 0) {
                 limit = (limit << 12) | 0xFFF;
             }
             if (operandSize32) setReg32(modrmReg, limit);
             else setReg16(modrmReg, limit & 0xFFFF);
             setZF(true);
         } catch (CpuException e) {
+            if (e.vector != EXC_GENERAL_PROTECTION) throw e;
             setZF(false);
         }
         cycle();
@@ -4771,7 +4822,10 @@ public class I486 extends I486FPU {
 
     private boolean isLslVisible(int selector, long desc) {
         int typeFull = descriptorTypeFull(desc);
-        if ((typeFull & 0x14) == 0x04 || typeFull == 0x00 || typeFull == 0x0A) {
+        // Only LDT and available/busy 286/386 TSS system descriptors
+        // have a segment limit. Gates and reserved types are not accepted.
+        if ((typeFull & 0x10) == 0 && typeFull != 1 && typeFull != 2
+                && typeFull != 3 && typeFull != 9 && typeFull != 11) {
             return false;
         }
         return isConformingCodeDescriptor(typeFull)
@@ -4829,6 +4883,9 @@ public class I486 extends I486FPU {
      *  Group 6 (SLDT, STR, LLDT, LTR, VERR, VERW)
      * ==================================================================== */
     protected void opGroup6() {
+        // Intel 386 PRM: these selector-validation/system instructions
+        // are undefined in real-address mode and virtual-8086 mode.
+        if (!inProtectedMode || v86Mode()) throw new CpuException(EXC_INVALID_OPCODE);
         decodeModRM();
         switch (modrmReg) {
             case 0: writeRM16(ldtSelector); break;
@@ -4883,19 +4940,31 @@ public class I486 extends I486FPU {
                 break;
             }
             case 4: {
+                // Read the operand outside the descriptor-rejection path:
+                // an operand #GP/#SS/#PF is a real instruction fault.
+                int selector = readRM16();
+                if ((selector & 0xFFFC) == 0) { setZF(false); break; }
                 try {
-                    int selector = readRM16();
                     long desc = loadDescriptor(selector);
                     setZF(isReadableByVerr(selector, desc));
-                } catch (CpuException e) { setZF(false); }
+                } catch (CpuException e) {
+                    if (e.vector != EXC_GENERAL_PROTECTION) throw e;
+                    setZF(false);
+                }
                 break;
             }
             case 5: {
+                // Read the operand outside the descriptor-rejection path:
+                // an operand #GP/#SS/#PF is a real instruction fault.
+                int selector = readRM16();
+                if ((selector & 0xFFFC) == 0) { setZF(false); break; }
                 try {
-                    int selector = readRM16();
                     long desc = loadDescriptor(selector);
                     setZF(isWritableByVerw(selector, desc));
-                } catch (CpuException e) { setZF(false); }
+                } catch (CpuException e) {
+                    if (e.vector != EXC_GENERAL_PROTECTION) throw e;
+                    setZF(false);
+                }
                 break;
             }
             default:
@@ -4949,7 +5018,7 @@ public class I486 extends I486FPU {
                 boolean oldPE = (cr0 & CR0_PE) != 0;
                 cr0 = (cr0 & 0xFFFFFFF0) | (val & 0x0F);
                 if (oldPE) cr0 |= CR0_PE;
-                cr0 |= CR0_ET;
+                if (supports486Extensions()) cr0 |= CR0_ET;
                 if (!oldPE && (cr0 & CR0_PE) != 0) {
                     inProtectedMode = true;
                     enterProtectedModeFromRealMode();
@@ -4961,6 +5030,7 @@ public class I486 extends I486FPU {
                 break;
             }
             case 7:
+                if (!supports486Extensions()) throw new CpuException(EXC_INVALID_OPCODE);
                 if (modrmMod == 3) throw new CpuException(EXC_INVALID_OPCODE);
                 if (protectedPrivilegedInstructionDenied()) {
                     throw new CpuException(EXC_GENERAL_PROTECTION, 0);

@@ -18,6 +18,70 @@ class PC486CPU extends I486 {
     private int vbeBiosRomEntry = -1;
     private final int[] vbeWindowBank = new int[2];
     private int int13TraceCount;
+    private int hardDiskBiosRomEntry = -1;
+    private int hardDiskBiosIret = -1;
+    private long hardDiskBiosEntryBytes;
+
+    protected boolean interceptHardDiskRomChains() { return false; }
+
+    /** Keep the existing host INT13 geometry on ROM far-call chains too.
+     * Windows VMM invokes the original handler in VM86, bypassing INT opcodes.
+     * Return through a real IRET byte so VMM still emulates IF/IOPL normally. */
+    @Override protected void executeInstruction() {
+        if (INTERCEPT_HARD_DISK_INT13 && interceptHardDiskRomChains() && completeHardDiskBiosEntry()) return;
+        super.executeInstruction();
+    }
+
+    private void learnHardDiskBiosEntry() {
+        if (inProtectedMode) return; // learn only while the real BIOS owns IVT
+        int segment = readRealWord(0x4e), offset = readRealWord(0x4c);
+        if (segment != 0xf000 || offset == hardDiskBiosRomEntry) return; // never intercept a resident driver's entry
+        hardDiskBiosRomEntry = offset;
+        hardDiskBiosIret = -1;
+        hardDiskBiosEntryBytes = 0;
+        for (int i = 0; i < 8; i++) hardDiskBiosEntryBytes |=
+                (long)readPhysicalByte(0xf0000 + ((offset + i) & 65535)) << (i * 8);
+        // A single IRET byte in the immutable ROM is sufficient for the return
+        // trampoline. No firmware byte or vector is patched.
+        for (int i = 0; i < 65536; i++) {
+            int at = (offset + i) & 65535;
+            if (readPhysicalByte(0xf0000 + at) == 0xcf) {
+                hardDiskBiosIret = at; break;
+            }
+        }
+    }
+
+    private boolean completeHardDiskBiosEntry() {
+        if ((inProtectedMode && (eflags & FLAG_VM) == 0)
+                || csBase != 0xf0000 || (edx & 255) < 0x80) return false;
+        learnHardDiskBiosEntry();
+        if (eip != hardDiskBiosRomEntry || hardDiskBiosIret < 0) return false;
+        switch (ah()) {
+            case 0x00: case 0x02: case 0x03: case 0x04: case 0x08:
+            case 0x41: case 0x42: case 0x43: case 0x44: case 0x48: break;
+            default: return false;
+        }
+        requireInstructionSnapshot();
+        if ((eflags & FLAG_VM) != 0) {
+            // VMM may patch its private ROM copy with a BOP. Let that guest
+            // handler execute; only bridge unmodified native firmware entries.
+            long entryBytes = 0;
+            for (int i = 0; i < 8; i++) entryBytes |=
+                    (long)readBiosDataByte(csBase + ((eip + i) & 65535)) << (i * 8);
+            if (entryBytes != hardDiskBiosEntryBytes
+                    || readBiosDataByte(0xf0000 + hardDiskBiosIret) != 0xcf) return false;
+        }
+        operandSize32 = addressSize32 = false;
+        int flagsOffset = ((esp & 65535) + 4) & 65535;
+        int returnFlags = readMem16(SEG_SS, flagsOffset);
+        // Establish writability before committing a disk write.
+        writeMem16(SEG_SS, flagsOffset, returnFlags);
+        if (!handleInt13Extensions()) return false;
+        writeMem16(SEG_SS, flagsOffset, (returnFlags & ~1) | (eflags & 1));
+        eip = hardDiskBiosIret;
+        return true;
+    }
+
     private long profilingStepCount;
     private volatile boolean sampleGuestCode;
     private final java.util.Map<Long, Integer> guestCodeSamples = new java.util.HashMap<>();
@@ -347,6 +411,7 @@ class PC486CPU extends I486 {
         super.reset();
         clearDecodedBlocks();
         vbeBiosRomEntry = -1;
+        hardDiskBiosRomEntry = hardDiskBiosIret = -1;
         edx = legacyCpuSignature();
         clearPs2Callbacks();
         activeExtraDeviceTicks = EXTRA_DEVICE_TICKS;
@@ -355,7 +420,10 @@ class PC486CPU extends I486 {
 
     void afterStateRestore() {
         clearPs2Callbacks();
-        flushTLB();
+        // TR6/TR7 entries are guest-visible architectural state, unlike the
+        // host fast lookup cache which can always be rebuilt after loading.
+        if (supportsTlbTestRegisters()) invalidateSoftwareTlb();
+        else flushTLB();
         clearDecodedBlocks();
         currentInstructionEip = eip;
     }
@@ -594,6 +662,7 @@ class PC486CPU extends I486 {
                 return handleFloppyInt13();
             }
             if (INTERCEPT_HARD_DISK_INT13) {
+                if (interceptHardDiskRomChains()) learnHardDiskBiosEntry();
                 return handleInt13Extensions();
             }
             return false;
@@ -1016,7 +1085,7 @@ class PC486CPU extends I486 {
 
         int target = realAddress(es, ebx & 0xFFFF);
         for (int i = 0; i < sectorData.length; i++) {
-            writePhysicalByte((target + i) & a20Mask, sectorData[i] & 0xFF);
+            writeBiosDataByte(target + i, sectorData[i] & 0xFF);
         }
         traceInt13("AH=02 ok DL=%02X C=%d H=%d S=%d n=%d LBA=%d -> %05X geom=%d/%d/%d sig=%02X%02X",
                 drive, cylinder, head, sector, count, lba, target,
@@ -1058,7 +1127,7 @@ class PC486CPU extends I486 {
         byte[] sectorData = new byte[count * 512];
         int source = realAddress(es, ebx & 0xFFFF);
         for (int i = 0; i < sectorData.length; i++) {
-            sectorData[i] = (byte) readPhysicalByte((source + i) & a20Mask);
+            sectorData[i] = (byte) readBiosDataByte(source + i);
         }
         if (!pcMemory.writeInt13HardDiskSectors(drive, lba, count, sectorData, 0)) {
             traceInt13("AH=03 fail-write DL=%02X C=%d H=%d S=%d n=%d LBA=%d ES:BX=%04X:%04X",
@@ -1165,7 +1234,7 @@ class PC486CPU extends I486 {
         }
 
         int dap = realAddress(ds, esi & 0xFFFF);
-        int size = readPhysicalByte(dap);
+        int size = readBiosDataByte(dap);
         if (size < 0x10) {
             return int13Fail(0x01);
         }
@@ -1191,7 +1260,7 @@ class PC486CPU extends I486 {
 
         int target = realAddress(bufferSegment, bufferOffset);
         for (int i = 0; i < sectorData.length; i++) {
-            writePhysicalByte((target + i) & a20Mask, sectorData[i] & 0xFF);
+            writeBiosDataByte(target + i, sectorData[i] & 0xFF);
         }
         writeRealWord(dap + 2, sectors);
         traceInt13("AH=42 ok DL=%02X n=%d LBA=%d DAP=%05X -> %05X sig=%02X%02X",
@@ -1209,7 +1278,7 @@ class PC486CPU extends I486 {
         }
 
         int dap = realAddress(ds, esi & 0xFFFF);
-        int size = readPhysicalByte(dap);
+        int size = readBiosDataByte(dap);
         if (size < 0x10) {
             return int13Fail(0x01);
         }
@@ -1228,7 +1297,7 @@ class PC486CPU extends I486 {
         byte[] sectorData = new byte[sectors * 512];
         int source = realAddress(bufferSegment, bufferOffset);
         for (int i = 0; i < sectorData.length; i++) {
-            sectorData[i] = (byte) readPhysicalByte((source + i) & a20Mask);
+            sectorData[i] = (byte) readBiosDataByte(source + i);
         }
         if (!pcMemory.writeInt13HardDiskSectors(drive, lba, sectors, sectorData, 0)) {
             writeRealWord(dap + 2, 0);
@@ -1253,7 +1322,7 @@ class PC486CPU extends I486 {
         }
 
         int dap = realAddress(ds, esi & 0xFFFF);
-        int size = readPhysicalByte(dap);
+        int size = readBiosDataByte(dap);
         if (size < 0x10) {
             return int13Fail(0x01);
         }
@@ -1319,24 +1388,25 @@ class PC486CPU extends I486 {
     }
 
     private int realAddress(int segment, int offset) {
-        return ((((segment & 0xFFFF) << 4) + (offset & 0xFFFF)) & a20Mask);
+        int linear = ((segment & 0xFFFF) << 4) + (offset & 0xFFFF);
+        return (eflags & FLAG_VM) != 0 ? linear : linear & a20Mask;
     }
 
     private int readRealWord(int address) {
-        return readPhysicalByte(address & a20Mask)
-                | (readPhysicalByte((address + 1) & a20Mask) << 8);
+        return readBiosDataByte(address)
+                | (readBiosDataByte(address + 1) << 8);
     }
 
     private long readRealQword(int address) {
         long value = 0;
         for (int i = 7; i >= 0; i--) {
-            value = (value << 8) | readPhysicalByte((address + i) & a20Mask);
+            value = (value << 8) | readBiosDataByte(address + i);
         }
         return value;
     }
 
     private void writeRealByte(int address, int value) {
-        writePhysicalByte(address & a20Mask, value & 0xFF);
+        writeBiosDataByte(address, value & 0xFF);
     }
 
     private void writeAscii(int address, String text) {
@@ -1346,20 +1416,20 @@ class PC486CPU extends I486 {
     }
 
     private void writeRealWord(int address, int value) {
-        writePhysicalByte(address & a20Mask, value & 0xFF);
-        writePhysicalByte((address + 1) & a20Mask, (value >>> 8) & 0xFF);
+        writeBiosDataByte(address, value & 0xFF);
+        writeBiosDataByte(address + 1, (value >>> 8) & 0xFF);
     }
 
     private void writeRealDword(int address, int value) {
         for (int i = 0; i < 4; i++) {
-            writePhysicalByte((address + i) & a20Mask,
+            writeBiosDataByte(address + i,
                     (value >>> (i * 8)) & 0xFF);
         }
     }
 
     private void writeRealQword(int address, long value) {
         for (int i = 0; i < 8; i++) {
-            writePhysicalByte((address + i) & a20Mask,
+            writeBiosDataByte(address + i,
                     (int) ((value >>> (i * 8)) & 0xFF));
         }
     }
@@ -1380,6 +1450,13 @@ class PC486CPU extends I486 {
         setCF(true);
         cycle();
         return true;
+    }
+
+    private int readBiosDataByte(int linear) {
+        return readPhysicalByte((eflags & FLAG_VM) != 0 ? translateAddress(linear) : linear & a20Mask);
+    }
+    private void writeBiosDataByte(int linear, int value) {
+        writePhysicalByte((eflags & FLAG_VM) != 0 ? translateAddressWrite(linear) : linear & a20Mask, value);
     }
 
     private boolean handlePs2MouseBios() {

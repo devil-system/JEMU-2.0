@@ -177,6 +177,10 @@ ATARI_ST
   Destination: system/atari_st/rom/
   emutos.img | 524288 bytes | Included
 
+CBM2
+  Destination: system/cbm2/rom/
+  README.txt | 75 bytes | Not bundled; support/media, not a required boot ROM
+
 COBRA2
   Destination: system/cobra2/rom/
   LICENSE.txt | 1119 bytes | Included; support/media, not a required boot ROM
@@ -211,6 +215,10 @@ INTELLIVISION
   sp0256-012.bin | 2048 bytes | Included
   sp0256-al2.bin | 2048 bytes | Included
 
+MZ800
+  Destination: system/mz800/rom/
+  mz800.rom | 16384 bytes | Not bundled
+
 NC100
   Destination: system/nc100/rom/
   nc100.rom | 262144 bytes | Included
@@ -229,6 +237,10 @@ NKC
   ezass20.rom | 8192 bytes | Included
   gosi11.rom | 8192 bytes | Included
   gp20.rom | 8192 bytes | Included
+
+OSBORNE
+  Destination: system/osborne/rom/
+  README.txt | 89 bytes | Not bundled; support/media, not a required boot ROM
 
 PCW
   Destination: system/pcw/rom/
@@ -286,4 +298,4 @@ ZX81
 
 System folders without inventory entries (no additional ROM requirement is
 implied by their existence):
-a5105, ace, amiga, amiga1200, amiga1200_030, amiga1200_040, amiga500, amiga600, aquarius, archimedes, atari2600, atarilynx, atom, axl, bbc, c128, c16, c64, cc64, coco, dragon, einstein, electron, famicom, gamegear, gb, gba, gbc, genesis, hc85, iie, iiedrive, iigs, jaguar, lynx, msx, msx2, mtx, mz700, mz800, n64, nes, next, oric, pc486, pcw16, pet, plus4, riscpc, sega, sg1000, sms, snes, ti99, to8, trs80, vic20, vz, z9001, zx
+a5105, ace, amiga, amiga1200, amiga1200_030, amiga1200_040, amiga500, amiga600, aquarius, archimedes, atari2600, atarilynx, atom, axl, bbc, c128, c16, c64, cc64, coco, dragon, einstein, electron, famicom, gamegear, gb, gba, gbc, genesis, hc85, iie, iiedrive, iigs, jaguar, lynx, msx, msx2, mtx, mz700, n64, nes, next, oric, pc386, pc486, pcw16, pet, plus4, riscpc, sega, sg1000, sms, snes, ti99, to8, trs80, vic20, vz, z9001, zx

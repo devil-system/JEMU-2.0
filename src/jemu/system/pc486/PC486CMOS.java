@@ -33,6 +33,30 @@ final class PC486CMOS extends Device {
 
     
     protected static final boolean DEBUG = false;
+    private boolean ami386Profile;
+    void configureAmi386() { ami386Profile = true; }
+    /** AMI OPTi-495SX setup defaults, separate from Award's CMOS layout.
+     * Only setup bytes: date, memory, checksums and disk geometry are filled
+     * by the RTC and attached hardware. No firmware code is embedded here. */
+    static byte[] ami386Defaults() {
+        byte[] data = new byte[256];
+        data[0x11] = (byte)0xbb;
+        data[0x13] = 0x30;
+        data[0x2d] = 0x6f;
+        data[0x33] = (byte)0xb0;
+        data[0x35] = 0x0f;
+        data[0x37] = (byte)0x80;
+        data[0x60] = 0x02;
+        data[0x61] = 0x40;
+        data[0x62] = (byte)0xe4;
+        data[0x64] = (byte)0xd5;
+        data[0x65] = (byte)0xf1;
+        data[0x66] = 0x10;
+        data[0x67] = data[0x68] = data[0x6a] = (byte)0x80;
+        data[0x10] = 0x40;
+        data[0x14] = 0x0f;
+        return data;
+    }
     private int TOTAL_MEMORY_KB = 32768;
     private static final String NVRAM_FILENAME = "BIOS.MEM";
 
@@ -164,6 +188,19 @@ final class PC486CMOS extends Device {
             System.arraycopy(data, ram.length, extRam, 0, extLen);
         }
 
+        // Repair the former all-zero 386 setup template without replacing
+        // real user setup or attached-disk geometry (1Bh..2Ch).
+        boolean recoveredAmiDefaults = ami386Profile
+                && ram[0x11] == 0 && ram[0x13] == 0 && ram[0x2d] == 0;
+        if (recoveredAmiDefaults) {
+            byte[] defaults = ami386Defaults();
+            ram[0x11] = defaults[0x11];
+            ram[0x13] = defaults[0x13];
+            ram[0x2d] = defaults[0x2d];
+            System.arraycopy(defaults, 0x33, ram, 0x33, 0x6c - 0x33);
+            ram[0x0e] = 0;
+        }
+
         // Kritische Status-Register erzwingen
         ram[0x0A] = 0x26;
         ram[0x0B] = (byte) ((ram[0x0B] & 0x87) | 0x02);
@@ -177,8 +214,8 @@ final class PC486CMOS extends Device {
         // Checksumme aktualisieren
         updateChecksum();
 
-        dirty = false;
-        writesSinceLastSave = 0;
+        dirty = recoveredAmiDefaults;
+        writesSinceLastSave = recoveredAmiDefaults ? 1 : 0;
 
         System.out.println("[CMOS] NVRAM loaded from byte array (" + len + " bytes)");
     }
@@ -488,6 +525,15 @@ final class PC486CMOS extends Device {
         }
         ram[CHECKSUM_HIGH] = (byte) ((sum >>> 8) & 0xFF);
         ram[CHECKSUM_LOW] = (byte) (sum & 0xFF);
+        if (ami386Profile) {
+            // AMI OPTi-495SX also checks CMOS 34h..6Bh, excluding 3Eh/3Fh.
+            // These are chipset/setup bytes, not Award's above-16MB counters.
+            int extended = 0;
+            for (int i = 0x34; i <= 0x6b; i++)
+                if (i != 0x3e && i != 0x3f) extended += ram[i] & 255;
+            ram[0x3e] = (byte)(extended >>> 8);
+            ram[0x3f] = (byte)extended;
+        }
     }
 
     /**
@@ -548,8 +594,10 @@ final class PC486CMOS extends Device {
         setExtendedMemory(Math.max(0, totalKb - 1024));
 
         int above16MbBlocks = Math.max(0, totalKb - (16 * 1024)) / 64;
-        ram[0x34] = (byte) (above16MbBlocks & 0xFF);
-        ram[0x35] = (byte) ((above16MbBlocks >>> 8) & 0xFF);
+        if (!ami386Profile) {
+            ram[0x34] = (byte) (above16MbBlocks & 0xFF);
+            ram[0x35] = (byte) ((above16MbBlocks >>> 8) & 0xFF);
+        }
     }
 
     /**

@@ -1,32 +1,13 @@
-JEMU 2.0.6 checks - 2026-12-11
-PASS: full local compilation of 1064 Java sources before final export.
-PASS: source/JAR cleanup removes obsolete copies and unreferenced helper classes.
-PASS: 55 allowlisted external firmware resources, including four NKC ROM images.
-PASS: no embedded NKC firmware, private keys or personal settings in the JAR.
-PASS: NKC original Grundprogramm, BASIC arithmetic/listing execution, GOSI and assembler/debugger boot.
-PASS: NKC ROM protection, RAM upper boundary, KEY latch/ack, CAS receive/pause/rewind/recording.
-PASS: NKC Pong executes and returns to monitor with ESC; about 50 FPS with Windows audio after warm-up.
-PASS: Sharp MZ-700/MZ-800 automatic tape motor and shared cassette transport regressions.
-GDP/serial timing and initial Sharp compatibility remain approximate; this is not full NKC peripheral coverage.
-
-NC100 / NC200 update - 2026-12-11
-PASS: compiled portable JAR with eight NC source files and 57 allowlisted external firmware resources.
-PASS: original firmware/BBC BASIC and SymbOS desktop boot tests on both models (SymbOS supplied separately).
-PASS: battery RAM, SRAM banking/save/eject/protection, RTC binary/BCD and persistence.
-PASS: NC200 single/multiple-sector reads and writes, including final-byte terminal count.
-PASS: about 50 FPS at full emulated speed with Windows audio on both models.
-PASS: real Windows mouse movement repeatedly returns from pixel controls to the LCD; middle click releases.
-PASS: colored pixel controls, mouse button mapping and release, and emulator pointer rendering.
-Manufacturer menus and selectors sort brands alphabetically while retaining model order.
-
-SymbOS NC distribution update - 2026-12-11
-PASS: Prodatron permission confirmed by the maintainer; original NC 4.0 images and readmes match official archive hashes.
-PASS: explicit media allowlist preserves all other private-media exclusions; modified cards are rejected by packaging.
-
-JEMU 2.0.7 validation:
-PASS: five CBM-II original firmware boots and BASIC execution.
-PASS: nine 2031 phase/directory/chained-load/rapid-RUN regression cases.
-PASS: P500/CBM720 and Direct/Low-Level/reset/disk replacement transitions.
-PASS: C64 real 1541 SAVE and reload; PET Low-Level directory/LOAD/SAVE/reload.
-PASS: three emulator-scaled screenshots for each of five new CBM-II models.
-The CBM-II 2031 ATN/NRFD workaround remains explicitly provisional.
+JEMU public update checks - 2026-12-19
+PASS: fresh public export JAR entries exactly match the locally tested JAR.
+PASS: firmware allowlist; external ROM layout; no ROM/key in JAR or src.
+PASS: command-line --help without opening a window.
+PASS: Plus PRI edge phase, repeated HSYNC, DMA-source preservation and live writes.
+PASS: Sorry For The Borders IRQ/HALT/SSA/SSCR phase comparison.
+PASS: Display pipeline pixel parity, ownership, resize, lifecycle and worker shutdown.
+PASS: 386/486 debug exceptions and architectural TR6/TR7 tests.
+PASS: N64 combiner parity and audio restart reserve.
+PASS: V9990 pattern-video round trip and stress fixtures.
+Portable and sources archives contain only the reviewed public tree.
+Game/demo cartridges, private disk images, saved states and personal INI files
+are excluded. Compatibility remains experimental and title-dependent.

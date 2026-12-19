@@ -42,8 +42,12 @@ final class PC486SaveState {
     private final Media media = new Media();
 
     void capture(PC486 pc) {
+        invoke(get(pc,"soundBlaster"),"synchronizeAudio",new Class[] {},new Object[] {});
         sections.clear();
         media.capture(pc);
+        Section model = new Section("cpuFamily");
+        model.values.add(new FieldValue("family", Integer.valueOf(pc.is386Model() ? 3 : 4)));
+        sections.add(model);
 
         addSection("pc486", pc, skip(
                 "applet", "thread", "display", "timer", "files", "devices",
@@ -84,13 +88,21 @@ final class PC486SaveState {
         addSection("dma", get(pc, "dma"), skip("memory"));
         addSection("floppy", get(pc, "floppy"), skip("pic", "dma", "activityDrives"));
         addSection("soundBlaster", get(pc, "soundBlaster"), skip(
-                "pic", "dma", "pit", "player", "midiSynth", "midiChannels", "midiReceiver"));
+                "pic", "dma", "pit", "player", "midiSynth", "midiChannels", "midiReceiver",
+                "audioWorker", "audioMixer", "audioOplRegisters"));
 
         addIdeChannelSections("primaryIde", get(pc, "primaryIde"));
         addIdeChannelSections("secondaryIde", get(pc, "secondaryIde"));
     }
 
     void restore(PC486 pc) throws IOException {
+        // Validate before mounting media or modifying any running-machine state.
+        int family = 4; // States predating the 386 model describe a 486.
+        for (Section section : sections) if ("cpuFamily".equals(section.name))
+            for (FieldValue value : section.values) if ("family".equals(value.key))
+                family = ((Number)value.value).intValue();
+        if (family != (pc.is386Model() ? 3 : 4))
+            throw new IOException("Save state CPU differs: select the matching 386 or 486 model first");
         media.restore(pc);
 
         Map<String, Section> byName = new HashMap<String, Section>();
@@ -119,6 +131,7 @@ final class PC486SaveState {
         restoreSection(byName, "pci", get(pc, "pci"));
         restoreSection(byName, "dma", get(pc, "dma"));
         restoreSection(byName, "floppy", get(pc, "floppy"));
+        invoke(get(pc,"soundBlaster"),"synchronizeAudio",new Class[] {},new Object[] {});
         restoreSection(byName, "soundBlaster", get(pc, "soundBlaster"));
 
         restoreIdeChannelSections(byName, "primaryIde", get(pc, "primaryIde"));

@@ -30,6 +30,6 @@ Base requirements are given above. This inventory also contains optional extensi
 
 | Relative file in rom/ | Bytes | Release status | Basis |
 |---|---:|---|---|
-| No firmware in preparation inventory | — | — | Check model instructions above |
+| `mz800.rom` | 16384 | Not bundled | Permission not verified; excluded from public release |
 
 SHA-256 reference hashes are in ../../ROM-manifest.json.

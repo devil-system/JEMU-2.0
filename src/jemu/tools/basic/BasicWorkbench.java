@@ -34,6 +34,8 @@ public final class BasicWorkbench extends JFrame {
     private WindowAdapter ownerListener;
     private boolean raisingGroup;
     private javax.swing.Timer activationGuard;
+    private javax.swing.Timer characterLabelTimer;
+    private JButton characterButton;
     private static final class Version {
         final String text,label;final boolean cpc;
         Version(String text,String label,boolean cpc){this.text=text;this.label=label;this.cpc=cpc;}
@@ -53,7 +55,7 @@ public final class BasicWorkbench extends JFrame {
         button(bar,"Export binary...",this::exportBinary);button(bar,"Send",()->send(false));button(bar,"Get",this::pull);
         button(bar,"RUN",()->send(true));button(bar,"Stop",this::stopBasic);
         button(bar,"Inspect",this::inspect);button(bar,"Restore version",this::restore);
-        button(bar,"PETSCII...",()->{try{BasicMachine m=machine();if(m.cpc)throw new IllegalStateException("PETSCII is available for C64 BASIC");Petscii.choose(this,(jemu.system.c64.C64Memory)m.computer.getMemory(),s->editor.replaceSelection(s));}catch(Exception e){failure(e);}});
+        characterButton=button(bar,"PETSCII...",()->{try{BasicMachine m=machine();if(m.cpc){JOptionPane.showMessageDialog(this,"Enter CPC characters as {#XX}, using the hexadecimal character code.\nFor example: PRINT \"{#A0}\"","AMSCII characters",JOptionPane.INFORMATION_MESSAGE);return;}Petscii.choose(this,(jemu.system.c64.C64Memory)m.computer.getMemory(),s->editor.replaceSelection(s));}catch(Exception e){failure(e);}});
         JPanel north=new JPanel(new BorderLayout());north.add(bar,BorderLayout.NORTH);
         JPanel network=new JPanel(new FlowLayout(FlowLayout.LEFT));JCheckBox enabled=new JCheckBox("Local TCP :65021"),allow=new JCheckBox("Allow remote changes");allow.setEnabled(false);network.add(enabled);network.add(allow);
         enabled.addActionListener(e->{if(enabled.isSelected()){try{remote=new BasicRemote(current,BasicRemote.PORT);allow.setEnabled(true);status.setText("JSON commands: 127.0.0.1:"+remote.port()+" (read-only)");}catch(IOException ex){enabled.setSelected(false);failure(ex);}}else{closeRemote();allow.setSelected(false);allow.setEnabled(false);status.setText("Remote control disabled.");}});
@@ -73,13 +75,21 @@ public final class BasicWorkbench extends JFrame {
         bind("control ENTER","send",()->send(false));bind("F5","run",()->send(true));bind("control L","get",this::pull);bind("control S","save",this::save);
         bind("control Z","undo",()->{if(undo.canUndo())undo.undo();});bind("control Y","redo",()->{if(undo.canRedo())undo.redo();});
         setSize(790,780);setLocationByPlatform(true);title();
+        refreshCharacterLabel();
+        characterLabelTimer=new javax.swing.Timer(250,e->refreshCharacterLabel());
+        characterLabelTimer.start();
         if(dockOwner!=null){
             dockListener=new ComponentAdapter(){public void componentMoved(ComponentEvent e){alignWithOwner();}public void componentResized(ComponentEvent e){alignWithOwner();}};
             ownerListener=new WindowAdapter(){public void windowClosed(WindowEvent e){if(e.getWindow()==dockOwner)dispose();}public void windowActivated(WindowEvent e){activateGroup(e.getWindow(),e.getOppositeWindow());}};
             dockOwner.addComponentListener(dockListener);dockOwner.addWindowListener(ownerListener);addWindowListener(ownerListener);alignWithOwner();
         }
     }
-    private void button(JToolBar bar,String label,Runnable action){JButton b=new JButton(label);b.addActionListener(e->{if(!busy)action.run();});controls.add(b);bar.add(b);}
+    private JButton button(JToolBar bar,String label,Runnable action){JButton b=new JButton(label);b.addActionListener(e->{if(!busy)action.run();});controls.add(b);bar.add(b);return b;}
+    private void refreshCharacterLabel(){
+        Computer c=current.get();
+        String label=(c instanceof jemu.system.cpc.CPC||c instanceof jemu.system.cpc.CPCPlus)?"AMSCII...":"PETSCII...";
+        if(characterButton!=null&&!label.equals(characterButton.getText()))characterButton.setText(label);
+    }
     private void bind(String key,String name,Runnable action){editor.getInputMap().put(KeyStroke.getKeyStroke(key),name);editor.getActionMap().put(name,new AbstractAction(){public void actionPerformed(ActionEvent e){if(!busy)action.run();}});}
     private void title(){Computer c=current.get();setTitle("JEMU BASIC Workbench — "+(c==null?"no system":c.getName())+" — "+(file==null?"untitled":file.getFileName())+(dirty?" *":""));}
     private boolean discard(){return !dirty||JOptionPane.showConfirmDialog(this,"Discard unsaved editor changes?","BASIC Workbench",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION;}
@@ -181,5 +191,5 @@ public final class BasicWorkbench extends JFrame {
         if(available<300)status.setText("Not enough space on the right; move JEMU left or disable Dock right.");
     }
     @Override public void setVisible(boolean visible){super.setVisible(visible);if(visible)alignWithOwner();}
-    @Override public void dispose(){syntax.stop();if(activationGuard!=null)activationGuard.stop();closeRemote();if(dockOwner!=null){dockOwner.removeComponentListener(dockListener);dockOwner.removeWindowListener(ownerListener);removeWindowListener(ownerListener);}super.dispose();}
+    @Override public void dispose(){syntax.stop();if(characterLabelTimer!=null)characterLabelTimer.stop();if(activationGuard!=null)activationGuard.stop();closeRemote();if(dockOwner!=null){dockOwner.removeComponentListener(dockListener);dockOwner.removeWindowListener(ownerListener);removeWindowListener(ownerListener);}super.dispose();}
 }

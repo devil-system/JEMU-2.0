@@ -752,6 +752,32 @@
       "sources": [
         "https://oldwiki.cpcwiki.eu/index.php/NC_Series"
       ]
+    },
+    "cbm2": {
+      "title": "Commodore CBM-II / P500",
+      "copyright": "Commodore / Amiga original system, character and drive ROM code; historical BASIC and third-party contributors.",
+      "assessment": "Original CBM firmware remains withheld. The publisher's current policy requires a license for CBM 8-bit ROMs, including C64 and PET. C64 Forever licensing is not a general permission for JEMU to redistribute the files. A separate open replacement would need its own license and compatibility test.",
+      "sources": [
+        "https://www.c64forever.com/kb/13-122"
+      ],
+      "installation": "See ../../CBM2_EN.md for model-specific BASIC, KERNAL and character ROM filenames. Shared low-level IEEE drive firmware and installation paths are listed in ../../IEEE_DRIVES_EN.md. Use Settings -> ROM selector as an alternative to copying files."
+    },
+    "osborne": {
+      "title": "Osborne 1",
+      "copyright": "Osborne Computer Corporation monitor/character firmware and separately licensed disk software authors.",
+      "assessment": "Firmware and historical application disks are not bundled because no applicable redistribution permission was verified for the complete sets. CP/M redistribution terms do not cover the Osborne BIOS/help/utilities, Microsoft BASIC, WordStar or SuperCalc.",
+      "installation": "Install OCC1_v144.BIN (4096 bytes) and OCC1_char.BIN (2048 bytes) in system/osborne/rom/, or select them through Settings -> ROM selector. See ../../OSBORNE_EN.md for startup, disk formats and firmware hashes.",
+      "sources": []
+    },
+    "pc386": {
+      "title": "PC 386DX / OPTi 495",
+      "copyright": "AMI, Award, Phoenix, motherboard/video vendors and other firmware authors as applicable.",
+      "assessment": "No redistribution license was verified for the installed proprietary motherboard and video BIOS dumps. These are not SeaBIOS/VGABIOS builds merely because they run in an open-source emulator. NVRAM/backups and artwork in the historical inventory are not required firmware.",
+      "sources": [
+        "https://www.mamedev.org/legal.html",
+        "https://www.seabios.org/"
+      ],
+      "installation": "Install opt495sx.ami (65536 bytes) in system/pc386/rom/, or select it through Settings -> ROM selector. VGA/EGA firmware is shared with system/pc486/rom/video/. See ../../PC386_EN.md for CMOS, IDE geometry and compatibility limits."
     }
   }
 }

@@ -7,7 +7,7 @@ public final class JEMUMenuBar extends JMenuBar {
  final JMenuItem romSelector=new JMenuItem("ROM selector...");
  final JMenuItem cassette=new JMenuItem("Cassette controls...");
  final JMenu diskDrives=new JMenu("Disk drives");String diskSignature="";
- final EmulatorMenuHost host;final JMenu extras=new JMenu("Extras"),programs=new JMenu("Programs"),tools=new JMenu("Tools");final JCheckBoxMenuItem pause=new JCheckBoxMenuItem("Pause"),crt=new JCheckBoxMenuItem("CRT filter"),skip=new JCheckBoxMenuItem("Automatic frameskip"),border=new JCheckBoxMenuItem("Decorative border");final JMenuItem assembler=new JMenuItem("Z80 Assembler...");final JMenuItem assembler6502=new JMenuItem("6502 Assembler...");MOS6502AssemblerFrame editor6502;Computer last,toolsComputer;boolean toolsInitialized,toolsAssembler,tools6502;Z80AssemblerFrame editor;jemu.tools.wav2cpc.WAVtoCPC wav2cpc;jemu.tools.mod2mdl.ModConverterFrame mod2mdl;jemu.tools.sid2cpc.Studio sid2cpc;
+ final EmulatorMenuHost host;final JMenu extras=new JMenu("Extras"),programs=new JMenu("Programs"),tools=new JMenu("Tools");final JCheckBoxMenuItem pause=new JCheckBoxMenuItem("Pause"),crt=new JCheckBoxMenuItem("CRT filter"),skip=new JCheckBoxMenuItem("Automatic frameskip"),border=new JCheckBoxMenuItem("Decorative border");final JMenuItem assembler=new JMenuItem("Z80 Assembler...");final JMenuItem assembler6502=new JMenuItem("6502 Assembler...");MOS6502AssemblerFrame editor6502;Computer last,toolsComputer;boolean toolsInitialized,toolsAssembler,tools6502;Z80AssemblerFrame editor;jemu.tools.wav2cpc.WAVtoCPC wav2cpc;jemu.tools.mod2mdl.ModConverterFrame mod2mdl;jemu.tools.plusvideo.PlusVideoFrame plusVideo;jemu.tools.sid2cpc.Studio sid2cpc;
  static final class Shortcut {final String label,method;final int key,modifiers;Shortcut(String label,int key,int modifiers){this.label=label;this.key=key;this.modifiers=modifiers;this.method=null;}Shortcut(String label,String method){this.label=label;this.method=method;key=modifiers=0;}}
  public JEMUMenuBar(JEMU host){this(new ClassicMenuHost(host));}
  public JEMUMenuBar(EmulatorMenuHost host){this.host=host;JMenu file=new JMenu("File");item(file,"Open emulator file...",()->open());file.add(diskDrives);file.add(cassette);cassette.addActionListener(e->TapeControlsDialog.show(host.getComputer()));item(file,"Eject last medium and restart",()->{host.ejectLastMedia();refresh();focus();});file.add(programs);item(file,"Save screenshot...",()->screenshot());file.addSeparator();item(file,"Close",()->{Window window=SwingUtilities.getWindowAncestor(host.menuComponent());if(window!=null)window.dispatchEvent(new WindowEvent(window,WindowEvent.WINDOW_CLOSING));});add(file);
@@ -31,6 +31,9 @@ public final class JEMUMenuBar extends JMenuBar {
   tools.getItem(0).setEnabled(c!=null);
   if(z80)tools.add(assembler);
   if(MOS6502AssemblerFrame.supports(c))tools.add(assembler6502);
+  if(cpcToolTarget(c)){
+   item(tools,"CPC / Plus / GX4000 Video...",()->{if(plusVideo==null||!plusVideo.isDisplayable())plusVideo=new jemu.tools.plusvideo.PlusVideoFrame(host::getComputer,path->{host.loadFile(Computer.TYPE_UNKNOWN,Paths.get(path).toAbsolutePath().toString(),false);host.refreshDriveIndicators();host.focusDisplay();});plusVideo.setVisible(true);plusVideo.toFront();});
+  }
   if(cpcToolTarget(c)){
    tools.addSeparator();
    item(tools,"WAV2CPC...",this::openWAV2CPC);

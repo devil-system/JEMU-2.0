@@ -62,6 +62,22 @@ final class PC486PCI extends Device {
     }
 
     private PC486VGA vga;
+    private boolean opti386;
+    private int optiIndex;
+    private final byte[] optiRegisters = new byte[16];
+
+    /** Basic 82C495 configuration/shadow interface for the AMI 386DX board.
+     * Register definitions cross-checked against PCem opti495.c / RBIL.
+     * Cache wait states and the full DRAM controller are not cycle-exact.
+     */
+    boolean is386Board() { return opti386; }
+
+    void configure386Board() {
+        opti386 = true;
+        java.util.Arrays.fill(optiRegisters, (byte)0);
+        optiRegisters[2] = (byte)0x80; // F segment: ROM reads, RAM shadow writes.
+    }
+
 
     private void applyVgaIdentity() {
         s3VgaConfig[2]=(byte)s3DeviceId;
@@ -97,6 +113,7 @@ final class PC486PCI extends Device {
 
     @Override
     public void reset() {
+        if (opti386) { java.util.Arrays.fill(optiRegisters, (byte)0); optiRegisters[2]=(byte)0x80; optiIndex=0; }
         // ─── SiS 496 Host Bridge ──────────────────────────────────────────
         Arrays.fill(sis496, (byte) 0);
         sis496[0x00] = 0x39;
@@ -155,6 +172,11 @@ final class PC486PCI extends Device {
 
     @Override
     public int readPort(int port) {
+        if (opti386) {
+            if (port == 0x24 && optiIndex >= 0x20 && optiIndex <= 0x2c)
+                return optiRegisters[optiIndex - 0x20] & 255;
+            return 255; // ISA board: no SiS configuration or PCI enumeration.
+        }
         port &= 0xFFFF;
 
         // SiS-496 CPU-Level-Konfiguration (Index 0x22 / Daten 0x23).
@@ -189,6 +211,12 @@ final class PC486PCI extends Device {
 
     @Override
     public void writePort(int port, int value) {
+        if (opti386) {
+            if (port == 0x22) optiIndex = value & 255;
+            else if (port == 0x24 && optiIndex >= 0x20 && optiIndex <= 0x2c)
+                optiRegisters[optiIndex - 0x20] = (byte)value;
+            return;
+        }
         port &= 0xFFFF;
         value &= 0xFF;
 
@@ -332,11 +360,15 @@ final class PC486PCI extends Device {
     // --- Shadow-RAM-Steuerung (Original-Logik) ---
 
     boolean shadowReadInternal(long address) {
+        if (opti386) return address >= 0xf0000L && address < 0x100000L
+                && (optiRegisters[2] & 0x80) == 0;
         int mode = shadowMode(address);
         return mode == 2 || mode == 3;
     }
 
     boolean shadowWriteInternal(long address) {
+        if (opti386) return address >= 0xf0000L && address < 0x100000L
+                && (optiRegisters[2] & 0x80) != 0;
         int mode = shadowMode(address);
         return mode == 0 || mode == 2;
     }

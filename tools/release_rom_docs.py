@@ -1,6 +1,7 @@
 """Generate per-system firmware instructions and a Git-safe allowlist."""
 from pathlib import Path
 import json
+import re
 import shutil
 
 
@@ -33,6 +34,7 @@ def write_system_docs(out, root, manifest):
         lines = ['# '+info['title']+' — ROM installation and copyright', '',
                  '## Installation', '', 'All paths are relative to the folder containing JEMU.jar.', '']
         relevant = [row for row in rows if '`system/'+model+'/rom/' in row or (model.startswith('amiga') and '`system/amiga/rom/' in row)]
+        relevant = [re.sub(r'\]\(([A-Za-z0-9_-]+\.md)\)', r'](../../\1)', row) for row in relevant]
         if relevant:
             lines += ['| Model / component | Destination | Files |', '|---|---|---|'] + relevant + ['']
         else:
@@ -74,7 +76,7 @@ def write_system_docs(out, root, manifest):
     # Git tracks only the reviewed firmware hashes, even after users add private ROMs.
     ignore=['# Generated public firmware allowlist. Do not remove private-file exclusions.',
             '/system_*/', '**/rom.key', '**/ROM.KEY', '/jemu.ini', '/build/',
-            '*.zip', '*.7z', '*.rar', '/src/**/*.py', '/src/*.py', '/src/*Probe*.java',
+            '__pycache__/', '*.py[cod]', '*.zip', '*.7z', '*.rar', '/src/**/*.py', '/src/*.py', '/src/*Probe*.java',
             '/system/**/file/**', '/system/**/state/**', '/system/**/save/**', '/system/**/hdd/**',
             '!/system/**/.gitkeep', '/system/**/rom/**', '!/system/**/rom/', '!/system/**/rom/**/',
             '!/system/**/rom/.gitkeep']

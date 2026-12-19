@@ -137,6 +137,28 @@ public final class N64 extends Computer {
     }
     private boolean loadPifROM(boolean usePal){String fileName=usePal?"pif_pal.bin":"pif_ntsc.bin";try(InputStream in=jemu.util.RomFiles.open("system/n64/rom/"+fileName)){if(in!=null){ByteArrayOutputStream data=new ByteArrayOutputStream(0x7c0);byte[] block=new byte[2048];for(int n;(n=in.read(block))>=0;)data.write(block,0,n);if(data.size()==0x7c0){memory.setPifROM(data.toByteArray());return true;}}}catch(IOException ignored){}memory.setPifROM(null);return false;}
     private void logStatus(){System.out.println(String.format("[N64] frame=%d draw=%d skip=%d fs=%d pc=%08X VI=%08X/%08X w=%d RSP=%03X/%s MI=%02X/%02X unsupported=%d last=%08X:%08X",frameCounter,renderedFrameCounter,skippedFrameCounter,frameSkip,cpu.getProgramCounter(),memory.getVI(0),memory.getVI(1),memory.getVI(2)&0xfff,rsp.getPC(),rsp.isHalted()?"halt":"run",memory.getMIInterrupt(),memory.getMIMask(),cpu.getUnsupportedCount(),cpu.getLastUnsupportedPC(),cpu.getLastUnsupportedOpcode()));}
+    public java.nio.file.Path statePath() throws IOException {
+        if(currentRomPath==null)throw new IOException("Load an N64 cartridge first");
+        String name=new File(currentRomPath).getName();
+        int dot=name.lastIndexOf('.');
+        return java.nio.file.Paths.get("system","n64","state",(dot>0?name.substring(0,dot):name)+".n64s");
+    }
+    public void state(java.nio.file.Path path,boolean save)throws IOException{
+        boolean resume=running;
+        if(resume)stop();
+        try{
+            boolean bootWithPif=pifLle;
+            N64State.file(this,path,save);
+            if(!save){
+                // Reset must still boot with the firmware available on this host.
+                pifLle=bootWithPif;
+                cpu.setPifLle(bootWithPif);
+                audio.resyncOutput();
+                pacingResetRequested.set(true);
+                if(display!=null){video.render();display.updateImage(false);}
+            }
+        }finally{if(resume)start();}
+    }
     private String mediaPath(String extension){if(currentRomPath==null)return null;int dot=currentRomPath.lastIndexOf('.');return(dot<0?currentRomPath:currentRomPath.substring(0,dot))+extension;}
     private static byte[] readAll(File file)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();InputStream in=new FileInputStream(file);try{byte[] b=new byte[8192];for(int n;(n=in.read(b))>=0;)out.write(b,0,n);}finally{in.close();}return out.toByteArray();}
     private void loadMedia(){controller.formatMempak();try{File s=new File(mediaPath(".sra"));if(s.exists())memory.loadSRAM(readAll(s));File e=new File(mediaPath(".eep"));if(e.exists())memory.loadEEPROM(readAll(e));File p=new File(mediaPath(".mpk"));if(p.exists())controller.loadMempak(readAll(p));memory.clearSaveDirty();controller.clearMempakDirty();}catch(IOException ex){System.err.println("[N64] Save load failed: "+ex.getMessage());}}

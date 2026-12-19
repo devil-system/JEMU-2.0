@@ -58,7 +58,7 @@ public final class R4300i extends Processor {
     public int getFirstExceptionTlbPageMask(int index){return firstExceptionTlbPageMask[index&31];}public int getFirstExceptionTlbEntryHi(int index){return firstExceptionTlbEntryHi[index&31];}public int getFirstExceptionTlbLo0(int index){return firstExceptionTlbLo0[index&31];}public int getFirstExceptionTlbLo1(int index){return firstExceptionTlbLo1[index&31];}
 
     @Override public void reset() {
-        super.reset(); java.util.Arrays.fill(r,0); java.util.Arrays.fill(cop0,0); java.util.Arrays.fill(fpr,0);java.util.Arrays.fill(tlbPageMask,0);java.util.Arrays.fill(tlbEntryHi,0);java.util.Arrays.fill(tlbLo0,0);java.util.Arrays.fill(tlbLo1,0);
+        super.reset(); java.util.Arrays.fill(pageKeys,0); java.util.Arrays.fill(r,0); java.util.Arrays.fill(cop0,0); java.util.Arrays.fill(fpr,0);java.util.Arrays.fill(tlbPageMask,0);java.util.Arrays.fill(tlbEntryHi,0);java.util.Arrays.fill(tlbLo0,0);java.util.Arrays.fill(tlbLo1,0);
         pc=pifLle?0xBFC00000:0xA4000040; nextPC=pc+4; delaySlot=currentInDelaySlot=llbit=false;hi=lo=0; fcsr=0;countDivider=0;randomPending=0;unsupportedCount=cop1UnsupportedCount=0;lastUnsupportedPC=lastUnsupportedOpcode=firstUnsupportedPC=firstUnsupportedOpcode=lastCop1UnsupportedPC=lastCop1UnsupportedOpcode=0;exceptionCount=0;lastExceptionCode=lastExceptionAddress=firstExceptionCode=firstExceptionAddress=firstExceptionBadVAddr=tracePosition=0;java.util.Arrays.fill(firstExceptionRegisters,0);java.util.Arrays.fill(tracePC,0);java.util.Arrays.fill(traceOpcode,0);java.util.Arrays.fill(firstExceptionTracePC,0);java.util.Arrays.fill(firstExceptionTraceOpcode,0);java.util.Arrays.fill(firstExceptionTlbPageMask,0);java.util.Arrays.fill(firstExceptionTlbEntryHi,0);java.util.Arrays.fill(firstExceptionTlbLo0,0);java.util.Arrays.fill(firstExceptionTlbLo1,0);
         if(!pifLle){r[5]=0xffffffffc95973d5L; r[6]=0xffffffffa4001f0cL; r[7]=0xffffffffa4001f08L;r[8]=0xc0; r[10]=0x40; r[11]=0xffffffffa4000040L; r[14]=0x2de108ea;r[20]=pal?0:1; r[22]=cicSeed; r[23]=pal?6:0; r[24]=3; r[29]=0xffffffffa4001ff0L; r[31]=0xffffffffa4001550L;}
         cop0[1]=31;cop0[6]=0;cop0[12]=0x34000000;cop0[15]=0x00000b00;cop0[16]=0x0006e463;
@@ -220,10 +220,27 @@ public final class R4300i extends Processor {
         cop0[12]|=2;llbit=false;pc=exceptionVector(0x180);nextPC=pc+4;delaySlot=currentInDelaySlot=false;
     }
     private void unsupported(int at,int opcode){if(unsupportedCount==0){firstUnsupportedPC=at;firstUnsupportedOpcode=opcode;}unsupportedCount++;lastUnsupportedPC=at;lastUnsupportedOpcode=opcode;}
+    // Cache successful 4 KiB translations only. Separate load/store entries
+    // preserve modified exceptions. Larger mappings still use the full TLB on miss.
+    private final int[] pageKeys=new int[128], pageBases=new int[128];
     private int translate(int virtual,boolean store){
         long u=virtual&0xffffffffL;if(u>=0x80000000L&&u<0xc0000000L)return virtual&0x1fffffff;
         int asid=cop0[10]&255;
-        for(int i=0;i<32;i++){int mask=tlbPageMask[i]|0x1fff,hi=tlbEntryHi[i];boolean global=(tlbLo0[i]&tlbLo1[i]&1)!=0;if((virtual&~mask)==(hi&~mask)&&(global||(hi&255)==asid)){int pageSize=(mask+1)>>>1,lo=(virtual&pageSize)!=0?tlbLo1[i]:tlbLo0[i];if((lo&2)==0)tlbException(virtual,store,false,false);if(store&&(lo&4)==0)tlbException(virtual,true,true,false);return((lo>>>6)<<12)|(virtual&(pageSize-1));}}
+        int slot=((virtual>>>12)&63)+(store?64:0);
+        int key=(virtual&~4095)|0x100|asid;
+        if(pageKeys[slot]==key)return pageBases[slot]|(virtual&4095);
+        for(int i=0;i<32;i++){
+            int mask=tlbPageMask[i]|0x1fff,hi=tlbEntryHi[i];
+            if(((virtual^hi)&~mask)!=0)continue;
+            if((hi&255)!=asid && (tlbLo0[i]&tlbLo1[i]&1)==0)continue;
+            int pageSize=(mask+1)>>>1,lo=(virtual&pageSize)!=0?tlbLo1[i]:tlbLo0[i];
+            if((lo&2)==0)tlbException(virtual,store,false,false);
+            if(store&&(lo&4)==0)tlbException(virtual,true,true,false);
+            int physical=((lo>>>6)<<12)|(virtual&(pageSize-1));
+            pageBases[slot]=physical&~4095;
+            pageKeys[slot]=key;
+            return physical;
+        }
         tlbException(virtual,store,false,true);return 0;
     }
     private void tlbException(int address,boolean store,boolean modified,boolean refill){boolean exl=(cop0[12]&2)!=0;int code=modified?1:(store?3:2);captureFirstException(code,currentInstructionPC,address);exceptionCount++;lastExceptionCode=code;lastExceptionAddress=currentInstructionPC;cop0[8]=address;cop0[4]=(cop0[4]&0xff80000f)|((address>>>9)&0x007ffff0);cop0[10]=(cop0[10]&255)|(address&0xffffe000);if(!exl){cop0[14]=currentInDelaySlot?currentInstructionPC-4:currentInstructionPC;cop0[13]=(cop0[13]&~0x8000007c)|(code<<2)|(currentInDelaySlot?0x80000000:0);}else cop0[13]=(cop0[13]&~0x7c)|(code<<2);cop0[12]|=2;llbit=false;pc=exceptionVector(exl||modified||!refill?0x180:0);nextPC=pc+4;delaySlot=currentInDelaySlot=false;throw TLB_FAULT;}
@@ -251,7 +268,7 @@ public final class R4300i extends Processor {
         else if(sub==4){if(d==6)syncRandom();cop0[d]=(int)getRegister(t);if(d==11)cop0[13]&=~0x8000;}else if(sub==5){if(d==6)syncRandom();cop0[d]=(int)getRegister(t);}
         else if(sub==16){switch(op&63){case 1:tlbRead();break;case 2:tlbWrite(cop0[0]&31);break;case 6:syncRandom();tlbWrite(cop0[1]&31);break;case 8:tlbProbe();break;case 24:if((cop0[12]&4)!=0){pc=cop0[30];cop0[12]&=~4;}else{pc=cop0[14];cop0[12]&=~2;}nextPC=pc+4;delaySlot=currentInDelaySlot=llbit=false;break;default:break;}}
     }
-    private void tlbWrite(int i){tlbPageMask[i]=cop0[5]&0x01ffe000;tlbEntryHi[i]=cop0[10];tlbLo0[i]=cop0[2]&0x3fffffff;tlbLo1[i]=cop0[3]&0x3fffffff;}
+    private void tlbWrite(int i){java.util.Arrays.fill(pageKeys,0);tlbPageMask[i]=cop0[5]&0x01ffe000;tlbEntryHi[i]=cop0[10];tlbLo0[i]=cop0[2]&0x3fffffff;tlbLo1[i]=cop0[3]&0x3fffffff;}
     private void tlbRead(){int i=cop0[0]&31;cop0[5]=tlbPageMask[i];cop0[10]=tlbEntryHi[i];cop0[2]=tlbLo0[i];cop0[3]=tlbLo1[i];}
     private void tlbProbe(){int asid=cop0[10]&255;cop0[0]=0x80000000;for(int i=0;i<32;i++){int mask=tlbPageMask[i]|0x1fff;if((cop0[10]&~mask)==(tlbEntryHi[i]&~mask)&&(((tlbLo0[i]&tlbLo1[i]&1)!=0)||((tlbEntryHi[i]&255)==asid))){cop0[0]=i;break;}}}
     private boolean fpr64Mode(){return(cop0[12]&0x04000000)!=0;}

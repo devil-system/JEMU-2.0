@@ -153,6 +153,33 @@ final class PC486SoundBlaster extends SoundDevice {
     /** 256-byte mixer register space. */
     private final int[] mixer = new int[256];
 
+    // Derived renderer controls, never read from guest memory on the worker.
+    private final int[] audioMixer = new int[256];
+    private final int[][] audioOplRegisters = new int[2][256];
+    private transient PC486AudioWorker audioWorker;
+
+    void synchronizeAudio() { if (audioWorker != null) audioWorker.drain(); }
+    void setAsyncSynthesisEnabled(boolean enabled) {
+        if (audioWorker != null) { audioWorker.close(); audioWorker = null; }
+        if (enabled && player != null) audioWorker = new PC486AudioWorker(this);
+    }
+    private void syncAudioRegisters() {
+        System.arraycopy(mixer,0,audioMixer,0,256);
+        for(int bank=0;bank<2;bank++)System.arraycopy(oplRegisters[bank],0,audioOplRegisters[bank],0,256);
+    }
+    private void queueAudioEvent(int type,int a,int b,int c) {
+        if(audioWorker!=null)audioWorker.append(type,a,b,c);
+        else renderAudioEvent(type,a,b,c);
+    }
+    void renderAudioEvent(int type,int a,int b,int c) {
+        if(type==PC486AudioWorker.OPL) {
+            audioOplRegisters[a][b]=c;
+            if(a==0)handleOplSynthRegisterWrite(b,c);
+        } else if(type==PC486AudioWorker.MIXER)audioMixer[a]=b;
+        else renderOutputSample(a,b,c);
+    }
+
+
     /** Currently selected mixer register index. */
     private int mixerIndex;
 
@@ -602,7 +629,7 @@ final class PC486SoundBlaster extends SoundDevice {
     private MidiChannel[] midiChannels;
 
     /** Generic MIDI receiver fallback. */
-    private Receiver midiReceiver;
+    private volatile DeferredMidi midiReceiver;
 
     /** True when MPU-401 UART mode is enabled. */
     private boolean mpuUartMode;
@@ -719,33 +746,82 @@ final class PC486SoundBlaster extends SoundDevice {
             }
         }
         reset();
+        setAsyncSynthesisEnabled(Boolean.parseBoolean(
+                System.getProperty("jemu.pc486.asyncSynthesis", "true")));
     }
 
     // ========================================================================
     // MIDI initialization and reset
     // ========================================================================
 
-    /**
-     * Initializes the Java Sound MIDI backend.
-     * If no synthesizer is available, MPU-401 access will still work
-     * at the register level, but actual MIDI playback will be silent.
-     */
     private void initMidi() {
-        try {
-            midiReceiver = MidiSystem.getReceiver();
-            // Prefer the configured Windows MIDI Mapper/default output. This
-            // reaches VirtualMIDISynth, Microsoft GS or a hardware port and
-            // opens in milliseconds. Opening Gervill after the PCM line can
-            // otherwise block PC startup while it creates a second audio path.
-            midiSynth = null;
-            midiChannels = null;
-            System.out.println("[SB16-MIDI] General MIDI output opened: "
-                    + midiReceiver.getClass().getName());
-        } catch (MidiUnavailableException e) {
-            System.err.println("[SB16-MIDI] MIDI unavailable: " + e.getMessage());
-            midiSynth = null;
-            midiChannels = null;
-            midiReceiver = null;
+        // Windows may spend seconds opening the first MIDI device. Keep this
+        // off the UI thread, including when switching between PC models.
+        DeferredMidi output = new DeferredMidi();
+        midiReceiver = output;
+        Thread opener = new Thread(output::open, "JEMU PC MIDI open");
+        opener.setDaemon(true);
+        opener.start();
+    }
+
+    private static final class DeferredMidi implements Receiver {
+        private final java.util.ArrayDeque<MidiMessage> pending = new java.util.ArrayDeque<>();
+        private Receiver target;
+        private boolean closed;
+
+        DeferredMidi() {}
+
+        void open() {
+            // Finish releasing an abandoned open before requesting another port.
+            synchronized (DeferredMidi.class) {
+                synchronized (this) {
+                    if (closed) return;
+                }
+                try {
+                    Receiver receiver = MidiSystem.getReceiver();
+                    synchronized (this) {
+                        if (closed) {
+                            receiver.close();
+                            return;
+                        }
+                        target = receiver;
+                        while (!pending.isEmpty()) target.send(pending.removeFirst(), -1);
+                    }
+                } catch (MidiUnavailableException | RuntimeException e) {
+                    close();
+                    System.err.println("[SB16-MIDI] MIDI unavailable: " + e.getMessage());
+                }
+            }
+        }
+
+        @Override
+        public synchronized void send(MidiMessage msg, long timestamp) {
+            if (closed) return;
+            if (target != null) {
+                target.send(msg, timestamp);
+            } else if (pending.size() < 1024) {
+                // All MPU messages are newly allocated and sent immediately (-1).
+                // Preserve startup resets and early events even on a slow driver.
+                pending.addLast(msg);
+            } else {
+                // A stuck driver must not consume unbounded memory or play
+                // a partial stream with potentially missing note-off events.
+                close();
+                System.err.println("[SB16-MIDI] MIDI startup queue full");
+            }
+        }
+
+        synchronized boolean ready() {
+            return target != null;
+        }
+
+        @Override
+        public synchronized void close() {
+            closed = true;
+            pending.clear();
+            Receiver receiver = target;
+            target = null;
+            if (receiver != null) receiver.close();
         }
     }
 
@@ -795,14 +871,15 @@ final class PC486SoundBlaster extends SoundDevice {
      * Sends the General MIDI System On SysEx to the host synth.
      */
     private void sendGmSystemOn() {
-        if (midiReceiver == null) {
+        DeferredMidi output = midiReceiver;
+        if (output == null) {
             return;
         }
         try {
             byte[] gmOn = {(byte) 0xF0, 0x7E, 0x7F, 0x09, 0x01, (byte) 0xF7};
             SysexMessage sysex = new SysexMessage();
             sysex.setMessage(gmOn, gmOn.length);
-            midiReceiver.send(sysex, -1);
+            output.send(sysex, -1);
         } catch (InvalidMidiDataException e) {
             // Ignore invalid backend behavior.
         }
@@ -816,6 +893,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Updates internal timing helpers when the CPU clock changes.
      */
     void setCpuClock(int cpuClock) {
+        synchronizeAudio();
         this.cpuClock = Math.max(1, cpuClock);
         audioAdd = player != null
                 ? player.getClockAdder(AUDIO_TEST, this.cpuClock) : 0;
@@ -872,6 +950,8 @@ final class PC486SoundBlaster extends SoundDevice {
      * Re-synchronizes derived register values after emulator state restore.
      */
     void afterStateRestore() {
+        synchronizeAudio();
+        syncAudioRegisters();
         boolean emptyAspRam = true;
         for (int value : aspRam) {
             if (value != 0) {
@@ -917,6 +997,7 @@ final class PC486SoundBlaster extends SoundDevice {
      */
     @Override
     public void reset() {
+        synchronizeAudio();
         if (pic != null && irqRequested) {
             pic.cancelIRQ(irqNumber);
         }
@@ -1026,6 +1107,7 @@ final class PC486SoundBlaster extends SoundDevice {
         aspRegisters[0x09] = 0xF8;
 
         resetOpl();
+        syncAudioRegisters();
         resetMidi();
     }
 
@@ -1063,30 +1145,32 @@ final class PC486SoundBlaster extends SoundDevice {
         while (nextAudioCount >= AUDIO_TEST) {
             nextAudioCount -= AUDIO_TEST;
 
-            // Get the PC speaker sample (centered at 128 when silent).
-            int speaker = pit != null ? pit.getSpeakerSample() : 128;
-
-            // Render one OPL sample at the host output rate.
-            int fmCentered = synthesizeOplSampleCentered();
-
-            // Apply per-source mixer volume controls.
-            int outLeft = applyMixerVolume(currentLeft, true);
-            int outRight = applyMixerVolume(currentRight, false);
-            if (fmCentered != 0) {
-                outLeft = mixUnsigned8(outLeft, applyFmMixerVolume(fmCentered, true));
-                outRight = mixUnsigned8(outRight, applyFmMixerVolume(fmCentered, false));
-            }
-
-            // Apply bass/treble tone control approximation to the mixed signal.
-            outLeft = applyToneControl(outLeft, true);
-            outRight = applyToneControl(outRight, false);
-
-            // Mix DSP/OPL output with PC speaker and write to host player.
-            player.writeStereo(
-                    mixUnsigned8(outLeft, speaker),
-                    mixUnsigned8(outRight, speaker));
+            queueAudioEvent(PC486AudioWorker.SAMPLE,currentLeft,currentRight,
+                    pit != null ? pit.getSpeakerSample() : 128);
         }
         audioCount = (int) nextAudioCount;
+    }
+
+    private void renderOutputSample(int left,int right,int speaker) {
+        // Render one OPL sample at the host output rate.
+        int fmCentered = synthesizeOplSampleCentered();
+
+        // Apply per-source mixer volume controls.
+        int outLeft = applyMixerVolume(left, true);
+        int outRight = applyMixerVolume(right, false);
+        if (fmCentered != 0) {
+            outLeft = mixUnsigned8(outLeft, applyFmMixerVolume(fmCentered, true));
+            outRight = mixUnsigned8(outRight, applyFmMixerVolume(fmCentered, false));
+        }
+
+        // Apply bass/treble tone control approximation to the mixed signal.
+        outLeft = applyToneControl(outLeft, true);
+        outRight = applyToneControl(outRight, false);
+
+        // Mix DSP/OPL output with PC speaker and write to host player.
+        player.writeStereo(
+                mixUnsigned8(outLeft, speaker),
+                mixUnsigned8(outRight, speaker));
     }
 
     // ========================================================================
@@ -1124,9 +1208,9 @@ final class PC486SoundBlaster extends SoundDevice {
         int masterReg = isLeft ? 0x30 : 0x31;
         int outputGainReg = isLeft ? 0x41 : 0x42;
 
-        int masterVol = (mixer[masterReg] >> 3) & 0x1F;
-        int sourceVol = (mixer[sourceReg] >> 3) & 0x1F;
-        int outputGain = (mixer[outputGainReg] >> 6) & 0x03;
+        int masterVol = (audioMixer[masterReg] >> 3) & 0x1F;
+        int sourceVol = (audioMixer[sourceReg] >> 3) & 0x1F;
+        int outputGain = (audioMixer[outputGainReg] >> 6) & 0x03;
 
         centered = centered * sourceVol / 31;
         centered = centered * masterVol / 31;
@@ -1153,8 +1237,8 @@ final class PC486SoundBlaster extends SoundDevice {
         int bassReg = isLeft ? 0x46 : 0x47;
 
         // SB16 treble/bass: 4 bits (7..4), center = 8, range 0..15.
-        int treble = (mixer[trebleReg] >> 4) & 0x0F;
-        int bass = (mixer[bassReg] >> 4) & 0x0F;
+        int treble = (audioMixer[trebleReg] >> 4) & 0x0F;
+        int bass = (audioMixer[bassReg] >> 4) & 0x0F;
 
         // Only apply filtering when controls differ from center (8).
         if (treble == 8 && bass == 8) {
@@ -1646,6 +1730,7 @@ final class PC486SoundBlaster extends SoundDevice {
         oplHeldSample = 0;
         for (int b = 0; b < 2; b++) {
             Arrays.fill(oplRegisters[b], 0);
+            Arrays.fill(audioOplRegisters[b], 0);
         }
         Arrays.fill(oplOperatorPhase, 0);
         Arrays.fill(oplOperatorPhaseStep, 0);
@@ -1737,13 +1822,15 @@ final class PC486SoundBlaster extends SoundDevice {
 
         if (oplBank == 1 && reg == 0x05) {
             opl3Enabled = (value & 0x01) != 0;
+            queueAudioEvent(PC486AudioWorker.OPL,oplBank,reg,value);
             return;
         }
         if (oplBank != 0) {
+            queueAudioEvent(PC486AudioWorker.OPL,oplBank,reg,value);
             return;
         }
 
-        handleOplSynthRegisterWrite(reg, value);
+        queueAudioEvent(PC486AudioWorker.OPL,oplBank,reg,value);
 
         switch (reg) {
             case 0x02:
@@ -1828,7 +1915,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Recomputes the effective key-on routing for melodic and rhythm mode.
      */
     private void updateOplKeyStateRouting() {
-        boolean rhythmMode = (oplRegisters[0][0xBD] & 0x20) != 0;
+        boolean rhythmMode = (audioOplRegisters[0][0xBD] & 0x20) != 0;
         for (int channel = 0; channel < OPL_CHANNELS; channel++) {
             int mod = OPL_CHANNEL_MODULATOR[channel];
             int car = OPL_CHANNEL_CARRIER[channel];
@@ -1880,7 +1967,7 @@ final class PC486SoundBlaster extends SoundDevice {
             oplHeldSample = 0;
             return 0;
         }
-        if (((mixer[0x34] | mixer[0x35]) & 0xF8) == 0) {
+        if (((audioMixer[0x34] | audioMixer[0x35]) & 0xF8) == 0) {
             return 0;
         }
 
@@ -1903,7 +1990,7 @@ final class PC486SoundBlaster extends SoundDevice {
 
         int tremolo = currentOplTremolo();
         int vibrato = currentOplVibrato();
-        boolean rhythmMode = (oplRegisters[0][0xBD] & 0x20) != 0;
+        boolean rhythmMode = (audioOplRegisters[0][0xBD] & 0x20) != 0;
 
         int mix = 0;
         int melodicChannels = rhythmMode ? 6 : OPL_CHANNELS;
@@ -2117,7 +2204,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Updates feedback / additive routing for one channel.
      */
     private void updateOplChannelMixing(int channel) {
-        int reg = oplRegisters[0][0xC0 + channel] & 0xFF;
+        int reg = audioOplRegisters[0][0xC0 + channel] & 0xFF;
         int feedback = (reg >> 1) & 0x07;
         oplChannelAdditive[channel] = (reg & 0x01) != 0;
         oplChannelFeedbackShift[channel] = OPL_FEEDBACK_SHIFT[feedback];
@@ -2128,8 +2215,8 @@ final class PC486SoundBlaster extends SoundDevice {
      */
     private void updateOplSlotPhaseStep(int slot) {
         int channel = OPL_SLOT_TO_CHANNEL[slot];
-        int a0 = oplRegisters[0][0xA0 + channel] & 0xFF;
-        int b0 = oplRegisters[0][0xB0 + channel] & 0xFF;
+        int a0 = audioOplRegisters[0][0xA0 + channel] & 0xFF;
+        int b0 = audioOplRegisters[0][0xB0 + channel] & 0xFF;
         int fnum = a0 | ((b0 & 0x03) << 8);
         int block = (b0 >> 2) & 0x07;
         int multiplierX2 = OPL_MULTIPLIER_X2[getOplSlotRegister(0x20, slot) & 0x0F];
@@ -2158,9 +2245,9 @@ final class PC486SoundBlaster extends SoundDevice {
         int reg40 = getOplSlotRegister(0x40, slot);
         int totalLevel = reg40 & 0x3F;
         int keyScaleLevel = (reg40 >> 6) & 0x03;
-        int block = (oplRegisters[0][0xB0 + channel] >> 2) & 0x07;
-        int fnum = (oplRegisters[0][0xA0 + channel] & 0xFF)
-                | ((oplRegisters[0][0xB0 + channel] & 0x03) << 8);
+        int block = (audioOplRegisters[0][0xB0 + channel] >> 2) & 0x07;
+        int fnum = (audioOplRegisters[0][0xA0 + channel] & 0xFF)
+                | ((audioOplRegisters[0][0xB0 + channel] & 0x03) << 8);
 
         double attenuationDb = totalLevel * 0.75;
         if (keyScaleLevel != 0) {
@@ -2180,7 +2267,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Approximates the OPL envelope-generator speed with linear increments.
      */
     private int computeOplEnvelopeStep(int rate, int channel, boolean attack, boolean ksr) {
-        int block = (oplRegisters[0][0xB0 + channel] >> 2) & 0x07;
+        int block = (audioOplRegisters[0][0xB0 + channel] >> 2) & 0x07;
         int effective = Math.max(0, Math.min(31, rate + (ksr ? block : (block >> 1))));
         if (effective <= 0) {
             return attack ? 1 : 1;
@@ -2224,7 +2311,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Returns the current tremolo amount (0..roughly 64).
      */
     private int currentOplTremolo() {
-        int depth = ((oplRegisters[0][0xBD] & 0x80) != 0) ? 64 : 24;
+        int depth = ((audioOplRegisters[0][0xBD] & 0x80) != 0) ? 64 : 24;
         int value = OPL_TREMOLO_TABLE[(oplTremoloPhase >>> 16) & 0xFF];
         return (value * depth) >> 6;
     }
@@ -2233,7 +2320,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Returns the current vibrato amount as a signed 10-bit fraction.
      */
     private int currentOplVibrato() {
-        int depth = ((oplRegisters[0][0xBD] & 0x40) != 0) ? 16 : 8;
+        int depth = ((audioOplRegisters[0][0xBD] & 0x40) != 0) ? 16 : 8;
         int value = OPL_VIBRATO_TABLE[(oplVibratoPhase >>> 16) & 0xFF];
         return (value * depth) >> 4;
     }
@@ -2772,7 +2859,8 @@ final class PC486SoundBlaster extends SoundDevice {
      * Sends a short MIDI message through the generic receiver.
      */
     private void sendShortMessage(int status, int data1, int data2) {
-        if (midiReceiver == null) {
+        DeferredMidi output = midiReceiver;
+        if (output == null) {
             return;
         }
         try {
@@ -2785,7 +2873,7 @@ final class PC486SoundBlaster extends SoundDevice {
             } else {
                 msg.setMessage(status);
             }
-            midiReceiver.send(msg, -1);
+            output.send(msg, -1);
         } catch (InvalidMidiDataException e) {
             // Ignore malformed data from guest software.
         }
@@ -2795,7 +2883,8 @@ final class PC486SoundBlaster extends SoundDevice {
      * Sends the buffered SysEx message to the backend.
      */
     private void sendSysEx() {
-        if (midiReceiver == null || sysexLen <= 0) {
+        DeferredMidi output = midiReceiver;
+        if (output == null || sysexLen <= 0) {
             return;
         }
         try {
@@ -2803,7 +2892,7 @@ final class PC486SoundBlaster extends SoundDevice {
             byte[] data = new byte[sysexLen];
             System.arraycopy(sysexBuffer, 0, data, 0, sysexLen);
             sysex.setMessage(data, sysexLen);
-            midiReceiver.send(sysex, -1);
+            output.send(sysex, -1);
         } catch (InvalidMidiDataException e) {
             // Ignore malformed SysEx sequences.
         }
@@ -2813,13 +2902,14 @@ final class PC486SoundBlaster extends SoundDevice {
      * Sends a MIDI realtime message (0xF8..0xFF).
      */
     private void sendRealtime(int status) {
-        if (midiReceiver == null) {
+        DeferredMidi output = midiReceiver;
+        if (output == null) {
             return;
         }
         try {
             ShortMessage msg = new ShortMessage();
             msg.setMessage(status);
-            midiReceiver.send(msg, -1);
+            output.send(msg, -1);
         } catch (InvalidMidiDataException e) {
             // Ignore backend limitations.
         }
@@ -2836,6 +2926,7 @@ final class PC486SoundBlaster extends SoundDevice {
         int reg = mixerIndex & 0xFF;
 
         if (reg == 0x00) {
+            synchronizeAudio();
             // Mixer reset: restore all registers to power-on defaults.
             Arrays.fill(mixer, 0);
             mixer[0x04] = 0xCC;
@@ -2860,10 +2951,12 @@ final class PC486SoundBlaster extends SoundDevice {
             mixer[0x47] = 0x80;
             mixer[0x80] = irqRegisterValue();
             mixer[0x81] = dmaRegisterValue();
+            syncAudioRegisters();
             return;
         }
 
         mixer[reg] = value & 0xFF;
+        queueAudioEvent(PC486AudioWorker.MIXER,reg,value & 255,0);
 
         // Keep runtime flags in sync with mixer register writes.
         if (reg == 0x0E) {
@@ -3298,7 +3391,7 @@ final class PC486SoundBlaster extends SoundDevice {
             case 0x05: // ASP codec parameters
                 break;
 
-            case 0x08: // ASP version — return 0x18 for "no ASP"
+            case 0x08: // ASP version â€” return 0x18 for "no ASP"
                 enqueueReadData(0x18);
                 break;
 
@@ -3747,6 +3840,7 @@ final class PC486SoundBlaster extends SoundDevice {
 
     /** Starts host-side audio playback. */
     void play() {
+        synchronizeAudio();
         if (player != null) {
             player.play();
         }
@@ -3756,6 +3850,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Stops host-side audio playback and clears active DSP playback state.
      */
     void stop() {
+        synchronizeAudio();
         if (player != null) {
             player.stop();
         }
@@ -3770,6 +3865,7 @@ final class PC486SoundBlaster extends SoundDevice {
      * Releases the sound player and MIDI backend resources.
      */
     void disposePlayer() {
+        if(audioWorker!=null){audioWorker.close();audioWorker=null;}
         if (player != null) {
             player.dispose();
         }
@@ -3812,7 +3908,8 @@ final class PC486SoundBlaster extends SoundDevice {
 
     /** @return true if a Java Sound MIDI output is available */
     boolean isMidiAvailable() {
-        return midiReceiver != null
+        DeferredMidi output = midiReceiver;
+        return (output != null && output.ready())
                 || (midiSynth != null && midiSynth.isOpen());
     }
 

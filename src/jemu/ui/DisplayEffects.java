@@ -3,7 +3,7 @@ package jemu.ui;
 import java.util.Random;
 
 /**
- * DisplayEffects - Enthält alle CRT- und VHS-Effekte für das Display.
+ * DisplayEffects - EnthÃ¤lt alle CRT- und VHS-Effekte fÃ¼r das Display.
  * Wird von Display.java verwendet.
  */
 public class DisplayEffects {
@@ -128,6 +128,102 @@ public class DisplayEffects {
     // =====================================================================
     // ===  KONSTRUKTOR                                                   ===
     // =====================================================================
+    private long resetVersion, vhsResetVersion;
+    private long sourceVhsResetVersion = Long.MIN_VALUE;
+    private long sourceResetVersion = Long.MIN_VALUE;
+
+    /** Copy controls only: histories and lookup tables belong to the worker. */
+    void copySettingsFrom(DisplayEffects source) {
+        synchronized (source) {
+            boolean changed = crtFilterEnabled != source.crtFilterEnabled
+                    || crtFrameSkipEnabled != source.crtFrameSkipEnabled
+                    || scanlines != source.scanlines
+                    || rgbMask != source.rgbMask
+                    || palBlurEnabled != source.palBlurEnabled
+                    || bloomEnabled != source.bloomEnabled
+                    || curvatureEnabled != source.curvatureEnabled
+                    || phosphorEnabled != source.phosphorEnabled
+                    || scanlineIntensity != source.scanlineIntensity
+                    || phosphorBleed != source.phosphorBleed
+                    || palBlur != source.palBlur
+                    || brightness != source.brightness
+                    || contrast != source.contrast
+                    || curvature != source.curvature
+                    || cornerRadiusFactor != source.cornerRadiusFactor
+                    || phosphorDecay != source.phosphorDecay
+                    || phosphorMinimum != source.phosphorMinimum
+                    || vhsEffectEnabled != source.vhsEffectEnabled
+                    || vhsRGBShiftEnabled != source.vhsRGBShiftEnabled
+                    || vhsRGBShiftAmount != source.vhsRGBShiftAmount
+                    || vhsTrackingEnabled != source.vhsTrackingEnabled
+                    || vhsTrackingIntensity != source.vhsTrackingIntensity
+                    || vhsTrackingLines != source.vhsTrackingLines
+                    || vhsJitterEnabled != source.vhsJitterEnabled
+                    || vhsJitterAmount != source.vhsJitterAmount
+                    || vhsNoiseEnabled != source.vhsNoiseEnabled
+                    || vhsNoiseIntensity != source.vhsNoiseIntensity
+                    || vhsHeadSwitchEnabled != source.vhsHeadSwitchEnabled
+                    || vhsHeadSwitchHeight != source.vhsHeadSwitchHeight
+                    || vhsHeadSwitchShift != source.vhsHeadSwitchShift
+                    || vhsDesatEnabled != source.vhsDesatEnabled
+                    || vhsDesaturation != source.vhsDesaturation
+                    || vhsFlickerEnabled != source.vhsFlickerEnabled
+                    || vhsFlickerIntensity != source.vhsFlickerIntensity
+                    || vhsRollingBarEnabled != source.vhsRollingBarEnabled
+                    || vhsRollingBarHeight != source.vhsRollingBarHeight
+                    || vhsRollingBarSpeed != source.vhsRollingBarSpeed
+                    || vhsRollingBarIntensity != source.vhsRollingBarIntensity
+                    || phosphorMode != source.phosphorMode;
+            if (!changed && sourceResetVersion == source.resetVersion
+                    && sourceVhsResetVersion == source.vhsResetVersion) return;
+            crtFilterEnabled = source.crtFilterEnabled;
+            crtFrameSkipEnabled = source.crtFrameSkipEnabled;
+            scanlines = source.scanlines;
+            rgbMask = source.rgbMask;
+            palBlurEnabled = source.palBlurEnabled;
+            bloomEnabled = source.bloomEnabled;
+            curvatureEnabled = source.curvatureEnabled;
+            phosphorEnabled = source.phosphorEnabled;
+            scanlineIntensity = source.scanlineIntensity;
+            phosphorBleed = source.phosphorBleed;
+            palBlur = source.palBlur;
+            brightness = source.brightness;
+            contrast = source.contrast;
+            curvature = source.curvature;
+            cornerRadiusFactor = source.cornerRadiusFactor;
+            phosphorDecay = source.phosphorDecay;
+            phosphorMinimum = source.phosphorMinimum;
+            vhsEffectEnabled = source.vhsEffectEnabled;
+            vhsRGBShiftEnabled = source.vhsRGBShiftEnabled;
+            vhsRGBShiftAmount = source.vhsRGBShiftAmount;
+            vhsTrackingEnabled = source.vhsTrackingEnabled;
+            vhsTrackingIntensity = source.vhsTrackingIntensity;
+            vhsTrackingLines = source.vhsTrackingLines;
+            vhsJitterEnabled = source.vhsJitterEnabled;
+            vhsJitterAmount = source.vhsJitterAmount;
+            vhsNoiseEnabled = source.vhsNoiseEnabled;
+            vhsNoiseIntensity = source.vhsNoiseIntensity;
+            vhsHeadSwitchEnabled = source.vhsHeadSwitchEnabled;
+            vhsHeadSwitchHeight = source.vhsHeadSwitchHeight;
+            vhsHeadSwitchShift = source.vhsHeadSwitchShift;
+            vhsDesatEnabled = source.vhsDesatEnabled;
+            vhsDesaturation = source.vhsDesaturation;
+            vhsFlickerEnabled = source.vhsFlickerEnabled;
+            vhsFlickerIntensity = source.vhsFlickerIntensity;
+            vhsRollingBarEnabled = source.vhsRollingBarEnabled;
+            vhsRollingBarHeight = source.vhsRollingBarHeight;
+            vhsRollingBarSpeed = source.vhsRollingBarSpeed;
+            vhsRollingBarIntensity = source.vhsRollingBarIntensity;
+            phosphorMode = source.phosphorMode;
+            sourceResetVersion = source.resetVersion;
+            if (sourceVhsResetVersion != source.vhsResetVersion) {
+                resetVHS();
+                sourceVhsResetVersion = source.vhsResetVersion;
+            }
+            refreshCRTParameters();
+        }
+    }
+
     public DisplayEffects() { this(System::nanoTime); }
 
     DisplayEffects(java.util.function.LongSupplier phosphorClock) {
@@ -141,10 +237,10 @@ public class DisplayEffects {
     // =====================================================================
 
     /**
-     * Initialisiert alle internen Puffer für die gegebene Display-Größe.
-     * Muss aufgerufen werden wenn sich die Display-Größe ändert.
+     * Initialisiert alle internen Puffer fÃ¼r die gegebene Display-GrÃ¶ÃŸe.
+     * Muss aufgerufen werden wenn sich die Display-GrÃ¶ÃŸe Ã¤ndert.
      */
-    public void initBuffers(int displayWidth, int displayHeight,
+    public synchronized void initBuffers(int displayWidth, int displayHeight,
             int[] displayPixels, int[] tempBuffer) {
         this.displayWidth = displayWidth;
         this.displayHeight = displayHeight;
@@ -175,7 +271,7 @@ public class DisplayEffects {
      * Aktualisiert die Referenzen auf die geteilten Pixel-Puffer.
      * Muss aufgerufen werden wenn Display neue Puffer erstellt.
      */
-    public void updateBufferReferences(int[] displayPixels, int[] tempBuffer) {
+    public synchronized void updateBufferReferences(int[] displayPixels, int[] tempBuffer) {
         this.displayPixels = displayPixels;
         this.tempBuffer = tempBuffer;
     }
@@ -189,7 +285,7 @@ public class DisplayEffects {
         updateRGBMaskFactorsLUT();
     }
 
-    void refreshCRTParameters() {
+    synchronized void refreshCRTParameters() {
         updateBrightnessLUT();updateRGBMaskFactorsLUT();updateScanlineFactors();
         invalidateCurvatureMap();clearPhosphor();frameSkipCounter=0;
     }
@@ -311,14 +407,14 @@ public class DisplayEffects {
         }
     }
 
-    public void invalidateCurvatureMap() {
+    public synchronized void invalidateCurvatureMap() {
         curvatureMapValid = false;
     }
 
     // =====================================================================
     // ===  PHOSPHOR EINSTELLUNGEN                                        ===
     // =====================================================================
-    public void setPhosphorMode(PhosphorMode mode) {
+    public synchronized void setPhosphorMode(PhosphorMode mode) {
         this.phosphorMode = mode;
         switch (mode) {
             case OFF:
@@ -354,7 +450,7 @@ public class DisplayEffects {
         return phosphorMode;
     }
 
-    public void cyclePhosphorMode() {
+    public synchronized void cyclePhosphorMode() {
         PhosphorMode[] modes = PhosphorMode.values();
         int current = 0;
         for (int i = 0; i < modes.length; i++) {
@@ -366,7 +462,7 @@ public class DisplayEffects {
         setPhosphorMode(modes[(current + 1) % modes.length]);
     }
 
-    public void setPhosphorEnabled(boolean enabled) {
+    public synchronized void setPhosphorEnabled(boolean enabled) {
         if (this.phosphorEnabled != enabled || !enabled) clearPhosphor();
         this.phosphorEnabled = enabled;
     }
@@ -375,7 +471,7 @@ public class DisplayEffects {
         return phosphorEnabled;
     }
 
-    public void setPhosphorDecay(float decay) {
+    public synchronized void setPhosphorDecay(float decay) {
         this.phosphorDecay = Math.max(0, Math.min(1, decay));
     }
 
@@ -384,6 +480,7 @@ public class DisplayEffects {
     }
 
     public synchronized void clearPhosphor() {
+        resetVersion++;
         phosphorClockStarted = false;
         if (phosphorBuffer != null) {
             java.util.Arrays.fill(phosphorBuffer, 0.0f);
@@ -396,7 +493,7 @@ public class DisplayEffects {
     // =====================================================================
     // ===  CRT FILTER EINSTELLUNGEN                                      ===
     // =====================================================================
-    public void setCRTFrameSkipEnabled(boolean enabled) {
+    public synchronized void setCRTFrameSkipEnabled(boolean enabled) {
         this.crtFrameSkipEnabled = enabled;
         if (!enabled) {
             frameSkipCounter = 0;
@@ -407,39 +504,39 @@ public class DisplayEffects {
         return crtFrameSkipEnabled;
     }
 
-    public void setScanlineIntensity(float intensity) {
+    public synchronized void setScanlineIntensity(float intensity) {
         this.scanlineIntensity = Math.max(0, Math.min(1, intensity));
         updateScanlineFactors();
     }
 
-    public void setRGBMask(boolean enabled) {
+    public synchronized void setRGBMask(boolean enabled) {
         this.rgbMask = enabled;
     }
 
-    public void setScanlines(boolean enabled) {
+    public synchronized void setScanlines(boolean enabled) {
         this.scanlines = enabled;
         updateScanlineFactors();
     }
 
-    public void setPALBlur(boolean enabled) {
+    public synchronized void setPALBlur(boolean enabled) {
         this.palBlurEnabled = enabled;
     }
 
-    public void setBloom(boolean enabled) {
+    public synchronized void setBloom(boolean enabled) {
         this.bloomEnabled = enabled;
     }
 
-    public void setCurvatureEnabled(boolean enabled) {
+    public synchronized void setCurvatureEnabled(boolean enabled) {
         this.curvatureEnabled = enabled;
         invalidateCurvatureMap();
     }
 
-    public void setCurvature(float curve) {
+    public synchronized void setCurvature(float curve) {
         this.curvature = Math.max(0, Math.min(0.1f, curve));
         invalidateCurvatureMap();
     }
 
-    public void setCornerRadius(float factor) {
+    public synchronized void setCornerRadius(float factor) {
         this.cornerRadiusFactor = Math.max(0, Math.min(0.1f, factor));
         invalidateCurvatureMap();
     }
@@ -447,60 +544,61 @@ public class DisplayEffects {
     // =====================================================================
     // ===  VHS EINSTELLUNGEN                                             ===
     // =====================================================================
-    public void resetVHS() {
+    public synchronized void resetVHS() {
+        vhsResetVersion++;
         vhsFrameCounter = 0;
         vhsRollingBarY = 0;
     }
 
-    public void setVHSRGBShift(boolean enabled) {
+    public synchronized void setVHSRGBShift(boolean enabled) {
         this.vhsRGBShiftEnabled = enabled;
     }
 
-    public void setVHSRGBShiftAmount(int pixels) {
+    public synchronized void setVHSRGBShiftAmount(int pixels) {
         this.vhsRGBShiftAmount = Math.max(0, Math.min(20, pixels));
     }
 
-    public void setVHSTracking(boolean enabled) {
+    public synchronized void setVHSTracking(boolean enabled) {
         this.vhsTrackingEnabled = enabled;
     }
 
-    public void setVHSTrackingIntensity(float intensity) {
+    public synchronized void setVHSTrackingIntensity(float intensity) {
         this.vhsTrackingIntensity = Math.max(0, Math.min(1, intensity));
     }
 
-    public void setVHSJitter(boolean enabled) {
+    public synchronized void setVHSJitter(boolean enabled) {
         this.vhsJitterEnabled = enabled;
     }
 
-    public void setVHSJitterAmount(int amount) {
+    public synchronized void setVHSJitterAmount(int amount) {
         this.vhsJitterAmount = Math.max(0, Math.min(20, amount));
     }
 
-    public void setVHSNoise(boolean enabled) {
+    public synchronized void setVHSNoise(boolean enabled) {
         this.vhsNoiseEnabled = enabled;
     }
 
-    public void setVHSNoiseIntensity(float intensity) {
+    public synchronized void setVHSNoiseIntensity(float intensity) {
         this.vhsNoiseIntensity = Math.max(0, Math.min(1, intensity));
     }
 
-    public void setVHSHeadSwitch(boolean enabled) {
+    public synchronized void setVHSHeadSwitch(boolean enabled) {
         this.vhsHeadSwitchEnabled = enabled;
     }
 
-    public void setVHSDesaturation(boolean enabled) {
+    public synchronized void setVHSDesaturation(boolean enabled) {
         this.vhsDesatEnabled = enabled;
     }
 
-    public void setVHSDesatAmount(float amount) {
+    public synchronized void setVHSDesatAmount(float amount) {
         this.vhsDesaturation = Math.max(0, Math.min(1, amount));
     }
 
-    public void setVHSFlicker(boolean enabled) {
+    public synchronized void setVHSFlicker(boolean enabled) {
         this.vhsFlickerEnabled = enabled;
     }
 
-    public void setVHSRollingBar(boolean enabled) {
+    public synchronized void setVHSRollingBar(boolean enabled) {
         this.vhsRollingBarEnabled = enabled;
     }
 

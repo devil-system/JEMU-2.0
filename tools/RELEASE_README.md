@@ -175,3 +175,16 @@ macros, expressions, loops, includes, relocation, CPC execution and limitations.
 - Initial Sharp MZ-700/MZ-800 models; [setup and BASIC loading](SHARP_MZ_EN.md). Sharp firmware is installed separately.
 - [Common cassette controls](CASSETTE_EN.md) across supported tape-equipped systems, including automatic Sharp tape motor control.
 - Source and JAR cleanup removes obsolete backups and unused diagnostics; required runtime resources and component licenses remain included.
+
+## Current emulation and tools update
+
+- Optional [386DX/33 + 387 preview](PC386_EN.md), with external AMI firmware,
+  CMOS/IDE setup and expanded protected-mode coverage. Compatibility remains
+  experimental; see the guide for limitations and the shared 486 improvements.
+- [CPC / Plus / GX4000 video creator](PLUS_VIDEO_EN.md), with preview, picture
+  controls, CPR and M4 output, scanline/monochrome options, and V9990 bitmap and
+  pattern modes. FFmpeg is an external requirement for video input conversion.
+- PC startup, CPU hot paths, N64 rendering, frame/CRT processing and PC audio
+  worker improvements retain emulated clocks and device ordering.
+- Plus raster-interrupt edge timing and same-scanline reassertion corrected;
+  checked with unmodified cartridges. Rare compatibility issues remain.

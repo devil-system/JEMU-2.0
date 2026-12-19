@@ -1505,22 +1505,14 @@ protected void processInterrupt(int level) {
         int lastOut = 0;
 
         switch (type) {
-            case 0: // ASR
-                for (int i = 0; i < count; i++) {
-                    lastOut = result & 1;
-                    result = (result >> 1) | (result & signBit);
-                    result &= mask;
-                }
-                carry = lastOut != 0;
+            case 0: // ASR: sign-extend first, saturate Java's masked shift count.
+                int signed = (val ^ signBit) - signBit;
+                carry = ((signed >> Math.min(count - 1, 31)) & 1) != 0;
+                result = (signed >> Math.min(count, 31)) & mask;
                 break;
-
             case 1: // LSR
-                for (int i = 0; i < count; i++) {
-                    lastOut = result & 1;
-                    result = (result >>> 1) & (mask >>> 1);
-                    result &= mask;
-                }
-                carry = lastOut != 0;
+                carry = count <= 32 && ((val >>> (count - 1)) & 1) != 0;
+                result = count >= 32 ? 0 : val >>> count;
                 break;
 
             case 2: // ROXR
@@ -1578,21 +1570,15 @@ protected void processInterrupt(int level) {
 
         switch (type) {
             case 0: // ASL
-                for (int i = 0; i < count; i++) {
-                    lastOut = (result & signBit) != 0 ? 1 : 0;
-                    int oldSign = result & signBit;
-                    result = (result << 1) & mask;
-                    if ((result & signBit) != oldSign) overflow = true;
-                }
-                carry = lastOut != 0;
-                break;
-
             case 1: // LSL
-                for (int i = 0; i < count; i++) {
-                    lastOut = (result & signBit) != 0 ? 1 : 0;
-                    result = (result << 1) & mask;
+                int bits = 8 << size;
+                carry = count <= bits && ((val >>> (bits - count)) & 1) != 0;
+                result = count >= bits ? 0 : (val << count) & mask;
+                // ASL overflows if any adjacent sign bits differ during the shift.
+                if (type == 0) {
+                    int transitions = (val ^ (val << 1)) & mask;
+                    overflow = (transitions >>> Math.max(0, bits - count)) != 0;
                 }
-                carry = lastOut != 0;
                 break;
 
             case 2: // ROXL

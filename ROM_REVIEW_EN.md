@@ -4,8 +4,6 @@ Reviewed 2026-12-11. Firmware rights are separate from the emulator license.
 A withheld file means no applicable redistribution grant was verified; it is not a legal finding that all use is prohibited.
 Only exact allowlisted hashes are bundled, including documented maintainer-requested exceptions. Author names below describe historical attribution, not an assertion about every present-day rights transfer.
 
-See [additional firmware candidates and Osborne media review](FIRMWARE_CANDIDATES_EN.md).
-
 ## Additional verified firmware
 
 - SAM Coupe ROM 3.1: Andrew Wright redistribution grant; documented variant of ROM30.
@@ -40,6 +38,7 @@ See [AROS licensing and compatibility notes](system/amiga/ROM_SETUP_EN.md).
 | c128 | 0 | 0 | [Open](system/c128/ROM_SETUP_EN.md) |
 | c16 | 0 | 0 | [Open](system/c16/ROM_SETUP_EN.md) |
 | c64 | 0 | 0 | [Open](system/c64/ROM_SETUP_EN.md) |
+| cbm2 | 0 | 1 | [Open](system/cbm2/ROM_SETUP_EN.md) |
 | cc64 | 0 | 0 | [Open](system/cc64/ROM_SETUP_EN.md) |
 | cobra2 | 4 | 0 | [Open](system/cobra2/ROM_SETUP_EN.md) |
 | coco | 0 | 0 | [Open](system/coco/ROM_SETUP_EN.md) |
@@ -66,7 +65,7 @@ See [AROS licensing and compatibility notes](system/amiga/ROM_SETUP_EN.md).
 | msx2 | 0 | 0 | [Open](system/msx2/ROM_SETUP_EN.md) |
 | mtx | 0 | 0 | [Open](system/mtx/ROM_SETUP_EN.md) |
 | mz700 | 0 | 0 | [Open](system/mz700/ROM_SETUP_EN.md) |
-| mz800 | 0 | 0 | [Open](system/mz800/ROM_SETUP_EN.md) |
+| mz800 | 0 | 1 | [Open](system/mz800/ROM_SETUP_EN.md) |
 | n64 | 0 | 0 | [Open](system/n64/ROM_SETUP_EN.md) |
 | nc100 | 1 | 0 | [Open](system/nc100/ROM_SETUP_EN.md) |
 | nc200 | 1 | 0 | [Open](system/nc200/ROM_SETUP_EN.md) |
@@ -75,6 +74,8 @@ See [AROS licensing and compatibility notes](system/amiga/ROM_SETUP_EN.md).
 | ngp | 1 | 0 | [Open](system/ngp/ROM_SETUP_EN.md) |
 | nkc | 4 | 0 | [Open](system/nkc/ROM_SETUP_EN.md) |
 | oric | 0 | 0 | [Open](system/oric/ROM_SETUP_EN.md) |
+| osborne | 0 | 1 | [Open](system/osborne/ROM_SETUP_EN.md) |
+| pc386 | 0 | 0 | [Open](system/pc386/ROM_SETUP_EN.md) |
 | pc486 | 0 | 0 | [Open](system/pc486/ROM_SETUP_EN.md) |
 | pcw | 6 | 0 | [Open](system/pcw/ROM_SETUP_EN.md) |
 | pcw16 | 0 | 0 | [Open](system/pcw16/ROM_SETUP_EN.md) |

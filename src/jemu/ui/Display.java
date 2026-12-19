@@ -65,10 +65,16 @@ public class Display extends JComponent {
     JFrame parent;
 
     public BufferedImage getImage(){
-        // This is the front buffer used by paintImage().  "image" is only
-        // the unscaled source raster and can remain black when rendering
-        // goes through displayPixels/displayImage.
-        return displayImage != null ? displayImage : image;
+        synchronized (framePipeline.presentationLock) {
+            BufferedImage frame = framePipeline.frontImage();
+            if (frame == null) frame = acceleratedFrame != null ? acceleratedFrame
+                    : displayImage != null ? displayImage : image;
+            if (frame == null) return null;
+            BufferedImage copy = new BufferedImage(frame.getWidth(), frame.getHeight(), BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = copy.createGraphics();
+            try { g.drawImage(frame, 0, 0, null); } finally { g.dispose(); }
+            return copy;
+        }
     }
     public void setFrame(JFrame frame) {
         parent = frame;
@@ -181,6 +187,28 @@ public class Display extends JComponent {
     // ===  KONSTRUKTOR                                                   ===
     // =====================================================================
     private CrtProfile crtProfile;
+    private final DisplayFramePipeline framePipeline = new DisplayFramePipeline(this);
+    private final DisplayFrame synchronousFrame = new DisplayFrame();
+    private volatile boolean asynchronousImage;
+    private static final boolean ASYNC_IMAGE = !"false".equalsIgnoreCase(
+            System.getProperty("jemu.display.async", "true"));
+
+    /** Diagnostic counters for host image processing; never guest frame clocks. */
+    public String getImageProcessingStatistics() { return framePipeline.statistics(); }
+
+    private void leaveAsynchronousImage() {
+        if (asynchronousImage) {
+            framePipeline.invalidate();
+            asynchronousImage = false;
+        }
+    }
+
+    @Override public void removeNotify() {
+        framePipeline.invalidate();
+        asynchronousImage = false;
+        super.removeNotify();
+    }
+
 
     public Display() {
         crtProfile = CrtProfile.load();
@@ -674,6 +702,7 @@ public class Display extends JComponent {
     }
 
     protected void createDisplayImage() {
+        framePipeline.invalidate();
         if (displayWidth <= 0 || displayHeight <= 0) {
             return;
         }
@@ -802,6 +831,7 @@ public class Display extends JComponent {
     }
 
     private void updateOpenGLImage(boolean wait) {
+        leaveAsynchronousImage();
         updateFPS();
         BufferedImage frame = externalFrame;
         if (frame == null) {
@@ -817,6 +847,7 @@ public class Display extends JComponent {
     }
 
     private void updateImageDirect(boolean wait) {
+        leaveAsynchronousImage();
         updateFPS();
         overlay.render();
         displayRaster.setDataElements(0, 0, imageWidth, imageHeight, pixels);
@@ -859,6 +890,13 @@ public class Display extends JComponent {
                 updateFPS();
 
                 overlay.render();
+                // External video is snapshotted by the bounded worker. Waiting for EDT
+                // painting here throttles the emulated CPU to host repaint latency.
+                if ((!wait || externalFrame != null) && ASYNC_IMAGE && framePipeline.submit(externalFrame)) {
+                    asynchronousImage = true;
+                    return;
+                }
+                leaveAsynchronousImage();
                 renderToDisplayBuffer();
 
                 if (effects.crtFilterEnabled) {
@@ -886,230 +924,41 @@ public class Display extends JComponent {
     // ===  RENDER MIT/OHNE BORDER                                        ===
     // =====================================================================
     protected void renderToDisplayBuffer() {
-        BufferedImage frame=externalFrame;
-        if(frame!=null){
-            Graphics2D g=displayImage.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(frame,0,0,displayWidth,displayHeight,null);g.dispose();
-            displayImage.getRGB(0,0,displayWidth,displayHeight,displayPixels,0,displayWidth);
-            return;
-        }
-
-        if (useFakeBorder || useScaledDisplay) {
-            renderWithFakeBorder(borderColor);
-        } else {
-            renderWithoutFakeBorder();
-        }
+        BufferedImage frame = externalFrame;
+        if (frame != null) {
+            synchronousFrame.bind(this, frame);
+            synchronousFrame.renderToDisplayBuffer();
+        } else if (useFakeBorder || useScaledDisplay) renderWithFakeBorder(borderColor);
+        else renderWithoutFakeBorder();
     }
 
-    private int sampleBilinear(int[] srcPixels, int srcWidth, int srcHeight,
-            float srcXf, float srcYf) {
-        int x0 = (int) srcXf;
-        int y0 = (int) srcYf;
-        int x1 = x0 + 1;
-        int y1 = y0 + 1;
-
-        if (x0 < 0) {
-            x0 = 0;
-        }
-        if (y0 < 0) {
-            y0 = 0;
-        }
-        if (x1 >= srcWidth) {
-            x1 = srcWidth - 1;
-        }
-        if (y1 >= srcHeight) {
-            y1 = srcHeight - 1;
-        }
-
-        int ifx = (int) ((srcXf - x0) * 256);
-        int ify = (int) ((srcYf - y0) * 256);
-        if (ifx < 0) {
-            ifx = 0;
-        }
-        if (ify < 0) {
-            ify = 0;
-        }
-        int ifx_inv = 256 - ifx;
-        int ify_inv = 256 - ify;
-
-        int w00 = ifx_inv * ify_inv;
-        int w10 = ifx * ify_inv;
-        int w01 = ifx_inv * ify;
-        int w11 = ifx * ify;
-
-        int c00 = srcPixels[y0 * srcWidth + x0];
-        int c10 = srcPixels[y0 * srcWidth + x1];
-        int c01 = srcPixels[y1 * srcWidth + x0];
-        int c11 = srcPixels[y1 * srcWidth + x1];
-
-        int r = (((c00 >> 16) & 0xFF) * w00 + ((c10 >> 16) & 0xFF) * w10
-                + ((c01 >> 16) & 0xFF) * w01 + ((c11 >> 16) & 0xFF) * w11) >> 16;
-        int g = (((c00 >> 8) & 0xFF) * w00 + ((c10 >> 8) & 0xFF) * w10
-                + ((c01 >> 8) & 0xFF) * w01 + ((c11 >> 8) & 0xFF) * w11) >> 16;
-        int b = ((c00 & 0xFF) * w00 + (c10 & 0xFF) * w10
-                + (c01 & 0xFF) * w01 + (c11 & 0xFF) * w11) >> 16;
-
-        if (r > 255) {
-            r = 255;
-        }
-        if (g > 255) {
-            g = 255;
-        }
-        if (b > 255) {
-            b = 255;
-        }
-
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    protected void renderWithFakeBorder(int borderColor) {
-        java.util.Arrays.fill(displayPixels, borderColor);
-
-        int srcX, srcY, srcW, srcH, destW, destH;
-
-        if (sourceRect != null) {
-            srcX = sourceRect.x;
-            srcY = sourceRect.y;
-            srcW = sourceRect.width;
-            srcH = sourceRect.height;
-        } else {
-            srcX = srcY = 0;
-            srcW = imageWidth;
-            srcH = imageHeight;
-        }
-
-        destW = stretchToScale ? scaleWidth : srcW * scale.width;
-        destH = stretchToScale ? scaleHeight : srcH * scale.height;
-
-        if (downscaled && downscaleFactor > 1) {
-            destW /= downscaleFactor;
-            destH /= downscaleFactor;
-        }
-
-        destW = Math.min(destW, displayWidth);
-        destH = Math.min(destH, displayHeight);
-
-        int offsetX = (displayWidth - destW) / 2;
-        int offsetY = (displayHeight - destH) / 2;
-
-        if (downscaled) {
-            float xRatio = (float) srcW / destW;
-            float yRatio = (float) srcH / destH;
-
-            for (int dy = 0; dy < destH; dy++) {
-                int destY = offsetY + dy;
-                if (destY < 0 || destY >= displayHeight) {
-                    continue;
-                }
-                float srcYf = srcY + dy * yRatio;
-                int destRowStart = destY * displayWidth;
-
-                for (int dx = 0; dx < destW; dx++) {
-                    int destX = offsetX + dx;
-                    if (destX < 0 || destX >= displayWidth) {
-                        continue;
-                    }
-                    displayPixels[destRowStart + destX]
-                            = sampleBilinear(pixels, imageWidth, imageHeight,
-                                    srcX + dx * xRatio, srcYf);
-                }
-            }
-        } else {
-            for (int dy = 0; dy < destH; dy++) {
-                int destY = offsetY + dy;
-                if (destY < 0 || destY >= displayHeight) {
-                    continue;
-                }
-                int srcLine = clamp(srcY + (dy * srcH / destH), 0, imageHeight - 1);
-                int destRowStart = destY * displayWidth;
-                int srcRowStart = srcLine * imageWidth;
-
-                for (int dx = 0; dx < destW; dx++) {
-                    int destX = offsetX + dx;
-                    if (destX < 0 || destX >= displayWidth) {
-                        continue;
-                    }
-                    int srcCol = clamp(srcX + (dx * srcW / destW), 0, imageWidth - 1);
-                    displayPixels[destRowStart + destX] = pixels[srcRowStart + srcCol];
-                }
-            }
-        }
+    protected void renderWithFakeBorder(int color) {
+        synchronousFrame.bind(this, null);
+        synchronousFrame.renderWithFakeBorder(color);
     }
 
     protected void renderWithoutFakeBorder() {
-        int srcX, srcY, srcW, srcH;
-        if (sourceRect != null) {
-            srcX = sourceRect.x;
-            srcY = sourceRect.y;
-            srcW = sourceRect.width;
-            srcH = sourceRect.height;
-        } else {
-            srcX = srcY = 0;
-            srcW = imageWidth;
-            srcH = imageHeight;
-        }
-
-        int destW = displayWidth;
-        int destH = displayHeight;
-
-        if (downscaled) {
-            float xRatio = (float) srcW / destW;
-            float yRatio = (float) srcH / destH;
-            for (int dy = 0; dy < destH; dy++) {
-                float srcYf = srcY + dy * yRatio;
-                int destRowStart = dy * displayWidth;
-                for (int dx = 0; dx < destW; dx++) {
-                    displayPixels[destRowStart + dx]
-                            = sampleBilinear(pixels, imageWidth, imageHeight,
-                                    srcX + dx * xRatio, srcYf);
-                }
-            }
-        } else {
-            if (srcW == destW && srcH == destH && srcX >= 0 && srcY >= 0
-                    && srcX + srcW <= imageWidth && srcY + srcH <= imageHeight) {
-                if (srcX == 0 && srcY == 0 && srcW == imageWidth && destW == displayWidth) {
-                    System.arraycopy(pixels, 0, displayPixels, 0,
-                            Math.min(displayPixels.length, pixels.length));
-                } else {
-                    int srcOff = srcY * imageWidth + srcX;
-                    int dstOff = 0;
-                    for (int dy = 0; dy < destH; dy++) {
-                        System.arraycopy(pixels, srcOff, displayPixels, dstOff, destW);
-                        srcOff += imageWidth;
-                        dstOff += displayWidth;
-                    }
-                }
-                return;
-            }
-
-            for (int dy = 0; dy < destH; dy++) {
-                int srcLine = clamp(srcY + (dy * srcH / destH), 0, imageHeight - 1);
-                int destRowStart = dy * displayWidth;
-                int srcRowStart = srcLine * imageWidth;
-                for (int dx = 0; dx < destW; dx++) {
-                    int srcCol = clamp(srcX + (dx * srcW / destW), 0, imageWidth - 1);
-                    displayPixels[destRowStart + dx] = pixels[srcRowStart + srcCol];
-                }
-            }
-        }
+        synchronousFrame.bind(this, null);
+        synchronousFrame.renderWithoutFakeBorder();
     }
 
     // =====================================================================
     // ===  CRT / VHS EINSTELLUNGEN (Durchreichen an DisplayEffects)      ===
     // =====================================================================
     public void setCRTFilter(boolean set) {
-        effects.crtFilterEnabled = set;
-        effects.vhsEffectEnabled = set && crtProfile.vhs;
-        if (!set) {
+        framePipeline.invalidate();
+        synchronized (effects) {
+            effects.crtFilterEnabled = set;
+            effects.vhsEffectEnabled = set && crtProfile.vhs;
             effects.clearPhosphor();
+            effects.frameSkipCounter = 0;
         }
-        effects.frameSkipCounter = 0;
         repaint();
     }
 
     CrtProfile getCrtProfile() { return CrtProfile.capture(effects, crtProfile.vhs); }
     void setCrtProfile(CrtProfile profile) {
+        framePipeline.invalidate();
         crtProfile = profile.copy();crtProfile.apply(effects);
         effects.vhsEffectEnabled = effects.crtFilterEnabled && crtProfile.vhs;
         repaint();
@@ -1192,9 +1041,10 @@ public class Display extends JComponent {
     }
 
     public void setVHSEffect(boolean enabled) {
-        effects.vhsEffectEnabled = enabled;
-        if (enabled) {
-            effects.resetVHS();
+        framePipeline.invalidate();
+        synchronized (effects) {
+            effects.vhsEffectEnabled = enabled;
+            if (enabled) effects.resetVHS();
         }
         repaint();
     }
@@ -1261,33 +1111,37 @@ public class Display extends JComponent {
     // ===  PAINTING                                                      ===
     // =====================================================================
     protected void paintImage(Graphics g) {
-        if (showingLogo && logoImage != null) {
-            int logoX = (getWidth() - logoImage.getWidth()) / 2;
-            int logoY = (getHeight() - logoImage.getHeight()) / 2;
-            g.setColor(Color.BLACK);
-            g.fillRect(0, 0, getWidth(), getHeight());
-            g.drawImage(logoImage, logoX, logoY, null);
-        } else if (displayImage != null) {
-            BufferedImage frame = acceleratedFrame;
-            if (frame != null) {
-                paintOpenGLImage(g, frame);
-            } else if (fullscreen) {
-                Dimension size = getSize();
-                Graphics2D scaled=(Graphics2D)g.create();
-                if(externalFrame!=null)scaled.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                scaled.drawImage(displayImage,0,0,size.width,size.height,null);scaled.dispose();
-            } else {
-                g.drawImage(displayImage, imageRect.x, imageRect.y, null);
-            }
-            if (showFPS) {
-                String label = getCurrentFPS() + " FPS | " + getChangedFPS() + " changed";
-                int right = fullscreen ? getWidth() : imageRect.x + imageRect.width;
-                int x = Math.max(4, right - g.getFontMetrics().stringWidth(label) - 6);
-                int y = (fullscreen ? 0 : imageRect.y) + g.getFontMetrics().getAscent() + 4;
+        synchronized (framePipeline.presentationLock) {
+            BufferedImage presented = framePipeline.frontImage();
+            if (presented == null) presented = displayImage;
+            if (showingLogo && logoImage != null) {
+                int logoX = (getWidth() - logoImage.getWidth()) / 2;
+                int logoY = (getHeight() - logoImage.getHeight()) / 2;
                 g.setColor(Color.BLACK);
-                g.drawString(label, x + 1, y + 1);
-                g.setColor(Color.WHITE);
-                g.drawString(label, x, y);
+                g.fillRect(0, 0, getWidth(), getHeight());
+                g.drawImage(logoImage, logoX, logoY, null);
+            } else if (presented != null) {
+                BufferedImage frame = acceleratedFrame;
+                if (frame != null) {
+                    paintOpenGLImage(g, frame);
+                } else if (fullscreen) {
+                    Dimension size = getSize();
+                    Graphics2D scaled=(Graphics2D)g.create();
+                    if(externalFrame!=null)scaled.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    scaled.drawImage(presented,0,0,size.width,size.height,null);scaled.dispose();
+                } else {
+                    g.drawImage(presented, imageRect.x, imageRect.y, null);
+                }
+                if (showFPS) {
+                    String label = getCurrentFPS() + " FPS | " + getChangedFPS() + " changed";
+                    int right = fullscreen ? getWidth() : imageRect.x + imageRect.width;
+                    int x = Math.max(4, right - g.getFontMetrics().stringWidth(label) - 6);
+                    int y = (fullscreen ? 0 : imageRect.y) + g.getFontMetrics().getAscent() + 4;
+                    g.setColor(Color.BLACK);
+                    g.drawString(label, x + 1, y + 1);
+                    g.setColor(Color.WHITE);
+                    g.drawString(label, x, y);
+                }
             }
         }
     }
@@ -1465,7 +1319,7 @@ public class Display extends JComponent {
      * Reinitialisiert die interne Bild-/Pixelstruktur zur Laufzeit, ohne
      * Logo-Anzeige neu zu starten.
      *
-     * Wichtig für Wechsel zwischen normalem GB/GBC-Output und SGB-Output.
+     * Wichtig fÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼r Wechsel zwischen normalem GB/GBC-Output und SGB-Output.
      */
     public void reconfigureImageSize(Dimension size, Dimension scale) {
         reconfigureImageSize(size,scale,true);
@@ -1526,7 +1380,7 @@ public class Display extends JComponent {
             p.validate();
         }
 
-        // Fenstergröße an neue PreferredSize anpassen
+        // FenstergrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¶ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸e an neue PreferredSize anpassen
         if (!fullscreen) {
             Window w = SwingUtilities.getWindowAncestor(this);
             if (w != null) {

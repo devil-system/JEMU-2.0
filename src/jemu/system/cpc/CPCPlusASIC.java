@@ -293,7 +293,6 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
 
     // PRI (Programmable Raster Interrupt)
     protected int priLine = 0;
-    protected int lastRasterIntLine = -1;
     protected boolean shadowRasterInterrupt = false;
     protected int priDelay = 0;
     protected int priPendingLine = -1;
@@ -419,7 +418,6 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
         lastReadValue = 0;
 
         priLine = 0;
-        lastRasterIntLine = -1;
         shadowRasterInterrupt = false;
         priDelay = 0;
         priPendingLine = -1;
@@ -858,16 +856,26 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
         switch (reg) {
             case 0x00:
                 int newPriLine = value & 0xff;
-                if (priLine != newPriLine) {
-                    if (newPriLine != 0 && z80.interruptPending != 0) {
-                        z80.clearInterrupt(1);
-                        activeInterrupts &= ~0x80;
+                asicRAM[MISC_START] = (byte) newPriLine;
+                if (priLine == newPriLine) break;
+                priLine = newPriLine;
+                priDelay = 0;
+                if (newPriLine != 0) {
+                    // PRI writes affect the raster source, not a simultaneous
+                    // DMA request. Keep DMA on INT while replacing the PRI.
+                    if ((activeInterrupts & 0x80) != 0) {
                         shadowRasterInterrupt = true;
+                        activeInterrupts &= ~0x80;
+                    }
+                    if (asicUnlocked && crtc != null && crtc.isHSync()
+                            && crtc.getLineNumber() == newPriLine) {
+                        // The live comparator also samples a changed PRI
+                        // during HSYNC (CPCCore/CPCEC), not just its start edge.
+                        raiseRasterInterrupt();
+                    } else {
+                        updateInterruptState();
                     }
                 }
-                priLine = newPriLine;
-                asicRAM[MISC_START] = (byte) value;
-                lastRasterIntLine = -1;
                 break;
             case 0x01:
                 splitLine = value & 0xff;
@@ -1425,16 +1433,24 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
             return;
         }
         int currentLine = crtc.getLineNumber();
-        if (currentLine != priLine || currentLine == lastRasterIntLine
+        if (currentLine != priLine
                 || (activeInterrupts & 0x80) != 0) {
             return;
         }
 
-        // Long HSYNC has crossed HTOT: the interrupt belongs to this newly
-        // entered line and replaces its ordinary delayed HSYNC-cutoff event.
-        lastRasterIntLine = currentLine;
-        priDelay = 0;
+        // A rollover comparator is sampled by the ASIC on the next
+        // character clock, after the CRTC has advanced its line counters.
+        // cycle() services the first count in the current character.
         priPendingLine = currentLine;
+        priDelay = 2;
+    }
+
+    // Each HSYNC edge is a new comparator event, including a later HSYNC
+    // on a scanline already sampled at rollover. Do not deduplicate by line:
+    // software may have acknowledged or reset the earlier request meanwhile.
+    // See CPCCore GateArray::Tick and CPCEC Plus PRI edge handling.
+    protected void raiseRasterInterrupt() {
+        priDelay = 0;
         r52 = 0;
         interruptRequest |= 0x80;
         activeInterrupts |= 0x80;
@@ -1452,43 +1468,24 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
         return (priLine != 0);
     }
 
-    protected boolean doRasterInterrupt() {
-        if (!asicUnlocked) {
-            return false;
-        }
-        if (priLine == 0) {
-            return false;
-        }
-
-        int currentLine = crtc.getLineNumber();
-
-        if (currentLine == priLine && currentLine != lastRasterIntLine) {
-            lastRasterIntLine = currentLine;
-            return true;
-        }
-
-        return false;
-    }
-
     protected void armRasterInterrupt() {
         priPendingLine = crtc == null ? -1 : crtc.getLineNumber();
-        int width = crtc == null ? 16 : crtc.getHSyncWidth();
-        priDelay = isRasterActive() && priPendingLine == priLine
-                ? Math.min(Math.max(width, 1), 7) : 0;
+        // PRI samples the HSYNC rising edge on the next character clock,
+        // unlike the legacy Gate Array interrupt's delayed HSYNC cutoff.
+        // cycle() services the first count on the edge itself, hence two
+        // counts. This phase is independent of the programmed pulse width.
+        // CPCCore/CPCEC use the rising edge; ACE-DL agrees at the subsequent
+        // Z80 acknowledge and SSA writes in Sorry For The Borders.
+        priDelay = isRasterActive() && priPendingLine == priLine ? 2 : 0;
     }
 
     protected void tickRasterInterruptCharacter() {
         if (priDelay == 0) return;
         priDelay--;
-        if (priDelay != 0 || priPendingLine == lastRasterIntLine
+        if (priDelay != 0
                 || !isRasterActive() || priPendingLine != priLine) return;
 
-        lastRasterIntLine = priPendingLine;
-        r52 = 0;
-        interruptRequest |= 0x80;
-        activeInterrupts |= 0x80;
-        updateDCSRInRAM();
-        updateInterruptState();
+        raiseRasterInterrupt();
     }
 
     // ========================================================================
@@ -1698,7 +1695,6 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
     public void vSync(boolean interlace) {
         currentRasterLine = 0;
         splitActive = false;
-        lastRasterIntLine = -1;
 
         for (int i = 0; i < 16; i++) {
             spriteDelay[i] = false;

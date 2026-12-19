@@ -135,7 +135,13 @@ public final class N64RDP {
     private void setTile(long w){Tile q=tiles[(int)(w>>>24)&7];q.format=(int)(w>>>53)&7;q.size=(int)(w>>>51)&3;q.line=(int)(w>>>41)&0x1ff;q.tmem=(int)(w>>>32)&0x1ff;q.palette=(int)(w>>>20)&15;q.clampT=((w>>>19)&1)!=0;q.mirrorT=((w>>>18)&1)!=0;q.maskT=Math.min(10,(int)(w>>>14)&15);q.shiftT=(int)(w>>>10)&15;q.clampS=((w>>>9)&1)!=0;q.mirrorS=((w>>>8)&1)!=0;q.maskS=Math.min(10,(int)(w>>>4)&15);q.shiftS=(int)w&15;if(q.maskS==0)q.clampS=true;if(q.maskT==0)q.clampT=true;updateTile(q);}
     private void setTileSize(long w){Tile q=tiles[(int)(w>>>24)&7];q.sl=(int)(w>>>44)&0xfff;q.tl=(int)(w>>>32)&0xfff;q.sh=(int)(w>>>12)&0xfff;q.th=(int)w&0xfff;updateTile(q);}
     private static void updateTile(Tile q){q.width=Math.max(1,((q.sh-q.sl)>>>2)+1);q.height=Math.max(1,((q.th-q.tl)>>>2)+1);q.lineBytes=q.line==0?(q.size==3?q.width*2:textureBytes(q.size,q.width)):q.line*8;q.base=q.tmem*8;}
-    private void setCombineMode(long w){combineMode=w&0x00ffffffffffffffL;int w1=(int)(combineMode>>>32),w2=(int)combineMode;combA0=(w1>>>20)&15;combC0=(w1>>>15)&31;combAa0=(w1>>>12)&7;combAc0=(w1>>>9)&7;combB0=(w2>>>28)&15;combD0=(w2>>>15)&7;combAb0=(w2>>>12)&7;combAd0=(w2>>>9)&7;combA1=(w1>>>5)&15;combC1=w1&31;combAa1=(w2>>>21)&7;combAc1=(w2>>>18)&7;combB1=(w2>>>24)&15;combD1=(w2>>>6)&7;combAb1=(w2>>>3)&7;combAd1=w2&7;boolean cycle0=usesSecond(combA0,0)||usesSecond(combB0,0)||usesSecond(combC0,1)||usesSecond(combD0,0)||usesSecond(combAa0,0)||usesSecond(combAb0,0)||usesSecond(combAc0,0)||usesSecond(combAd0,0);boolean cycle1=usesSecond(combA1,2)||usesSecond(combB1,2)||usesSecond(combC1,3)||usesSecond(combD1,2)||usesSecond(combAa1,2)||usesSecond(combAb1,2)||usesSecond(combAc1,2)||usesSecond(combAd1,2);twoCycleNeedsSecondTexture=cycle0||cycle1;combinerFast=0;if(combA1==15&&combB1==15&&combC1==31&&combAa1==7&&combAb1==7&&combAc1==7){if(combD1==4&&combAd1==4)combinerFast=1;else if(combD1==1&&combAd1==1)combinerFast=2;}else if(combA1==1&&combB1==15&&combC1==4&&combD1==7&&combAa1==7&&combAb1==7&&combAc1==7&&combAd1==4)combinerFast=3;else if(combA1==3&&combB1==15&&combC1==1&&combD1==7&&combAa1==3&&combAb1==7&&combAc1==1&&combAd1==7)combinerFast=4;}
+    private void setCombineMode(long w){combineMode=w&0x00ffffffffffffffL;int w1=(int)(combineMode>>>32),w2=(int)combineMode;combA0=(w1>>>20)&15;combC0=(w1>>>15)&31;combAa0=(w1>>>12)&7;combAc0=(w1>>>9)&7;combB0=(w2>>>28)&15;combD0=(w2>>>15)&7;combAb0=(w2>>>12)&7;combAd0=(w2>>>9)&7;combA1=(w1>>>5)&15;combC1=w1&31;combAa1=(w2>>>21)&7;combAc1=(w2>>>18)&7;combB1=(w2>>>24)&15;combD1=(w2>>>6)&7;combAb1=(w2>>>3)&7;combAd1=w2&7;boolean cycle0=usesSecond(combA0,0)||usesSecond(combB0,0)||usesSecond(combC0,1)||usesSecond(combD0,0)||usesSecond(combAa0,0)||usesSecond(combAb0,0)||usesSecond(combAc0,0)||usesSecond(combAd0,0);boolean cycle1=usesSecond(combA1,2)||usesSecond(combB1,2)||usesSecond(combC1,3)||usesSecond(combD1,2)||usesSecond(combAa1,2)||usesSecond(combAb1,2)||usesSecond(combAc1,2)||usesSecond(combAd1,2);twoCycleNeedsSecondTexture=cycle0||cycle1;combinerFast=0;if(combA1==15&&combB1==15&&combC1==31&&combAa1==7&&combAb1==7&&combAc1==7){if(combD1==4&&combAd1==4)combinerFast=1;else if(combD1==1&&combAd1==1)combinerFast=2;}else if(combA1==1&&combB1==15&&combC1==4&&combD1==7&&combAa1==7&&combAb1==7&&combAc1==7&&combAd1==4)combinerFast=3;else if(combA1==3&&combB1==15&&combC1==1&&combD1==7&&combAa1==3&&combAb1==7&&combAc1==1&&combAd1==7)combinerFast=4;
+        // Common one-cycle equations, selected by mux inputs rather than ROM.
+        if(combA1==1&&combB1==15&&combC1==3&&combD1==7&&combAa1==1&&combAb1==7&&combAc1==3&&combAd1==7)
+            combinerFast=4;
+        if(combA1==3&&combB1==5&&combC1==1&&combD1==5&&combAa1==3&&combAb1==7&&combAc1==1&&combAd1==7)
+            combinerFast=5;
+    }
     private void setOtherModes(long w){otherModesHigh=(int)(w>>>32);otherModesLow=(int)w;cycleType=(otherModesHigh>>>20)&3;blendM1A0=(otherModesLow>>>30)&3;blendM1B0=(otherModesLow>>>26)&3;blendM2A0=(otherModesLow>>>22)&3;blendM2B0=(otherModesLow>>>18)&3;blendM1A1=(otherModesLow>>>28)&3;blendM1B1=(otherModesLow>>>24)&3;blendM2A1=(otherModesLow>>>20)&3;blendM2B1=(otherModesLow>>>16)&3;}
     private static boolean usesSecond(int selector,int kind){if(kind==0)return selector==2;if(kind==1)return selector==2||selector==9;if(kind==2)return selector==1||selector==2;return selector==1||selector==2||selector==8||selector==9;}
     private void loadBlock(long w){
@@ -177,6 +183,9 @@ public final class N64RDP {
         sFixed=clampAndShiftCoord(sFixed,q.sl,q.sh,q.shiftS,q.clampS);tFixed=clampAndShiftCoord(tFixed,q.tl,q.th,q.shiftT,q.clampT);
         int s=sFixed>>5,t=tFixed>>5;boolean sampleQuad=(otherModesHigh&0x02000)!=0,filter=sampleQuad&&(otherModesHigh&(cycle==0?0x00800:0x00400))!=0;
         if(!filter)return samplePoint(q,s,t);
+        // Integral coordinates have unit weight on the first texel. Keep
+        // all accesses when diagnostics count individual texture samples.
+        if(!PROFILE_COUNTERS && ((sFixed|tFixed)&31)==0)return samplePoint(q,s,t);
         int sf=sFixed&31,tf=tFixed&31,c10=samplePoint(q,s+1,t),c01=samplePoint(q,s,t+1);
         if((otherModesHigh&0x01000)!=0&&sf==16&&tf==16)return average4(samplePoint(q,s,t),c10,c01,samplePoint(q,s+1,t+1));
         if(sf+tf>=32)return filterUpper(c10,c01,samplePoint(q,s+1,t+1),sf,tf);
@@ -266,6 +275,11 @@ public final class N64RDP {
                 if(coverage==0||(!antiAlias&&(coverage&0x80)==0))continue;
                 int coverageCount=COVERAGE_COUNT[coverage]&255;
                 if(diagnostics)frameTrianglePixels++;
+                boolean visible=true;int depthPixelAddress=0,depthPixelZ=0;
+                if(useDepth){int zv=primitiveDepth?primitiveZ:zAcc;depthPixelZ=interpolateZ(zv,primitiveDepth?0:dzdx,primitiveDepth?0:dzdy,coverage);depthPixelAddress=depthAddress+(y*colorWidth+x)*2;if(!depthTest(depthPixelAddress,depthPixelZ,dzPix,coverageCount,x,y)){if(diagnostics)frameTriangleDepthReject++;visible=false;}}
+                // Rejected fragments cannot write color or depth. Preserve
+                // pre-depth texture and shade statistics in diagnostic mode.
+                if(!visible&&!diagnostics)continue;
                 int r=interpolateColor(rAcc,drdx,drdy,coverage);
                 int g=interpolateColor(gAcc,dgdx,dgdy,coverage);
                 int bl=interpolateColor(bAcc,dbdx,dbdy,coverage);
@@ -276,8 +290,6 @@ public final class N64RDP {
                 if(combineMode!=0)color=combine(shade,texel0,texel1);
                 if(DEBUG_FLAT_TRIANGLES){color=0xffffffff;al=255;}
                 if(diagnostics){if((color&0x00ffffff)!=0)frameTriangleNonBlack++;if((color>>>24)==0)frameTriangleAlphaZero++;}
-                boolean visible=true;int depthPixelAddress=0,depthPixelZ=0;
-                if(useDepth){int zv=primitiveDepth?primitiveZ:zAcc;depthPixelZ=interpolateZ(zv,primitiveDepth?0:dzdx,primitiveDepth?0:dzdy,coverage);depthPixelAddress=depthAddress+(y*colorWidth+x)*2;if(!depthTest(depthPixelAddress,depthPixelZ,dzPix,coverageCount,x,y)){if(diagnostics)frameTriangleDepthReject++;visible=false;}}
                 if(visible){boolean wrote=DEBUG_FLAT_TRIANGLES?debugWriteFlat(x,y):writeColor(x,y,color,al,coverageCount);if(wrote&&useDepth&&(otherModesLow&0x20)!=0)storeDepth(depthPixelAddress,depthPixelZ,dzCompressed);}
             }
         }
@@ -326,13 +338,46 @@ public final class N64RDP {
     private void storeDepth(int address,int z,int dzCompressed){int compressed=compressZ(z);framebuffer16(address,(compressed<<2)|(dzCompressed>>>2),dzCompressed&3);}
     private int readCoverage(int x,int y){int pixel=y*colorWidth+x,address=(colorAddress+(colorSize==3?pixel*4:colorSize==2?pixel*2:colorSize==1?pixel:pixel>>>1))&0x1fffffff;if(colorSize==2){int word=framebuffer16(address);return((word&1)<<2)|hiddenBits(address);}if(colorSize==3){int rgba=address>=0&&address+3<rdram.length?ram32(address):memory.read32(address);return(rgba>>>5)&7;}return 7;}
     private static int clamp8(int x){return x<0?0:x>255?255:x;}private static int clamp16(int x){return x<0?0:x>65535?65535:x;}private static int modulate(int a,int b){int aa=(a>>>24)*((b>>>24)&255)/255,r=((a>>>16)&255)*((b>>>16)&255)/255,g=((a>>>8)&255)*((b>>>8)&255)/255,bl=(a&255)*(b&255)/255;return(aa<<24)|(r<<16)|(g<<8)|bl;}
-    static int perspectiveCoordinate(int coordinate,int w){
-        int numerator=(short)coordinate,divisor=(short)w;boolean wCarry=divisor<=0;divisor&=0x7fff;
-        int shift=divisor==0?14:Math.min(14-(31-Integer.numberOfLeadingZeros(divisor)),14),normalized=(divisor<<shift)&0x3fff,index=(normalized>>>8)<<1,rcp=((PERSPECTIVE_TABLE[index+1]*(normalized&255))>>10)+PERSPECTIVE_TABLE[index];
-        int product=numerator*rcp,tempMask=0x3fffffff&-((1<<29)>>shift),outOfBounds=product&tempMask,temp=shift!=14?product>>(13-shift):product<<1;
-        if(outOfBounds!=0&&outOfBounds!=tempMask)temp=(product&(1<<29))==0?0x7fff:-0x8000;if(wCarry)temp=0x7fff;return Math.max(-0x10000,Math.min(0xffff,temp));
+    // S and T share W. Precompute only the 15-bit normalization and
+    // reciprocal, keeping signed overflow and W carry in the pixel path.
+    private static final int[] RECIPROCAL = new int[32768];
+    static {
+        for(int divisor=0;divisor<RECIPROCAL.length;divisor++){
+            int shift=divisor==0?14:Integer.numberOfLeadingZeros(divisor)-17;
+            int normalized=(divisor<<shift)&0x3fff,index=(normalized>>>8)<<1;
+            int rcp=((PERSPECTIVE_TABLE[index+1]*(normalized&255))>>10)+PERSPECTIVE_TABLE[index];
+            RECIPROCAL[divisor]=(rcp<<4)|shift;
+        }
     }
-    private int combine(int shade,int texel0,int texel1){if(cycleType==2)return texel0;if(cycleType==0){switch(combinerFast){case 1:return shade;case 2:return texel0;case 3:return(combinerProductRGB(texel0,shade)&0x00ffffff)|(shade&0xff000000);case 4:return combinerProductARGB(primColor,texel0);}}long combined=0;if(cycleType==1){combined=combineCycleRaw(0,combined,shade,texel0,texel1);int tmp=texel0;texel0=texel1;texel1=tmp;}combined=combineCycleRaw(1,combined,shade,texel0,texel1);return packClampedCombined(combined);}
+    static int perspectiveCoordinate(int coordinate,int w){
+        if((short)w<=0)return 0x7fff;
+        int packed=RECIPROCAL[w&0x7fff],shift=packed&15;
+        int product=(short)coordinate*(packed>>4),mask=0x3fffffff&-((1<<29)>>shift),overflow=product&mask;
+        if(overflow!=0&&overflow!=mask)return (product&(1<<29))==0?0x7fff:-0x8000;
+        int value=shift!=14?product>>(13-shift):product<<1;
+        return Math.max(-0x10000,Math.min(0xffff,value));
+    }
+    private int combine(int shade,int texel0,int texel1){if(cycleType==2)return texel0;
+        // Two cycles: shade * texture, then combined * primitive + environment.
+        // The intermediate product is 0..254. Clamp only after cycle two.
+        if(cycleType==1 && combineMode==0x40fe03fffff378L){
+            int result=texel0&0xff000000;
+            for(int shift=0;shift<=16;shift+=8){
+                int first=combineEquation((shade>>>shift)&255,0,(texel0>>>shift)&255,0);
+                int second=combineEquation(first,0,(primColor>>>shift)&255,(envColor>>>shift)&255);
+                result|=clampCombiner(second)<<shift;
+            }
+            return result;
+        }
+        if(cycleType==0){switch(combinerFast){case 1:return shade;case 2:return texel0;case 3:return(combinerProductRGB(texel0,shade)&0x00ffffff)|(shade&0xff000000);case 4:return combinerProductARGB(primColor,texel0);case 5:return tint(texel0);}}long combined=0;if(cycleType==1){combined=combineCycleRaw(0,combined,shade,texel0,texel1);int tmp=texel0;texel0=texel1;texel1=tmp;}combined=combineCycleRaw(1,combined,shade,texel0,texel1);return packClampedCombined(combined);}
+    private int tint(int texel){
+        int result=combineEquation(primColor>>>24,0,texel>>>24,0)<<24;
+        for(int shift=0;shift<=16;shift+=8){
+            int env=(envColor>>>shift)&255;
+            result|=combineEquation((primColor>>>shift)&255,env,(texel>>>shift)&255,env)<<shift;
+        }
+        return result;
+    }
     private static int combinerProductRGB(int a,int b){int r=clampCombiner(combineEquation((a>>>16)&255,0,(b>>>16)&255,0)),g=clampCombiner(combineEquation((a>>>8)&255,0,(b>>>8)&255,0)),bl=clampCombiner(combineEquation(a&255,0,b&255,0));return(r<<16)|(g<<8)|bl;}
     private static int combinerProductARGB(int a,int b){int al=clampCombiner(combineEquation(a>>>24,0,b>>>24,0));return(al<<24)|combinerProductRGB(a,b);}
     private long combineCycleRaw(int cycle,long combined,int shade,int texel0,int texel1){int a=cycle==0?combA0:combA1,b=cycle==0?combB0:combB1,c=cycle==0?combC0:combC1,d=cycle==0?combD0:combD1,aa=cycle==0?combAa0:combAa1,ab=cycle==0?combAb0:combAb1,ac=cycle==0?combAc0:combAc1,ad=cycle==0?combAd0:combAd1;int r=combineEquation(rgbSource(a,0,16,combined,shade,texel0,texel1),rgbSource(b,1,16,combined,shade,texel0,texel1),rgbSource(c,2,16,combined,shade,texel0,texel1),rgbSource(d,3,16,combined,shade,texel0,texel1)),g=combineEquation(rgbSource(a,0,8,combined,shade,texel0,texel1),rgbSource(b,1,8,combined,shade,texel0,texel1),rgbSource(c,2,8,combined,shade,texel0,texel1),rgbSource(d,3,8,combined,shade,texel0,texel1)),bl=combineEquation(rgbSource(a,0,0,combined,shade,texel0,texel1),rgbSource(b,1,0,combined,shade,texel0,texel1),rgbSource(c,2,0,combined,shade,texel0,texel1),rgbSource(d,3,0,combined,shade,texel0,texel1)),al=combineEquation(alphaSource(aa,false,combined,shade,texel0,texel1),alphaSource(ab,false,combined,shade,texel0,texel1),alphaSource(ac,true,combined,shade,texel0,texel1),alphaSource(ad,false,combined,shade,texel0,texel1));return packRawCombined(al,r,g,bl);}

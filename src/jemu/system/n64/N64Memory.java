@@ -172,7 +172,11 @@ public final class N64Memory extends Memory {
     private int aiDuration(int length){long rate=Math.max(1,aiFrequency),cycles=(length*R4300i.CLOCK)/(rate*4L);return(int)Math.max(1,Math.min(Integer.MAX_VALUE,cycles));}
     private void pushAI(){int address=ai[0]&0x00fffff8,length=ai[1]&0x0003fff8,cycles=aiDuration(length);if((ai[3]&0x40000000)==0){aiCurrentAddress=address;aiCurrentLength=length;aiCurrentCycles=aiCurrentTotalCycles=cycles;ai[3]|=0x40000000;aiDmaCount++;raiseInterrupt(MI_AI);}else if((ai[3]&0x80000000)==0){aiQueuedAddress=address;aiQueuedLength=length;aiQueuedCycles=cycles;ai[3]|=0x80000000;aiDmaCount++;}}
     private int aiRemainingLength(){if((ai[3]&0x40000000)==0||aiCurrentTotalCycles<=0)return 0;return(int)(((long)aiCurrentLength*aiCurrentCycles/aiCurrentTotalCycles)&~7L);}
-    public void tick(){advanceAI(1);advanceDP(1);}
+    public void tick(){
+        // A single cycle can finish at most one DMA. Retain AI-before-DP order.
+        if(aiCurrentCycles>0 && --aiCurrentCycles==0)completeAI();
+        if(dpInterruptCycles>0)advanceDP(1);
+    }
     public void tick(int cycles){if(cycles<=0)return;advanceAI(cycles);advanceDP(cycles);}
     private void advanceAI(int cycles){while(cycles>0&&aiCurrentCycles>0){int advance=Math.min(cycles,aiCurrentCycles);aiCurrentCycles-=advance;cycles-=advance;if(aiCurrentCycles==0)completeAI();}}
     private void advanceDP(int cycles){if(dpInterruptCycles<=0)return;dpInterruptCycles-=Math.min(cycles,dpInterruptCycles);if(dpInterruptCycles==0){dp[3]&=~0x68;dp[6]=0;raiseInterrupt(MI_DP);}}
