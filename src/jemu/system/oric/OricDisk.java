@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation of the Oric Microdisc controller (WD1793 FDC + the Microdisc "systems
+ *               register").
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.oric;
 
 import jemu.core.cpu.MC6502;
@@ -6,35 +17,38 @@ import jemu.core.device.storage.floppy.Drive;
 import jemu.core.device.storage.floppy.Samples;
 
 /**
- * Emulation of the Oric Microdisc controller (WD1793 FDC + the Microdisc
- * "systems register").  This is a faithful port of the reference JOric disk
- * model (which itself is based on Peter Gordon's Oricutron disk emulation),
- * adapted to JEMU's {@link Device} model and JEMU's {@link MC6502}.
+ * Emulation of the Oric Microdisc controller (WD1793 FDC + the Microdisc "systems register"). This
+ * is a faithful port of the reference JOric disk model (which itself is based on Peter Gordon's
+ * Oricutron disk emulation), adapted to JEMU's {@link Device} model and JEMU's {@link MC6502}.
  *
- * <p>Register map ($0310-$031B):</p>
+ * <p>Register map ($0310-$031B):
+ *
  * <ul>
- *   <li>$0310-$0313  WD1793 command / track / sector / data registers</li>
- *   <li>$0314-$0317  Microdisc status register (read returns INTRQ)</li>
- *   <li>$0318-$031B  DRQ value</li>
+ *   <li>$0310-$0313 WD1793 command / track / sector / data registers
+ *   <li>$0314-$0317 Microdisc status register (read returns INTRQ)
+ *   <li>$0318-$031B DRQ value
  * </ul>
  *
- * <p>The disk image format is the standard Oric <code>MFM_DISK</code> image
- * (IBM System 34 MFM geometry: 40 tracks, 2 sides, 16/17 sectors, 256 bytes).</p>
+ * <p>The disk image format is the standard Oric <code>MFM_DISK</code> image (IBM System 34 MFM
+ * geometry: 40 tracks, 2 sides, 16/17 sectors, 256 bytes).
  */
 public class OricDisk extends Drive implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     /** Keep the FDC independent from the VIA on MC6502's shared IRQ input. */
     static final int IRQ_SOURCE = 0x04;
 
-    private static final int SR_IRQ_ENABLE        = 0x01;
+    private static final int SR_IRQ_ENABLE = 0x01;
     private static final int SR_BASIC_ROM_DISABLE = 0x02;
-    private static final int SR_DENSITY           = 0x08;
-    private static final int SR_SIDE              = 0x10;
-    private static final int SR_DRIVE             = 0x60;
-    private static final int SR_MD_ROM_SELECT     = 0x80;
+    private static final int SR_DENSITY = 0x08;
+    private static final int SR_SIDE = 0x10;
+    private static final int SR_DRIVE = 0x60;
+    private static final int SR_MD_ROM_SELECT = 0x80;
 
     private int status;
     private MC6502 cpu;
@@ -58,7 +72,7 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
     private static final int CYCLES_PER_MFM_BYTE = 32;
     private static final int MOTOR_IDLE_CYCLES = 2_000_000;
     private static final int HEAD_SETTLE_CYCLES = 15_000;
-    private static final int[] STEP_RATE_CYCLES = { 6_000, 12_000, 20_000, 30_000 };
+    private static final int[] STEP_RATE_CYCLES = {6_000, 12_000, 20_000, 30_000};
     private int rotationalCycle;
     private int motorIdleCycles;
     private boolean motorRunning;
@@ -71,8 +85,13 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
         this.wd1793 = new WD1793();
     }
 
-    public void setCpu(MC6502 cpu) { this.cpu = cpu; }
-    public void setMemory(OricMemory memory) { this.memory = memory; }
+    public void setCpu(MC6502 cpu) {
+        this.cpu = cpu;
+    }
+
+    public void setMemory(OricMemory memory) {
+        this.memory = memory;
+    }
 
     /** Inserts an Oric MFM disk image so it can be booted. */
     public void insertDisk(byte[] programData) {
@@ -135,11 +154,20 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
     public int readRegister(int address) {
         boardRegisters.transfer(1);
         switch (address) {
-            case 0x0310: case 0x0311: case 0x0312: case 0x0313:
+            case 0x0310:
+            case 0x0311:
+            case 0x0312:
+            case 0x0313:
                 return wd1793.read(address & 3);
-            case 0x0314: case 0x0315: case 0x0316: case 0x0317:
+            case 0x0314:
+            case 0x0315:
+            case 0x0316:
+            case 0x0317:
                 return interruptRequest ? 0x7F : 0xFF;
-            case 0x0318: case 0x0319: case 0x031A: case 0x031B:
+            case 0x0318:
+            case 0x0319:
+            case 0x031A:
+            case 0x031B:
                 return dataRequest ? 0x7F : 0xFF;
             default:
                 return 0xFF;
@@ -150,10 +178,16 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
         boardRegisters.transfer(-1);
         value &= 0xFF;
         switch (address) {
-            case 0x0310: case 0x0311: case 0x0312: case 0x0313:
+            case 0x0310:
+            case 0x0311:
+            case 0x0312:
+            case 0x0313:
                 wd1793.write(address & 3, value);
                 break;
-            case 0x0314: case 0x0315: case 0x0316: case 0x0317:
+            case 0x0314:
+            case 0x0315:
+            case 0x0316:
+            case 0x0317:
                 status = value;
                 if (((value & SR_IRQ_ENABLE) != 0) && interruptRequest) {
                     raiseCpuIrq();
@@ -170,7 +204,10 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                     memory.setBasicRomDisabled((value & SR_BASIC_ROM_DISABLE) == 0);
                 }
                 break;
-            case 0x0318: case 0x0319: case 0x031A: case 0x031B:
+            case 0x0318:
+            case 0x0319:
+            case 0x031A:
+            case 0x031B:
                 dataRequest = true;
                 break;
             default:
@@ -194,14 +231,18 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
         if ((status & SR_IRQ_ENABLE) != 0) raiseCpuIrq();
     }
 
-    public void raisedDrq() { dataRequest = true; }
+    public void raisedDrq() {
+        dataRequest = true;
+    }
 
     public void loweredIntrq() {
         interruptRequest = false;
         lowerCpuIrq();
     }
 
-    public void loweredDrq() { dataRequest = false; }
+    public void loweredDrq() {
+        dataRequest = false;
+    }
 
     /** Called once per machine cycle. */
     public void emulateCycle() {
@@ -262,8 +303,7 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
     private int cyclesUntilSector(MfmDiskImage.Sector sector, boolean idField, int settleCycles) {
         if (diskImage == null || sector == null) return Math.max(1, settleCycles);
         int byteOffset = diskImage.getTrackByteOffset(sector, idField);
-        int targetCycle = Math.floorMod(byteOffset * CYCLES_PER_MFM_BYTE,
-                CYCLES_PER_REVOLUTION);
+        int targetCycle = Math.floorMod(byteOffset * CYCLES_PER_MFM_BYTE, CYCLES_PER_REVOLUTION);
         int projectedCycle = (rotationalCycle + settleCycles) % CYCLES_PER_REVOLUTION;
         int rotationalDelay = targetCycle - projectedCycle;
         if (rotationalDelay <= 0) rotationalDelay += CYCLES_PER_REVOLUTION;
@@ -276,17 +316,17 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
     class WD1793 {
 
         // status bits
-        private static final int WSB_BUSY = 0,        WSF_BUSY     = (1 << WSB_BUSY);
-        private static final int WSBI_PULSE = 1,       WSFI_PULSE   = (1 << WSBI_PULSE);
-        private static final int WSB_DRQ = 1,          WSF_DRQ      = (1 << WSB_DRQ);
-        private static final int WSBI_TRK0 = 2,        WSFI_TRK0    = (1 << WSBI_TRK0);
-        private static final int WSB_LOSTDAT = 2,      WSF_LOSTDAT  = (1 << WSB_LOSTDAT);
-        private static final int WSB_CRCERR = 3,       WSF_CRCERR   = (1 << WSB_CRCERR);
-        private static final int WSBI_SEEKERR = 4,     WSFI_SEEKERR = (1 << WSBI_SEEKERR);
-        private static final int WSB_RNF = 4,          WSF_RNF      = (1 << WSB_RNF);
-        private static final int WSBI_HEADL = 5,       WSFI_HEADL   = (1 << WSBI_HEADL);
-        private static final int WSBR_RECTYP = 5,      WSFR_RECTYP  = (1 << WSBR_RECTYP);
-        private static final int WSB_NOTREADY = 7,     WSF_NOTREADY = (1 << WSB_NOTREADY);
+        private static final int WSB_BUSY = 0, WSF_BUSY = (1 << WSB_BUSY);
+        private static final int WSBI_PULSE = 1, WSFI_PULSE = (1 << WSBI_PULSE);
+        private static final int WSB_DRQ = 1, WSF_DRQ = (1 << WSB_DRQ);
+        private static final int WSBI_TRK0 = 2, WSFI_TRK0 = (1 << WSBI_TRK0);
+        private static final int WSB_LOSTDAT = 2, WSF_LOSTDAT = (1 << WSB_LOSTDAT);
+        private static final int WSB_CRCERR = 3, WSF_CRCERR = (1 << WSB_CRCERR);
+        private static final int WSBI_SEEKERR = 4, WSFI_SEEKERR = (1 << WSBI_SEEKERR);
+        private static final int WSB_RNF = 4, WSF_RNF = (1 << WSB_RNF);
+        private static final int WSBI_HEADL = 5, WSFI_HEADL = (1 << WSBI_HEADL);
+        private static final int WSBR_RECTYP = 5, WSFR_RECTYP = (1 << WSBR_RECTYP);
+        private static final int WSB_NOTREADY = 7, WSF_NOTREADY = (1 << WSB_NOTREADY);
 
         private static final int COP_NUFFINK = 0;
         private static final int COP_READ_TRACK = 1;
@@ -321,7 +361,10 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                 delayedIrqCounter--;
                 if (delayedIrqCounter <= 0) {
                     delayedIrqCounter = 0;
-                    if (delayedIrqStatus != -1) { statusRegister = delayedIrqStatus; delayedIrqStatus = -1; }
+                    if (delayedIrqStatus != -1) {
+                        statusRegister = delayedIrqStatus;
+                        delayedIrqStatus = -1;
+                    }
                     raisedIntrq();
                     finishDriveActivity();
                 }
@@ -330,7 +373,10 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                 delayedDrqCounter--;
                 if (delayedDrqCounter <= 0) {
                     delayedDrqCounter = 0;
-                    if (delayedDrqStatus != -1) { statusRegister = delayedDrqStatus; delayedDrqStatus = -1; }
+                    if (delayedDrqStatus != -1) {
+                        statusRegister = delayedDrqStatus;
+                        delayedDrqStatus = -1;
+                    }
                     statusRegister |= WSF_DRQ;
                     raisedDrq();
                 }
@@ -351,8 +397,10 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                 case 0:
                     loweredIntrq();
                     return statusRegister;
-                case 1: return trackRegister;
-                case 2: return sectorRegister;
+                case 1:
+                    return trackRegister;
+                case 2:
+                    return sectorRegister;
                 case 3:
                     switch (currentOperation) {
                         case COP_READ_SECTOR:
@@ -366,7 +414,10 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                                 break;
                             }
                             if (currentSectorOffset == 0) {
-                                sectorType = (currentSector.read(currentSectorOffset++) == 0xf8) ? WSFR_RECTYP : 0x00;
+                                sectorType =
+                                        (currentSector.read(currentSectorOffset++) == 0xf8)
+                                                ? WSFR_RECTYP
+                                                : 0x00;
                             }
                             dataRegister = currentSector.read(currentSectorOffset++);
                             crc = calculateCRC(crc, dataRegister);
@@ -437,40 +488,40 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                     beginDriveActivity();
                     switch (data & 0xe0) {
                         case 0x00:
-                            if ((data & 0x10) == 0) {           // restore
+                            if ((data & 0x10) == 0) { // restore
                                 statusRegister = WSF_BUSY;
                                 if ((data & 8) != 0) statusRegister |= WSFI_HEADL;
                                 seekTrack(0);
                                 currentOperation = COP_NUFFINK;
-                            } else {                             // seek
+                            } else { // seek
                                 statusRegister = WSF_BUSY;
                                 if ((data & 8) != 0) statusRegister |= WSFI_HEADL;
                                 seekTrack(dataRegister);
                                 currentOperation = COP_NUFFINK;
                             }
                             break;
-                        case 0x20:                               // step
+                        case 0x20: // step
                             statusRegister = WSF_BUSY;
                             if ((data & 8) != 0) statusRegister |= WSFI_HEADL;
                             if (lastStepIn) seekTrack(currentTrack + 1);
                             else seekTrack(currentTrack > 0 ? currentTrack - 1 : 0);
                             currentOperation = COP_NUFFINK;
                             break;
-                        case 0x40:                               // step in
+                        case 0x40: // step in
                             statusRegister = WSF_BUSY;
                             if ((data & 8) != 0) statusRegister |= WSFI_HEADL;
                             seekTrack(currentTrack + 1);
                             lastStepIn = true;
                             currentOperation = COP_NUFFINK;
                             break;
-                        case 0x60:                               // step out
+                        case 0x60: // step out
                             statusRegister = WSF_BUSY;
                             if ((data & 8) != 0) statusRegister |= WSFI_HEADL;
                             if (currentTrack > 0) seekTrack(currentTrack - 1);
                             lastStepIn = false;
                             currentOperation = COP_NUFFINK;
                             break;
-                        case 0x80:                               // read sector
+                        case 0x80: // read sector
                             currentSectorOffset = 0;
                             currentSector = findSector(sectorRegister);
                             if (currentSector == null) {
@@ -483,12 +534,16 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                             }
                             currentSectorLength = currentSector.sectorSize;
                             statusRegister = WSF_BUSY | WSF_NOTREADY;
-                            delayedDrqCounter = cyclesUntilSector(currentSector, false,
-                                    (data & 0x04) != 0 ? HEAD_SETTLE_CYCLES : 0);
-                            currentOperation = ((data & 0x10) != 0) ? COP_READ_SECTORS : COP_READ_SECTOR;
+                            delayedDrqCounter =
+                                    cyclesUntilSector(
+                                            currentSector,
+                                            false,
+                                            (data & 0x04) != 0 ? HEAD_SETTLE_CYCLES : 0);
+                            currentOperation =
+                                    ((data & 0x10) != 0) ? COP_READ_SECTORS : COP_READ_SECTOR;
                             crc = 0xe295;
                             break;
-                        case 0xa0:                               // write sector
+                        case 0xa0: // write sector
                             currentSectorOffset = 0;
                             currentSector = findSector(sectorRegister);
                             if (currentSector == null) {
@@ -501,15 +556,20 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                             }
                             currentSectorLength = currentSector.sectorSize;
                             statusRegister = WSF_BUSY | WSF_NOTREADY;
-                            delayedDrqCounter = cyclesUntilSector(currentSector, false,
-                                    (data & 0x04) != 0 ? HEAD_SETTLE_CYCLES : 0);
-                            currentOperation = ((data & 0x10) != 0) ? COP_WRITE_SECTORS : COP_WRITE_SECTOR;
+                            delayedDrqCounter =
+                                    cyclesUntilSector(
+                                            currentSector,
+                                            false,
+                                            (data & 0x04) != 0 ? HEAD_SETTLE_CYCLES : 0);
+                            currentOperation =
+                                    ((data & 0x10) != 0) ? COP_WRITE_SECTORS : COP_WRITE_SECTOR;
                             crc = 0xe295;
                             break;
                         case 0xc0:
-                            if ((data & 0x10) == 0) {           // read address
+                            if ((data & 0x10) == 0) { // read address
                                 currentSectorOffset = 0;
-                                currentSector = (currentSector == null) ? firstSector() : nextSector();
+                                currentSector =
+                                        (currentSector == null) ? firstSector() : nextSector();
                                 if (currentSector == null) {
                                     statusRegister = WSF_RNF;
                                     loweredDrq();
@@ -520,10 +580,13 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                                 }
                                 statusRegister = WSF_NOTREADY | WSF_BUSY;
                                 loweredDrq();
-                                delayedDrqCounter = cyclesUntilSector(currentSector, true,
-                                        (data & 0x04) != 0 ? HEAD_SETTLE_CYCLES : 0);
+                                delayedDrqCounter =
+                                        cyclesUntilSector(
+                                                currentSector,
+                                                true,
+                                                (data & 0x04) != 0 ? HEAD_SETTLE_CYCLES : 0);
                                 currentOperation = COP_READ_ADDRESS;
-                            } else {                             // force interrupt
+                            } else { // force interrupt
                                 statusRegister = 0;
                                 loweredDrq();
                                 raisedIntrq();
@@ -532,13 +595,18 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                                 finishDriveActivity();
                             }
                             break;
-                        case 0xe0:                               // read/write track
-                            currentOperation = ((data & 0x10) != 0) ? COP_WRITE_TRACK : COP_READ_TRACK;
+                        case 0xe0: // read/write track
+                            currentOperation =
+                                    ((data & 0x10) != 0) ? COP_WRITE_TRACK : COP_READ_TRACK;
                             break;
                     }
                     break;
-                case 1: trackRegister = data; break;
-                case 2: sectorRegister = data; break;
+                case 1:
+                    trackRegister = data;
+                    break;
+                case 2:
+                    sectorRegister = data;
+                    break;
                 case 3:
                     dataRegister = data;
                     switch (currentOperation) {
@@ -675,9 +743,11 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
 
             String signature = new String(raw, 0, 8);
             if (!signature.equals("MFM_DISK")) {
-                System.err.println("Oric disk: MFM_DISK signature not found - not a valid .DSK image");
+                System.err.println(
+                        "Oric disk: MFM_DISK signature not found - not a valid .DSK image");
                 allTracks = new Sector[2][40][32];
-                numOfSides = 2; numOfTracks = 40;
+                numOfSides = 2;
+                numOfTracks = 40;
                 return;
             }
             numOfSides = getInt(8);
@@ -686,14 +756,13 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
 
             allTracks = new Sector[Math.max(1, numOfSides)][Math.max(1, numOfTracks)][32];
             for (int s = 0; s < numOfSides; s++)
-                for (int t = 0; t < numOfTracks; t++)
-                    allTracks[s][t] = loadTrack(s, t);
+                for (int t = 0; t < numOfTracks; t++) allTracks[s][t] = loadTrack(s, t);
         }
 
         private Sector[] loadTrack(int side, int track) {
             Sector[] sectors = new Sector[numOfSectors + 1];
-            int trackIndex = geometry == 2 ? (track * numOfSides + side)
-                    : (side * numOfTracks + track);
+            int trackIndex =
+                    geometry == 2 ? (track * numOfSides + side) : (side * numOfTracks + track);
             int trackStart = trackIndex * 6400 + 256;
             int trackEnd = trackStart + 6400;
             int offset = trackStart;
@@ -713,7 +782,8 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
                 sectors[sector.sectorNum] = sector;
 
                 offset += 7;
-                while ((offset < trackEnd) && ((rawImage[offset] & 0xFF) != 0xFB)
+                while ((offset < trackEnd)
+                        && ((rawImage[offset] & 0xFF) != 0xFB)
                         && ((rawImage[offset] & 0xFF) != 0xF8)) offset++;
                 if (offset >= trackEnd) break;
                 sector.dataOffset = offset;
@@ -734,14 +804,27 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
         }
 
         private int getInt(int offset) {
-            return (rawImage[offset + 3] << 24) | (rawImage[offset + 2] << 16)
-                    | (rawImage[offset + 1] << 8) | rawImage[offset];
+            return (rawImage[offset + 3] << 24)
+                    | (rawImage[offset + 2] << 16)
+                    | (rawImage[offset + 1] << 8)
+                    | rawImage[offset];
         }
 
-        public int getNumOfTracks() { return numOfTracks; }
-        public int getNumOfSides() { return numOfSides; }
-        public int getNumOfSectors() { return numOfSectors; }
-        public Sector[][][] getAllTracks() { return allTracks; }
+        public int getNumOfTracks() {
+            return numOfTracks;
+        }
+
+        public int getNumOfSides() {
+            return numOfSides;
+        }
+
+        public int getNumOfSectors() {
+            return numOfSectors;
+        }
+
+        public Sector[][][] getAllTracks() {
+            return allTracks;
+        }
 
         int getTrackByteOffset(Sector sector, boolean idField) {
             int trackStart;
@@ -768,8 +851,9 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
         public int[] getSectorID(int cylinder, int head, int index) {
             Sector sector = sectorAtIndex(cylinder, head, index);
             if (sector == null) return null;
-            return new int[] { sector.trackNum, sector.side, sector.sectorNum,
-                    sizeCode(sector.sectorSize) };
+            return new int[] {
+                sector.trackNum, sector.side, sector.sectorNum, sizeCode(sector.sectorSize)
+            };
         }
 
         @Override
@@ -790,8 +874,11 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
         }
 
         private Sector[] sectorsAt(int cylinder, int head) {
-            if (allTracks == null || head < 0 || head >= numOfSides
-                    || cylinder < 0 || cylinder >= numOfTracks) return null;
+            if (allTracks == null
+                    || head < 0
+                    || head >= numOfSides
+                    || cylinder < 0
+                    || cylinder >= numOfTracks) return null;
             return allTracks[head][cylinder];
         }
 
@@ -808,8 +895,11 @@ public class OricDisk extends Drive implements jemu.core.device.RegisterBusActiv
             Sector[] sectors = sectorsAt(cylinder, head);
             if (sectors == null) return null;
             for (Sector sector : sectors) {
-                if (sector != null && sector.trackNum == c && sector.side == h
-                        && sector.sectorNum == r && sizeCode(sector.sectorSize) == n) return sector;
+                if (sector != null
+                        && sector.trackNum == c
+                        && sector.side == h
+                        && sector.sectorNum == r
+                        && sizeCode(sector.sectorSize) == n) return sector;
             }
             return null;
         }

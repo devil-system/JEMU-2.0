@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      PcW16 (Anne) 640x480 roller-RAM renderer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw16;
 
 import java.util.Arrays;
@@ -6,14 +16,13 @@ import jemu.ui.Display;
 /**
  * PcW16 (Anne) 640x480 roller-RAM renderer.
  *
- * The roller table lives at DRAM offset 0xFC00 (fixed in the ASIC, same in
- * MAME and ANNE): two bytes per line, 480 lines. Bits 0-13 hold the line's
- * base address shifted right by 4, bits 14-15 select the pixel depth for
- * that line: 0 = 640 px 1bpp, 1 = 320 px 2bpp, 2/3 = 160 px 4bpp. Each line
- * fetches 80 bytes; only the low 16 bits of the fetch address wrap.
+ * <p>The roller table lives at DRAM offset 0xFC00 (fixed in the ASIC, same in MAME and ANNE): two
+ * bytes per line, 480 lines. Bits 0-13 hold the line's base address shifted right by 4, bits 14-15
+ * select the pixel depth for that line: 0 = 640 px 1bpp, 1 = 320 px 2bpp, 2/3 = 160 px 4bpp. Each
+ * line fetches 80 bytes; only the low 16 bits of the fetch address wrap.
  *
- * Video control (written via port F7): bits 0-4 border colour, bit 6 =
- * blank, bit 7 = reverse video.
+ * <p>Video control (written via port F7): bits 0-4 border colour, bit 6 = blank, bit 7 = reverse
+ * video.
  */
 public final class PCW16Video {
     public static final int WIDTH = 640;
@@ -88,33 +97,36 @@ public final class PCW16Video {
             for (int b = 0; b < 80; b++) {
                 int data = ram[address] & 0xff;
                 switch (mode) {
-                    case 0: { // 640 px, 1 bpp
-                        int c0 = pen(reverse ? 1 : 0);
-                        int c1 = pen(reverse ? 0 : 1);
-                        for (int bit = 7; bit >= 0; bit--) {
-                            pixels[row + x++] = ((data >> bit) & 1) != 0 ? c1 : c0;
+                    case 0:
+                        { // 640 px, 1 bpp
+                            int c0 = pen(reverse ? 1 : 0);
+                            int c1 = pen(reverse ? 0 : 1);
+                            for (int bit = 7; bit >= 0; bit--) {
+                                pixels[row + x++] = ((data >> bit) & 1) != 0 ? c1 : c0;
+                            }
+                            break;
                         }
-                        break;
-                    }
-                    case 1: { // 320 px, 2 bpp
-                        for (int pair = 3; pair >= 0; pair--) {
-                            int color = pen((data >> (pair * 2)) & 3);
-                            pixels[row + x++] = color;
-                            pixels[row + x++] = color;
+                    case 1:
+                        { // 320 px, 2 bpp
+                            for (int pair = 3; pair >= 0; pair--) {
+                                int color = pen((data >> (pair * 2)) & 3);
+                                pixels[row + x++] = color;
+                                pixels[row + x++] = color;
+                            }
+                            break;
                         }
-                        break;
-                    }
-                    default: { // 160 px, 4 bpp
-                        int color = pen((data >> 4) & 0x0f);
-                        for (int i = 0; i < 4; i++) {
-                            pixels[row + x++] = color;
+                    default:
+                        { // 160 px, 4 bpp
+                            int color = pen((data >> 4) & 0x0f);
+                            for (int i = 0; i < 4; i++) {
+                                pixels[row + x++] = color;
+                            }
+                            color = pen(data & 0x0f);
+                            for (int i = 0; i < 4; i++) {
+                                pixels[row + x++] = color;
+                            }
+                            break;
                         }
-                        color = pen(data & 0x0f);
-                        for (int i = 0; i < 4; i++) {
-                            pixels[row + x++] = color;
-                        }
-                        break;
-                    }
                 }
                 address = ((address + 1) & 0xffff) | upper;
             }

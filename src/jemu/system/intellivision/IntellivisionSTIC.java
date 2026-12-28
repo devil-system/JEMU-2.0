@@ -1,16 +1,28 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      AY-3-8900-1 Standard Television Interface Chip (STIC).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.intellivision;
 
 import java.awt.Dimension;
 import java.util.Arrays;
 import jemu.core.renderer.Renderer;
 
-/**
- * AY-3-8900-1 Standard Television Interface Chip (STIC).
- */
-public final class IntellivisionSTIC extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+/** AY-3-8900-1 Standard Television Interface Chip (STIC). */
+public final class IntellivisionSTIC extends Renderer
+        implements jemu.core.device.RegisterBusActivity.Source {
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int CARD_WIDTH = 8;
     public static final int CARD_HEIGHT = 8;
@@ -177,9 +189,7 @@ public final class IntellivisionSTIC extends Renderer implements jemu.core.devic
         endFrame();
     }
 
-    /**
-     * Hardware requires a fresh DER handshake during every VBLANK.
-     */
+    /** Hardware requires a fresh DER handshake during every VBLANK. */
     void endFrame() {
         displayEnabled = false;
     }
@@ -235,7 +245,11 @@ public final class IntellivisionSTIC extends Renderer implements jemu.core.devic
                     int b = (card >>> 3) & 7;
                     int c = (card >>> 6) & 7;
                     int d = ((card >>> 11) & 4) | ((card >>> 9) & 3);
-                    drawSquares(target, stride, col, row,
+                    drawSquares(
+                            target,
+                            stride,
+                            col,
+                            row,
                             a == 7 ? stackColor : a | 0x10,
                             b == 7 ? stackColor : b | 0x10,
                             c == 7 ? stackColor : c | 0x10,
@@ -254,31 +268,51 @@ public final class IntellivisionSTIC extends Renderer implements jemu.core.devic
         }
     }
 
-    private void drawCard(int[] target, int stride, int col, int row, boolean useGram,
-            int location, int fg, int bg) {
+    private void drawCard(
+            int[] target,
+            int stride,
+            int col,
+            int row,
+            boolean useGram,
+            int location,
+            int fg,
+            int bg) {
         for (int gy = 0; gy < 8; gy++) {
-            int bits = useGram ? gram[(location + gy) & 0x1ff] & 0xff
-                    : grom[(location + gy) & 0x7ff] & 0xff;
+            int bits =
+                    useGram
+                            ? gram[(location + gy) & 0x1ff] & 0xff
+                            : grom[(location + gy) & 0x7ff] & 0xff;
             for (int gx = 0; gx < 8; gx++) {
                 boolean set = (bits & (0x80 >>> gx)) != 0;
-                plotBackground(target, stride, 13 + columnDelay + col * 8 + gx,
-                        12 + rowDelay + row * 8 + gy, set ? fg : bg, set);
+                plotBackground(
+                        target,
+                        stride,
+                        13 + columnDelay + col * 8 + gx,
+                        12 + rowDelay + row * 8 + gy,
+                        set ? fg : bg,
+                        set);
             }
         }
     }
 
-    private void drawSquares(int[] target, int stride, int col, int row, int a, int b, int c, int d) {
+    private void drawSquares(
+            int[] target, int stride, int col, int row, int a, int b, int c, int d) {
         for (int gy = 0; gy < 8; gy++) {
             for (int gx = 0; gx < 8; gx++) {
                 int color = gy < 4 ? (gx < 4 ? a : b) : (gx < 4 ? c : d);
-                plotBackground(target, stride, 13 + columnDelay + col * 8 + gx,
-                        12 + rowDelay + row * 8 + gy, color & 15, (color & 0x10) != 0);
+                plotBackground(
+                        target,
+                        stride,
+                        13 + columnDelay + col * 8 + gx,
+                        12 + rowDelay + row * 8 + gy,
+                        color & 15,
+                        (color & 0x10) != 0);
             }
         }
     }
 
-    private void plotBackground(int[] target, int stride, int logicalX, int logicalY,
-            int color, boolean isForeground) {
+    private void plotBackground(
+            int[] target, int stride, int logicalX, int logicalY, int color, boolean isForeground) {
         int x = logicalX * 2, y = logicalY * 2;
         if (x < 0 || x + 1 >= WIDTH || y < 0 || y + 1 >= HEIGHT) {
             return;
@@ -328,8 +362,10 @@ public final class IntellivisionSTIC extends Renderer implements jemu.core.devic
 
         for (int py = 0; py < height; py++) {
             int sourceY = (flipY ? height - 1 - py : py) / pixelHeight;
-            int bits = useGram ? gram[((card * 8) + sourceY) & 0x1ff] & 0xff
-                    : grom[((card * 8) + sourceY) & 0x7ff] & 0xff;
+            int bits =
+                    useGram
+                            ? gram[((card * 8) + sourceY) & 0x1ff] & 0xff
+                            : grom[((card * 8) + sourceY) & 0x7ff] & 0xff;
             int yy = top + py;
             for (int px = 0; px < width; px++) {
                 int sourceX = (flipX ? width - 1 - px : px) / (doubleX ? 2 : 1);
@@ -339,7 +375,10 @@ public final class IntellivisionSTIC extends Renderer implements jemu.core.devic
                 int x0 = left + px * 2;
                 for (int ax = 0; ax < 2; ax++) {
                     int xx = x0 + ax;
-                    if (xx < activeLeft || xx > activeRight || yy < activeTop || yy > activeBottom) {
+                    if (xx < activeLeft
+                            || xx > activeRight
+                            || yy < activeTop
+                            || yy > activeBottom) {
                         if (collisionEnabled) {
                             registers[0x18 + mob] |= 0x0200;
                         }

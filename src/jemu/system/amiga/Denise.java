@@ -1,10 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Denise hardware component for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.util.Arrays;
 
 final class Denise {
 
-    static final int OUT_WIDTH  = 768;
+    static final int OUT_WIDTH = 768;
     static final int OUT_HEIGHT = 576;
 
     private static final int FIRST_VISIBLE_LINE = 28;
@@ -20,26 +30,21 @@ final class Denise {
     private static final int SPRITE_X_OFFSET = 4;
     private static final int SPRITE_Y_OFFSET = 0;
     private static final boolean ECS_AGNUS = false;
-    private static final boolean DEBUG_HIDE_PF1 =
-            Boolean.getBoolean("jemu.amiga.hidePf1");
-    private static final boolean DEBUG_HIDE_PF2 =
-            Boolean.getBoolean("jemu.amiga.hidePf2");
-    private static final boolean DEBUG_HIDE_SPRITES =
-            Boolean.getBoolean("jemu.amiga.hideSprites");
+    private static final boolean DEBUG_HIDE_PF1 = Boolean.getBoolean("jemu.amiga.hidePf1");
+    private static final boolean DEBUG_HIDE_PF2 = Boolean.getBoolean("jemu.amiga.hidePf2");
+    private static final boolean DEBUG_HIDE_SPRITES = Boolean.getBoolean("jemu.amiga.hideSprites");
     private static final boolean DEBUG_SPRITES_FRONT =
             Boolean.getBoolean("jemu.amiga.spritesFront");
     // Diagnostic switch: use only to distinguish disabled DMA from a
     // serializer/timing error.  Normal emulation always honours DMACON.
     private static final boolean DEBUG_FORCE_SPRITE_DMA =
             Boolean.getBoolean("jemu.amiga.forceSpriteDma");
-    private static final boolean DEBUG_SPRITE_TRACE =
-            Boolean.getBoolean("jemu.amiga.spriteTrace");
+    private static final boolean DEBUG_SPRITE_TRACE = Boolean.getBoolean("jemu.amiga.spriteTrace");
     private static final int DEBUG_SPRITE_FRAME_TRACE_START =
             Integer.getInteger("jemu.amiga.spriteFrameTraceStart", -1);
     private static final int DEBUG_SPRITE_FRAME_TRACE_END =
             Integer.getInteger("jemu.amiga.spriteFrameTraceEnd", -1);
-    private static final boolean DEBUG_CLX_TRACE =
-            Boolean.getBoolean("jemu.amiga.clxTrace");
+    private static final boolean DEBUG_CLX_TRACE = Boolean.getBoolean("jemu.amiga.clxTrace");
     private static final boolean DEBUG_BITPLANE_TRACE =
             Boolean.getBoolean("jemu.amiga500.bitplaneTrace");
     private static final int DEBUG_BITPLANE_TRACE_START =
@@ -49,8 +54,8 @@ final class Denise {
 
     // Pixel-source constants for priority resolution
     private static final byte SRC_BACKGROUND = 0;
-    private static final byte SRC_PF1        = 1;
-    private static final byte SRC_PF2        = 2;
+    private static final byte SRC_PF1 = 1;
+    private static final byte SRC_PF2 = 2;
     private static final int SPRITE_MASK_ALL = 0x00FF;
     private static final int[] PF1_EXPAND = {0, 0x01, 0x04, 0x05, 0x10, 0x11, 0x14, 0x15};
     private static final int[] PF2_EXPAND = {0, 0x02, 0x08, 0x0A, 0x20, 0x22, 0x28, 0x2A};
@@ -206,11 +211,12 @@ final class Denise {
         this.amiga = amiga;
         this.regs = regs;
     }
+
     private static boolean isLineLayoutLatchedRegister(int reg) {
-        return reg == 0x08E   // DIWSTRT
-            || reg == 0x090   // DIWSTOP
-            || reg == 0x092   // DDFSTRT
-            || reg == 0x094;  // DDFSTOP
+        return reg == 0x08E // DIWSTRT
+                || reg == 0x090 // DIWSTOP
+                || reg == 0x092 // DDFSTRT
+                || reg == 0x094; // DDFSTOP
     }
 
     void reset() {
@@ -330,16 +336,20 @@ final class Denise {
         for (int s = 0; s < 8; s++) {
             int ptrRegH = 0x120 + s * 4;
             int ptrRegL = ptrRegH + 2;
-            spriteDmaPtr[s] = (((regs[ptrRegH] & 0xFFFF) << 16)
-                    | (regs[ptrRegL] & 0xFFFF)) & 0x00FFFFFE;
+            spriteDmaPtr[s] =
+                    (((regs[ptrRegH] & 0xFFFF) << 16) | (regs[ptrRegL] & 0xFFFF)) & 0x00FFFFFE;
             spriteActive[s] = false;
             spriteDisplaying[s] = false;
             spriteDmaState[s] = SPR_DMA_CONTROL;
             spriteDmaPairPending[s] = false;
             if (isSpriteFrameTraceActive() && spriteDmaPtr[s] != 0) {
-                System.out.printf("[SPR/FRAME] f=%d s=%d ptr=$%06x regs=$%04x/%04x%n",
-                        frameCaptureCounter, s, spriteDmaPtr[s],
-                        regs[ptrRegH] & 0xFFFF, regs[ptrRegL] & 0xFFFF);
+                System.out.printf(
+                        "[SPR/FRAME] f=%d s=%d ptr=$%06x regs=$%04x/%04x%n",
+                        frameCaptureCounter,
+                        s,
+                        spriteDmaPtr[s],
+                        regs[ptrRegH] & 0xFFFF,
+                        regs[ptrRegL] & 0xFFFF);
             }
         }
         Arrays.fill(lineSprValid, false);
@@ -350,7 +360,7 @@ final class Denise {
         return DEBUG_SPRITE_FRAME_TRACE_START >= 0
                 && frameCaptureCounter >= DEBUG_SPRITE_FRAME_TRACE_START
                 && (DEBUG_SPRITE_FRAME_TRACE_END < DEBUG_SPRITE_FRAME_TRACE_START
-                || frameCaptureCounter <= DEBUG_SPRITE_FRAME_TRACE_END);
+                        || frameCaptureCounter <= DEBUG_SPRITE_FRAME_TRACE_END);
     }
 
     private void clearInterlaceField(int[] pixels, int width, int height, int field, int rgb) {
@@ -417,8 +427,9 @@ final class Denise {
 
         int bplcon0 = regs[0x100] & 0xFFFF;
 
-        boolean dmaOn = (agnus.getDmacon() & (Agnus.DMA_MASTER | Agnus.DMA_BITPLANE))
-                == (Agnus.DMA_MASTER | Agnus.DMA_BITPLANE);
+        boolean dmaOn =
+                (agnus.getDmacon() & (Agnus.DMA_MASTER | Agnus.DMA_BITPLANE))
+                        == (Agnus.DMA_MASTER | Agnus.DMA_BITPLANE);
 
         int diwstrt = regs[0x08E] & 0xFFFF;
         int diwstop = regs[0x090] & 0xFFFF;
@@ -477,10 +488,11 @@ final class Denise {
         int fetchMode = bplcon0;
         int provisionalResolution = Agnus.resolutionFromBplcon0(fetchMode);
         boolean provisionalHires = provisionalResolution == 1;
-        int provisionalDdfStart = ddfstrt != 0
-                ? ddfstrt : (provisionalHires ? 0x3C : 0x38);
-        int firstFetchHpos = Math.max(0x18, provisionalDdfStart)
-                + Agnus.fetchStartCcks(provisionalResolution, regs[0x1FC]) - 1;
+        int provisionalDdfStart = ddfstrt != 0 ? ddfstrt : (provisionalHires ? 0x3C : 0x38);
+        int firstFetchHpos =
+                Math.max(0x18, provisionalDdfStart)
+                        + Agnus.fetchStartCcks(provisionalResolution, regs[0x1FC])
+                        - 1;
         int firstFetchX = beamHposToOutputX(firstFetchHpos);
         for (int i = 0; i < bplcon0EventCount && bplcon0EventX[i] <= firstFetchX; i++) {
             fetchMode = bplcon0EventValue[i];
@@ -514,9 +526,15 @@ final class Denise {
             return;
         }
 
-        int fetchWords = Agnus.calculateLineFetchWords(
-                ddfstrt, ddfstop, resolution, regs[0x1FC],
-                regs[0x108], regs[0x10A], fetchMode);
+        int fetchWords =
+                Agnus.calculateLineFetchWords(
+                        ddfstrt,
+                        ddfstop,
+                        resolution,
+                        regs[0x1FC],
+                        regs[0x108],
+                        regs[0x10A],
+                        fetchMode);
         if (fetchWords <= 0) {
             fillBackgroundLine(outY);
             renderSpritesOnLine(outY);
@@ -526,9 +544,19 @@ final class Denise {
         int[][] bplData = agnus.fetchBitplaneWords(planes, fetchWords);
         int availableWords = availableBitplaneWords(bplData, planes);
         if (isBitplaneTraceActive(amigaY)) {
-            System.out.printf("[BPL] line=%03d con0=$%04x con1=$%04x diw=$%04x/$%04x ddf=$%02x/$%02x words=%d ptr=$%06x/$%06x/$%06x%n",
-                    amigaY, bplcon0, bplcon1, diwstrt, diwstop, ddfstrt, ddfstop, fetchWords,
-                    agnus.getBplPtr(0), agnus.getBplPtr(1), agnus.getBplPtr(2));
+            System.out.printf(
+                    "[BPL] line=%03d con0=$%04x con1=$%04x diw=$%04x/$%04x ddf=$%02x/$%02x words=%d ptr=$%06x/$%06x/$%06x%n",
+                    amigaY,
+                    bplcon0,
+                    bplcon1,
+                    diwstrt,
+                    diwstop,
+                    ddfstrt,
+                    ddfstop,
+                    fetchWords,
+                    agnus.getBplPtr(0),
+                    agnus.getBplPtr(1),
+                    agnus.getBplPtr(2));
         }
         if (availableWords <= 0) {
             fillBackgroundLine(outY);
@@ -548,17 +576,26 @@ final class Denise {
             int unscrolledH = (ddfstrt << 1) + superHiresPipeline(ddfstrt, ddfstop, regs[0x1FC]);
             fetchBaseX = ((unscrolledH - SCREEN_LEFT) << 1);
         } else if (dual) {
-            int unscrolledH = (ddfstrt << 1)
-                    + (hires ? hiresPipeline(ddfstrt, ddfstop, regs[0x1FC], false) : PIPELINE_LORES);
+            int unscrolledH =
+                    (ddfstrt << 1)
+                            + (hires
+                                    ? hiresPipeline(ddfstrt, ddfstop, regs[0x1FC], false)
+                                    : PIPELINE_LORES);
             fetchBaseX = ((unscrolledH - SCREEN_LEFT) << 1);
         } else {
             if (hires) {
                 // Workbench's completed terminal block advances the Hires
                 // serializer by one word. The AGA CLI uses the shorter phase
                 // despite identical DDF bounds (see Agnus helper).
-                boolean terminalBlock = Agnus.usesCompletedWorkbenchHiresBlock(
-                        ddfstrt, ddfstop, resolution, regs[0x1FC],
-                        regs[0x108], regs[0x10A], fetchMode);
+                boolean terminalBlock =
+                        Agnus.usesCompletedWorkbenchHiresBlock(
+                                ddfstrt,
+                                ddfstop,
+                                resolution,
+                                regs[0x1FC],
+                                regs[0x108],
+                                regs[0x10A],
+                                fetchMode);
                 int hiresPhase = hiresPipeline(ddfstrt, ddfstop, regs[0x1FC], terminalBlock);
                 int unscrolledH = (ddfstrt << 1) + hiresPhase;
                 fetchBaseX = ((unscrolledH - SCREEN_LEFT) << 1);
@@ -572,19 +609,39 @@ final class Denise {
         // Copper changes DDFSTRT/DDFSTOP later in the line, Denise's visual
         // register snapshot must not invent an extra source word beyond the
         // words which Agnus actually fetched.
-        int totalBits = Math.min(Math.min(fetchWords, availableWords),
-                agnus.getLineBitplaneDmaFetchWords()) * 16;
+        int totalBits =
+                Math.min(Math.min(fetchWords, availableWords), agnus.getLineBitplaneDmaFetchWords())
+                        * 16;
         int hamColor = planes > 6 ? agaPalette.rgb(0) : colorRgb[0];
 
         if (dual) {
-            renderDualPlayfield(bplData, planes, totalBits,
-                    fetchBaseX, pf1Scroll, pf2Scroll,
-                    windowLeftX, windowRightX, outY, resolution);
+            renderDualPlayfield(
+                    bplData,
+                    planes,
+                    totalBits,
+                    fetchBaseX,
+                    pf1Scroll,
+                    pf2Scroll,
+                    windowLeftX,
+                    windowRightX,
+                    outY,
+                    resolution);
         } else {
-            renderSinglePlayfield(bplData, planes, totalBits,
-                    fetchBaseX, pf1Scroll, pf2Scroll,
-                    windowLeftX, windowRightX, outY,
-                    resolution, ham, ehb, hamColor, ddfstrt);
+            renderSinglePlayfield(
+                    bplData,
+                    planes,
+                    totalBits,
+                    fetchBaseX,
+                    pf1Scroll,
+                    pf2Scroll,
+                    windowLeftX,
+                    windowRightX,
+                    outY,
+                    resolution,
+                    ham,
+                    ehb,
+                    hamColor,
+                    ddfstrt);
         }
 
         renderSpritesOnLine(outY);
@@ -595,7 +652,7 @@ final class Denise {
                 && DEBUG_BITPLANE_TRACE_START >= 0
                 && amigaY >= DEBUG_BITPLANE_TRACE_START
                 && (DEBUG_BITPLANE_TRACE_END < DEBUG_BITPLANE_TRACE_START
-                || amigaY <= DEBUG_BITPLANE_TRACE_END);
+                        || amigaY <= DEBUG_BITPLANE_TRACE_END);
     }
 
     private int availableBitplaneWords(int[][] bplData, int planes) {
@@ -632,10 +689,19 @@ final class Denise {
     }
 
     private void renderSinglePlayfield(
-            int[][] bplData, int planes, int totalBits,
-            int fetchBaseX, int oddPlaneScroll, int evenPlaneScroll,
-            int windowLeftX, int windowRightX, int outY,
-            int resolution, boolean ham, boolean ehb, int hamColor,
+            int[][] bplData,
+            int planes,
+            int totalBits,
+            int fetchBaseX,
+            int oddPlaneScroll,
+            int evenPlaneScroll,
+            int windowLeftX,
+            int windowRightX,
+            int outY,
+            int resolution,
+            boolean ham,
+            boolean ehb,
+            int hamColor,
             int ddfstrt) {
 
         final int[] palette = workingPaletteRgb;
@@ -658,10 +724,9 @@ final class Denise {
         int maxScroll = Math.max(oddPlaneScroll, evenPlaneScroll);
         for (int i = 0; i < bplcon1EventCount; i++) {
             int value = bplcon1EventValue[i];
-            maxScroll = Math.max(maxScroll,
-                    calculatePlaneScroll(value, false, ddfstrt, resolution));
-            maxScroll = Math.max(maxScroll,
-                    calculatePlaneScroll(value, true, ddfstrt, resolution));
+            maxScroll =
+                    Math.max(maxScroll, calculatePlaneScroll(value, false, ddfstrt, resolution));
+            maxScroll = Math.max(maxScroll, calculatePlaneScroll(value, true, ddfstrt, resolution));
         }
         int outputBits = totalBits + maxScroll;
         int bplcon1EventPos = 0;
@@ -675,14 +740,12 @@ final class Denise {
             int outX = sourceBitToOutputX(fetchBaseX, bitNum, resolution);
             paletteEventPos = advancePaletteEvents(palette, agaColors, paletteEventPos, outX);
 
-            while (bplcon0EventPos < bplcon0EventCount
-                    && bplcon0EventX[bplcon0EventPos] <= outX) {
+            while (bplcon0EventPos < bplcon0EventCount && bplcon0EventX[bplcon0EventPos] <= outX) {
                 int value = bplcon0EventValue[bplcon0EventPos++];
                 boolean wasHam = ham;
                 activePlanes = Agnus.planeCountFromBplcon0(value);
                 ham = (value & 0x0800) != 0;
-                ehb = !ham && (value & 0x0400) == 0
-                        && activePlanes == 6;
+                ehb = !ham && (value & 0x0400) == 0 && activePlanes == 6;
                 if (ham && !wasHam) {
                     // WinUAE's setlasthamcolor(): entering HAM starts from
                     // the direct colour selected before the mode switch.
@@ -690,13 +753,10 @@ final class Denise {
                 }
             }
 
-            while (bplcon1EventPos < bplcon1EventCount
-                    && bplcon1EventX[bplcon1EventPos] <= outX) {
+            while (bplcon1EventPos < bplcon1EventCount && bplcon1EventX[bplcon1EventPos] <= outX) {
                 int value = bplcon1EventValue[bplcon1EventPos++];
-                oddPlaneScroll = calculatePlaneScroll(value, false,
-                        ddfstrt, resolution);
-                evenPlaneScroll = calculatePlaneScroll(value, true,
-                        ddfstrt, resolution);
+                oddPlaneScroll = calculatePlaneScroll(value, false, ddfstrt, resolution);
+                evenPlaneScroll = calculatePlaneScroll(value, true, ddfstrt, resolution);
             }
 
             // HAM is a serial colour latch, not independent RGB pixels.
@@ -704,21 +764,33 @@ final class Denise {
             // component which the following visible pixel must retain.
             if (!emitPixel && !ham) continue;
             int block = bitNum & ~7;
-            if (block != packedBase || activePlanes != packedPlanes
-                    || oddPlaneScroll != packedOdd || evenPlaneScroll != packedEven) {
-                packedBase = block; packedPlanes = activePlanes;
-                packedOdd = oddPlaneScroll; packedEven = evenPlaneScroll;
-                packedPixels = packPlanePixels(bplData, Math.min(planes, activePlanes),
-                        block, oddPlaneScroll, evenPlaneScroll);
+            if (block != packedBase
+                    || activePlanes != packedPlanes
+                    || oddPlaneScroll != packedOdd
+                    || evenPlaneScroll != packedEven) {
+                packedBase = block;
+                packedPlanes = activePlanes;
+                packedOdd = oddPlaneScroll;
+                packedEven = evenPlaneScroll;
+                packedPixels =
+                        packPlanePixels(
+                                bplData,
+                                Math.min(planes, activePlanes),
+                                block,
+                                oddPlaneScroll,
+                                evenPlaneScroll);
             }
             int idx = (int) (packedPixels >>> ((bitNum & 7) << 3)) & 255;
 
-            if (outX + pixelWidth <= windowLeftX || outX >= windowRightX
-                    || outX + pixelWidth <= 0 || outX >= capturedWidth) {
+            if (outX + pixelWidth <= windowLeftX
+                    || outX >= windowRightX
+                    || outX + pixelWidth <= 0
+                    || outX >= capturedWidth) {
                 if (ham && activePlanes >= 5) {
-                    hamColor = activePlanes >= 7
-                            ? applyHam8(hamColor, idx, agaColors)
-                            : applyHam(hamColor, idx, palette);
+                    hamColor =
+                            activePlanes >= 7
+                                    ? applyHam8(hamColor, idx, agaColors)
+                                    : applyHam(hamColor, idx, palette);
                 }
                 continue;
             }
@@ -739,16 +811,22 @@ final class Denise {
                 hamColor = applyHam(hamColor, idx, palette);
                 rgb = hamColor;
             } else if (ehb) {
-                rgb = ((idx & 0x20) != 0)
-                        ? halfBright(agaColors[idx & 0x1F])
-                        : agaColors[idx & 0x1F];
+                rgb =
+                        ((idx & 0x20) != 0)
+                                ? halfBright(agaColors[idx & 0x1F])
+                                : agaColors[idx & 0x1F];
             } else {
                 rgb = agaColors[idx & 31];
             }
 
-            if (emitPixel) writePlayfieldPixelPair(outX, outY, pixelWidth, rgb,
-                    idx != 0 ? SRC_PF1 : SRC_BACKGROUND,
-                    idx & 0xFF);
+            if (emitPixel)
+                writePlayfieldPixelPair(
+                        outX,
+                        outY,
+                        pixelWidth,
+                        rgb,
+                        idx != 0 ? SRC_PF1 : SRC_BACKGROUND,
+                        idx & 0xFF);
         }
     }
 
@@ -756,6 +834,7 @@ final class Denise {
     // bytes. ORing up to eight expanded planes gives eight colour indices.
     // This cache contains no guest memory: self-modifying bitmaps remain live.
     private static final long[] BITPLANE_BYTE_TO_PIXELS = buildBitplaneByteTable();
+
     private static long[] buildBitplaneByteTable() {
         long[] result = new long[256];
         for (int value = 0; value < 256; value++)
@@ -770,15 +849,19 @@ final class Denise {
         if (source < 0) return source <= -8 ? 0 : ((data[0] >>> 8) & 255) >>> -source;
         int word = source >>> 4;
         if (word >= data.length) return 0;
-        int pair = (data[word] << 16)
-                | (word + 1 < data.length ? data[word + 1] & 65535 : 0);
+        int pair = (data[word] << 16) | (word + 1 < data.length ? data[word + 1] & 65535 : 0);
         return (pair >>> (24 - (source & 15))) & 255;
     }
 
-    static long packPlanePixels(int[][] data, int planes, int outputBit, int oddDelay, int evenDelay) {
+    static long packPlanePixels(
+            int[][] data, int planes, int outputBit, int oddDelay, int evenDelay) {
         long pixels = 0;
-        for (int plane = 0, count = Math.min(8, Math.min(planes, data.length)); plane < count; plane++) {
-            int value = readShiftedPlaneByte(data[plane], outputBit, (plane & 1) == 0 ? oddDelay : evenDelay);
+        for (int plane = 0, count = Math.min(8, Math.min(planes, data.length));
+                plane < count;
+                plane++) {
+            int value =
+                    readShiftedPlaneByte(
+                            data[plane], outputBit, (plane & 1) == 0 ? oddDelay : evenDelay);
             pixels |= BITPLANE_BYTE_TO_PIXELS[value] << plane;
         }
         return pixels;
@@ -849,8 +932,7 @@ final class Denise {
         // at host x=64, not x=50. Do not shift DIW, sprites or DMA pointers.
         // Like the SHRES mapping below this is a line-renderer compatibility
         // phase, not a replacement for a cycle-exact AGA fetch sequencer.
-        if (Agnus.normalizedFetchMode(fmode) == 2 && ddfstrt == 0x38 && ddfstop == 0xd8)
-            return 16;
+        if (Agnus.normalizedFetchMode(fmode) == 2 && ddfstrt == 0x38 && ddfstop == 0xd8) return 16;
         return PIPELINE_HIRES + (terminalBlock ? 8 : 0);
     }
 
@@ -859,15 +941,20 @@ final class Denise {
         // eight-CCK fetch units (84 words), not individual two-CCK SHRES
         // transfers. Its serializer origin must use the same block phase.
         // Compatibility mapping, not a cycle-exact Denise pipeline model.
-        if (Agnus.normalizedFetchMode(fmode) == 0 && ddfstrt == 0x38 && ddfstop == 0xd8)
-            return 17;
+        if (Agnus.normalizedFetchMode(fmode) == 0 && ddfstrt == 0x38 && ddfstop == 0xd8) return 17;
         return PIPELINE_SUPERHIRES;
     }
 
     private void renderDualPlayfield(
-            int[][] bplData, int planes, int totalBits,
-            int fetchBaseX, int pf1Scroll, int pf2Scroll,
-            int windowLeftX, int windowRightX, int outY,
+            int[][] bplData,
+            int planes,
+            int totalBits,
+            int fetchBaseX,
+            int pf1Scroll,
+            int pf2Scroll,
+            int windowLeftX,
+            int windowRightX,
+            int outY,
             int resolution) {
 
         final int[] p0 = planes > 0 ? bplData[0] : null;
@@ -887,10 +974,14 @@ final class Denise {
         int maxScroll = Math.max(pf1Scroll, pf2Scroll);
         for (int i = 0; i < bplcon1EventCount; i++) {
             int value = bplcon1EventValue[i];
-            maxScroll = Math.max(maxScroll,
-                    calculatePlaneScroll(value, false, regs[0x092] & 0x00FC, resolution));
-            maxScroll = Math.max(maxScroll,
-                    calculatePlaneScroll(value, true, regs[0x092] & 0x00FC, resolution));
+            maxScroll =
+                    Math.max(
+                            maxScroll,
+                            calculatePlaneScroll(value, false, regs[0x092] & 0x00FC, resolution));
+            maxScroll =
+                    Math.max(
+                            maxScroll,
+                            calculatePlaneScroll(value, true, regs[0x092] & 0x00FC, resolution));
         }
 
         int bplcon1EventPos = 0;
@@ -901,37 +992,40 @@ final class Denise {
             }
             int outX = sourceBitToOutputX(fetchBaseX, bitNum, resolution);
             paletteEventPos = advancePaletteEvents(palette, agaColors, paletteEventPos, outX);
-            while (bplcon1EventPos < bplcon1EventCount
-                    && bplcon1EventX[bplcon1EventPos] <= outX) {
+            while (bplcon1EventPos < bplcon1EventCount && bplcon1EventX[bplcon1EventPos] <= outX) {
                 int value = bplcon1EventValue[bplcon1EventPos++];
                 int ddfstrt = regs[0x092] & 0x00FC;
                 pf1Scroll = calculatePlaneScroll(value, false, ddfstrt, resolution);
                 pf2Scroll = calculatePlaneScroll(value, true, ddfstrt, resolution);
             }
 
-            int pf1Idx = readShiftedPlaneBit(p0, bitNum, pf1Scroll)
-                    | (readShiftedPlaneBit(p2, bitNum, pf1Scroll) << 1)
-                    | (readShiftedPlaneBit(p4, bitNum, pf1Scroll) << 2);
-            int pf2Idx = readShiftedPlaneBit(p1, bitNum, pf2Scroll)
-                    | (readShiftedPlaneBit(p3, bitNum, pf2Scroll) << 1)
-                    | (readShiftedPlaneBit(p5, bitNum, pf2Scroll) << 2);
+            int pf1Idx =
+                    readShiftedPlaneBit(p0, bitNum, pf1Scroll)
+                            | (readShiftedPlaneBit(p2, bitNum, pf1Scroll) << 1)
+                            | (readShiftedPlaneBit(p4, bitNum, pf1Scroll) << 2);
+            int pf2Idx =
+                    readShiftedPlaneBit(p1, bitNum, pf2Scroll)
+                            | (readShiftedPlaneBit(p3, bitNum, pf2Scroll) << 1)
+                            | (readShiftedPlaneBit(p5, bitNum, pf2Scroll) << 2);
 
-            if (outX + pixW <= windowLeftX || outX >= windowRightX
-                    || outX + pixW <= 0 || outX >= capturedWidth) {
+            if (outX + pixW <= windowLeftX
+                    || outX >= windowRightX
+                    || outX + pixW <= 0
+                    || outX >= capturedWidth) {
                 continue;
             }
 
-            boolean showPf2 = !DEBUG_HIDE_PF2 && pf2Idx != 0
-                    && (pf2InFront || DEBUG_HIDE_PF1 || pf1Idx == 0);
+            boolean showPf2 =
+                    !DEBUG_HIDE_PF2 && pf2Idx != 0 && (pf2InFront || DEBUG_HIDE_PF1 || pf1Idx == 0);
             if (showPf2) {
-                writePlayfieldPixelPair(outX, outY, pixW, agaColors[8 + pf2Idx], SRC_PF2,
-                        PF2_EXPAND[pf2Idx]);
+                writePlayfieldPixelPair(
+                        outX, outY, pixW, agaColors[8 + pf2Idx], SRC_PF2, PF2_EXPAND[pf2Idx]);
             } else if (!DEBUG_HIDE_PF1 && pf1Idx != 0) {
-                writePlayfieldPixelPair(outX, outY, pixW, agaColors[pf1Idx], SRC_PF1,
-                        PF1_EXPAND[pf1Idx]);
+                writePlayfieldPixelPair(
+                        outX, outY, pixW, agaColors[pf1Idx], SRC_PF1, PF1_EXPAND[pf1Idx]);
             } else if (!DEBUG_HIDE_PF2 && pf2Idx != 0) {
-                writePlayfieldPixelPair(outX, outY, pixW, agaColors[8 + pf2Idx], SRC_PF2,
-                        PF2_EXPAND[pf2Idx]);
+                writePlayfieldPixelPair(
+                        outX, outY, pixW, agaColors[8 + pf2Idx], SRC_PF2, PF2_EXPAND[pf2Idx]);
             }
         }
     }
@@ -961,8 +1055,12 @@ final class Denise {
     }
 
     private int readPlaneBit(int[][] bplData, int plane, int word, int bit) {
-        if (bplData == null || plane < 0 || plane >= bplData.length || bplData[plane] == null
-                || word < 0 || word >= bplData[plane].length) {
+        if (bplData == null
+                || plane < 0
+                || plane >= bplData.length
+                || bplData[plane] == null
+                || word < 0
+                || word >= bplData[plane].length) {
             return 0;
         }
         return (bplData[plane][word] >>> bit) & 1;
@@ -985,9 +1083,7 @@ final class Denise {
         return 2;
     }
 
-    /**
-     * Write a pixel pair AND record its playfield source in pixelSource[].
-     */
+    /** Write a pixel pair AND record its playfield source in pixelSource[]. */
     private void writePixelPairWithSource(int outX, int outY, int pixelWidth, int rgb, byte src) {
         if (capturedPixels == null) {
             return;
@@ -1017,8 +1113,8 @@ final class Denise {
         }
     }
 
-    private void writePlayfieldPixelPair(int outX, int outY, int pixelWidth, int rgb,
-            byte src, int playfieldBits) {
+    private void writePlayfieldPixelPair(
+            int outX, int outY, int pixelWidth, int rgb, byte src, int playfieldBits) {
         if (capturedPixels == null) {
             return;
         }
@@ -1052,9 +1148,7 @@ final class Denise {
         }
     }
 
-    /**
-     * Original writePixelPair kept for background fill (always SRC_BACKGROUND).
-     */
+    /** Original writePixelPair kept for background fill (always SRC_BACKGROUND). */
     private void writePixelPair(int outX, int outY, int pixelWidth, int rgb) {
         writePixelPairWithSource(outX, outY, pixelWidth, rgb, SRC_BACKGROUND);
     }
@@ -1062,26 +1156,20 @@ final class Denise {
     /**
      * Sprite-to-playfield priority check using BPLCON2.
      *
-     * Amiga-Hardware-Logik:
+     * <p>Amiga-Hardware-Logik:
      *
-     * Single playfield:
-     *   Denise resolves the single playfield through the PF2 priority half
-     *   of the sprite/playfield mask.  Consequently PF2P (BPLCON2 bits 5-3)
-     *   controls sprite priority here too.  This slightly surprising detail
-     *   is also explicit in WinUAE's plf_sprite_mask/shift_lookup path.
+     * <p>Single playfield: Denise resolves the single playfield through the PF2 priority half of
+     * the sprite/playfield mask. Consequently PF2P (BPLCON2 bits 5-3) controls sprite priority here
+     * too. This slightly surprising detail is also explicit in WinUAE's
+     * plf_sprite_mask/shift_lookup path.
      *
-     *   Werte bedeuten die Einordnung des Playfields in die feste
-     *   Sprite-Paar-Kette:
-     *     000 PF  SP01 SP23 SP45 SP67
-     *     001 SP01 PF  SP23 SP45 SP67
-     *     010 SP01 SP23 PF  SP45 SP67
-     *     011 SP01 SP23 SP45 PF  SP67
-     *     100 SP01 SP23 SP45 SP67 PF
+     * <p>Werte bedeuten die Einordnung des Playfields in die feste Sprite-Paar-Kette: 000 PF SP01
+     * SP23 SP45 SP67 001 SP01 PF SP23 SP45 SP67 010 SP01 SP23 PF SP45 SP67 011 SP01 SP23 SP45 PF
+     * SP67 100 SP01 SP23 SP45 SP67 PF
      *
-     *   Daraus folgt: spritePair < priorityValue  => Sprite vor Playfield.
+     * <p>Daraus folgt: spritePair < priorityValue => Sprite vor Playfield.
      *
-     * Dual playfield:
-     *   PF1 nutzt Bits 2-0, PF2 nutzt Bits 5-3.
+     * <p>Dual playfield: PF1 nutzt Bits 2-0, PF2 nutzt Bits 5-3.
      */
     private boolean spriteCanCoverPixel(int spriteNo, int px, int py) {
         if (DEBUG_SPRITES_FRONT) {
@@ -1089,10 +1177,10 @@ final class Denise {
         }
         int srcRow = interlaceMode ? 0 : (py & 1);
         int srcIdx = srcRow * OUT_WIDTH + px;
-        byte src = (srcIdx >= 0 && srcIdx < pixelSource.length) ? pixelSource[srcIdx] : SRC_BACKGROUND;
+        byte src =
+                (srcIdx >= 0 && srcIdx < pixelSource.length) ? pixelSource[srcIdx] : SRC_BACKGROUND;
 
-        return spriteHasPriorityOverPlayfield(
-                spriteNo, src, lineDualPlayfield, lineBplcon2);
+        return spriteHasPriorityOverPlayfield(spriteNo, src, lineDualPlayfield, lineBplcon2);
     }
 
     static boolean spriteHasPriorityOverPlayfield(
@@ -1106,17 +1194,17 @@ final class Denise {
             int playfieldPriority = (bplcon2 >>> 3) & 0x07;
             return spritePair < playfieldPriority;
         }
-        int playfieldPriority = pixelSource == SRC_PF1
-                ? bplcon2 & 0x07
-                : (bplcon2 >>> 3) & 0x07;
+        int playfieldPriority = pixelSource == SRC_PF1 ? bplcon2 & 0x07 : (bplcon2 >>> 3) & 0x07;
         return spritePair < playfieldPriority;
     }
 
     private void writeSpritePixel(int spriteNo, int px, int py, int rgb) {
-        if (px < 0 || px >= capturedWidth
+        if (px < 0
+                || px >= capturedWidth
                 || px < spriteClipLeftX
                 || px >= spriteClipRightX
-                || py < 0 || py >= capturedHeight) {
+                || py < 0
+                || py >= capturedHeight) {
             return;
         }
 
@@ -1190,9 +1278,10 @@ final class Denise {
         if (DEBUG_HIDE_SPRITES) {
             return;
         }
-        boolean spriteDmaOn = DEBUG_FORCE_SPRITE_DMA
-                || (agnus.getDmacon() & (Agnus.DMA_MASTER | Agnus.DMA_SPRITE))
-                == (Agnus.DMA_MASTER | Agnus.DMA_SPRITE);
+        boolean spriteDmaOn =
+                DEBUG_FORCE_SPRITE_DMA
+                        || (agnus.getDmacon() & (Agnus.DMA_MASTER | Agnus.DMA_SPRITE))
+                                == (Agnus.DMA_MASTER | Agnus.DMA_SPRITE);
 
         // Sprite DMA is inhibited in the vertical blanking/reset area.
         if (currentLine < 0x18) {
@@ -1224,10 +1313,10 @@ final class Denise {
     }
 
     /**
-     * Agnus' sprite request state advances even when SPREN/DMACON prevents
-     * the bus transfer.  In particular, the one control-pair request issued
-     * at the vertical-blank reset line is lost after its two DMA slots; it
-     * must not remain pending until software enables sprite DMA much later.
+     * Agnus' sprite request state advances even when SPREN/DMACON prevents the bus transfer. In
+     * particular, the one control-pair request issued at the vertical-blank reset line is lost
+     * after its two DMA slots; it must not remain pending until software enables sprite DMA much
+     * later.
      */
     private void expireDisabledSpriteDmaRequest(int s, int amigaY) {
         int y = amigaY & 0x1FF;
@@ -1276,8 +1365,7 @@ final class Denise {
                 kind = SPR_DMA_DATA;
                 spriteDmaState[s] = SPR_DMA_DATA;
             }
-        } else if (kind == SPR_DMA_DATA
-                && (amigaY & 0x1FF) == (spriteVStop[s] & 0x1FF)) {
+        } else if (kind == SPR_DMA_DATA && (amigaY & 0x1FF) == (spriteVStop[s] & 0x1FF)) {
             kind = SPR_DMA_CONTROL;
         }
 
@@ -1342,13 +1430,21 @@ final class Denise {
         spriteArmed[s] = false;
         spriteActive[s] = (pos | ctl) != 0;
         spriteDisplaying[s] = false;
-        spriteDmaState[s] = (amigaY & 0x1FF) == (spriteVStart[s] & 0x1FF)
-                ? SPR_DMA_DATA : SPR_DMA_WAIT;
+        spriteDmaState[s] =
+                (amigaY & 0x1FF) == (spriteVStart[s] & 0x1FF) ? SPR_DMA_DATA : SPR_DMA_WAIT;
 
         if (isSpriteFrameTraceActive()) {
-            System.out.printf("[SPR/LIST] f=%d y=$%03x s=%d pos=$%04x ctl=$%04x v=%03x-%03x h=$%03x attached=%s%n",
-                    frameCaptureCounter, currentLine, s, pos, ctl,
-                    spriteVStart[s], spriteVStop[s], spriteHStart[s], spriteAttached[s]);
+            System.out.printf(
+                    "[SPR/LIST] f=%d y=$%03x s=%d pos=$%04x ctl=$%04x v=%03x-%03x h=$%03x attached=%s%n",
+                    frameCaptureCounter,
+                    currentLine,
+                    s,
+                    pos,
+                    ctl,
+                    spriteVStart[s],
+                    spriteVStop[s],
+                    spriteHStart[s],
+                    spriteAttached[s]);
         }
     }
 
@@ -1375,10 +1471,18 @@ final class Denise {
         spriteDisplaying[s] = true;
         spriteDmaState[s] = SPR_DMA_DATA;
 
-        if (DEBUG_SPRITE_TRACE && amigaY >= 0xa0 && amigaY <= 0xe0
+        if (DEBUG_SPRITE_TRACE
+                && amigaY >= 0xa0
+                && amigaY <= 0xe0
                 && (lineSprDataA[s] | lineSprDataB[s]) != 0) {
-            System.out.printf("[SPR] y=$%03x s=%d x=$%03x data=$%04x/$%04x attach=%s%n",
-                    amigaY, s, spriteHStart[s], lineSprDataA[s], lineSprDataB[s], spriteAttached[s]);
+            System.out.printf(
+                    "[SPR] y=$%03x s=%d x=$%03x data=$%04x/$%04x attach=%s%n",
+                    amigaY,
+                    s,
+                    spriteHStart[s],
+                    lineSprDataA[s],
+                    lineSprDataB[s],
+                    spriteAttached[s]);
         }
     }
 
@@ -1504,8 +1608,7 @@ final class Denise {
     }
 
     private int currentSpriteResolution() {
-        return spriteResolution(regs[0x100],
-                amiga.getAmigaModel().hasAga() ? regs[0x106] : 0);
+        return spriteResolution(regs[0x100], amiga.getAmigaModel().hasAga() ? regs[0x106] : 0);
     }
 
     private int lookupSpritePaletteRgb(int colorIndex, int x) {
@@ -1542,10 +1645,12 @@ final class Denise {
         int groups = spriteWordGroups(regs[0x1FC]);
         boolean anyData = false;
         for (int group = 0; group < groups; group++) {
-            anyData |= (lineSprWideDataA[evenSprite][group]
-                    | lineSprWideDataB[evenSprite][group]
-                    | lineSprWideDataA[oddSprite][group]
-                    | lineSprWideDataB[oddSprite][group]) != 0;
+            anyData |=
+                    (lineSprWideDataA[evenSprite][group]
+                                    | lineSprWideDataB[evenSprite][group]
+                                    | lineSprWideDataA[oddSprite][group]
+                                    | lineSprWideDataB[oddSprite][group])
+                            != 0;
         }
         if (!anyData) {
             return;
@@ -1629,9 +1734,10 @@ final class Denise {
             return;
         }
 
-        int evenItem = manualSprCount[evenSprite] > 0
-                ? Math.min(item, manualSprCount[evenSprite] - 1)
-                : -1;
+        int evenItem =
+                manualSprCount[evenSprite] > 0
+                        ? Math.min(item, manualSprCount[evenSprite] - 1)
+                        : -1;
         int evenA = evenItem >= 0 ? manualSprDataA[evenSprite][evenItem] : spriteDataA[evenSprite];
         int evenB = evenItem >= 0 ? manualSprDataB[evenSprite][evenItem] : spriteDataB[evenSprite];
         int evenX = evenItem >= 0 ? manualSprX[evenSprite][evenItem] : spriteHStart[evenSprite];
@@ -1716,7 +1822,8 @@ final class Denise {
         if (reg == 0x00E) {
             int result = (clxdat | 0x8000) & 0xFFFF;
             if (DEBUG_CLX_TRACE) {
-                System.out.printf("[CLX] read $%04x con=$%04x line=%d%n", result, clxcon, currentLine);
+                System.out.printf(
+                        "[CLX] read $%04x con=$%04x line=%d%n", result, clxcon, currentLine);
             }
             clxdat = 0;
             return result;
@@ -1778,8 +1885,8 @@ final class Denise {
             if (s < 8) {
                 int ptrRegH = 0x120 + s * 4;
                 int ptrRegL = ptrRegH + 2;
-                spriteDmaPtr[s] = (((regs[ptrRegH] & 0xFFFF) << 16)
-                        | (regs[ptrRegL] & 0xFFFF)) & 0x00FFFFFE;
+                spriteDmaPtr[s] =
+                        (((regs[ptrRegH] & 0xFFFF) << 16) | (regs[ptrRegL] & 0xFFFF)) & 0x00FFFFFE;
             }
             return true;
         }
@@ -1872,10 +1979,18 @@ final class Denise {
             return;
         }
         if (isBitplaneTraceActive(currentLine)
-                && (reg == 0x100 || reg == 0x102 || reg == 0x092 || reg == 0x094
-                || reg == 0x108 || reg == 0x10A)) {
-            System.out.printf("[BPL-W] line=%03d hpos=$%02x reg=$%03x value=$%04x%n",
-                    currentLine, currentAgnus == null ? 0 : currentAgnus.getHpos(), reg, value & 0xFFFF);
+                && (reg == 0x100
+                        || reg == 0x102
+                        || reg == 0x092
+                        || reg == 0x094
+                        || reg == 0x108
+                        || reg == 0x10A)) {
+            System.out.printf(
+                    "[BPL-W] line=%03d hpos=$%02x reg=$%03x value=$%04x%n",
+                    currentLine,
+                    currentAgnus == null ? 0 : currentAgnus.getHpos(),
+                    reg,
+                    value & 0xFFFF);
         }
         if (currentAgnus != null) {
             int hpos = currentAgnus.getHpos();
@@ -1902,8 +2017,7 @@ final class Denise {
             if (reg == 0x092 || reg == 0x094) {
                 int currentDdfStop = lineRegs[0x094] & 0x00FC;
                 if (currentDdfStop == 0) {
-                    currentDdfStop = (lineRegs[0x100] & 0x8000) != 0
-                            ? 0xD4 : 0xD0;
+                    currentDdfStop = (lineRegs[0x100] & 0x8000) != 0 ? 0xD4 : 0xD0;
                 }
                 if (hpos > currentDdfStop) {
                     return;
@@ -1948,8 +2062,7 @@ final class Denise {
         }
         // BPLCON0 passes through Denise's mode pipeline.  The compact Copper
         // has already consumed the MOVE word when this callback is made.
-        int x = bplcon0WriteOutputX(currentAgnus.getHpos(),
-                currentAgnus.isCopperRegisterWrite());
+        int x = bplcon0WriteOutputX(currentAgnus.getHpos(), currentAgnus.isCopperRegisterWrite());
         int pos = bplcon0EventCount++;
         while (pos > 0 && bplcon0EventX[pos - 1] > x) {
             bplcon0EventX[pos] = bplcon0EventX[pos - 1];
@@ -2028,19 +2141,17 @@ final class Denise {
     }
 
     /**
-     * Agnus' horizontal beam counter advances once per colour clock (0..227),
-     * while DIW and sprite horizontal positions use half-colour-clock units.
-     * A colour-register write reaches the visible serializer one colour clock
-     * later. Convert to the doubled output-pixel coordinate used by this
-     * renderer and include that OCS colour-output pipeline delay.
+     * Agnus' horizontal beam counter advances once per colour clock (0..227), while DIW and sprite
+     * horizontal positions use half-colour-clock units. A colour-register write reaches the visible
+     * serializer one colour clock later. Convert to the doubled output-pixel coordinate used by
+     * this renderer and include that OCS colour-output pipeline delay.
      */
     static int beamHposToOutputX(int hpos) {
         return ((((hpos & 0xFF) << 1) - SCREEN_LEFT) << 1) + COLOR_WRITE_X_OFFSET;
     }
 
     private int colorWriteOutputX() {
-        return colorWriteOutputX(currentAgnus.getHpos(),
-                currentAgnus.isCopperRegisterWrite());
+        return colorWriteOutputX(currentAgnus.getHpos(), currentAgnus.isCopperRegisterWrite());
     }
 
     static int colorWriteOutputX(int hpos, boolean copperWrite) {
@@ -2050,13 +2161,11 @@ final class Denise {
          * only the visible colour event; moving all Copper writes would
          * also shift bitplane pointers and BPLCON raster effects.
          */
-        return beamHposToOutputX(hpos
-                + (copperWrite ? COPPER_COLOR_PIPELINE_CCK : 0));
+        return beamHposToOutputX(hpos + (copperWrite ? COPPER_COLOR_PIPELINE_CCK : 0));
     }
 
     static int bplcon0WriteOutputX(int hpos, boolean copperWrite) {
-        return beamHposToOutputX(hpos
-                + (copperWrite ? COPPER_BPLCON0_PIPELINE_CCK : 0));
+        return beamHposToOutputX(hpos + (copperWrite ? COPPER_BPLCON0_PIPELINE_CCK : 0));
     }
 
     /** BPLCON1 reaches the serializer half a low-resolution pixel earlier. */
@@ -2118,8 +2227,8 @@ final class Denise {
         // attached sein, war es aber wenn CTL-Bit 7 zufällig 1 war).
         if ((s & 1) != 0) {
             boolean attached = (ctl & 0x0080) != 0;
-            spriteAttached[s]     = attached;   // odd selber
-            spriteAttached[s - 1] = attached;   // gerader Partner
+            spriteAttached[s] = attached; // odd selber
+            spriteAttached[s - 1] = attached; // gerader Partner
         }
         // Für gerade Sprites (s & 1) == 0 lassen wir spriteAttached[s]
         // unverändert – er wird ausschließlich vom odd-Partner gesetzt.
@@ -2132,10 +2241,7 @@ final class Denise {
 
         if (capturedPixels != null && capturedWidth == width && capturedHeight == height) {
             System.arraycopy(
-                    capturedPixels, 0,
-                    pixels, 0,
-                    Math.min(pixels.length, capturedPixels.length)
-            );
+                    capturedPixels, 0, pixels, 0, Math.min(pixels.length, capturedPixels.length));
             reportAgaProbeOnce(pixels);
         } else {
             Arrays.fill(pixels, colorRgb[0]);
@@ -2166,12 +2272,21 @@ final class Denise {
                 differing++;
             }
         }
-        System.err.println("[AGA-PROBE] renderEngaged=" + agaProbeRenderEngaged
-                + " maxEffectiveColor=" + agaProbeMaxEffectiveColor
-                + " maxPlanes=" + capturedMaxPlanes
-                + " bg=$" + Integer.toHexString(bg)
-                + " nonBgSamples=" + differing + "/" + checked
-                + " framePixels=" + n);
+        System.err.println(
+                "[AGA-PROBE] renderEngaged="
+                        + agaProbeRenderEngaged
+                        + " maxEffectiveColor="
+                        + agaProbeMaxEffectiveColor
+                        + " maxPlanes="
+                        + capturedMaxPlanes
+                        + " bg=$"
+                        + Integer.toHexString(bg)
+                        + " nonBgSamples="
+                        + differing
+                        + "/"
+                        + checked
+                        + " framePixels="
+                        + n);
     }
 
     private int applyHam(int previousRgb, int idx, int[] palette) {
@@ -2245,8 +2360,14 @@ final class Denise {
     String debugState() {
         return String.format(
                 "activeLines=%d maxPlanes=%d col0=$%03x rgb0=$%08x flickerFixer=%s interlace=%s field=%d scanlines=%s effectiveScanlines=%s",
-                capturedActiveLines, capturedMaxPlanes, color[0], colorRgb[0],
-                flickerFixer, interlaceMode, currentFieldOffset,
-                scanlines, effectiveScanlines);
+                capturedActiveLines,
+                capturedMaxPlanes,
+                color[0],
+                colorRgb[0],
+                flickerFixer,
+                interlaceMode,
+                currentFieldOffset,
+                scanlines,
+                effectiveScanlines);
     }
 }

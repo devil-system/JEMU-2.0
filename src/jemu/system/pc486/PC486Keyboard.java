@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Intel 8042 Keyboard Controller Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.awt.event.KeyEvent;
@@ -7,45 +17,40 @@ import jemu.core.device.Device;
 /**
  * Intel 8042 Keyboard Controller Emulation.
  *
- * Port 0x60: Daten-Register (Lesen = Output Buffer, Schreiben = Input Buffer)
- * Port 0x64: Status-Register (Lesen) / Kommando-Register (Schreiben)
+ * <p>Port 0x60: Daten-Register (Lesen = Output Buffer, Schreiben = Input Buffer) Port 0x64:
+ * Status-Register (Lesen) / Kommando-Register (Schreiben)
  *
- * Status-Register (Port 0x64 Lesen): Bit 0: Output Buffer Full (OBF) - Daten
- * zum Lesen bereit Bit 1: Input Buffer Full (IBF) - Controller verarbeitet noch
- * Bit 2: System Flag - nach Self-Test gesetzt Bit 3: Command/Data - 0=Daten an
- * Port 0x60, 1=Kommando an Port 0x64 Bit 4: Keyboard Inhibit (1=Keyboard
- * aktiv/nicht gesperrt) Bit 5: Transmit Timeout / Mouse OBF (AT) Bit 6: Receive
+ * <p>Status-Register (Port 0x64 Lesen): Bit 0: Output Buffer Full (OBF) - Daten zum Lesen bereit
+ * Bit 1: Input Buffer Full (IBF) - Controller verarbeitet noch Bit 2: System Flag - nach Self-Test
+ * gesetzt Bit 3: Command/Data - 0=Daten an Port 0x60, 1=Kommando an Port 0x64 Bit 4: Keyboard
+ * Inhibit (1=Keyboard aktiv/nicht gesperrt) Bit 5: Transmit Timeout / Mouse OBF (AT) Bit 6: Receive
  * Timeout Bit 7: Parity Error
  *
- * Input Port P1 (Kommando 0xC0): Bit 7: Keyboard Lock Switch (1 = entsperrt, 0
- * = gesperrt!) Bit 6: Display Type (0 = Color, 1 = Mono) Bit 5: Manufacturing
- * Jumper (1 = nicht installiert) Bit 4: RAM Size (1 = >= 256 KB)
+ * <p>Input Port P1 (Kommando 0xC0): Bit 7: Keyboard Lock Switch (1 = entsperrt, 0 = gesperrt!) Bit
+ * 6: Display Type (0 = Color, 1 = Mono) Bit 5: Manufacturing Jumper (1 = nicht installiert) Bit 4:
+ * RAM Size (1 = >= 256 KB)
  */
 final class PC486Keyboard extends Device {
-    private static final boolean TRACE_KEYS =
-            Boolean.getBoolean("jemu.pc486.keyboard.traceKeys");
-    private static final boolean TRACE_IO =
-            Boolean.getBoolean("jemu.pc486.keyboard.traceIo");
+    private static final boolean TRACE_KEYS = Boolean.getBoolean("jemu.pc486.keyboard.traceKeys");
+    private static final boolean TRACE_IO = Boolean.getBoolean("jemu.pc486.keyboard.traceIo");
 
     /**
-     * Kompatibilitaet zu einfachen Emulatoren/alten DOS-Spielen: Host-Tasten
-     * werden als echte Tastaturaktivitaet behandelt, auch wenn ein Gast den
-     * 8042 oder das Keyboard-Scanning versehentlich deaktiviert gelassen hat.
+     * Kompatibilitaet zu einfachen Emulatoren/alten DOS-Spielen: Host-Tasten werden als echte
+     * Tastaturaktivitaet behandelt, auch wenn ein Gast den 8042 oder das Keyboard-Scanning
+     * versehentlich deaktiviert gelassen hat.
      */
     private static final boolean FORCE_ENABLE_ON_HOST_KEY =
-            Boolean.parseBoolean(System.getProperty(
-                    "jemu.pc486.keyboard.forceEnableOnHostKey", "true"));
+            Boolean.parseBoolean(
+                    System.getProperty("jemu.pc486.keyboard.forceEnableOnHostKey", "true"));
 
     /**
-     * Viele DOS-Spiele werten fuer Bewegung nur die klassischen Keypad-
-     * Scancodes 48/4B/4D/50 aus und ignorieren den E0-Prefix der separaten
-     * Cursor-Tasten. Der Vergleichsemulator entfernt diesen Prefix im
-     * Set-1/Translation-Pfad ebenfalls.
+     * Viele DOS-Spiele werten fuer Bewegung nur die klassischen Keypad- Scancodes 48/4B/4D/50 aus
+     * und ignorieren den E0-Prefix der separaten Cursor-Tasten. Der Vergleichsemulator entfernt
+     * diesen Prefix im Set-1/Translation-Pfad ebenfalls.
      */
     private static final boolean SET1_CURSOR_KEYS_AS_KEYPAD =
-            Boolean.parseBoolean(System.getProperty(
-                    "jemu.pc486.keyboard.set1CursorKeysAsKeypad", "false"));
-
+            Boolean.parseBoolean(
+                    System.getProperty("jemu.pc486.keyboard.set1CursorKeysAsKeypad", "false"));
 
     /** PCem/AT-8042 Set-2 -> Set-1 Translationstabelle. */
     private static final int[] AT_TRANSLATION = {
@@ -86,17 +91,16 @@ final class PC486Keyboard extends Device {
     /**
      * PCem/AT-kompatible Verzögerung zwischen zwei Bytes im 8042 Output Buffer.
      *
-     * Der alte Wert 4 war viel zu kurz: Bei E0-Sequenzen wurde das zweite Byte
-     * noch innerhalb desselben IRQ1-Handlers in den Output Buffer geladen. Viele
-     * BIOS-/DOS-Extender-Handler lesen dann versehentlich beide Bytes im selben
-     * Interrupt oder konsumieren das zweite Byte bei ihrer 0xAD/0xAE-Sequenz;
-     * dadurch sieht das Spiel nur den E0-Prefix bzw. gar keine verwertbare
-     * Taste. PCem gibt die nächsten Bytes erst per Timer nach ca. 100 us frei.
-     * 4096 Emulations-Ticks sind als Default nahe genug und per Property
-     * abstimmbar.
+     * <p>Der alte Wert 4 war viel zu kurz: Bei E0-Sequenzen wurde das zweite Byte noch innerhalb
+     * desselben IRQ1-Handlers in den Output Buffer geladen. Viele BIOS-/DOS-Extender-Handler lesen
+     * dann versehentlich beide Bytes im selben Interrupt oder konsumieren das zweite Byte bei ihrer
+     * 0xAD/0xAE-Sequenz; dadurch sieht das Spiel nur den E0-Prefix bzw. gar keine verwertbare
+     * Taste. PCem gibt die nächsten Bytes erst per Timer nach ca. 100 us frei. 4096
+     * Emulations-Ticks sind als Default nahe genug und per Property abstimmbar.
      */
     private static final int OUTPUT_DELAY_CYCLES =
             Integer.getInteger("jemu.pc486.keyboard.outputDelayCycles", 4096);
+
     private static final boolean EMULATE_TYPEMATIC =
             Boolean.parseBoolean(System.getProperty("jemu.pc486.keyboard.typematic", "true"));
     private static final int TYPEMATIC_DELAY_CYCLES =
@@ -164,9 +168,8 @@ final class PC486Keyboard extends Device {
 
     // ─── Keyboard-Zustand ────────────────────────────────────────────────
     /**
-     * Controllerseitige Tastatur-Schnittstelle (8042-Command-Byte Bit 4 bzw.
-     * Kommandos 0xAD/0xAE). Das ist nicht dasselbe wie das Keyboard-eigene
-     * Scanning, das per 0xF4/0xF5 geschaltet wird.
+     * Controllerseitige Tastatur-Schnittstelle (8042-Command-Byte Bit 4 bzw. Kommandos 0xAD/0xAE).
+     * Das ist nicht dasselbe wie das Keyboard-eigene Scanning, das per 0xF4/0xF5 geschaltet wird.
      */
     private boolean keyboardInterfaceEnabled;
 
@@ -271,8 +274,7 @@ final class PC486Keyboard extends Device {
     }
 
     private int readPhysicalWord(int address) {
-        return (memory.readByte(address) & 0xFF)
-                | ((memory.readByte(address + 1) & 0xFF) << 8);
+        return (memory.readByte(address) & 0xFF) | ((memory.readByte(address + 1) & 0xFF) << 8);
     }
 
     private void writePhysicalWord(int address, int value) {
@@ -468,23 +470,35 @@ final class PC486Keyboard extends Device {
 
         if (!outputFull) {
             if (TRACE_IO) {
-                System.out.printf("[KBD/IO] read60 empty cb=%02X scanSet=%d q(ctrl=%d key=%d mr=%d mp=%d)%n",
-                        commandByte & 0xFF, keyboardScanSet,
-                        ctrlCount, keyCount, mouseResponseCount, mouseCount);
+                System.out.printf(
+                        "[KBD/IO] read60 empty cb=%02X scanSet=%d q(ctrl=%d key=%d mr=%d mp=%d)%n",
+                        commandByte & 0xFF,
+                        keyboardScanSet,
+                        ctrlCount,
+                        keyCount,
+                        mouseResponseCount,
+                        mouseCount);
             }
             // OBF indicates new data, but reading does not erase the data latch.
             return lastOutputValue;
         }
 
         int value = outputValue & 0xFF;
-        lastOutputValue=value;
+        lastOutputValue = value;
         boolean aux = outputAux;
         boolean keyScan = outputKeyScanCode;
         if (TRACE_IO) {
-            System.out.printf("[KBD/IO] read60 value=%02X aux=%s key=%s cb=%02X scanSet=%d q(ctrl=%d key=%d mr=%d mp=%d)%n",
-                    value, Boolean.toString(aux), Boolean.toString(keyScan),
-                    commandByte & 0xFF, keyboardScanSet,
-                    ctrlCount, keyCount, mouseResponseCount, mouseCount);
+            System.out.printf(
+                    "[KBD/IO] read60 value=%02X aux=%s key=%s cb=%02X scanSet=%d q(ctrl=%d key=%d mr=%d mp=%d)%n",
+                    value,
+                    Boolean.toString(aux),
+                    Boolean.toString(keyScan),
+                    commandByte & 0xFF,
+                    keyboardScanSet,
+                    ctrlCount,
+                    keyCount,
+                    mouseResponseCount,
+                    mouseCount);
         }
         outputFull = false;
         outputAux = false;
@@ -509,15 +523,18 @@ final class PC486Keyboard extends Device {
 
     private void writeCommandRegister(int value) {
         if (TRACE_IO) {
-            System.out.printf("[KBD/IO] write64 cmd=%02X cb=%02X outFull=%s q(ctrl=%d key=%d)%n",
-                    value & 0xFF, commandByte & 0xFF,
-                    Boolean.toString(outputFull), ctrlCount, keyCount);
+            System.out.printf(
+                    "[KBD/IO] write64 cmd=%02X cb=%02X outFull=%s q(ctrl=%d key=%d)%n",
+                    value & 0xFF,
+                    commandByte & 0xFF,
+                    Boolean.toString(outputFull),
+                    ctrlCount,
+                    keyCount);
         }
         lastWasCommand = true;
         pendingControllerCommand = -1;
 
         switch (value) {
-
             case 0x20:
                 enqueueOutput(commandByte);
                 break;
@@ -576,16 +593,16 @@ final class PC486Keyboard extends Device {
                 scheduleOutput();
                 break;
 
-            // ─── Read Controller Input Port (P1) ─────────────────────
-            // Bit 7: Keyboard Lock (1 = entsperrt)
-            // Bit 6: Display Type (0 = Color)
-            // Bit 5: Manufacturing Jumper (1 = nicht installiert)
-            // Bit 4: RAM Size (1 = >= 256 KB)
+                // ─── Read Controller Input Port (P1) ─────────────────────
+                // Bit 7: Keyboard Lock (1 = entsperrt)
+                // Bit 6: Display Type (0 = Color)
+                // Bit 5: Manufacturing Jumper (1 = nicht installiert)
+                // Bit 4: RAM Size (1 = >= 256 KB)
             case 0xC0:
                 enqueueOutput(0xB0); // 1011_0000
                 break;
 
-            // ─── Read Controller Output Port ─────────────────────────
+                // ─── Read Controller Output Port ─────────────────────────
             case 0xD0:
                 // PCem/AT-kompatibel: D0 liest den echten 8042-Output-Port,
                 // nicht einen synthetischen OBF-Status. Viele A20-Routinen
@@ -656,7 +673,8 @@ final class PC486Keyboard extends Device {
 
     private void writeInputBuffer(int value) {
         if (TRACE_IO) {
-            System.out.printf("[KBD/IO] write60 value=%02X pendingCtrl=%02X pendingKey=%02X cb=%02X scanSet=%d%n",
+            System.out.printf(
+                    "[KBD/IO] write60 value=%02X pendingCtrl=%02X pendingKey=%02X cb=%02X scanSet=%d%n",
                     value & 0xFF,
                     pendingControllerCommand & 0xFF,
                     pendingKeyboardCommand & 0xFF,
@@ -763,7 +781,6 @@ final class PC486Keyboard extends Device {
         }
 
         switch (value) {
-
             case 0xED:
                 enqueueOutput(0xFA);
                 pendingKeyboardCommand = 0xED;
@@ -911,13 +928,11 @@ final class PC486Keyboard extends Device {
 
     private void enqueueMouseResponseQueue(int value) {
         if (mouseResponseCount >= mouseResponseQueue.length) {
-            mouseResponseReadPos = (mouseResponseReadPos + 1)
-                    & (mouseResponseQueue.length - 1);
+            mouseResponseReadPos = (mouseResponseReadPos + 1) & (mouseResponseQueue.length - 1);
             mouseResponseCount--;
         }
         mouseResponseQueue[mouseResponseWritePos] = value & 0xFF;
-        mouseResponseWritePos = (mouseResponseWritePos + 1)
-                & (mouseResponseQueue.length - 1);
+        mouseResponseWritePos = (mouseResponseWritePos + 1) & (mouseResponseQueue.length - 1);
         mouseResponseCount++;
         scheduleOutput();
     }
@@ -979,9 +994,9 @@ final class PC486Keyboard extends Device {
             outputKeyScanCode = true;
             outputFull = true;
             if (TRACE_IO) {
-                System.out.printf("[KBD/IO] load key byte=%02X cb=%02X scanSet=%d remaining=%d%n",
-                        outputValue & 0xFF, commandByte & 0xFF,
-                        keyboardScanSet, keyCount);
+                System.out.printf(
+                        "[KBD/IO] load key byte=%02X cb=%02X scanSet=%d remaining=%d%n",
+                        outputValue & 0xFF, commandByte & 0xFF, keyboardScanSet, keyCount);
             }
             fireIRQForCurrentByte();
             return;
@@ -989,8 +1004,7 @@ final class PC486Keyboard extends Device {
 
         if (mouseResponseCount > 0) {
             outputValue = mouseResponseQueue[mouseResponseReadPos] & 0xFF;
-            mouseResponseReadPos = (mouseResponseReadPos + 1)
-                    & (mouseResponseQueue.length - 1);
+            mouseResponseReadPos = (mouseResponseReadPos + 1) & (mouseResponseQueue.length - 1);
             mouseResponseCount--;
             outputAux = true;
             outputAuxPacket = false;
@@ -1027,10 +1041,9 @@ final class PC486Keyboard extends Device {
     }
 
     /**
-     * FIX: IRQ-Signalisierung über clear+request Paar. Dadurch sieht der PIC
-     * eine saubere 0→1 Flanke, auch wenn der vorherige IRQ vom gleichen Typ
-     * noch nicht vollständig abgehandelt wurde. Das verhindert verlorene IRQs
-     * bei schneller Scancode-Folge.
+     * FIX: IRQ-Signalisierung über clear+request Paar. Dadurch sieht der PIC eine saubere 0→1
+     * Flanke, auch wenn der vorherige IRQ vom gleichen Typ noch nicht vollständig abgehandelt
+     * wurde. Das verhindert verlorene IRQs bei schneller Scancode-Folge.
      */
     private void fireIRQForCurrentByte() {
         if (!outputFull) {
@@ -1128,8 +1141,7 @@ final class PC486Keyboard extends Device {
             hostKeyDown[keyCode] = true;
         }
         if (TRACE_KEYS) {
-            System.out.println("[KBD] keyPressed " + keyCode
-                    + " loc=" + keyLocation);
+            System.out.println("[KBD] keyPressed " + keyCode + " loc=" + keyLocation);
         }
         acceptHostKeyboardInput();
         int scan = translateToSet1(keyCode, keyLocation);
@@ -1137,9 +1149,13 @@ final class PC486Keyboard extends Device {
             return;
         }
         if (TRACE_KEYS || TRACE_IO) {
-            System.out.printf("[KBD] make key=%d loc=%d set1=%03X cb=%02X scanSet=%d translate=%s%n",
-                    keyCode, keyLocation, scan,
-                    commandByte & 0xFF, keyboardScanSet,
+            System.out.printf(
+                    "[KBD] make key=%d loc=%d set1=%03X cb=%02X scanSet=%d translate=%s%n",
+                    keyCode,
+                    keyLocation,
+                    scan,
+                    commandByte & 0xFF,
+                    keyboardScanSet,
                     Boolean.toString((commandByte & 0x40) != 0));
         }
         enqueueScanCodeValue(scan, false);
@@ -1175,9 +1191,13 @@ final class PC486Keyboard extends Device {
             return;
         }
         if (TRACE_KEYS || TRACE_IO) {
-            System.out.printf("[KBD] break key=%d loc=%d set1=%03X cb=%02X scanSet=%d translate=%s%n",
-                    keyCode, keyLocation, scan,
-                    commandByte & 0xFF, keyboardScanSet,
+            System.out.printf(
+                    "[KBD] break key=%d loc=%d set1=%03X cb=%02X scanSet=%d translate=%s%n",
+                    keyCode,
+                    keyLocation,
+                    scan,
+                    commandByte & 0xFF,
+                    keyboardScanSet,
                     Boolean.toString((commandByte & 0x40) != 0));
         }
         if (typematicKeyCode == keyCode) {
@@ -1223,8 +1243,7 @@ final class PC486Keyboard extends Device {
         int kept = 0;
         for (int i = 0; i < keyCount; i++) {
             int pos = (keyReadPos + i) & (keyQueue.length - 1);
-            if (keyQueueScan[pos] == scan && !keyQueueReleased[pos]
-                    && keyQueueRepeat[pos]) {
+            if (keyQueueScan[pos] == scan && !keyQueueReleased[pos] && keyQueueRepeat[pos]) {
                 continue;
             }
             keyQueue[kept] = keyQueue[pos];
@@ -1240,14 +1259,17 @@ final class PC486Keyboard extends Device {
     }
 
     /**
-     * Drops a host make byte that has already reached the 8042 OBF but has not
-     * yet been consumed by the guest. Without this, releasing a direction key
-     * only removes its queued typematic bytes; the stale OBF byte can surface
-     * on the next unrelated key event and make the old direction look sticky.
+     * Drops a host make byte that has already reached the 8042 OBF but has not yet been consumed by
+     * the guest. Without this, releasing a direction key only removes its queued typematic bytes;
+     * the stale OBF byte can surface on the next unrelated key event and make the old direction
+     * look sticky.
      */
     private void discardLoadedMakeScanCode(int scan) {
-        if (!outputFull || outputAux || !outputKeyScanCode
-                || outputKeyScan != scan || outputKeyReleased
+        if (!outputFull
+                || outputAux
+                || !outputKeyScanCode
+                || outputKeyScan != scan
+                || outputKeyReleased
                 || !outputKeyRepeat) {
             return;
         }
@@ -1396,8 +1418,11 @@ final class PC486Keyboard extends Device {
             }
         }
         if (TRACE_IO) {
-            System.out.printf("[KBD/IO] enqueue key byte=%02X cb=%02X scanSet=%d transPending=%s%n",
-                    value & 0xFF, commandByte & 0xFF, keyboardScanSet,
+            System.out.printf(
+                    "[KBD/IO] enqueue key byte=%02X cb=%02X scanSet=%d transPending=%s%n",
+                    value & 0xFF,
+                    commandByte & 0xFF,
+                    keyboardScanSet,
                     Boolean.toString(translationReleasePending));
         }
         enqueueKeyByte(value);
@@ -1429,89 +1454,254 @@ final class PC486Keyboard extends Device {
         int low = set1Scan & 0xFF;
         int set2;
         switch (low) {
-            case 0x01: set2 = 0x76; break; // Esc
-            case 0x02: set2 = 0x16; break;
-            case 0x03: set2 = 0x1E; break;
-            case 0x04: set2 = 0x26; break;
-            case 0x05: set2 = 0x25; break;
-            case 0x06: set2 = 0x2E; break;
-            case 0x07: set2 = 0x36; break;
-            case 0x08: set2 = 0x3D; break;
-            case 0x09: set2 = 0x3E; break;
-            case 0x0A: set2 = 0x46; break;
-            case 0x0B: set2 = 0x45; break;
-            case 0x0C: set2 = 0x4E; break;
-            case 0x0D: set2 = 0x55; break;
-            case 0x0E: set2 = 0x66; break; // Backspace
-            case 0x0F: set2 = 0x0D; break; // Tab
-            case 0x10: set2 = 0x15; break;
-            case 0x11: set2 = 0x1D; break;
-            case 0x12: set2 = 0x24; break;
-            case 0x13: set2 = 0x2D; break;
-            case 0x14: set2 = 0x2C; break;
-            case 0x15: set2 = 0x35; break;
-            case 0x16: set2 = 0x3C; break;
-            case 0x17: set2 = 0x43; break;
-            case 0x18: set2 = 0x44; break;
-            case 0x19: set2 = 0x4D; break;
-            case 0x1A: set2 = 0x54; break;
-            case 0x1B: set2 = 0x5B; break;
-            case 0x1C: set2 = 0x5A; break; // Enter
-            case 0x1D: set2 = 0x14; break; // Ctrl
-            case 0x1E: set2 = 0x1C; break;
-            case 0x1F: set2 = 0x1B; break;
-            case 0x20: set2 = 0x23; break;
-            case 0x21: set2 = 0x2B; break;
-            case 0x22: set2 = 0x34; break;
-            case 0x23: set2 = 0x33; break;
-            case 0x24: set2 = 0x3B; break;
-            case 0x25: set2 = 0x42; break;
-            case 0x26: set2 = 0x4B; break;
-            case 0x27: set2 = 0x4C; break;
-            case 0x28: set2 = 0x52; break;
-            case 0x29: set2 = 0x0E; break;
-            case 0x2A: set2 = 0x12; break; // Left Shift
-            case 0x2B: set2 = 0x5D; break;
-            case 0x2C: set2 = 0x1A; break;
-            case 0x2D: set2 = 0x22; break;
-            case 0x2E: set2 = 0x21; break;
-            case 0x2F: set2 = 0x2A; break;
-            case 0x30: set2 = 0x32; break;
-            case 0x31: set2 = 0x31; break;
-            case 0x32: set2 = 0x3A; break;
-            case 0x33: set2 = 0x41; break;
-            case 0x34: set2 = 0x49; break;
-            case 0x35: set2 = 0x4A; break;
-            case 0x36: set2 = 0x59; break; // Right Shift
-            case 0x37: set2 = 0x7C; break; // Print Screen (vereinfacht)
-            case 0x38: set2 = 0x11; break; // Alt
-            case 0x39: set2 = 0x29; break; // Space
-            case 0x3A: set2 = 0x58; break; // Caps Lock
-            case 0x3B: set2 = 0x05; break;
-            case 0x3C: set2 = 0x06; break;
-            case 0x3D: set2 = 0x04; break;
-            case 0x3E: set2 = 0x0C; break;
-            case 0x3F: set2 = 0x03; break;
-            case 0x40: set2 = 0x0B; break;
-            case 0x41: set2 = 0x83; break;
-            case 0x42: set2 = 0x0A; break;
-            case 0x43: set2 = 0x01; break;
-            case 0x44: set2 = 0x09; break;
-            case 0x45: set2 = 0x77; break; // Num Lock
-            case 0x46: set2 = 0x7E; break; // Scroll Lock / Pause vereinfacht
-            case 0x47: set2 = 0x6C; break; // Home (E0)
-            case 0x48: set2 = 0x75; break; // Up (E0)
-            case 0x49: set2 = 0x7D; break; // PgUp (E0)
-            case 0x4B: set2 = 0x6B; break; // Left (E0)
-            case 0x4D: set2 = 0x74; break; // Right (E0)
-            case 0x4F: set2 = 0x69; break; // End (E0)
-            case 0x50: set2 = 0x72; break; // Down (E0)
-            case 0x51: set2 = 0x7A; break; // PgDn (E0)
-            case 0x52: set2 = 0x70; break; // Insert (E0)
-            case 0x53: set2 = 0x71; break; // Delete (E0)
-            case 0x57: set2 = 0x78; break; // F11
-            case 0x58: set2 = 0x07; break; // F12
-            default: return -1;
+            case 0x01:
+                set2 = 0x76;
+                break; // Esc
+            case 0x02:
+                set2 = 0x16;
+                break;
+            case 0x03:
+                set2 = 0x1E;
+                break;
+            case 0x04:
+                set2 = 0x26;
+                break;
+            case 0x05:
+                set2 = 0x25;
+                break;
+            case 0x06:
+                set2 = 0x2E;
+                break;
+            case 0x07:
+                set2 = 0x36;
+                break;
+            case 0x08:
+                set2 = 0x3D;
+                break;
+            case 0x09:
+                set2 = 0x3E;
+                break;
+            case 0x0A:
+                set2 = 0x46;
+                break;
+            case 0x0B:
+                set2 = 0x45;
+                break;
+            case 0x0C:
+                set2 = 0x4E;
+                break;
+            case 0x0D:
+                set2 = 0x55;
+                break;
+            case 0x0E:
+                set2 = 0x66;
+                break; // Backspace
+            case 0x0F:
+                set2 = 0x0D;
+                break; // Tab
+            case 0x10:
+                set2 = 0x15;
+                break;
+            case 0x11:
+                set2 = 0x1D;
+                break;
+            case 0x12:
+                set2 = 0x24;
+                break;
+            case 0x13:
+                set2 = 0x2D;
+                break;
+            case 0x14:
+                set2 = 0x2C;
+                break;
+            case 0x15:
+                set2 = 0x35;
+                break;
+            case 0x16:
+                set2 = 0x3C;
+                break;
+            case 0x17:
+                set2 = 0x43;
+                break;
+            case 0x18:
+                set2 = 0x44;
+                break;
+            case 0x19:
+                set2 = 0x4D;
+                break;
+            case 0x1A:
+                set2 = 0x54;
+                break;
+            case 0x1B:
+                set2 = 0x5B;
+                break;
+            case 0x1C:
+                set2 = 0x5A;
+                break; // Enter
+            case 0x1D:
+                set2 = 0x14;
+                break; // Ctrl
+            case 0x1E:
+                set2 = 0x1C;
+                break;
+            case 0x1F:
+                set2 = 0x1B;
+                break;
+            case 0x20:
+                set2 = 0x23;
+                break;
+            case 0x21:
+                set2 = 0x2B;
+                break;
+            case 0x22:
+                set2 = 0x34;
+                break;
+            case 0x23:
+                set2 = 0x33;
+                break;
+            case 0x24:
+                set2 = 0x3B;
+                break;
+            case 0x25:
+                set2 = 0x42;
+                break;
+            case 0x26:
+                set2 = 0x4B;
+                break;
+            case 0x27:
+                set2 = 0x4C;
+                break;
+            case 0x28:
+                set2 = 0x52;
+                break;
+            case 0x29:
+                set2 = 0x0E;
+                break;
+            case 0x2A:
+                set2 = 0x12;
+                break; // Left Shift
+            case 0x2B:
+                set2 = 0x5D;
+                break;
+            case 0x2C:
+                set2 = 0x1A;
+                break;
+            case 0x2D:
+                set2 = 0x22;
+                break;
+            case 0x2E:
+                set2 = 0x21;
+                break;
+            case 0x2F:
+                set2 = 0x2A;
+                break;
+            case 0x30:
+                set2 = 0x32;
+                break;
+            case 0x31:
+                set2 = 0x31;
+                break;
+            case 0x32:
+                set2 = 0x3A;
+                break;
+            case 0x33:
+                set2 = 0x41;
+                break;
+            case 0x34:
+                set2 = 0x49;
+                break;
+            case 0x35:
+                set2 = 0x4A;
+                break;
+            case 0x36:
+                set2 = 0x59;
+                break; // Right Shift
+            case 0x37:
+                set2 = 0x7C;
+                break; // Print Screen (vereinfacht)
+            case 0x38:
+                set2 = 0x11;
+                break; // Alt
+            case 0x39:
+                set2 = 0x29;
+                break; // Space
+            case 0x3A:
+                set2 = 0x58;
+                break; // Caps Lock
+            case 0x3B:
+                set2 = 0x05;
+                break;
+            case 0x3C:
+                set2 = 0x06;
+                break;
+            case 0x3D:
+                set2 = 0x04;
+                break;
+            case 0x3E:
+                set2 = 0x0C;
+                break;
+            case 0x3F:
+                set2 = 0x03;
+                break;
+            case 0x40:
+                set2 = 0x0B;
+                break;
+            case 0x41:
+                set2 = 0x83;
+                break;
+            case 0x42:
+                set2 = 0x0A;
+                break;
+            case 0x43:
+                set2 = 0x01;
+                break;
+            case 0x44:
+                set2 = 0x09;
+                break;
+            case 0x45:
+                set2 = 0x77;
+                break; // Num Lock
+            case 0x46:
+                set2 = 0x7E;
+                break; // Scroll Lock / Pause vereinfacht
+            case 0x47:
+                set2 = 0x6C;
+                break; // Home (E0)
+            case 0x48:
+                set2 = 0x75;
+                break; // Up (E0)
+            case 0x49:
+                set2 = 0x7D;
+                break; // PgUp (E0)
+            case 0x4B:
+                set2 = 0x6B;
+                break; // Left (E0)
+            case 0x4D:
+                set2 = 0x74;
+                break; // Right (E0)
+            case 0x4F:
+                set2 = 0x69;
+                break; // End (E0)
+            case 0x50:
+                set2 = 0x72;
+                break; // Down (E0)
+            case 0x51:
+                set2 = 0x7A;
+                break; // PgDn (E0)
+            case 0x52:
+                set2 = 0x70;
+                break; // Insert (E0)
+            case 0x53:
+                set2 = 0x71;
+                break; // Delete (E0)
+            case 0x57:
+                set2 = 0x78;
+                break; // F11
+            case 0x58:
+                set2 = 0x07;
+                break; // F12
+            default:
+                return -1;
         }
         return extended ? (set2 | 0x100) : set2;
     }
@@ -1594,11 +1784,11 @@ final class PC486Keyboard extends Device {
         int keypadScan = translateNumpadToSet1(keyCode);
         if (keypadScan >= 0
                 && (keyCode >= KeyEvent.VK_NUMPAD0 && keyCode <= KeyEvent.VK_NUMPAD9
-                || keyCode == KeyEvent.VK_DECIMAL
-                || keyCode == KeyEvent.VK_ADD
-                || keyCode == KeyEvent.VK_SUBTRACT
-                || keyCode == KeyEvent.VK_MULTIPLY
-                || keyCode == KeyEvent.VK_DIVIDE)) {
+                        || keyCode == KeyEvent.VK_DECIMAL
+                        || keyCode == KeyEvent.VK_ADD
+                        || keyCode == KeyEvent.VK_SUBTRACT
+                        || keyCode == KeyEvent.VK_MULTIPLY
+                        || keyCode == KeyEvent.VK_DIVIDE)) {
             return keypadScan;
         }
 

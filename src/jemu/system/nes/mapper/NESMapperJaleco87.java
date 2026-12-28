@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements NES mapper 87 cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -5,8 +15,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * NES Mapper 87 - Jaleco/Konami
- * 
- * Used by: Argus, City Connection, Ninja Jajamaru-kun, etc.
+ *
+ * <p>Used by: Argus, City Connection, Ninja Jajamaru-kun, etc.
  */
 public class NESMapperJaleco87 extends NESMapper {
 
@@ -19,7 +29,7 @@ public class NESMapperJaleco87 extends NESMapper {
     @Override
     public void reset() {
         chrBank = 0;
-        
+
         System.out.println("=== Mapper 87 (Jaleco) Reset ===");
         System.out.println("PRG ROM: " + prgROMSize + " bytes");
         System.out.println("CHR ROM: " + chrROMSize + " bytes");

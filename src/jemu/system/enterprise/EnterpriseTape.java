@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Enterprise cassette input.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import java.io.ByteArrayInputStream;
@@ -7,9 +17,9 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 
 /**
- * Enterprise cassette input. DAVE samples the tape on port B6 while port B5
- * controls the remote relay. WAV input is converted to signed 16-bit mono and
- * advanced at its native sample rate from the 4 MHz machine clock.
+ * Enterprise cassette input. DAVE samples the tape on port B6 while port B5 controls the remote
+ * relay. WAV input is converted to signed 16-bit mono and advanced at its native sample rate from
+ * the 4 MHz machine clock.
  */
 final class EnterpriseTape {
     private short[] samples = new short[0];
@@ -24,22 +34,28 @@ final class EnterpriseTape {
     private String name;
 
     void load(byte[] data, String fileName) throws Exception {
-        try (AudioInputStream source = AudioSystem.getAudioInputStream(
-                new ByteArrayInputStream(data))) {
+        try (AudioInputStream source =
+                AudioSystem.getAudioInputStream(new ByteArrayInputStream(data))) {
             AudioFormat src = source.getFormat();
-            AudioFormat pcm = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED,
-                    src.getSampleRate(), 16, 1, 2, src.getSampleRate(), false);
+            AudioFormat pcm =
+                    new AudioFormat(
+                            AudioFormat.Encoding.PCM_SIGNED,
+                            src.getSampleRate(),
+                            16,
+                            1,
+                            2,
+                            src.getSampleRate(),
+                            false);
             try (AudioInputStream decoded = AudioSystem.getAudioInputStream(pcm, source);
                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
-                for (int n; (n = decoded.read(buffer)) >= 0;) {
+                for (int n; (n = decoded.read(buffer)) >= 0; ) {
                     out.write(buffer, 0, n);
                 }
                 byte[] bytes = out.toByteArray();
                 short[] converted = new short[bytes.length / 2];
                 for (int i = 0; i < converted.length; i++) {
-                    converted[i] = (short) ((bytes[i * 2] & 0xff)
-                            | (bytes[i * 2 + 1] << 8));
+                    converted[i] = (short) ((bytes[i * 2] & 0xff) | (bytes[i * 2 + 1] << 8));
                 }
                 samples = converted;
                 sampleRate = Math.round(pcm.getSampleRate());
@@ -114,8 +130,25 @@ final class EnterpriseTape {
     String getName() {
         return name;
     }
-    boolean isInserted(){return samples.length>0;}
-    int percent(){return samples.length==0?0:(int)((long)position*100/samples.length);}
-    void rewind(){position=0;phase=0;input=level=false;}
-    void eject(){samples=new short[0];name=null;rewind();resetTransport();}
+
+    boolean isInserted() {
+        return samples.length > 0;
+    }
+
+    int percent() {
+        return samples.length == 0 ? 0 : (int) ((long) position * 100 / samples.length);
+    }
+
+    void rewind() {
+        position = 0;
+        phase = 0;
+        input = level = false;
+    }
+
+    void eject() {
+        samples = new short[0];
+        name = null;
+        rewind();
+        resetTransport();
+    }
 }

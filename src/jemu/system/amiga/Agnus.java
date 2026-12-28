@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Agnus hardware component for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.util.Arrays;
@@ -66,7 +76,7 @@ final class Agnus {
      */
     static int planeCountFromBplcon0(int bplcon0) {
         if ((bplcon0 & 0x0010) != 0) {
-            return 8;                       // AGA: BPU3 set -> 8 bitplanes
+            return 8; // AGA: BPU3 set -> 8 bitplanes
         }
         return Math.min(6, (bplcon0 >>> 12) & 7);
     }
@@ -99,8 +109,9 @@ final class Agnus {
     private static final boolean DEBUG_BLITTER_REGISTER_BOUNDARY =
             Boolean.getBoolean("jemu.amiga500.blitterRegisterBoundaryTrace");
     private static final boolean PROGRESSIVE_BLOCK_BLITTER =
-            !"false".equalsIgnoreCase(System.getProperty(
-                    "jemu.amiga500.progressiveBlockBlitter", "true"));
+            !"false"
+                    .equalsIgnoreCase(
+                            System.getProperty("jemu.amiga500.progressiveBlockBlitter", "true"));
     private static final int[] BLITTER_CYCLE_LENGTH = {
         2, 2, 2, 3,
         3, 3, 3, 4,
@@ -293,23 +304,31 @@ final class Agnus {
         maxDmacon = 0;
     }
 
-    void setMouse(AmigaMouse m) { this.mouse = m; }
-    void setJoystick(AmigaJoystick j) { this.joystick = j; }
+    void setMouse(AmigaMouse m) {
+        this.mouse = m;
+    }
 
-    int getDmacon() { return dmacon & 0x3FFF; }
-    boolean isBlitterBusy() { return blitterBusy; }
+    void setJoystick(AmigaJoystick j) {
+        this.joystick = j;
+    }
+
+    int getDmacon() {
+        return dmacon & 0x3FFF;
+    }
+
+    boolean isBlitterBusy() {
+        return blitterBusy;
+    }
 
     /**
-     * BLTPRI (the traditional "blitter nasty" mode) can withhold Chip-RAM
-     * bus slots from the 68000 while a blit is active.  The CPU front-end
-     * uses this for instruction fetches from Chip RAM; without it loaders
-     * can inspect an in-place blit before its first pass has completed.
+     * BLTPRI (the traditional "blitter nasty" mode) can withhold Chip-RAM bus slots from the 68000
+     * while a blit is active. The CPU front-end uses this for instruction fetches from Chip RAM;
+     * without it loaders can inspect an in-place blit before its first pass has completed.
      */
     boolean isBlitterNastyActive() {
         int required = DMA_MASTER | DMA_BLITTER | DMA_BLITTER_PRIORITY;
         return blitterBusy && (dmacon & required) == required;
     }
-
 
     int getBplPtr(int plane) {
         return (plane >= 0 && plane < bplPtr.length) ? bplPtr[plane] : 0;
@@ -318,20 +337,17 @@ final class Agnus {
     /**
      * Liefert die Bitplane-Worte für die aktuelle Zeile.
      *
-     * WICHTIG (Fix für SOTB & andere Programme, die pro Zeilenblock per
-     * Copper die Bitplane-Pointer NEU setzen):
-     * Der eigentliche Memory-Fetch wird HIER lazy ausgeführt – also
-     * erst dann, wenn der Renderer für diese Zeile die Daten anfordert.
-     * Dadurch sehen wir die Bitplane-Pointer in dem Zustand, den der
-     * Copper am Ende seiner Pointer-Updates auf dieser Zeile zurückgelassen
-     * hat, und nicht den (älteren) Stand am Zeilenbeginn.
+     * <p>WICHTIG (Fix für SOTB & andere Programme, die pro Zeilenblock per Copper die
+     * Bitplane-Pointer NEU setzen): Der eigentliche Memory-Fetch wird HIER lazy ausgeführt – also
+     * erst dann, wenn der Renderer für diese Zeile die Daten anfordert. Dadurch sehen wir die
+     * Bitplane-Pointer in dem Zustand, den der Copper am Ende seiner Pointer-Updates auf dieser
+     * Zeile zurückgelassen hat, und nicht den (älteren) Stand am Zeilenbeginn.
      *
-     * Vorher wurde der Fetch in tick()/maybeFetchBitplanes() spekulativ
-     * ausgelöst, sobald hpos >= DDFSTRT war. Auf Splitscreen-Titelbildern
-     * wie Shadow of the Beast ist das ZU FRÜH: der Copper schreibt erst
-     * danach auf derselben Zeile die neuen BPL*PT, und unser Fetch hatte
-     * dann schon die ALTEN Pointer eingelesen. Sichtbares Symptom: ganze
-     * Zonen "rutschen" horizontal/vertikal um eine Zone weg.
+     * <p>Vorher wurde der Fetch in tick()/maybeFetchBitplanes() spekulativ ausgelöst, sobald hpos
+     * >= DDFSTRT war. Auf Splitscreen-Titelbildern wie Shadow of the Beast ist das ZU FRÜH: der
+     * Copper schreibt erst danach auf derselben Zeile die neuen BPL*PT, und unser Fetch hatte dann
+     * schon die ALTEN Pointer eingelesen. Sichtbares Symptom: ganze Zonen "rutschen"
+     * horizontal/vertikal um eine Zone weg.
      */
     int[][] fetchBitplaneWords(int planes, int fetchWords) {
         if (!lineBplFetched) {
@@ -370,14 +386,14 @@ final class Agnus {
         if (lineBplFetchLatched && plane >= 0 && plane < lineBplPtrOverridden.length) {
             lineBplPtrOverridden[plane] = true;
             lineBplPtrOverrideHpos[plane] = hpos & 0xFF;
-            traceBitplane("[BPL-P] line=%03d hpos=$%02x plane=%d after-latch ptr=$%06x%n",
+            traceBitplane(
+                    "[BPL-P] line=%03d hpos=$%02x plane=%d after-latch ptr=$%06x%n",
                     vpos, hpos & 0xFF, plane, bplPtr[plane] & DMA_ADDR_MASK);
         }
     }
 
     private void maybeLatchBitplaneFetch() {
-        if (lineBplFetchLatched || lineBplFetched || !vdiwVisible
-                || !isBitplaneDmaActive()) {
+        if (lineBplFetchLatched || lineBplFetched || !vdiwVisible || !isBitplaneDmaActive()) {
             return;
         }
 
@@ -411,18 +427,19 @@ final class Agnus {
             return;
         }
 
-        int fetchWords = calculateLineFetchWords(ddfstrt, ddfstop,
-                resolution, fmode, regs[0x108], regs[0x10A], bplcon0);
+        int fetchWords =
+                calculateLineFetchWords(
+                        ddfstrt, ddfstop, resolution, fmode, regs[0x108], regs[0x10A], bplcon0);
         if (lineBplEnableHpos >= firstFetch) {
             if ((hpos & 0xFF) <= lineBplEnableHpos) {
                 return;
             }
             int fullFetches = fetchWords / wordsPerFetch;
-            int remainingFetches = remainingFetchWordsAfterLateEnable(
-                    fullFetches, firstFetch, fetchSpacing, lineBplEnableHpos);
+            int remainingFetches =
+                    remainingFetchWordsAfterLateEnable(
+                            fullFetches, firstFetch, fetchSpacing, lineBplEnableHpos);
             fetchWords = remainingFetches * wordsPerFetch;
-            lineBplFirstFetchHpos = firstFetch
-                    + (fullFetches - remainingFetches) * fetchSpacing;
+            lineBplFirstFetchHpos = firstFetch + (fullFetches - remainingFetches) * fetchSpacing;
         }
         if (fetchWords > 0) {
             latchBitplaneFetchContext(planes, fetchWords);
@@ -442,13 +459,12 @@ final class Agnus {
         }
         int fetchSpacing = fetchStartCcks(resolution, fmode);
         int wordsPerFetch = wordsPerFetch(fmode);
-        int firstFetch = lineBplFirstFetchHpos >= 0
-                ? lineBplFirstFetchHpos
-                : Math.max(0x18, ddfstrt) + fetchSpacing - 1;
-        int fetches = (lineBplLatchedFetchWords + wordsPerFetch - 1)
-                / wordsPerFetch;
-        lineBpl1FinalFetchHpos = firstFetch
-                + Math.max(0, fetches - 1) * fetchSpacing;
+        int firstFetch =
+                lineBplFirstFetchHpos >= 0
+                        ? lineBplFirstFetchHpos
+                        : Math.max(0x18, ddfstrt) + fetchSpacing - 1;
+        int fetches = (lineBplLatchedFetchWords + wordsPerFetch - 1) / wordsPerFetch;
+        lineBpl1FinalFetchHpos = firstFetch + Math.max(0, fetches - 1) * fetchSpacing;
         /*
          * OCS fetches the even planes in the first half of a fetch unit and
          * the odd planes in the second half (lores sequence 8,4,6,2,7,3,5,1;
@@ -463,18 +479,23 @@ final class Agnus {
             lineBplFetchPtr[i] = bplPtr[i] & DMA_ADDR_MASK;
         }
         lineBplFetchLatched = true;
-        traceBitplane("[BPL-L] line=%03d hpos=$%02x planes=%d words=%d ptr=$%06x/$%06x/$%06x%n",
-                vpos, hpos & 0xFF, lineBplLatchedPlanes, lineBplLatchedFetchWords,
-                lineBplFetchPtr[0], lineBplFetchPtr[1], lineBplFetchPtr[2]);
+        traceBitplane(
+                "[BPL-L] line=%03d hpos=$%02x planes=%d words=%d ptr=$%06x/$%06x/$%06x%n",
+                vpos,
+                hpos & 0xFF,
+                lineBplLatchedPlanes,
+                lineBplLatchedFetchWords,
+                lineBplFetchPtr[0],
+                lineBplFetchPtr[1],
+                lineBplFetchPtr[2]);
     }
 
     /**
-     * BPLxMOD is sampled by the address generator with the final bitplane
-     * DMA request, not when the first word of the line is fetched.  Copper
-     * effects commonly rewrite the modulo between those two points.  A
-     * first-fetch snapshot makes the next line start in unrelated bitmap
-     * data once the modulo becomes large or negative (Jesterday's lower
-     * perspective scroller is a particularly visible example).
+     * BPLxMOD is sampled by the address generator with the final bitplane DMA request, not when the
+     * first word of the line is fetched. Copper effects commonly rewrite the modulo between those
+     * two points. A first-fetch snapshot makes the next line start in unrelated bitmap data once
+     * the modulo becomes large or negative (Jesterday's lower perspective scroller is a
+     * particularly visible example).
      */
     // Alice BSCAN2 selects one modulo for ALL planes according to the
     // line parity relative to DIWSTRT. WinUAE: custom.cpp/getbplmod().
@@ -485,13 +506,18 @@ final class Agnus {
     }
 
     private int liveBitplaneModulo(int plane) {
-        return (short) regs[moduloRegister(amiga.getAmigaModel().hasAga(),
-                regs[0x1FC], regs[0x08E], vpos, plane)];
+        return (short)
+                regs[
+                        moduloRegister(
+                                amiga.getAmigaModel().hasAga(),
+                                regs[0x1FC],
+                                regs[0x08E],
+                                vpos,
+                                plane)];
     }
 
     private void maybeLatchBitplaneModulo() {
-        if (!lineBplFetchLatched
-                || lineBplLatchedPlanes <= 0 || lineBplLatchedFetchWords <= 0) {
+        if (!lineBplFetchLatched || lineBplLatchedPlanes <= 0 || lineBplLatchedFetchWords <= 0) {
             return;
         }
 
@@ -499,13 +525,15 @@ final class Agnus {
         if (!lineBpl2ModuloLatched && hp >= lineBpl2FinalFetchHpos) {
             lineBplLatchedBpl2mod = liveBitplaneModulo(1);
             lineBpl2ModuloLatched = true;
-            traceBitplane("[BPL-M2] line=%03d hpos=$%02x mod=$%04x%n",
+            traceBitplane(
+                    "[BPL-M2] line=%03d hpos=$%02x mod=$%04x%n",
                     vpos, hp, lineBplLatchedBpl2mod & 0xFFFF);
         }
         if (!lineBpl1ModuloLatched && hp >= lineBpl1FinalFetchHpos) {
             lineBplLatchedBpl1mod = liveBitplaneModulo(0);
             lineBpl1ModuloLatched = true;
-            traceBitplane("[BPL-M1] line=%03d hpos=$%02x mod=$%04x%n",
+            traceBitplane(
+                    "[BPL-M1] line=%03d hpos=$%02x mod=$%04x%n",
                     vpos, hp, lineBplLatchedBpl1mod & 0xFFFF);
         }
     }
@@ -531,8 +559,7 @@ final class Agnus {
         // Registers can be changed by the Copper during a scanline.  The
         // DMA word count is fixed when the fetch window opens, not when
         // Denise eventually renders the line from its register snapshot.
-        int dmaFetchWords = lineBplFetchLatched
-                ? lineBplLatchedFetchWords : fetchWords;
+        int dmaFetchWords = lineBplFetchLatched ? lineBplLatchedFetchWords : fetchWords;
         dmaFetchWords = Math.max(0, Math.min(dmaFetchWords, MAX_BITPLANE_FETCH_WORDS));
         lineBplDmaFetchWords = dmaFetchWords;
         int lineBytes = dmaFetchWords << 1;
@@ -540,17 +567,20 @@ final class Agnus {
         for (int plane = 0; plane < planes; plane++) {
             int[] planeData = lineBplDataBuffer[plane];
             Arrays.fill(planeData, 0);
-            boolean pointerWrittenAfterFetchStart = plane < lineBplPtrOverridden.length
-                    && lineBplPtrOverridden[plane];
-            boolean useLatchedPlane = lineBplFetchLatched
-                    && plane < lineBplLatchedPlanes;
-            int finalFetchHpos = (plane & 1) == 0
-                    ? lineBpl1FinalFetchHpos : lineBpl2FinalFetchHpos;
-            boolean pointerRedirectsActiveFetch = pointerWrittenAfterFetchStart
-                    && pointerWriteRedirectsFetch(lineBplPtrOverrideHpos[plane], finalFetchHpos);
-            int ptr = pointerRedirectsActiveFetch
-                    ? (bplPtr[plane] & DMA_ADDR_MASK)
-                    : (useLatchedPlane ? lineBplFetchPtr[plane] : (bplPtr[plane] & DMA_ADDR_MASK));
+            boolean pointerWrittenAfterFetchStart =
+                    plane < lineBplPtrOverridden.length && lineBplPtrOverridden[plane];
+            boolean useLatchedPlane = lineBplFetchLatched && plane < lineBplLatchedPlanes;
+            int finalFetchHpos = (plane & 1) == 0 ? lineBpl1FinalFetchHpos : lineBpl2FinalFetchHpos;
+            boolean pointerRedirectsActiveFetch =
+                    pointerWrittenAfterFetchStart
+                            && pointerWriteRedirectsFetch(
+                                    lineBplPtrOverrideHpos[plane], finalFetchHpos);
+            int ptr =
+                    pointerRedirectsActiveFetch
+                            ? (bplPtr[plane] & DMA_ADDR_MASK)
+                            : (useLatchedPlane
+                                    ? lineBplFetchPtr[plane]
+                                    : (bplPtr[plane] & DMA_ADDR_MASK));
             for (int word = 0; word < dmaFetchWords; word++) {
                 planeData[word] = readChipDmaWord(ptr);
                 ptr = (ptr + 2) & DMA_ADDR_MASK;
@@ -574,9 +604,10 @@ final class Agnus {
             if (pointerRedirectsActiveFetch) {
                 basePtr = bplPtr[plane];
             }
-            int mod = ((plane & 1) == 0)
-                    ? (useLatchedPlane ? lineBplLatchedBpl1mod : liveBitplaneModulo(0))
-                    : (useLatchedPlane ? lineBplLatchedBpl2mod : liveBitplaneModulo(1));
+            int mod =
+                    ((plane & 1) == 0)
+                            ? (useLatchedPlane ? lineBplLatchedBpl1mod : liveBitplaneModulo(0))
+                            : (useLatchedPlane ? lineBplLatchedBpl2mod : liveBitplaneModulo(1));
             int nextPtr = (basePtr + lineBytes + mod) & DMA_ADDR_MASK;
             bplPtr[plane] = nextPtr;
             int regBase = 0x0E0 + (plane << 2);
@@ -590,22 +621,21 @@ final class Agnus {
         return writeHpos >= 0 && finalFetchHpos >= 0 && writeHpos <= finalFetchHpos;
     }
 
-
     int getLineBitplaneDmaFetchWords() {
         return lineBplDmaFetchWords;
     }
 
     /**
-     * Complete DMA even when Denise had no planes enabled at the beginning
-     * of the scanline.  Agnus still updates BPLxPT after a late BPLCON0
-     * enable; coupling pointer advancement to visible rendering lost this
-     * partial first line entirely.
+     * Complete DMA even when Denise had no planes enabled at the beginning of the scanline. Agnus
+     * still updates BPLxPT after a late BPLCON0 enable; coupling pointer advancement to visible
+     * rendering lost this partial first line entirely.
      */
     void finishBitplaneDmaLine() {
-        if (!lineBplFetched && lineBplFetchLatched
-                && lineBplLatchedPlanes > 0 && lineBplLatchedFetchWords > 0) {
-            lineBplData = fetchBitplaneWordsNow(
-                    lineBplLatchedPlanes, lineBplLatchedFetchWords);
+        if (!lineBplFetched
+                && lineBplFetchLatched
+                && lineBplLatchedPlanes > 0
+                && lineBplLatchedFetchWords > 0) {
+            lineBplData = fetchBitplaneWordsNow(lineBplLatchedPlanes, lineBplLatchedFetchWords);
             lineBplPlanes = lineBplLatchedPlanes;
             lineBplFetchWords = lineBplLatchedFetchWords;
             lineBplFetched = true;
@@ -620,7 +650,9 @@ final class Agnus {
         }
     }
 
-    int getHpos() { return hpos & 0xFF; }
+    int getHpos() {
+        return hpos & 0xFF;
+    }
 
     // The compact wide-fetch scheduler can place its final request beyond
     // the line's last tick. Resolve its pending modulo from the live bus
@@ -638,9 +670,8 @@ final class Agnus {
     }
 
     /**
-     * Agnus DMA is wired to physical chip RAM, never to Gary's CPU address
-     * decode. In particular it must ignore the reset-time Kickstart overlay
-     * at $000000-$07ffff.
+     * Agnus DMA is wired to physical chip RAM, never to Gary's CPU address decode. In particular it
+     * must ignore the reset-time Kickstart overlay at $000000-$07ffff.
      */
     private int readChipDmaWord(int address) {
         return amiga.getGary().readChipDmaWord(address);
@@ -654,40 +685,40 @@ final class Agnus {
         if (reg >= 0x0E0 && reg <= 0x0FE) {
             int p = (reg - 0x0E0) >>> 2;
             if (p < bplPtr.length) {
-                return (reg & 2) == 0
-                        ? (bplPtr[p] >>> 16) & 0xFFFF
-                        : bplPtr[p] & 0xFFFF;
+                return (reg & 2) == 0 ? (bplPtr[p] >>> 16) & 0xFFFF : bplPtr[p] & 0xFFFF;
             }
         }
 
         switch (reg) {
             case 0x00C:
                 return joystick != null ? joystick.readJoy1dat() : 0x0000;
-            case 0x002: {
-                // FIX 3.7: DMACONR.BBUSY (Bit 14) muss SOLANGE 1 bleiben,
-                // bis der Blitter wirklich fertig ist und das INT_BLIT
-                // gesetzt hat. Im aktuellen Modell trennen wir
-                //   blitterBusy           = innerer "läuft gerade" Flag
-                //   blitterWorkPending    = Speicheroperation ist bis zum
-                //                            modellierten DMA-Ende ausstehend
-                //   blitterDeferredFinish = Kompatibilitätszustand älterer
-                //                            Savestates
-                // Für die echte BBUSY-Semantik (so wie sie von WAITBLIT()
-                // und vom Copper-BFD-Bit erwartet wird) müssen wir BEIDE
-                // berücksichtigen, sonst läuft der CPU-Code los, bevor das
-                // BLIT-IRQ getriggert wurde → write-after-blit-Hazard,
-                // typischer Bug bei Heavy-Metal-Demo & co.
-                int v = dmacon & 0x07FF;
-                if (blitterBusy || blitterDeferredFinish) v |= 0x4000;
-                if (blitterZero) v |= 0x2000;
-                return v;
-            }
-            case 0x004: {
-                int v = 0x1000;
-                if (longFrame) v |= 0x8000;
-                v |= (vpos >>> 8) & 1;
-                return v;
-            }
+            case 0x002:
+                {
+                    // FIX 3.7: DMACONR.BBUSY (Bit 14) muss SOLANGE 1 bleiben,
+                    // bis der Blitter wirklich fertig ist und das INT_BLIT
+                    // gesetzt hat. Im aktuellen Modell trennen wir
+                    //   blitterBusy           = innerer "läuft gerade" Flag
+                    //   blitterWorkPending    = Speicheroperation ist bis zum
+                    //                            modellierten DMA-Ende ausstehend
+                    //   blitterDeferredFinish = Kompatibilitätszustand älterer
+                    //                            Savestates
+                    // Für die echte BBUSY-Semantik (so wie sie von WAITBLIT()
+                    // und vom Copper-BFD-Bit erwartet wird) müssen wir BEIDE
+                    // berücksichtigen, sonst läuft der CPU-Code los, bevor das
+                    // BLIT-IRQ getriggert wurde → write-after-blit-Hazard,
+                    // typischer Bug bei Heavy-Metal-Demo & co.
+                    int v = dmacon & 0x07FF;
+                    if (blitterBusy || blitterDeferredFinish) v |= 0x4000;
+                    if (blitterZero) v |= 0x2000;
+                    return v;
+                }
+            case 0x004:
+                {
+                    int v = 0x1000;
+                    if (longFrame) v |= 0x8000;
+                    v |= (vpos >>> 8) & 1;
+                    return v;
+                }
             case 0x006:
                 return ((vpos & 0xFF) << 8) | (hpos & 0xFF);
             case 0x01C:
@@ -708,7 +739,8 @@ final class Agnus {
                 } else {
                     bplPtr[p] = (bplPtr[p] & 0xFFFF0000) | (val & 0xFFFE);
                 }
-                traceBitplane("[BPL-P] line=%03d hpos=$%02x plane=%d reg=$%03x value=$%04x ptr=$%06x%n",
+                traceBitplane(
+                        "[BPL-P] line=%03d hpos=$%02x plane=%d reg=$%03x value=$%04x ptr=$%06x%n",
                         vpos, hpos & 0xFF, p, reg, val & 0xFFFF, bplPtr[p] & DMA_ADDR_MASK);
                 markBitplanePointerWrite(p);
             }
@@ -734,47 +766,102 @@ final class Agnus {
                 // its two interlaced bitplane sets with the physical field.
                 longFrame = (val & 0x8000) != 0;
                 return true;
-            case 0x02C: return true;
+            case 0x02C:
+                return true;
             case 0x02E:
                 copcon = val & 0x0002;
                 regs[reg] = val;
                 return true;
 
-            case 0x040: bltcon0 = val; return true;
-            case 0x042: bltcon1 = val; return true;
-            case 0x044: bltafwm = val & 0xFFFF; return true;
-            case 0x046: bltalwm = val & 0xFFFF; return true;
+            case 0x040:
+                bltcon0 = val;
+                return true;
+            case 0x042:
+                bltcon1 = val;
+                return true;
+            case 0x044:
+                bltafwm = val & 0xFFFF;
+                return true;
+            case 0x046:
+                bltalwm = val & 0xFFFF;
+                return true;
 
-            case 0x048: bltcpt = (bltcpt & 0x0000FFFF) | ((val & 0xFFFF) << 16); return true;
-            case 0x04A: bltcpt = (bltcpt & 0xFFFF0000) | (val & 0xFFFF); return true;
-            case 0x04C: bltbpt = (bltbpt & 0x0000FFFF) | ((val & 0xFFFF) << 16); return true;
-            case 0x04E: bltbpt = (bltbpt & 0xFFFF0000) | (val & 0xFFFF); return true;
-            case 0x050: bltapt = (bltapt & 0x0000FFFF) | ((val & 0xFFFF) << 16); return true;
-            case 0x052: bltapt = (bltapt & 0xFFFF0000) | (val & 0xFFFF); return true;
-            case 0x054: bltdpt = (bltdpt & 0x0000FFFF) | ((val & 0xFFFF) << 16); return true;
-            case 0x056: bltdpt = (bltdpt & 0xFFFF0000) | (val & 0xFFFF); return true;
+            case 0x048:
+                bltcpt = (bltcpt & 0x0000FFFF) | ((val & 0xFFFF) << 16);
+                return true;
+            case 0x04A:
+                bltcpt = (bltcpt & 0xFFFF0000) | (val & 0xFFFF);
+                return true;
+            case 0x04C:
+                bltbpt = (bltbpt & 0x0000FFFF) | ((val & 0xFFFF) << 16);
+                return true;
+            case 0x04E:
+                bltbpt = (bltbpt & 0xFFFF0000) | (val & 0xFFFF);
+                return true;
+            case 0x050:
+                bltapt = (bltapt & 0x0000FFFF) | ((val & 0xFFFF) << 16);
+                return true;
+            case 0x052:
+                bltapt = (bltapt & 0xFFFF0000) | (val & 0xFFFF);
+                return true;
+            case 0x054:
+                bltdpt = (bltdpt & 0x0000FFFF) | ((val & 0xFFFF) << 16);
+                return true;
+            case 0x056:
+                bltdpt = (bltdpt & 0xFFFF0000) | (val & 0xFFFF);
+                return true;
 
-            case 0x058: startBlitter(val); return true;
-            case 0x05A: bltcon0 = (bltcon0 & 0xFF00) | (val & 0xFF); return true;
-            case 0x05C: regs[reg] = val & 0x7FFF; return true;
+            case 0x058:
+                startBlitter(val);
+                return true;
+            case 0x05A:
+                bltcon0 = (bltcon0 & 0xFF00) | (val & 0xFF);
+                return true;
+            case 0x05C:
+                regs[reg] = val & 0x7FFF;
+                return true;
             case 0x05E:
-                startBlitterDimensions((val & 0x7FF) == 0 ? 2048 : val & 0x7FF,
+                startBlitterDimensions(
+                        (val & 0x7FF) == 0 ? 2048 : val & 0x7FF,
                         (regs[0x05C] & 0x7FFF) == 0 ? 32768 : regs[0x05C] & 0x7FFF);
                 return true;
 
-            case 0x060: bltcmod = (short) (val & 0xFFFE); return true;
-            case 0x062: bltbmod = (short) (val & 0xFFFE); return true;
-            case 0x064: bltamod = (short) (val & 0xFFFE); return true;
-            case 0x066: bltdmod = (short) (val & 0xFFFE); return true;
+            case 0x060:
+                bltcmod = (short) (val & 0xFFFE);
+                return true;
+            case 0x062:
+                bltbmod = (short) (val & 0xFFFE);
+                return true;
+            case 0x064:
+                bltamod = (short) (val & 0xFFFE);
+                return true;
+            case 0x066:
+                bltdmod = (short) (val & 0xFFFE);
+                return true;
 
-            case 0x070: bltcdat = val & 0xFFFF; return true;
-            case 0x072: bltbdatOriginal = val & 0xFFFF; loadBlitterBData(bltbdatOriginal); return true;
-            case 0x074: bltadat = val & 0xFFFF; return true;
+            case 0x070:
+                bltcdat = val & 0xFFFF;
+                return true;
+            case 0x072:
+                bltbdatOriginal = val & 0xFFFF;
+                loadBlitterBData(bltbdatOriginal);
+                return true;
+            case 0x074:
+                bltadat = val & 0xFFFF;
+                return true;
 
-            case 0x080: cop1lc = (cop1lc & 0x0000FFFF) | ((val & 0xFFFF) << 16); return true;
-            case 0x082: cop1lc = (cop1lc & 0xFFFF0000) | (val & 0xFFFF); return true;
-            case 0x084: cop2lc = (cop2lc & 0x0000FFFF) | ((val & 0xFFFF) << 16); return true;
-            case 0x086: cop2lc = (cop2lc & 0xFFFF0000) | (val & 0xFFFF); return true;
+            case 0x080:
+                cop1lc = (cop1lc & 0x0000FFFF) | ((val & 0xFFFF) << 16);
+                return true;
+            case 0x082:
+                cop1lc = (cop1lc & 0xFFFF0000) | (val & 0xFFFF);
+                return true;
+            case 0x084:
+                cop2lc = (cop2lc & 0x0000FFFF) | ((val & 0xFFFF) << 16);
+                return true;
+            case 0x086:
+                cop2lc = (cop2lc & 0xFFFF0000) | (val & 0xFFFF);
+                return true;
 
             case 0x088:
                 copperPc = cop1lc & DMA_ADDR_MASK;
@@ -841,9 +928,14 @@ final class Agnus {
                 }
                 intreq = setClear(intreq, val);
                 if (DEBUG_INTREQ_TRACE && (val & INT_COPER) != 0) {
-                    System.out.printf("[INTREQ] cycles=%d v=%03d h=%02x val=$%04x req=$%04x -> $%04x%n",
-                            amiga.getProcessor().getCycles(), vpos, hpos & 0xFF,
-                            val, previousIntreq, intreq);
+                    System.out.printf(
+                            "[INTREQ] cycles=%d v=%03d h=%02x val=$%04x req=$%04x -> $%04x%n",
+                            amiga.getProcessor().getCycles(),
+                            vpos,
+                            hpos & 0xFF,
+                            val,
+                            previousIntreq,
+                            intreq);
                 }
                 amiga.updateHardwareInterrupts();
                 return true;
@@ -861,9 +953,9 @@ final class Agnus {
                      * write, so the first usable DMA slot is on the following
                      * CCK; a BPL1 slot at the boundary is already missed.
                      */
-                    lineBplEnableHpos = (hpos & 0xFF)
-                            + (copperRegisterWrite ? 5 : 4);
-                    traceBitplane("[BPL-EN] line=%03d hpos=$%02x activeAfter=$%02x planes=%d%n",
+                    lineBplEnableHpos = (hpos & 0xFF) + (copperRegisterWrite ? 5 : 4);
+                    traceBitplane(
+                            "[BPL-EN] line=%03d hpos=$%02x activeAfter=$%02x planes=%d%n",
                             vpos, hpos & 0xFF, lineBplEnableHpos & 0xFF, pl);
                 } else if (pl == 0) {
                     lineBplEnableHpos = -1;
@@ -872,32 +964,77 @@ final class Agnus {
                     maxWrittenPlanes = pl;
                 }
                 return true;
-            case 0x102: regs[reg] = val; return true;
-            case 0x104: regs[reg] = val; return true;
+            case 0x102:
+                regs[reg] = val;
+                return true;
+            case 0x104:
+                regs[reg] = val;
+                return true;
             case 0x108:
             case 0x10A:
                 regs[reg] = val & 0xFFFE;
-                traceBitplane("[BPL-MW] line=%03d hpos=$%02x reg=$%03x value=$%04x%n",
+                traceBitplane(
+                        "[BPL-MW] line=%03d hpos=$%02x reg=$%03x value=$%04x%n",
                         vpos, hpos & 0xFF, reg, val & 0xFFFF);
                 return true;
 
-            case 0x110: case 0x112: case 0x114:
-            case 0x116: case 0x118: case 0x11A:
+            case 0x110:
+            case 0x112:
+            case 0x114:
+            case 0x116:
+            case 0x118:
+            case 0x11A:
                 regs[reg] = val & 0xFFFF;
                 return true;
 
-            case 0x120: case 0x122: case 0x124: case 0x126:
-            case 0x128: case 0x12A: case 0x12C: case 0x12E:
-            case 0x130: case 0x132: case 0x134: case 0x136:
-            case 0x138: case 0x13A: case 0x13C: case 0x13E:
-            case 0x140: case 0x142: case 0x144: case 0x146:
-            case 0x148: case 0x14A: case 0x14C: case 0x14E:
-            case 0x150: case 0x152: case 0x154: case 0x156:
-            case 0x158: case 0x15A: case 0x15C: case 0x15E:
-            case 0x160: case 0x162: case 0x164: case 0x166:
-            case 0x168: case 0x16A: case 0x16C: case 0x16E:
-            case 0x170: case 0x172: case 0x174: case 0x176:
-            case 0x178: case 0x17A: case 0x17C: case 0x17E:
+            case 0x120:
+            case 0x122:
+            case 0x124:
+            case 0x126:
+            case 0x128:
+            case 0x12A:
+            case 0x12C:
+            case 0x12E:
+            case 0x130:
+            case 0x132:
+            case 0x134:
+            case 0x136:
+            case 0x138:
+            case 0x13A:
+            case 0x13C:
+            case 0x13E:
+            case 0x140:
+            case 0x142:
+            case 0x144:
+            case 0x146:
+            case 0x148:
+            case 0x14A:
+            case 0x14C:
+            case 0x14E:
+            case 0x150:
+            case 0x152:
+            case 0x154:
+            case 0x156:
+            case 0x158:
+            case 0x15A:
+            case 0x15C:
+            case 0x15E:
+            case 0x160:
+            case 0x162:
+            case 0x164:
+            case 0x166:
+            case 0x168:
+            case 0x16A:
+            case 0x16C:
+            case 0x16E:
+            case 0x170:
+            case 0x172:
+            case 0x174:
+            case 0x176:
+            case 0x178:
+            case 0x17A:
+            case 0x17C:
+            case 0x17E:
                 regs[reg] = val;
                 return false;
 
@@ -915,12 +1052,29 @@ final class Agnus {
 
     private static boolean isBlitterRegister(int reg) {
         switch (reg) {
-            case 0x040: case 0x042: case 0x044: case 0x046:
-            case 0x048: case 0x04A: case 0x04C: case 0x04E:
-            case 0x050: case 0x052: case 0x054: case 0x056:
-            case 0x058: case 0x05A: case 0x05C: case 0x05E:
-            case 0x060: case 0x062: case 0x064: case 0x066:
-            case 0x070: case 0x072: case 0x074:
+            case 0x040:
+            case 0x042:
+            case 0x044:
+            case 0x046:
+            case 0x048:
+            case 0x04A:
+            case 0x04C:
+            case 0x04E:
+            case 0x050:
+            case 0x052:
+            case 0x054:
+            case 0x056:
+            case 0x058:
+            case 0x05A:
+            case 0x05C:
+            case 0x05E:
+            case 0x060:
+            case 0x062:
+            case 0x064:
+            case 0x066:
+            case 0x070:
+            case 0x072:
+            case 0x074:
                 return true;
             default:
                 return false;
@@ -930,12 +1084,17 @@ final class Agnus {
     private void materialiseBlitterBeforeRegisterWrite() {
         if (blitterBusy || blitterWorkPending || blitterDeferredFinish) {
             if (DEBUG_BLITTER_REGISTER_BOUNDARY) {
-                System.out.printf("[BLT-R] cyc=%d pc=$%06x vp=%03x hp=%02x remain=%d "
+                System.out.printf(
+                        "[BLT-R] cyc=%d pc=$%06x vp=%03x hp=%02x remain=%d "
                                 + "size=%04x con=%04x/%04x%n",
                         amiga.getProcessor().getCycles(),
                         amiga.getProcessor().getProgramCounter() & 0x00FFFFFF,
-                        vpos, hpos & 0xFF, blitterDoneCountdown, pendingBltsize,
-                        bltcon0, bltcon1);
+                        vpos,
+                        hpos & 0xFF,
+                        blitterDoneCountdown,
+                        pendingBltsize,
+                        bltcon0,
+                        bltcon1);
             }
             completePendingBlitterWork();
         }
@@ -1056,8 +1215,7 @@ final class Agnus {
     }
 
     static int resolutionFromBplcon0(int bplcon0) {
-        return (bplcon0 & 0x0040) != 0 ? 2
-                : ((bplcon0 & 0x8000) != 0 ? 1 : 0);
+        return (bplcon0 & 0x0040) != 0 ? 2 : ((bplcon0 & 0x8000) != 0 ? 1 : 0);
     }
 
     static int normalizedFetchMode(int fmode) {
@@ -1101,8 +1259,7 @@ final class Agnus {
         return hardDisabled ? stop : Math.min(stop, 0xD8);
     }
 
-    static int calculateFetchWords(
-            int ddfstrt, int ddfstop, int resolution, int fmode) {
+    static int calculateFetchWords(int ddfstrt, int ddfstop, int resolution, int fmode) {
         // FIX 3.5: Vereinfacht & an WinUAE custom.c::diwhcounter ausgerichtet.
         //
         // Lores: 1 Wort pro 8-pixel-Slot von DDFSTRT bis DDFSTOP einschließlich
@@ -1133,20 +1290,25 @@ final class Agnus {
     }
 
     /**
-     * REGRESSION GUARD: see REGRESSIONS.md and Amiga1200HiresFetchGeometryTest.
-     * Compatibility workaround for the current line-at-once DMA model:
-     * Workbench (-8 modulo) needs 44 words, kp CLI (-4) needs 42 words.
-     * Modulo-dependent fetch length is NOT a verified Alice hardware rule.
-     * Replace only with a proven sequencer fix and visually check BOTH disks,
-     * including the boot logo. A blanket +2 fixes WB but corrupts the CLI.
+     * REGRESSION GUARD: see REGRESSIONS.md and Amiga1200HiresFetchGeometryTest. Compatibility
+     * workaround for the current line-at-once DMA model: Workbench (-8 modulo) needs 44 words, kp
+     * CLI (-4) needs 42 words. Modulo-dependent fetch length is NOT a verified Alice hardware rule.
+     * Replace only with a proven sequencer fix and visually check BOTH disks, including the boot
+     * logo. A blanket +2 fixes WB but corrupts the CLI.
      */
-    static int calculateLineFetchWords(int ddfstrt, int ddfstop,
-            int resolution, int fmode, int bpl1mod, int bpl2mod) {
+    static int calculateLineFetchWords(
+            int ddfstrt, int ddfstop, int resolution, int fmode, int bpl1mod, int bpl2mod) {
         return calculateLineFetchWords(ddfstrt, ddfstop, resolution, fmode, bpl1mod, bpl2mod, 0);
     }
 
-    static int calculateLineFetchWords(int ddfstrt, int ddfstop,
-            int resolution, int fmode, int bpl1mod, int bpl2mod, int bplcon0) {
+    static int calculateLineFetchWords(
+            int ddfstrt,
+            int ddfstop,
+            int resolution,
+            int fmode,
+            int bpl1mod,
+            int bpl2mod,
+            int bplcon0) {
         int words = calculateFetchWords(ddfstrt, ddfstop, resolution, fmode);
         // Bounded correction for the line-at-once AGA HAM8 high-resolution path.
         // Its wide DMA terminal block is missing from the compact word count.
@@ -1155,35 +1317,46 @@ final class Agnus {
         // bytes and start each following line eight bytes too early.
         // HAM8 Hires uses the same terminal block ($38/$b8: 80-byte rows).
         // Keep non-HAM SHRES/Hires, lores and existing WB/CLI mappings.
-        if (resolution >= 1 && normalizedFetchMode(fmode) == 2
-                && (bplcon0 & 0x0810) == 0x0810 && words > 0) {
+        if (resolution >= 1
+                && normalizedFetchMode(fmode) == 2
+                && (bplcon0 & 0x0810) == 0x0810
+                && words > 0) {
             // Complete a pair of 64-bit blocks, not an unconditional extra
             // block. Alien 2's $38/$d0 already yields 80 words; adding four
             // made its interlaced rows advance 328 instead of 320 bytes.
             int pairWords = wordsPerFetch(fmode) * 2;
             words = ((words + pairWords - 1) / pairWords) * pairWords;
         }
-        if (usesCompletedWorkbenchHiresBlock(ddfstrt, ddfstop, resolution,
-                fmode, bpl1mod, bpl2mod, bplcon0)) {
+        if (usesCompletedWorkbenchHiresBlock(
+                ddfstrt, ddfstop, resolution, fmode, bpl1mod, bpl2mod, bplcon0)) {
             words += 2;
         }
         return Math.min(words, MAX_BITPLANE_FETCH_WORDS);
     }
 
-    static boolean usesCompletedWorkbenchHiresBlock(int ddfstrt, int ddfstop,
-            int resolution, int fmode, int bpl1mod, int bpl2mod) {
-        return usesCompletedWorkbenchHiresBlock(ddfstrt, ddfstop, resolution, fmode, bpl1mod, bpl2mod, 0);
+    static boolean usesCompletedWorkbenchHiresBlock(
+            int ddfstrt, int ddfstop, int resolution, int fmode, int bpl1mod, int bpl2mod) {
+        return usesCompletedWorkbenchHiresBlock(
+                ddfstrt, ddfstop, resolution, fmode, bpl1mod, bpl2mod, 0);
     }
 
-    static boolean usesCompletedWorkbenchHiresBlock(int ddfstrt, int ddfstop,
-            int resolution, int fmode, int bpl1mod, int bpl2mod, int bplcon0) {
+    static boolean usesCompletedWorkbenchHiresBlock(
+            int ddfstrt,
+            int ddfstop,
+            int resolution,
+            int fmode,
+            int bpl1mod,
+            int bpl2mod,
+            int bplcon0) {
         // Same 640-pixel Workbench raster in lace skips the other field's
         // 80-byte row: modulo becomes 80 - 8, not -8. This extends the
         // documented line-renderer workaround, not Alice's hardware rules.
-        boolean workbenchModulo = (short)bpl1mod == -8 && (short)bpl2mod == -8;
+        boolean workbenchModulo = (short) bpl1mod == -8 && (short) bpl2mod == -8;
         if ((bplcon0 & 4) != 0 && bpl1mod == 72 && bpl2mod == 72) workbenchModulo = true;
-        return resolution == 1 && normalizedFetchMode(fmode) == 0
-                && (ddfstrt & 0xFE) == 0x38 && (ddfstop & 0xFE) == 0xD8
+        return resolution == 1
+                && normalizedFetchMode(fmode) == 0
+                && (ddfstrt & 0xFE) == 0x38
+                && (ddfstop & 0xFE) == 0xD8
                 && workbenchModulo;
     }
 
@@ -1243,8 +1416,7 @@ final class Agnus {
         // On an OCS A500, COPCON.CDANG only lowers the protected boundary
         // from $80 to $40.  A forbidden MOVE stops the Copper; it is not an
         // ignored instruction that permits the following list entry to run.
-        final int minCopperReg = (copcon & 0x0002) != 0
-                ? (ECS_AGNUS ? 0x000 : 0x040) : 0x080;
+        final int minCopperReg = (copcon & 0x0002) != 0 ? (ECS_AGNUS ? 0x000 : 0x040) : 0x080;
 
         while (guard-- > 0) {
             if (copperWaitingForBlitter) {
@@ -1260,8 +1432,8 @@ final class Agnus {
 
             if (copperWaiting) {
                 if (copperEndOfList) return;
-                if (!isCopperWaitReached(line, copperWaitVp, copperWaitHp,
-                        copperWaitMaskVp, copperWaitMaskHp)) {
+                if (!isCopperWaitReached(
+                        line, copperWaitVp, copperWaitHp, copperWaitMaskVp, copperWaitMaskHp)) {
                     return;
                 }
                 copperWaiting = false;
@@ -1288,8 +1460,8 @@ final class Agnus {
                 }
                 if (r < 0x1FE) {
                     if (DEBUG_INTREQ_TRACE && r == 0x09C && (dat & INT_COPER) != 0) {
-                        System.out.printf("[COPPER-INTREQ] list=$%06x%n",
-                                (copperPc - 4) & DMA_ADDR_MASK);
+                        System.out.printf(
+                                "[COPPER-INTREQ] list=$%06x%n", (copperPc - 4) & DMA_ADDR_MASK);
                     }
                     copperRegisterWrite = true;
                     try {
@@ -1379,8 +1551,8 @@ final class Agnus {
         return isCopperPositionReached(line, vp, hp, vmask, hmask, false);
     }
 
-    private boolean isCopperPositionReached(int line, int vp, int hp, int vmask, int hmask,
-                                            boolean waitInstruction) {
+    private boolean isCopperPositionReached(
+            int line, int vp, int hp, int vmask, int hmask, boolean waitInstruction) {
         // The Copper compares the masked V/H beam word as one value.  In
         // particular, masking vertical bits must not turn this into two
         // independent comparisons: once a masked vertical phase has passed,
@@ -1697,14 +1869,22 @@ final class Agnus {
 
     private void writeBlitterDestination(int address, int value) {
         int dmaAddress = address & DMA_ADDR_MASK;
-        if (DEBUG_BLITTER_WATCH_START >= 0 && DEBUG_BLITTER_WATCH_END >= 0
+        if (DEBUG_BLITTER_WATCH_START >= 0
+                && DEBUG_BLITTER_WATCH_END >= 0
                 && dmaAddress >= DEBUG_BLITTER_WATCH_START
                 && dmaAddress <= DEBUG_BLITTER_WATCH_END) {
-            System.out.printf("[BLT-W] vp=%03x hp=%02x size=%04x con=%04x/%04x "
+            System.out.printf(
+                    "[BLT-W] vp=%03x hp=%02x size=%04x con=%04x/%04x "
                             + "a0=$%06x d0=$%06x d=$%06x value=$%04x%n",
-                    vpos, hpos & 0xFF, pendingBltsize, bltcon0, bltcon1,
-                    debugBlitSourceStart, debugBlitDestinationStart,
-                    dmaAddress, value & 0xFFFF);
+                    vpos,
+                    hpos & 0xFF,
+                    pendingBltsize,
+                    bltcon0,
+                    bltcon1,
+                    debugBlitSourceStart,
+                    debugBlitDestinationStart,
+                    dmaAddress,
+                    value & 0xFFFF);
         }
         if (debugBlitSourceStart == DEBUG_BLITTER_SUPPRESS_SOURCE
                 && debugBlitDestinationStart == DEBUG_BLITTER_SUPPRESS_DESTINATION) {
@@ -1731,9 +1911,13 @@ final class Agnus {
         if (DEBUG_BLITTER_TRACE
                 && blitterTraceStartVpos >= DEBUG_BLITTER_TRACE_START
                 && blitterTraceStartVpos <= DEBUG_BLITTER_TRACE_END) {
-            System.out.printf("[BLT-] %03x/%02x -> %03x/%02x remain=%d%n",
-                    blitterTraceStartVpos, blitterTraceStartHpos,
-                    vpos, hpos & 0xFF, blitterDoneCountdown);
+            System.out.printf(
+                    "[BLT-] %03x/%02x -> %03x/%02x remain=%d%n",
+                    blitterTraceStartVpos,
+                    blitterTraceStartHpos,
+                    vpos,
+                    hpos & 0xFF,
+                    blitterDoneCountdown);
         }
         blitterBusy = false;
         blitterDoneCountdown = 0;
@@ -1820,31 +2004,54 @@ final class Agnus {
             } else {
                 blockBlitterActive = false;
             }
-            if (DEBUG_BLITTER_TRACE && vpos >= DEBUG_BLITTER_TRACE_START
+            if (DEBUG_BLITTER_TRACE
+                    && vpos >= DEBUG_BLITTER_TRACE_START
                     && vpos <= DEBUG_BLITTER_TRACE_END) {
-                System.out.printf("[BLT>] cyc=%d pc=$%06x %03x/%02x size=%04x con=%04x/%04x "
+                System.out.printf(
+                        "[BLT>] cyc=%d pc=$%06x %03x/%02x size=%04x con=%04x/%04x "
                                 + "a=$%06x b=$%06x c=$%06x d=$%06x "
                                 + "mask=%04x/%04x mod=%d/%d/%d/%d%n",
                         amiga.getProcessor().getCycles(),
                         amiga.getProcessor().getProgramCounter() & 0x00FFFFFF,
-                        vpos, hpos & 0xFF, pendingBltsize, bltcon0, bltcon1,
-                        bltapt & DMA_ADDR_MASK, bltbpt & DMA_ADDR_MASK,
-                        bltcpt & DMA_ADDR_MASK, bltdpt & DMA_ADDR_MASK,
-                        bltafwm, bltalwm, bltamod, bltbmod, bltcmod, bltdmod);
+                        vpos,
+                        hpos & 0xFF,
+                        pendingBltsize,
+                        bltcon0,
+                        bltcon1,
+                        bltapt & DMA_ADDR_MASK,
+                        bltbpt & DMA_ADDR_MASK,
+                        bltcpt & DMA_ADDR_MASK,
+                        bltdpt & DMA_ADDR_MASK,
+                        bltafwm,
+                        bltalwm,
+                        bltamod,
+                        bltbmod,
+                        bltcmod,
+                        bltdmod);
             }
             blitterDeferredFinish = false;
             blitterDoneCountdown = estimateBlitterChipCycles(pendingBltsize);
             blitterTraceStartVpos = vpos;
             blitterTraceStartHpos = hpos & 0xFF;
-            if (DEBUG_BLITTER_TRACE && vpos >= DEBUG_BLITTER_TRACE_START
+            if (DEBUG_BLITTER_TRACE
+                    && vpos >= DEBUG_BLITTER_TRACE_START
                     && vpos <= DEBUG_BLITTER_TRACE_END) {
-                System.out.printf("[BLT+] cyc=%d pc=$%06x %03x/%02x size=%04x con=%04x/%04x dma=%04x "
+                System.out.printf(
+                        "[BLT+] cyc=%d pc=$%06x %03x/%02x size=%04x con=%04x/%04x dma=%04x "
                                 + "a=$%06x d=$%06x amod=%d dmod=%d cck=%d%n",
                         amiga.getProcessor().getCycles(),
                         amiga.getProcessor().getProgramCounter() & 0x00FFFFFF,
-                        vpos, hpos & 0xFF, pendingBltsize, bltcon0, bltcon1,
-                        dmacon, bltapt & DMA_ADDR_MASK, bltdpt & DMA_ADDR_MASK,
-                        bltamod, bltdmod, blitterDoneCountdown);
+                        vpos,
+                        hpos & 0xFF,
+                        pendingBltsize,
+                        bltcon0,
+                        bltcon1,
+                        dmacon,
+                        bltapt & DMA_ADDR_MASK,
+                        bltdpt & DMA_ADDR_MASK,
+                        bltamod,
+                        bltdmod,
+                        blitterDoneCountdown);
             }
         } else {
             blitterPending = true;
@@ -1988,8 +2195,7 @@ final class Agnus {
                 d = lineMintermExtra(bLine, mt);
             }
 
-            bltaold = (int) (((long) (bltaold & 0xFFFF) << 16)
-                    | (bltadat & bltafwm)) >>> aShift;
+            bltaold = (int) (((long) (bltaold & 0xFFFF) << 16) | (bltadat & bltafwm)) >>> aShift;
             aShift = (aShift + overflow) & 15;
             overflow = 0;
             bltcon0 = (bltcon0 & 0x0FFF) | ((aShift & 15) << 12);
@@ -2171,13 +2377,16 @@ final class Agnus {
     String debugState() {
         return String.format(
                 "bplcon0W=%d maxPl=%d dmaconW=%d maxDma=$%04x dma=$%04x "
-                + "intena=$%04x intreq=$%04x cop1=$%06x cop2=$%06x "
-                + "copPC=$%06x copcon=$%04x wait=%s eol=%s bltwait=%s "
-                + "vpos=%d hpos=%d waitVp=$%02x waitHp=$%02x waitMask=$%02x/$%02x",
-                bplcon0Writes, maxWrittenPlanes,
-                dmaconWrites, maxDmacon,
+                        + "intena=$%04x intreq=$%04x cop1=$%06x cop2=$%06x "
+                        + "copPC=$%06x copcon=$%04x wait=%s eol=%s bltwait=%s "
+                        + "vpos=%d hpos=%d waitVp=$%02x waitHp=$%02x waitMask=$%02x/$%02x",
+                bplcon0Writes,
+                maxWrittenPlanes,
+                dmaconWrites,
+                maxDmacon,
                 dmacon & 0x3FF,
-                intena, intreq,
+                intena,
+                intreq,
                 cop1lc & DMA_ADDR_MASK,
                 cop2lc & DMA_ADDR_MASK,
                 copperPc & DMA_ADDR_MASK,

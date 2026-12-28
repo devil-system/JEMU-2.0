@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Defines common processor execution, cycle accounting and debugger integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.cpu;
 
 import jemu.core.*;
@@ -13,29 +23,43 @@ public abstract class Processor extends Device {
     protected Device memory;
 
     // Optional board observers. No board/UI class dependency or memory wrapping.
-    private transient volatile java.util.function.ObjLongConsumer[] boardObservers = new java.util.function.ObjLongConsumer[0];
+    private transient volatile java.util.function.ObjLongConsumer[] boardObservers =
+            new java.util.function.ObjLongConsumer[0];
+
     public synchronized void addBoardObserver(java.util.function.ObjLongConsumer<Device> observer) {
-        java.util.function.ObjLongConsumer[] next=java.util.Arrays.copyOf(boardObservers,boardObservers.length+1);
-        next[next.length-1]=observer;boardObservers=next;
+        java.util.function.ObjLongConsumer[] next =
+                java.util.Arrays.copyOf(boardObservers, boardObservers.length + 1);
+        next[next.length - 1] = observer;
+        boardObservers = next;
     }
-    public synchronized void removeBoardObserver(java.util.function.ObjLongConsumer<Device> observer) {
-        java.util.List<java.util.function.ObjLongConsumer> next=new java.util.ArrayList<java.util.function.ObjLongConsumer>(java.util.Arrays.asList(boardObservers));
-        next.remove(observer);boardObservers=next.toArray(new java.util.function.ObjLongConsumer[next.size()]);
+
+    public synchronized void removeBoardObserver(
+            java.util.function.ObjLongConsumer<Device> observer) {
+        java.util.List<java.util.function.ObjLongConsumer> next =
+                new java.util.ArrayList<java.util.function.ObjLongConsumer>(
+                        java.util.Arrays.asList(boardObservers));
+        next.remove(observer);
+        boardObservers = next.toArray(new java.util.function.ObjLongConsumer[next.size()]);
     }
+
     @SuppressWarnings("unchecked")
     /** For CPU-specific memory fast paths which bypass the default byte methods. */
-    protected final void boardMemoryAccess(int address,boolean write) {
-        boardAccess(memory,address,write,false);
+    protected final void boardMemoryAccess(int address, boolean write) {
+        boardAccess(memory, address, write, false);
     }
-    private void boardAccess(Device target,int address,boolean write,boolean port) {
-        if(!BoardTelemetry.ENABLED)return;
-        java.util.function.ObjLongConsumer[] observers=boardObservers;
-        if(observers.length==0)return;
-        long event=(address&0xffffffffL)|(write?1L<<32:0)|(port?1L<<33:0);
-        for(java.util.function.ObjLongConsumer observer:observers)observer.accept(target,event);
+
+    private void boardAccess(Device target, int address, boolean write, boolean port) {
+        if (!BoardTelemetry.ENABLED) return;
+        java.util.function.ObjLongConsumer[] observers = boardObservers;
+        if (observers.length == 0) return;
+        long event = (address & 0xffffffffL) | (write ? 1L << 32 : 0) | (port ? 1L << 33 : 0);
+        for (java.util.function.ObjLongConsumer observer : observers)
+            observer.accept(target, event);
     }
-    private void boardPort(DeviceMapping mapping,int port,boolean write) {
-        if(BoardTelemetry.ENABLED&&boardObservers.length!=0&&mapping.matchesPort(port))boardAccess(mapping.getMappedDevice(),port,write,true);
+
+    private void boardPort(DeviceMapping mapping, int port, boolean write) {
+        if (BoardTelemetry.ENABLED && boardObservers.length != 0 && mapping.matchesPort(port))
+            boardAccess(mapping.getMappedDevice(), port, write, true);
     }
 
     // Input Devices
@@ -133,9 +157,7 @@ public abstract class Processor extends Device {
         } while (!stopped && getProgramCounter() != address);
     }
 
-    /**
-     * Bereitet das Weiterlaufen von einem Breakpoint vor
-     */
+    /** Bereitet das Weiterlaufen von einem Breakpoint vor */
     protected void prepareRunFromBreakpoint() {
         int pc = getProgramCounter();
         if (lastBreakpointAddress == pc && hasBreakpointAt(pc)) {
@@ -143,9 +165,7 @@ public abstract class Processor extends Device {
         }
     }
 
-    /**
-     * Einzelschritt - berücksichtigt Breakpoint-Situation
-     */
+    /** Einzelschritt - berücksichtigt Breakpoint-Situation */
     public void singleStep() {
         // Wenn wir auf dem letzten Breakpoint stehen, einmal überspringen
         int pcBefore = getProgramCounter();
@@ -180,13 +200,12 @@ public abstract class Processor extends Device {
         return this.getProgramCounter();
     }
 
-
     protected int readWord(int address) {
         int lo = readByte(address);
         int hi = readByte((address + 1) & 0xFFFFFF);
         return lo | (hi << 8);
     }
-    
+
     protected void writeWord(int address, int value) {
         writeByte(address, value & 0xFF);
         writeByte((address + 1) & 0xFFFFFF, (value >> 8) & 0xFF);
@@ -194,13 +213,13 @@ public abstract class Processor extends Device {
 
     @Override
     public int readByte(int address) {
-        boardAccess(memory,address,false,false);
+        boardAccess(memory, address, false, false);
         return memory.readByte(address);
     }
 
     @Override
     public int writeByte(int address, int value) {
-        boardAccess(memory,address,true,false);
+        boardAccess(memory, address, true, false);
         return memory.writeByte(address, value);
     }
 
@@ -208,7 +227,7 @@ public abstract class Processor extends Device {
         int result = 0xff;
         for (int i = 0; i < inputDevice.length; i++) {
             result &= inputDevice[i].readPort(port);
-            boardPort(inputDevice[i],port,false);
+            boardPort(inputDevice[i], port, false);
         }
         return result;
     }
@@ -217,7 +236,7 @@ public abstract class Processor extends Device {
         int result = 0xffff;
         for (int i = 0; i < inputDevice.length; i++) {
             result &= inputDevice[i].readPortWord(port);
-            boardPort(inputDevice[i],port,false);
+            boardPort(inputDevice[i], port, false);
         }
         return result & 0xffff;
     }
@@ -226,7 +245,7 @@ public abstract class Processor extends Device {
         int result = 0xffffffff;
         for (int i = 0; i < inputDevice.length; i++) {
             result &= inputDevice[i].readPortDword(port);
-            boardPort(inputDevice[i],port,false);
+            boardPort(inputDevice[i], port, false);
         }
         return result;
     }
@@ -234,21 +253,21 @@ public abstract class Processor extends Device {
     public final void out(int port, int value) {
         for (int i = 0; i < outputDevice.length; i++) {
             outputDevice[i].writePort(port, value);
-            boardPort(outputDevice[i],port,true);
+            boardPort(outputDevice[i], port, true);
         }
     }
 
     public final void out16(int port, int value) {
         for (int i = 0; i < outputDevice.length; i++) {
             outputDevice[i].writePortWord(port, value);
-            boardPort(outputDevice[i],port,true);
+            boardPort(outputDevice[i], port, true);
         }
     }
 
     public final void out32(int port, int value) {
         for (int i = 0; i < outputDevice.length; i++) {
             outputDevice[i].writePortDword(port, value);
-            boardPort(outputDevice[i],port,true);
+            boardPort(outputDevice[i], port, true);
         }
     }
 
@@ -269,7 +288,8 @@ public abstract class Processor extends Device {
     }
 
     public final void addOutputDeviceMapping(DeviceMapping value) {
-        outputDevice = (DeviceMapping[]) Util.arrayInsert(outputDevice, outputDevice.length, 1, value);
+        outputDevice =
+                (DeviceMapping[]) Util.arrayInsert(outputDevice, outputDevice.length, 1, value);
     }
 
     public final void removeOutputDeviceMapping(DeviceMapping value) {
@@ -309,9 +329,7 @@ public abstract class Processor extends Device {
     // =====================================================
     // Breakpoint-Management
     // =====================================================
-    /**
-     * Fügt einen Breakpoint hinzu
-     */
+    /** Fügt einen Breakpoint hinzu */
     public void addBreakpoint(Breakpoint bp) {
         Breakpoint[] newArray = new Breakpoint[breakPoints.length + 1];
         System.arraycopy(breakPoints, 0, newArray, 0, breakPoints.length);
@@ -322,9 +340,7 @@ public abstract class Processor extends Device {
         breakMap[index] = (byte) (breakMap[index] + 1);
     }
 
-    /**
-     * Entfernt einen Breakpoint
-     */
+    /** Entfernt einen Breakpoint */
     public void removeBreakpoint(Breakpoint bp) {
         int index = -1;
         for (int i = 0; i < breakPoints.length; i++) {
@@ -342,8 +358,8 @@ public abstract class Processor extends Device {
             }
 
             if (index < breakPoints.length - 1) {
-                System.arraycopy(breakPoints, index + 1, newArray, index,
-                        breakPoints.length - index - 1);
+                System.arraycopy(
+                        breakPoints, index + 1, newArray, index, breakPoints.length - index - 1);
             }
 
             breakPoints = newArray;
@@ -360,9 +376,7 @@ public abstract class Processor extends Device {
         }
     }
 
-    /**
-     * Entfernt alle Breakpoints
-     */
+    /** Entfernt alle Breakpoints */
     public void removeAllBreakpoints() {
         breakPoints = new Breakpoint[0];
         for (int i = 0; i < breakMap.length; i++) {
@@ -371,24 +385,19 @@ public abstract class Processor extends Device {
         lastBreakpointAddress = -1;
     }
 
-    /**
-     * Gibt alle Breakpoints zurück
-     */
+    /** Gibt alle Breakpoints zurück */
     public Breakpoint[] getBreakpoints() {
         return breakPoints;
     }
 
-    /**
-     * Prüft ob an einer Adresse ein User-Breakpoint existiert
-     */
+    /** Prüft ob an einer Adresse ein User-Breakpoint existiert */
     public boolean hasBreakpointAt(int address) {
         if (breakMap[address & BREAK_MAP_MASK] == 0) {
             return false;
         }
 
         for (int i = 0; i < breakPoints.length; i++) {
-            if (breakPoints[i].address == address
-                    && (breakPoints[i].type & Breakpoint.USER) != 0) {
+            if (breakPoints[i].address == address && (breakPoints[i].type & Breakpoint.USER) != 0) {
                 return true;
             }
         }
@@ -396,8 +405,8 @@ public abstract class Processor extends Device {
     }
 
     /**
-     * Prüft ob an der Adresse ein Breakpoint ist und stoppt ggf. Gibt true
-     * zurück wenn gestoppt wurde.
+     * Prüft ob an der Adresse ein Breakpoint ist und stoppt ggf. Gibt true zurück wenn gestoppt
+     * wurde.
      */
     protected boolean checkBreakpoint(int address) {
         // Schneller Check über breakMap

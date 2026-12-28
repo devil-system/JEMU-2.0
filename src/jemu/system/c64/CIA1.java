@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      CIA 1 for C64 - handles keyboard and joystick.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c64;
 
 import jemu.core.device.io.M6526;
@@ -5,21 +15,20 @@ import jemu.core.device.io.M6526;
 /**
  * CIA 1 for C64 - handles keyboard and joystick.
  *
- * Port mapping on real C64 hardware: - Port A ($DC00): Keyboard column select
- * (output) + Joystick 2 (input bits 0-4) - Port B ($DC01): Keyboard row read
- * (input) + Joystick 1 (input bits 0-4)
+ * <p>Port mapping on real C64 hardware: - Port A ($DC00): Keyboard column select (output) +
+ * Joystick 2 (input bits 0-4) - Port B ($DC01): Keyboard row read (input) + Joystick 1 (input bits
+ * 0-4)
  *
- * IMPORTANT: Joystick Port 2 is on CIA Port A, Joystick Port 1 is on CIA Port
- * B! This is correct C64 hardware behavior - the joystick port numbers are
- * "backwards" compared to the CIA port letters.
+ * <p>IMPORTANT: Joystick Port 2 is on CIA Port A, Joystick Port 1 is on CIA Port B! This is correct
+ * C64 hardware behavior - the joystick port numbers are "backwards" compared to the CIA port
+ * letters.
  *
- * When reading Port B for keyboard scanning: - The keyboard matrix result is
- * ANDed with the Joystick 1 state - This means joystick 1 movements can "ghost"
- * as key presses - This is real hardware behavior and is why most games use
- * Joystick 2
+ * <p>When reading Port B for keyboard scanning: - The keyboard matrix result is ANDed with the
+ * Joystick 1 state - This means joystick 1 movements can "ghost" as key presses - This is real
+ * hardware behavior and is why most games use Joystick 2
  *
- * When reading Port A: - Joystick 2 pulls down bits 0-4 regardless of DDR
- * settings - The keyboard column output is also on Port A
+ * <p>When reading Port A: - Joystick 2 pulls down bits 0-4 regardless of DDR settings - The
+ * keyboard column output is also on Port A
  */
 public class CIA1 extends M6526 {
 
@@ -37,10 +46,10 @@ public class CIA1 extends M6526 {
         this.keyboard = kb;
 
         // Port A: Keyboard columns (output) + Joystick 2 (input on same lines)
-        ports[PORT_A].setPortMode(0xff);  // All outputs initially
+        ports[PORT_A].setPortMode(0xff); // All outputs initially
 
         // Port B: Keyboard rows (input) + Joystick 1 (input)
-        ports[PORT_B].setPortMode(0x00);  // All inputs
+        ports[PORT_B].setPortMode(0x00); // All inputs
     }
 
     @Override
@@ -67,52 +76,51 @@ public class CIA1 extends M6526 {
         }
 
         if (debugEnabled) {
-            System.out.println("CIA: ICR read, returning $"
-                    + String.format("%02X", result));
+            System.out.println("CIA: ICR read, returning $" + String.format("%02X", result));
         }
 
         return result;
     }
 
-@Override
-protected void timerAUnderflow() {
-    if (DEBUG_IRQ) {
-        irqCount++;
+    @Override
+    protected void timerAUnderflow() {
+        if (DEBUG_IRQ) {
+            irqCount++;
+        }
+
+        underflowA = true;
+        flipflopA = !flipflopA;
+
+        // Interrupt-Flag setzen
+        icrData |= INT_TIMERA;
+
+        // Wenn Maskiert ? IRQ anfordern
+        if ((icrMask & INT_TIMERA) != 0) {
+            icrData |= INT_ANY;
+            irqNext = true;
+        }
+
+        clockSerialShift();
+        timerA = latchA;
+
+        // One-shot?
+        if ((cra & CR_RUNMODE) != 0) {
+            cra &= ~CR_START;
+            // A one-shot stops at underflow; do not add a deferred reload cycle.
+            stateA = T_STOP;
+        } else {
+            // Reload hold after decrement-edge zero detection: period latch+1.
+            stateA = T_LOAD_COUNT;
+        }
     }
-
-    underflowA = true;
-    flipflopA = !flipflopA;
-
-    // Interrupt-Flag setzen
-    icrData |= INT_TIMERA;
-
-    // Wenn Maskiert ? IRQ anfordern
-    if ((icrMask & INT_TIMERA) != 0) {
-        icrData |= INT_ANY;
-        irqNext = true;
-    }
-
-    clockSerialShift();
-    timerA = latchA;
-
-    // One-shot?
-    if ((cra & CR_RUNMODE) != 0) {
-        cra &= ~CR_START;
-        // A one-shot stops at underflow; do not add a deferred reload cycle.
-        stateA = T_STOP;
-    } else {
-        // Reload hold after decrement-edge zero detection: period latch+1.
-        stateA = T_LOAD_COUNT;
-    }
-}
 
     @Override
     public int readPort(int port) {
         switch (port & 0x0F) {
-            case 0x00:  // PRA - Port A ($DC00): Keyboard columns + Joystick 2
+            case 0x00: // PRA - Port A ($DC00): Keyboard columns + Joystick 2
                 return readPortA();
 
-            case 0x01:  // PRB - Port B ($DC01): Keyboard rows + Joystick 1
+            case 0x01: // PRB - Port B ($DC01): Keyboard rows + Joystick 1
                 return readPortB();
 
             default:
@@ -123,13 +131,14 @@ protected void timerAUnderflow() {
     @Override
     public void writePort(int port, int value) {
         switch (port & 0x0F) {
-            case 0x00:  // PRA - Keyboard column selection
+            case 0x00: // PRA - Keyboard column selection
                 ports[PORT_A].write(value);
                 if (keyboard != null) {
                     // Pass the written value combined with Joystick 2 state
                     // Joystick 2 on Port A can pull lines low even when DDR is output
                     int effective = value;
-                    if (keyboard.getJoystick() != null && keyboard.getJoystick().isEnabled(Joystick.PORT_2)) {
+                    if (keyboard.getJoystick() != null
+                            && keyboard.getJoystick().isEnabled(Joystick.PORT_2)) {
                         int joy2 = keyboard.getJoystick().getState(Joystick.PORT_2);
                         effective &= joy2 | 0xe0;
                     }
@@ -137,7 +146,7 @@ protected void timerAUnderflow() {
                 }
                 break;
 
-            case 0x01:  // PRB - Reverse keyboard row selection
+            case 0x01: // PRB - Reverse keyboard row selection
                 ports[PORT_B].write(value);
                 if (keyboard != null) {
                     keyboard.writePort(port, value);
@@ -153,12 +162,11 @@ protected void timerAUnderflow() {
     /**
      * Read Port A ($DC00): Keyboard columns + Joystick 2.
      *
-     * Port A is normally OUTPUT for keyboard scanning (column select), but
-     * Joystick 2 directly pulls down bits 0-4 regardless of DDR.
+     * <p>Port A is normally OUTPUT for keyboard scanning (column select), but Joystick 2 directly
+     * pulls down bits 0-4 regardless of DDR.
      *
-     * Some programs read Port A back to detect Joystick 2. The value read is:
-     * (output latch & DDR) | (external input & ~DDR) But joystick lines can
-     * always pull bits low.
+     * <p>Some programs read Port A back to detect Joystick 2. The value read is: (output latch &
+     * DDR) | (external input & ~DDR) But joystick lines can always pull bits low.
      */
     protected int readPortA() {
         int data = 0x0ff;
@@ -171,7 +179,8 @@ protected void timerAUnderflow() {
         if (reverseScan && keyboard != null) {
             data &= keyboard.readPortAKeyboard();
         } else {
-            if (keyboard != null && keyboard.getJoystick() != null
+            if (keyboard != null
+                    && keyboard.getJoystick() != null
                     && keyboard.getJoystick().isEnabled(Joystick.PORT_2)) {
                 int joy2 = keyboard.getJoystick().getState(Joystick.PORT_2);
                 data &= joy2 | 0xe0;
@@ -184,18 +193,16 @@ protected void timerAUnderflow() {
     /**
      * Read Port B ($DC01): Keyboard rows + Joystick 1.
      *
-     * This is the main keyboard reading port. The value written to Port A
-     * selects which columns to scan, and Port B returns which rows have keys
-     * pressed in those columns.
+     * <p>This is the main keyboard reading port. The value written to Port A selects which columns
+     * to scan, and Port B returns which rows have keys pressed in those columns.
      *
-     * Joystick 1 (directly connected to Port B bits 0-4) ALWAYS pulls its bits
-     * low, which means joystick 1 movements can appear as key presses. This is
-     * real C64 hardware behavior and is the reason most C64 games default to
-     * Joystick Port 2.
+     * <p>Joystick 1 (directly connected to Port B bits 0-4) ALWAYS pulls its bits low, which means
+     * joystick 1 movements can appear as key presses. This is real C64 hardware behavior and is the
+     * reason most C64 games default to Joystick Port 2.
      *
-     * To prevent unwanted key ghosting in our emulation, when a joystick port
-     * is enabled, we ensure the key events for mapped keys don't reach the
-     * keyboard matrix (handled in Keyboard class).
+     * <p>To prevent unwanted key ghosting in our emulation, when a joystick port is enabled, we
+     * ensure the key events for mapped keys don't reach the keyboard matrix (handled in Keyboard
+     * class).
      */
     protected int readPortB() {
         int data = 0xff;
@@ -211,10 +218,11 @@ protected void timerAUnderflow() {
 
         // 3. Joystick 1 NUR wenn KEIN Keyboard-Scan aktiv
         if (!keyboardScanActive) {
-            if (keyboard != null && keyboard.getJoystick() != null
+            if (keyboard != null
+                    && keyboard.getJoystick() != null
                     && keyboard.getJoystick().isEnabled(Joystick.PORT_1)) {
                 int joy1 = keyboard.getJoystick().getState(Joystick.PORT_1);
-                data &= joy1 | 0xe0;  // Nur Bits 0-4
+                data &= joy1 | 0xe0; // Nur Bits 0-4
             }
         }
 

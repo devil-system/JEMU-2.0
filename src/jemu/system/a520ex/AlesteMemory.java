@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Aleste 520EX Memory system.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // a520ex/AlesteMemory.java
 package jemu.system.a520ex;
 
@@ -5,43 +15,40 @@ import jemu.core.device.memory.*;
 
 /**
  * Aleste 520EX Memory system.
- * 
- * Features:
- * - 512KB RAM (32 x 16KB pages)
- * - Standard CPC128 banking mode (when MAPMOD=0)
- * - Aleste flat mapper mode (when MAPMOD=1): 4 independent 16KB page registers
- * - Lower ROM (16KB at 0x0000)
- * - Upper ROM slots (16KB at 0xC000)
+ *
+ * <p>Features: - 512KB RAM (32 x 16KB pages) - Standard CPC128 banking mode (when MAPMOD=0) -
+ * Aleste flat mapper mode (when MAPMOD=1): 4 independent 16KB page registers - Lower ROM (16KB at
+ * 0x0000) - Upper ROM slots (16KB at 0xC000)
  */
 public class AlesteMemory extends DynamicMemory {
 
-    public static final int MAPPER_MASK = 0x1F;  // 5 bits = 32 pages = 512KB
-    public static final int RAM_SIZE = 512 * 1024;  // 512KB
-    public static final int PAGE_SIZE = 16384;       // 16KB pages
+    public static final int MAPPER_MASK = 0x1F; // 5 bits = 32 pages = 512KB
+    public static final int RAM_SIZE = 512 * 1024; // 512KB
+    public static final int PAGE_SIZE = 16384; // 16KB pages
 
     // Memory banks
-    protected static final int BASE_RAM    = 0;     // 512KB RAM
-    protected static final int BASE_LOWROM = 1;     // Lower ROM 16KB
-    protected static final int BASE_UPROM  = 2;     // 16 Upper ROM slots (2..17)
+    protected static final int BASE_RAM = 0; // 512KB RAM
+    protected static final int BASE_LOWROM = 1; // Lower ROM 16KB
+    protected static final int BASE_UPROM = 2; // 16 Upper ROM slots (2..17)
     protected static final int TOTAL_BANKS = 18;
 
     // Read/Write maps (8 x 8KB blocks)
-    protected int[] readMap  = new int[8];
+    protected int[] readMap = new int[8];
     protected int[] writeMap = new int[8];
 
     // State
-    protected boolean lower = false;          // Lower ROM enabled
-    protected boolean upper = false;          // Upper ROM enabled
-    protected int upperROM = -1;              // Selected upper ROM number
-    protected int bankRAM = -1;               // CPC RAM bank config (for non-MAPMOD)
-    protected boolean mapMode = false;        // MAPMOD: flat mapper mode
+    protected boolean lower = false; // Lower ROM enabled
+    protected boolean upper = false; // Upper ROM enabled
+    protected int upperROM = -1; // Selected upper ROM number
+    protected int bankRAM = -1; // CPC RAM bank config (for non-MAPMOD)
+    protected boolean mapMode = false; // MAPMOD: flat mapper mode
 
     // Aleste mapper pages (4 x 16KB)
     protected int[] mapperPages = new int[4];
 
     // CPC-compatible bank configurations
-    protected int[] baseRAM = new int[4];     // 4 x 16KB block addresses
-    protected int[] baseROM = new int[16];    // Upper ROM base addresses
+    protected int[] baseRAM = new int[4]; // 4 x 16KB block addresses
+    protected int[] baseROM = new int[16]; // Upper ROM base addresses
 
     // ROM state
     protected boolean lowerROMInserted = false;
@@ -247,29 +254,29 @@ public class AlesteMemory extends DynamicMemory {
             for (int n = 0; n < 4; n++) {
                 int addr = ramBase + (mapperPages[n] * PAGE_SIZE);
                 writeMap[n * 2 + 1] = (writeMap[n * 2] = addr) + 0x2000;
-                readMap[n * 2 + 1]  = (readMap[n * 2]  = addr) + 0x2000;
+                readMap[n * 2 + 1] = (readMap[n * 2] = addr) + 0x2000;
             }
         } else {
             // CPC-compatible mode
             // 0000-3FFF
             int addr = baseRAM[0];
             writeMap[1] = (writeMap[0] = addr) + 0x2000;
-            readMap[1]  = (readMap[0]  = addr) + 0x2000;
+            readMap[1] = (readMap[0] = addr) + 0x2000;
 
             // 4000-7FFF
             addr = baseRAM[1];
             writeMap[3] = (writeMap[2] = addr) + 0x2000;
-            readMap[3]  = (readMap[2]  = addr) + 0x2000;
+            readMap[3] = (readMap[2] = addr) + 0x2000;
 
             // 8000-BFFF
             addr = baseRAM[2];
             writeMap[5] = (writeMap[4] = addr) + 0x2000;
-            readMap[5]  = (readMap[4]  = addr) + 0x2000;
+            readMap[5] = (readMap[4] = addr) + 0x2000;
 
             // C000-FFFF
             addr = baseRAM[3];
             writeMap[7] = (writeMap[6] = addr) + 0x2000;
-            readMap[7]  = (readMap[6]  = addr) + 0x2000;
+            readMap[7] = (readMap[6] = addr) + 0x2000;
         }
 
         // Overlay ROMs (regardless of map mode)

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Processes emulated mouse input for Amiga 500.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 import java.awt.AWTException;
@@ -60,8 +70,9 @@ final class AmigaMouse extends Device implements MouseListener, MouseMotionListe
     private Cursor getInvisibleCursor() {
         if (invisibleCursor == null) {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            invisibleCursor = Toolkit.getDefaultToolkit().createCustomCursor(
-                    img, new Point(0, 0), "invisible");
+            invisibleCursor =
+                    Toolkit.getDefaultToolkit()
+                            .createCustomCursor(img, new Point(0, 0), "invisible");
         }
         return invisibleCursor;
     }
@@ -118,13 +129,11 @@ final class AmigaMouse extends Device implements MouseListener, MouseMotionListe
     }
 
     private static int drainAxis(int value) {
-        return Math.max(-COUNTS_PER_SCANLINE,
-                Math.min(COUNTS_PER_SCANLINE, value));
+        return Math.max(-COUNTS_PER_SCANLINE, Math.min(COUNTS_PER_SCANLINE, value));
     }
 
     private static int clampPending(int value) {
-        return Math.max(-MAX_PENDING_COUNTS,
-                Math.min(MAX_PENDING_COUNTS, value));
+        return Math.max(-MAX_PENDING_COUNTS, Math.min(MAX_PENDING_COUNTS, value));
     }
 
     int readPotInp() {
@@ -200,8 +209,7 @@ final class AmigaMouse extends Device implements MouseListener, MouseMotionListe
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
-    }
+    public void mouseClicked(MouseEvent e) {}
 
     @Override
     public void mouseEntered(MouseEvent e) {

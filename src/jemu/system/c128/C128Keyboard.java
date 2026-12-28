@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      C128 Keyboard — standalone (does not extend C64 Keyboard).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c128;
 
 import java.awt.event.KeyEvent;
@@ -6,23 +16,16 @@ import jemu.core.device.keyboard.MatrixKeyboard;
 /**
  * C128 Keyboard — standalone (does not extend C64 Keyboard).
  *
- * Contains the full C64 8×8 keyboard matrix plus C128-specific keys
- * (HELP, ESC, CAPS LOCK, 40/80 DISPLAY, etc.).
+ * <p>Contains the full C64 8×8 keyboard matrix plus C128-specific keys (HELP, ESC, CAPS LOCK, 40/80
+ * DISPLAY, etc.).
  *
- * The keyboard is an 8×8 matrix scanned via CIA1:
- * - Port A (output): Column selection + Joystick 2
- * - Port B (input):  Row data + Joystick 1
+ * <p>The keyboard is an 8×8 matrix scanned via CIA1: - Port A (output): Column selection + Joystick
+ * 2 - Port B (input): Row data + Joystick 1
  *
- * C64/C128 Keyboard Matrix:
- *         Col 0   Col 1   Col 2   Col 3   Col 4   Col 5   Col 6   Col 7
- * Row 0:  DEL     RETURN  CRS→    F7      F1      F3      F5      CRS↓
- * Row 1:  3       W       A       4       Z       S       E       LSHFT
- * Row 2:  5       R       D       6       C       F       T       X
- * Row 3:  7       Y       G       8       B       H       U       V
- * Row 4:  9       I       J       0       M       K       O       N
- * Row 5:  +       P       L       -       .       :       @       ,
- * Row 6:  £       *       ;       HOME    RSHFT   =       ↑       /
- * Row 7:  1       ←       CTRL    2       SPACE   C=      Q       STOP
+ * <p>C64/C128 Keyboard Matrix: Col 0 Col 1 Col 2 Col 3 Col 4 Col 5 Col 6 Col 7 Row 0: DEL RETURN
+ * CRS→ F7 F1 F3 F5 CRS↓ Row 1: 3 W A 4 Z S E LSHFT Row 2: 5 R D 6 C F T X Row 3: 7 Y G 8 B H U V
+ * Row 4: 9 I J 0 M K O N Row 5: + P L - . : @ , Row 6: £ * ; HOME RSHFT = ↑ / Row 7: 1 ← CTRL 2
+ * SPACE C= Q STOP
  */
 public class C128Keyboard extends MatrixKeyboard {
 
@@ -34,12 +37,12 @@ public class C128Keyboard extends MatrixKeyboard {
     protected static final int AUTO_SHIFT = 1024;
 
     // C128-specific virtual key codes (above normal VK range)
-    public static final int KEY_HELP    = 0x1000;
-    public static final int KEY_CAPS    = 0x1001;
-    public static final int KEY_4080    = 0x1002;
+    public static final int KEY_HELP = 0x1000;
+    public static final int KEY_CAPS = 0x1001;
+    public static final int KEY_4080 = 0x1002;
     public static final int KEY_RESTORE = 0x1003;
     public static final int KEY_RUNSTOP = 0x1004;
-    public static final int KEY_ESC     = 0x1005;
+    public static final int KEY_ESC = 0x1005;
 
     // ================================================================
     //  Matrix state
@@ -62,9 +65,9 @@ public class C128Keyboard extends MatrixKeyboard {
     // ================================================================
     //  Shift / auto-shift tracking
     // ================================================================
-    protected int     keyShift     = 0;
+    protected int keyShift = 0;
     protected boolean shiftPressed = false;
-    protected boolean ctrlPressed  = false;
+    protected boolean ctrlPressed = false;
 
     // ================================================================
     //  Key table: [keyCode] → { row, col, flags }
@@ -72,24 +75,49 @@ public class C128Keyboard extends MatrixKeyboard {
     protected int[][] keytable = new int[1024][3];
 
     /**
-     * Default key mapping definition.
-     * Each entry: { hostKeyCode, matrixRow, matrixCol, flags }.
+     * Default key mapping definition. Each entry: { hostKeyCode, matrixRow, matrixCol, flags }.
      * Based on a US/English keyboard layout.
      */
     protected static final int[][] KEYTABLE_DEF = {
         // Letters A–Z
-        {'A', 1, 2, 0}, {'B', 3, 4, 0}, {'C', 2, 4, 0}, {'D', 2, 2, 0},
-        {'E', 1, 6, 0}, {'F', 2, 5, 0}, {'G', 3, 2, 0}, {'H', 3, 5, 0},
-        {'I', 4, 1, 0}, {'J', 4, 2, 0}, {'K', 4, 5, 0}, {'L', 5, 2, 0},
-        {'M', 4, 4, 0}, {'N', 4, 7, 0}, {'O', 4, 6, 0}, {'P', 5, 1, 0},
-        {'Q', 7, 6, 0}, {'R', 2, 1, 0}, {'S', 1, 5, 0}, {'T', 2, 6, 0},
-        {'U', 3, 6, 0}, {'V', 3, 7, 0}, {'W', 1, 1, 0}, {'X', 2, 7, 0},
-        {'Y', 3, 1, 0}, {'Z', 1, 4, 0},
+        {'A', 1, 2, 0},
+        {'B', 3, 4, 0},
+        {'C', 2, 4, 0},
+        {'D', 2, 2, 0},
+        {'E', 1, 6, 0},
+        {'F', 2, 5, 0},
+        {'G', 3, 2, 0},
+        {'H', 3, 5, 0},
+        {'I', 4, 1, 0},
+        {'J', 4, 2, 0},
+        {'K', 4, 5, 0},
+        {'L', 5, 2, 0},
+        {'M', 4, 4, 0},
+        {'N', 4, 7, 0},
+        {'O', 4, 6, 0},
+        {'P', 5, 1, 0},
+        {'Q', 7, 6, 0},
+        {'R', 2, 1, 0},
+        {'S', 1, 5, 0},
+        {'T', 2, 6, 0},
+        {'U', 3, 6, 0},
+        {'V', 3, 7, 0},
+        {'W', 1, 1, 0},
+        {'X', 2, 7, 0},
+        {'Y', 3, 1, 0},
+        {'Z', 1, 4, 0},
 
         // Numbers 0–9
-        {'0', 4, 3, 0}, {'1', 7, 0, 0}, {'2', 7, 3, 0}, {'3', 1, 0, 0},
-        {'4', 1, 3, 0}, {'5', 2, 0, 0}, {'6', 2, 3, 0}, {'7', 3, 0, 0},
-        {'8', 3, 3, 0}, {'9', 4, 0, 0},
+        {'0', 4, 3, 0},
+        {'1', 7, 0, 0},
+        {'2', 7, 3, 0},
+        {'3', 1, 0, 0},
+        {'4', 1, 3, 0},
+        {'5', 2, 0, 0},
+        {'6', 2, 3, 0},
+        {'7', 3, 0, 0},
+        {'8', 3, 3, 0},
+        {'9', 4, 0, 0},
 
         // Basic keys
         {'\n', 0, 1, 0},
@@ -98,22 +126,36 @@ public class C128Keyboard extends MatrixKeyboard {
         {'\r', 0, 1, 0},
 
         // Punctuation — US keyboard layout
-        {',', 5, 7, 0}, {'.', 5, 4, 0}, {'/', 6, 7, 0},
-        {';', 5, 5, 0}, {'\'', 6, 2, 0}, {'[', 5, 6, 0},
-        {']', 6, 1, 0}, {'\\', 6, 5, 0}, {'`', 7, 1, 0},
-        {'-', 5, 0, 0}, {'=', 5, 3, 0},
+        {',', 5, 7, 0},
+        {'.', 5, 4, 0},
+        {'/', 6, 7, 0},
+        {';', 5, 5, 0},
+        {'\'', 6, 2, 0},
+        {'[', 5, 6, 0},
+        {']', 6, 1, 0},
+        {'\\', 6, 5, 0},
+        {'`', 7, 1, 0},
+        {'-', 5, 0, 0},
+        {'=', 5, 3, 0},
 
         // VK codes for punctuation
-        {KeyEvent.VK_COMMA, 5, 7, 0}, {KeyEvent.VK_PERIOD, 5, 4, 0},
-        {KeyEvent.VK_SLASH, 6, 7, 0}, {KeyEvent.VK_SEMICOLON, 5, 5, 0},
-        {KeyEvent.VK_QUOTE, 6, 2, 0}, {KeyEvent.VK_OPEN_BRACKET, 5, 6, 0},
-        {KeyEvent.VK_CLOSE_BRACKET, 6, 1, 0}, {KeyEvent.VK_BACK_SLASH, 6, 5, 0},
-        {KeyEvent.VK_BACK_QUOTE, 7, 1, 0}, {KeyEvent.VK_MINUS, 5, 0, 0},
+        {KeyEvent.VK_COMMA, 5, 7, 0},
+        {KeyEvent.VK_PERIOD, 5, 4, 0},
+        {KeyEvent.VK_SLASH, 6, 7, 0},
+        {KeyEvent.VK_SEMICOLON, 5, 5, 0},
+        {KeyEvent.VK_QUOTE, 6, 2, 0},
+        {KeyEvent.VK_OPEN_BRACKET, 5, 6, 0},
+        {KeyEvent.VK_CLOSE_BRACKET, 6, 1, 0},
+        {KeyEvent.VK_BACK_SLASH, 6, 5, 0},
+        {KeyEvent.VK_BACK_QUOTE, 7, 1, 0},
+        {KeyEvent.VK_MINUS, 5, 0, 0},
         {KeyEvent.VK_EQUALS, 5, 3, 0},
 
         // Numpad
-        {KeyEvent.VK_SUBTRACT, 5, 3, 0}, {KeyEvent.VK_DIVIDE, 6, 7, 0},
-        {KeyEvent.VK_MULTIPLY, 6, 1, 0}, {KeyEvent.VK_ADD, 5, 0, 0},
+        {KeyEvent.VK_SUBTRACT, 5, 3, 0},
+        {KeyEvent.VK_DIVIDE, 6, 7, 0},
+        {KeyEvent.VK_MULTIPLY, 6, 1, 0},
+        {KeyEvent.VK_ADD, 5, 0, 0},
         {KeyEvent.VK_DECIMAL, 5, 4, 0},
 
         // Special characters with auto-shift
@@ -147,10 +189,10 @@ public class C128Keyboard extends MatrixKeyboard {
         {KeyEvent.VK_INSERT, 6, 0, 0},
 
         // C128-specific keys
-        {KeyEvent.VK_ESCAPE, 7, 7, 0},          // ESC → RUN/STOP position
-        {KeyEvent.VK_CONTROL, 7, 5, 0},          // CTRL
-        {KeyEvent.VK_CAPS_LOCK, 6, 4, 0},        // CAPS LOCK
-        {KeyEvent.VK_PAUSE, 0, 0, 0},            // RESTORE → Pause
+        {KeyEvent.VK_ESCAPE, 7, 7, 0}, // ESC → RUN/STOP position
+        {KeyEvent.VK_CONTROL, 7, 5, 0}, // CTRL
+        {KeyEvent.VK_CAPS_LOCK, 6, 4, 0}, // CAPS LOCK
+        {KeyEvent.VK_PAUSE, 0, 0, 0}, // RESTORE → Pause
     };
 
     // ================================================================
@@ -174,9 +216,9 @@ public class C128Keyboard extends MatrixKeyboard {
         for (int[] def : KEYTABLE_DEF) {
             int key = def[0];
             if (key >= 0 && key < keytable.length) {
-                keytable[key][0] = def[1];   // row
-                keytable[key][1] = def[2];   // col
-                keytable[key][2] = def[3];   // flags
+                keytable[key][0] = def[1]; // row
+                keytable[key][1] = def[2]; // col
+                keytable[key][2] = def[3]; // flags
             }
         }
 
@@ -187,8 +229,13 @@ public class C128Keyboard extends MatrixKeyboard {
     //  Joystick
     // ================================================================
 
-    public void setJoystick(C128Joystick joy) { this.joystick = joy; }
-    public C128Joystick getJoystick()          { return joystick; }
+    public void setJoystick(C128Joystick joy) {
+        this.joystick = joy;
+    }
+
+    public C128Joystick getJoystick() {
+        return joystick;
+    }
 
     // ================================================================
     //  MatrixKeyboard callback
@@ -209,8 +256,8 @@ public class C128Keyboard extends MatrixKeyboard {
 
     @Override
     public void keyPressed(int keyCode, int keyLocation) {
-        if (keyCode == KeyEvent.VK_SHIFT)   shiftPressed = true;
-        if (keyCode == KeyEvent.VK_CONTROL) ctrlPressed  = true;
+        if (keyCode == KeyEvent.VK_SHIFT) shiftPressed = true;
+        if (keyCode == KeyEvent.VK_CONTROL) ctrlPressed = true;
 
         if (joystick != null) joystick.keyPressed(keyCode, keyLocation);
         if (isJoystickKey(keyCode, keyLocation)) return;
@@ -220,8 +267,8 @@ public class C128Keyboard extends MatrixKeyboard {
 
     @Override
     public void keyReleased(int keyCode, int keyLocation) {
-        if (keyCode == KeyEvent.VK_SHIFT)   shiftPressed = false;
-        if (keyCode == KeyEvent.VK_CONTROL) ctrlPressed  = false;
+        if (keyCode == KeyEvent.VK_SHIFT) shiftPressed = false;
+        if (keyCode == KeyEvent.VK_CONTROL) ctrlPressed = false;
 
         if (joystick != null) joystick.keyReleased(keyCode, keyLocation);
         if (isJoystickKey(keyCode, keyLocation)) return;
@@ -241,7 +288,7 @@ public class C128Keyboard extends MatrixKeyboard {
 
         int maprow = keytable[key][0];
         int mapcol = keytable[key][1];
-        int flags  = keytable[key][2];
+        int flags = keytable[key][2];
         if (maprow == -1 || mapcol == -1) return;
 
         // Auto-shift
@@ -262,7 +309,7 @@ public class C128Keyboard extends MatrixKeyboard {
 
         int maprow = keytable[key][0];
         int mapcol = keytable[key][1];
-        int flags  = keytable[key][2];
+        int flags = keytable[key][2];
         if (maprow == -1 || mapcol == -1) return;
 
         // Auto-shift
@@ -271,7 +318,7 @@ public class C128Keyboard extends MatrixKeyboard {
             if (keyShift == 0) releaseKey(1, 7);
         } else if (key == KeyEvent.VK_SHIFT) {
             keyShift--;
-            if (keyShift > 0) return;   // auto-shift still active
+            if (keyShift > 0) return; // auto-shift still active
         }
 
         releaseKey(maprow, mapcol);
@@ -304,17 +351,13 @@ public class C128Keyboard extends MatrixKeyboard {
     //  CIA1 port interface
     // ================================================================
 
-    /**
-     * CIA1 Port A write (column selection) / Port B write (reverse scan).
-     */
+    /** CIA1 Port A write (column selection) / Port B write (reverse scan). */
     public void writePort(int port, int value) {
         if ((port & 1) == 0) rows = value;
-        else                  reverseRows = value;
+        else reverseRows = value;
     }
 
-    /**
-     * CIA1 Port B keyboard row read.
-     */
+    /** CIA1 Port B keyboard row read. */
     public int readPort(int port) {
         return readColumnsForRowMask(rows);
     }
@@ -322,9 +365,9 @@ public class C128Keyboard extends MatrixKeyboard {
     /**
      * Read CIA1 Port B rows for the given Port A column-select mask.
      *
-     * CIA1 Port A selects keyboard columns (active low), CIA1 Port B returns
-     * row bits (active low). Internally bytes[] is stored by row, so this
-     * method performs the hardware-direction transpose explicitly.
+     * <p>CIA1 Port A selects keyboard columns (active low), CIA1 Port B returns row bits (active
+     * low). Internally bytes[] is stored by row, so this method performs the hardware-direction
+     * transpose explicitly.
      */
     public int readRowsForColumnMask(int columnMask) {
         int result = 0xFF;
@@ -343,16 +386,12 @@ public class C128Keyboard extends MatrixKeyboard {
         return result;
     }
 
-    /**
-     * Reverse-scan read (CIA1 Port A, keyboard contribution).
-     */
+    /** Reverse-scan read (CIA1 Port A, keyboard contribution). */
     public int readPortAKeyboard() {
         return readRowsForColumnMask(reverseRows);
     }
 
-    /**
-     * Read CIA1 Port A columns for the given Port B row-select mask.
-     */
+    /** Read CIA1 Port A columns for the given Port B row-select mask. */
     public int readColumnsForRowMask(int rowMask) {
         int result = 0xFF;
         rowMask &= 0xFF;
@@ -382,25 +421,19 @@ public class C128Keyboard extends MatrixKeyboard {
         return (v & (v - 1)) != 0;
     }
 
-    /**
-     * Joystick 2 state for CIA1 Port A reading.
-     */
+    /** Joystick 2 state for CIA1 Port A reading. */
     public int readPortA() {
         int result = 0xFF;
         if (joystick != null) result &= joystick.getState(C128Joystick.PORT_2);
         return result;
     }
 
-    /**
-     * Joystick 1 state for CIA1 Port B reading.
-     */
+    /** Joystick 1 state for CIA1 Port B reading. */
     public int getJoystick1State() {
         return joystick != null ? joystick.getState(C128Joystick.PORT_1) : 0xFF;
     }
 
-    /**
-     * Joystick 2 state for CIA1 Port A reading.
-     */
+    /** Joystick 2 state for CIA1 Port A reading. */
     public int getJoystick2State() {
         return joystick != null ? joystick.getState(C128Joystick.PORT_2) : 0xFF;
     }
@@ -410,17 +443,20 @@ public class C128Keyboard extends MatrixKeyboard {
     // ================================================================
 
     public void pressKey(int row, int col) {
-        if (row >= 0 && row < 8 && col >= 0 && col < 8)
-            bytes[row] &= ~(1 << col);
+        if (row >= 0 && row < 8 && col >= 0 && col < 8) bytes[row] &= ~(1 << col);
     }
 
     public void releaseKey(int row, int col) {
-        if (row >= 0 && row < 8 && col >= 0 && col < 8)
-            bytes[row] |= (1 << col);
+        if (row >= 0 && row < 8 && col >= 0 && col < 8) bytes[row] |= (1 << col);
     }
 
-    public void pressShift()   { bytes[1] &= ~(1 << 7); }
-    public void releaseShift() { bytes[1] |=  (1 << 7); }
+    public void pressShift() {
+        bytes[1] &= ~(1 << 7);
+    }
+
+    public void releaseShift() {
+        bytes[1] |= (1 << 7);
+    }
 
     // ================================================================
     //  Programmatic typing
@@ -428,23 +464,37 @@ public class C128Keyboard extends MatrixKeyboard {
 
     /**
      * Type a single character programmatically.
+     *
      * @return true if the character was recognised.
      */
     public boolean typeChar(char c) {
         int row = -1, col = -1;
         boolean shift = false;
 
-        if (c >= 'A' && c <= 'Z') { shift = true; c = (char)(c + 32); }
+        if (c >= 'A' && c <= 'Z') {
+            shift = true;
+            c = (char) (c + 32);
+        }
 
         if (c >= 'a' && c <= 'z') {
             int[] rc = letterRowCol(c);
-            if (rc != null) { row = rc[0]; col = rc[1]; }
+            if (rc != null) {
+                row = rc[0];
+                col = rc[1];
+            }
         } else if (c >= '0' && c <= '9') {
             int[] rc = digitRowCol(c);
-            if (rc != null) { row = rc[0]; col = rc[1]; }
+            if (rc != null) {
+                row = rc[0];
+                col = rc[1];
+            }
         } else {
             int[] rc = symbolRowCol(c);
-            if (rc != null) { row = rc[0]; col = rc[1]; shift = rc[2] != 0; }
+            if (rc != null) {
+                row = rc[0];
+                col = rc[1];
+                shift = rc[2] != 0;
+            }
         }
 
         if (row >= 0) {
@@ -455,24 +505,35 @@ public class C128Keyboard extends MatrixKeyboard {
         return false;
     }
 
-    /**
-     * Release a typed character.
-     */
+    /** Release a typed character. */
     public void releaseTypedChar(char c) {
         int row = -1, col = -1;
         boolean shift = false;
 
-        if (c >= 'A' && c <= 'Z') { shift = true; c = (char)(c + 32); }
+        if (c >= 'A' && c <= 'Z') {
+            shift = true;
+            c = (char) (c + 32);
+        }
 
         if (c >= 'a' && c <= 'z') {
             int[] rc = letterRowCol(c);
-            if (rc != null) { row = rc[0]; col = rc[1]; }
+            if (rc != null) {
+                row = rc[0];
+                col = rc[1];
+            }
         } else if (c >= '0' && c <= '9') {
             int[] rc = digitRowCol(c);
-            if (rc != null) { row = rc[0]; col = rc[1]; }
+            if (rc != null) {
+                row = rc[0];
+                col = rc[1];
+            }
         } else {
             int[] rc = symbolRowCol(c);
-            if (rc != null) { row = rc[0]; col = rc[1]; shift = rc[2] != 0; }
+            if (rc != null) {
+                row = rc[0];
+                col = rc[1];
+                shift = rc[2] != 0;
+            }
         }
 
         if (row >= 0) {
@@ -492,64 +553,148 @@ public class C128Keyboard extends MatrixKeyboard {
 
     private int[] letterRowCol(char c) {
         switch (c) {
-            case 'a': return new int[]{1,2}; case 'b': return new int[]{3,4};
-            case 'c': return new int[]{2,4}; case 'd': return new int[]{2,2};
-            case 'e': return new int[]{1,6}; case 'f': return new int[]{2,5};
-            case 'g': return new int[]{3,2}; case 'h': return new int[]{3,5};
-            case 'i': return new int[]{4,1}; case 'j': return new int[]{4,2};
-            case 'k': return new int[]{4,5}; case 'l': return new int[]{5,2};
-            case 'm': return new int[]{4,4}; case 'n': return new int[]{4,7};
-            case 'o': return new int[]{4,6}; case 'p': return new int[]{5,1};
-            case 'q': return new int[]{7,6}; case 'r': return new int[]{2,1};
-            case 's': return new int[]{1,5}; case 't': return new int[]{2,6};
-            case 'u': return new int[]{3,6}; case 'v': return new int[]{3,7};
-            case 'w': return new int[]{1,1}; case 'x': return new int[]{2,7};
-            case 'y': return new int[]{3,1}; case 'z': return new int[]{1,4};
-            default:  return null;
+            case 'a':
+                return new int[] {1, 2};
+            case 'b':
+                return new int[] {3, 4};
+            case 'c':
+                return new int[] {2, 4};
+            case 'd':
+                return new int[] {2, 2};
+            case 'e':
+                return new int[] {1, 6};
+            case 'f':
+                return new int[] {2, 5};
+            case 'g':
+                return new int[] {3, 2};
+            case 'h':
+                return new int[] {3, 5};
+            case 'i':
+                return new int[] {4, 1};
+            case 'j':
+                return new int[] {4, 2};
+            case 'k':
+                return new int[] {4, 5};
+            case 'l':
+                return new int[] {5, 2};
+            case 'm':
+                return new int[] {4, 4};
+            case 'n':
+                return new int[] {4, 7};
+            case 'o':
+                return new int[] {4, 6};
+            case 'p':
+                return new int[] {5, 1};
+            case 'q':
+                return new int[] {7, 6};
+            case 'r':
+                return new int[] {2, 1};
+            case 's':
+                return new int[] {1, 5};
+            case 't':
+                return new int[] {2, 6};
+            case 'u':
+                return new int[] {3, 6};
+            case 'v':
+                return new int[] {3, 7};
+            case 'w':
+                return new int[] {1, 1};
+            case 'x':
+                return new int[] {2, 7};
+            case 'y':
+                return new int[] {3, 1};
+            case 'z':
+                return new int[] {1, 4};
+            default:
+                return null;
         }
     }
 
     private int[] digitRowCol(char c) {
         switch (c) {
-            case '0': return new int[]{4,3}; case '1': return new int[]{7,0};
-            case '2': return new int[]{7,3}; case '3': return new int[]{1,0};
-            case '4': return new int[]{1,3}; case '5': return new int[]{2,0};
-            case '6': return new int[]{2,3}; case '7': return new int[]{3,0};
-            case '8': return new int[]{3,3}; case '9': return new int[]{4,0};
-            default:  return null;
+            case '0':
+                return new int[] {4, 3};
+            case '1':
+                return new int[] {7, 0};
+            case '2':
+                return new int[] {7, 3};
+            case '3':
+                return new int[] {1, 0};
+            case '4':
+                return new int[] {1, 3};
+            case '5':
+                return new int[] {2, 0};
+            case '6':
+                return new int[] {2, 3};
+            case '7':
+                return new int[] {3, 0};
+            case '8':
+                return new int[] {3, 3};
+            case '9':
+                return new int[] {4, 0};
+            default:
+                return null;
         }
     }
 
     /** Returns {row, col, shiftFlag}. */
     private int[] symbolRowCol(char c) {
         switch (c) {
-            case ' ':    return new int[]{7,4,0};
-            case '\n': case '\r': return new int[]{0,1,0};
-            case '*':    return new int[]{6,1,0};
-            case '+':    return new int[]{5,0,0};
-            case '-':    return new int[]{5,3,0};
-            case '/':    return new int[]{6,7,0};
-            case '.':    return new int[]{5,4,0};
-            case ',':    return new int[]{5,7,0};
-            case ':':    return new int[]{5,5,0};
-            case ';':    return new int[]{6,2,0};
-            case '=':    return new int[]{6,5,0};
-            case '@':    return new int[]{5,6,0};
-            case '"':    return new int[]{7,3,1};
-            case '!':    return new int[]{7,0,1};
-            case '#':    return new int[]{1,0,1};
-            case '$':    return new int[]{1,3,1};
-            case '%':    return new int[]{2,0,1};
-            case '&':    return new int[]{2,3,1};
-            case '\'':   return new int[]{3,0,1};
-            case '(':    return new int[]{3,3,1};
-            case ')':    return new int[]{4,0,1};
-            case '<':    return new int[]{5,7,1};
-            case '>':    return new int[]{5,4,1};
-            case '?':    return new int[]{6,7,1};
-            case '[':    return new int[]{5,5,1};
-            case ']':    return new int[]{6,2,1};
-            default:     return null;
+            case ' ':
+                return new int[] {7, 4, 0};
+            case '\n':
+            case '\r':
+                return new int[] {0, 1, 0};
+            case '*':
+                return new int[] {6, 1, 0};
+            case '+':
+                return new int[] {5, 0, 0};
+            case '-':
+                return new int[] {5, 3, 0};
+            case '/':
+                return new int[] {6, 7, 0};
+            case '.':
+                return new int[] {5, 4, 0};
+            case ',':
+                return new int[] {5, 7, 0};
+            case ':':
+                return new int[] {5, 5, 0};
+            case ';':
+                return new int[] {6, 2, 0};
+            case '=':
+                return new int[] {6, 5, 0};
+            case '@':
+                return new int[] {5, 6, 0};
+            case '"':
+                return new int[] {7, 3, 1};
+            case '!':
+                return new int[] {7, 0, 1};
+            case '#':
+                return new int[] {1, 0, 1};
+            case '$':
+                return new int[] {1, 3, 1};
+            case '%':
+                return new int[] {2, 0, 1};
+            case '&':
+                return new int[] {2, 3, 1};
+            case '\'':
+                return new int[] {3, 0, 1};
+            case '(':
+                return new int[] {3, 3, 1};
+            case ')':
+                return new int[] {4, 0, 1};
+            case '<':
+                return new int[] {5, 7, 1};
+            case '>':
+                return new int[] {5, 4, 1};
+            case '?':
+                return new int[] {6, 7, 1};
+            case '[':
+                return new int[] {5, 5, 1};
+            case ']':
+                return new int[] {6, 2, 1};
+            default:
+                return null;
         }
     }
 
@@ -561,11 +706,11 @@ public class C128Keyboard extends MatrixKeyboard {
     public void reset() {
         super.reset();
         for (int i = 0; i < bytes.length; i++) bytes[i] = 0xFF;
-        rows         = 0xFF;
-        reverseRows  = 0xFF;
+        rows = 0xFF;
+        reverseRows = 0xFF;
         shiftPressed = false;
-        ctrlPressed  = false;
-        keyShift     = 0;
+        ctrlPressed = false;
+        keyShift = 0;
         if (joystick != null) joystick.reset();
     }
 }

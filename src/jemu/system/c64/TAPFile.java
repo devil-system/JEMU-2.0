@@ -1,10 +1,18 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the TAP File hardware component for Commodore 64.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c64;
 
 import java.io.*;
 
-/**
- * TAP file parser.
- */
+/** TAP file parser. */
 public class TAPFile {
 
     public static final byte[] SIGNATURE = {
@@ -75,10 +83,11 @@ public class TAPFile {
         version = header[12] & 0xff;
 
         // Data size (little-endian)
-        dataSize = (header[16] & 0xff)
-                | ((header[17] & 0xff) << 8)
-                | ((header[18] & 0xff) << 16)
-                | ((header[19] & 0xff) << 24);
+        dataSize =
+                (header[16] & 0xff)
+                        | ((header[17] & 0xff) << 8)
+                        | ((header[18] & 0xff) << 16)
+                        | ((header[19] & 0xff) << 24);
 
         System.out.println("TAP version: " + version);
         System.out.println("TAP data size: " + dataSize + " bytes");
@@ -105,7 +114,8 @@ public class TAPFile {
         System.out.println("TAP Analysis:");
         System.out.println("  Total pulses: " + totalPulses);
         System.out.println("  Pulse range: " + minPulse + " - " + maxPulse + " cycles");
-        System.out.println("  Duration: " + String.format("%.2f", getDurationSeconds()) + " seconds");
+        System.out.println(
+                "  Duration: " + String.format("%.2f", getDurationSeconds()) + " seconds");
     }
 
     protected void analyzePulses() {
@@ -122,12 +132,13 @@ public class TAPFile {
             if (b > 0) {
                 cycles = b * 8;
             } else if (version == 0) {
-                cycles = 2048;  // 256 * 8
+                cycles = 2048; // 256 * 8
             } else {
                 if (pos + 3 <= dataSize) {
-                    cycles = (data[pos] & 0xff)
-                            | ((data[pos + 1] & 0xff) << 8)
-                            | ((data[pos + 2] & 0xff) << 16);
+                    cycles =
+                            (data[pos] & 0xff)
+                                    | ((data[pos + 1] & 0xff) << 8)
+                                    | ((data[pos + 2] & 0xff) << 16);
                     pos += 3;
                 } else {
                     break;
@@ -150,9 +161,7 @@ public class TAPFile {
         }
     }
 
-    /**
-     * Get next pulse in CPU cycles.
-     */
+    /** Get next pulse in CPU cycles. */
     public int getNextPulse() {
         if (data == null || dataPos >= dataSize) {
             return 0;
@@ -170,9 +179,10 @@ public class TAPFile {
 
         // Version 1+: 3-byte value
         if (dataPos + 3 <= dataSize) {
-            int cycles = (data[dataPos++] & 0xff)
-                    | ((data[dataPos++] & 0xff) << 8)
-                    | ((data[dataPos++] & 0xff) << 16);
+            int cycles =
+                    (data[dataPos++] & 0xff)
+                            | ((data[dataPos++] & 0xff) << 8)
+                            | ((data[dataPos++] & 0xff) << 16);
             return cycles;
         }
 
@@ -184,18 +194,14 @@ public class TAPFile {
         dataPos = 0;
     }
 
-    /**
-     * Set position in data stream.
-     */
+    /** Set position in data stream. */
     public void setPosition(int pos) {
         if (pos >= 0 && pos <= dataSize) {
             dataPos = pos;
         }
     }
 
-    /**
-     * Get current position in data stream.
-     */
+    /** Get current position in data stream. */
     public int getPosition() {
         return dataPos;
     }
@@ -233,7 +239,12 @@ public class TAPFile {
             } else if (version == 0) {
                 count++;
             } else {
-                if (pos + 3 <= dataSize) { pos += 3; count++; } else { break; }
+                if (pos + 3 <= dataSize) {
+                    pos += 3;
+                    count++;
+                } else {
+                    break;
+                }
             }
         }
         return count;

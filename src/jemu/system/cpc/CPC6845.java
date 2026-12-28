@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      CPC-specific HD6845S (type 0) / UM6845R (type 1) implementation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import java.util.Arrays;
@@ -6,14 +16,13 @@ import jemu.core.device.crtc.Basic6845;
 /**
  * CPC-specific HD6845S (type 0) / UM6845R (type 1) implementation.
  *
- * <p>The old JEMU CPC used the generic Basic6845 with unrestricted registers
- * and no readable CRTC ports. This core keeps requested, frame and scanline MA
- * latches separate and implements the silicon differences used by raster and
- * overscan software.</p>
+ * <p>The old JEMU CPC used the generic Basic6845 with unrestricted registers and no readable CRTC
+ * ports. This core keeps requested, frame and scanline MA latches separate and implements the
+ * silicon differences used by raster and overscan software.
  *
- * <p>Hardware behaviour reference: Longshot / Logon System,
- * <a href="https://shaker.logonsystem.eu/ACCC1.11-EN.pdf">The Amstrad CPC
- * CRTC Compendium 1.11</a>, chapters 10, 12, 16 and 20.</p>
+ * <p>Hardware behaviour reference: Longshot / Logon System, <a
+ * href="https://shaker.logonsystem.eu/ACCC1.11-EN.pdf">The Amstrad CPC CRTC Compendium 1.11</a>,
+ * chapters 10, 12, 16 and 20.
  */
 public final class CPC6845 extends Basic6845 {
     public static final int TYPE_0 = 0;
@@ -86,10 +95,7 @@ public final class CPC6845 extends Basic6845 {
     public void reset() {
         deferredVSyncEnd = false;
         type0ShortAdjust = lineReachedTwo = false;
-        int[] defaults = {
-            63, 40, 46, 0x8e, 38, 0, 25, 30, 0, 7,
-            0, 0, 0x30, 0, 0, 0, 0, 0
-        };
+        int[] defaults = {63, 40, 46, 0x8e, 38, 0, 25, 30, 0, 7, 0, 0, 0x30, 0, 0, 0, 0, 0};
         Arrays.fill(reg, 0);
         Arrays.fill(orig, 0);
         for (int i = 0; i < defaults.length; i++) {
@@ -198,7 +204,8 @@ public final class CPC6845 extends Basic6845 {
         if (output != displayOutput) {
             displayOutput = output;
             if (listener != null) {
-                if (output) listener.hDispStart(); else listener.hDispEnd();
+                if (output) listener.hDispStart();
+                else listener.hDispEnd();
             }
         }
     }
@@ -318,8 +325,7 @@ public final class CPC6845 extends Basic6845 {
         if (!newFrame) {
             // UM6845R reloads even on the final raster of character row 0;
             // excluding that raster leaves an old base address at splits.
-            if (type == TYPE_1 && vCC == 0
-                    && (reg[5] == 0 || reg[4] != 0)) {
+            if (type == TYPE_1 && vCC == 0 && (reg[5] == 0 || reg[4] != 0)) {
                 rowAddress = requestedAddress & 0x3fff;
             }
             maBase = ma = rowAddress;
@@ -330,8 +336,8 @@ public final class CPC6845 extends Basic6845 {
             if (!inVSync && listener != null) listener.vSyncEnd();
             deferredVSyncEnd = false;
         }
-        verticalTotalPending = type == TYPE_0 && vtAdj == 0 && rasterMatchesMaximum()
-                && vCC == (reg[4] & 0x7f);
+        verticalTotalPending =
+                type == TYPE_0 && vtAdj == 0 && rasterMatchesMaximum() && vCC == (reg[4] & 0x7f);
     }
 
     @Override
@@ -401,8 +407,7 @@ public final class CPC6845 extends Basic6845 {
                 break;
             case 4:
                 if (type == TYPE_0 && hCC <= 1) {
-                    verticalTotalPending = vtAdj == 0 && rasterMatchesMaximum()
-                            && vCC == reg[4];
+                    verticalTotalPending = vtAdj == 0 && rasterMatchesMaximum() && vCC == reg[4];
                 }
                 break;
             case 6:
@@ -420,8 +425,7 @@ public final class CPC6845 extends Basic6845 {
             case 9:
                 maxRaster = effectiveMaximumRaster();
                 if (type == TYPE_0 && hCC <= 1) {
-                    verticalTotalPending = vtAdj == 0 && rasterMatchesMaximum()
-                            && vCC == reg[4];
+                    verticalTotalPending = vtAdj == 0 && rasterMatchesMaximum() && vCC == reg[4];
                 }
                 break;
             case 10:

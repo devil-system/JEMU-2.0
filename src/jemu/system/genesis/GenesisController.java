@@ -1,11 +1,25 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Genesis Controller hardware component for Sega Mega
+ *               Drive/Genesis.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.genesis;
 
 import java.awt.event.KeyEvent;
 
 public final class GenesisController implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     private static final int BUTTON_UP = 0;
     private static final int BUTTON_DOWN = 1;
@@ -114,27 +128,61 @@ public final class GenesisController implements jemu.core.device.RegisterBusActi
         int button = -1;
         if (pad == 0) {
             switch (keyCode) {
-                case KeyEvent.VK_UP: button = BUTTON_UP; break;
-                case KeyEvent.VK_DOWN: button = BUTTON_DOWN; break;
-                case KeyEvent.VK_LEFT: button = BUTTON_LEFT; break;
-                case KeyEvent.VK_RIGHT: button = BUTTON_RIGHT; break;
-                case KeyEvent.VK_Z: button = BUTTON_A; break;
-                case KeyEvent.VK_X: button = BUTTON_B; break;
-                case KeyEvent.VK_C: button = BUTTON_C; break;
-                case KeyEvent.VK_ENTER: button = BUTTON_START; break;
-                default: return;
+                case KeyEvent.VK_UP:
+                    button = BUTTON_UP;
+                    break;
+                case KeyEvent.VK_DOWN:
+                    button = BUTTON_DOWN;
+                    break;
+                case KeyEvent.VK_LEFT:
+                    button = BUTTON_LEFT;
+                    break;
+                case KeyEvent.VK_RIGHT:
+                    button = BUTTON_RIGHT;
+                    break;
+                case KeyEvent.VK_Z:
+                    button = BUTTON_A;
+                    break;
+                case KeyEvent.VK_X:
+                    button = BUTTON_B;
+                    break;
+                case KeyEvent.VK_C:
+                    button = BUTTON_C;
+                    break;
+                case KeyEvent.VK_ENTER:
+                    button = BUTTON_START;
+                    break;
+                default:
+                    return;
             }
         } else {
             switch (keyCode) {
-                case KeyEvent.VK_NUMPAD8: button = BUTTON_UP; break;
-                case KeyEvent.VK_NUMPAD5: button = BUTTON_DOWN; break;
-                case KeyEvent.VK_NUMPAD4: button = BUTTON_LEFT; break;
-                case KeyEvent.VK_NUMPAD6: button = BUTTON_RIGHT; break;
-                case KeyEvent.VK_NUMPAD1: button = BUTTON_A; break;
-                case KeyEvent.VK_NUMPAD2: button = BUTTON_B; break;
-                case KeyEvent.VK_NUMPAD3: button = BUTTON_C; break;
-                case KeyEvent.VK_NUMPAD0: button = BUTTON_START; break;
-                default: return;
+                case KeyEvent.VK_NUMPAD8:
+                    button = BUTTON_UP;
+                    break;
+                case KeyEvent.VK_NUMPAD5:
+                    button = BUTTON_DOWN;
+                    break;
+                case KeyEvent.VK_NUMPAD4:
+                    button = BUTTON_LEFT;
+                    break;
+                case KeyEvent.VK_NUMPAD6:
+                    button = BUTTON_RIGHT;
+                    break;
+                case KeyEvent.VK_NUMPAD1:
+                    button = BUTTON_A;
+                    break;
+                case KeyEvent.VK_NUMPAD2:
+                    button = BUTTON_B;
+                    break;
+                case KeyEvent.VK_NUMPAD3:
+                    button = BUTTON_C;
+                    break;
+                case KeyEvent.VK_NUMPAD0:
+                    button = BUTTON_START;
+                    break;
+                default:
+                    return;
             }
         }
 

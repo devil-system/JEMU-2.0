@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates machine lifecycle, media loading, device timing and frontend
+ *               integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device;
 
 import java.awt.*;
@@ -19,8 +30,7 @@ import jemu.ui.*;
 import jemu.util.diss.*;
 
 /**
- * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c)
- * 2002 Company:
+ * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c) 2002 Company:
  *
  * @author
  * @version 1.0
@@ -30,17 +40,17 @@ public abstract class Computer extends Device implements Runnable {
     // Entries are Name, Key, Class, Shown in list
     /** Visible model identity; legacy keys remain loadable for old configurations. */
     public static String canonicalModelKey(String key) {
-        String k=key.toUpperCase(java.util.Locale.ROOT);
-        if(k.startsWith("VIC20"))return "VIC20";
-        if(k.startsWith("PETV"))return "PETV232K";
-        if(k.startsWith("PC386"))return "PC38633";
-        if(k.startsWith("PC486"))return "PC48633";
-        if(k.startsWith("AMIGA1200"))return "AMIGA1200";
-        if(k.equals("IIEDRIVE"))return "IIE";
-        if(k.equals("C128D80"))return "C128D";
-        if(k.equals("VZ200FDC"))return "VZ200";
-        if(k.equals("VZ300FDC"))return "VZ300";
-        if(k.startsWith("EP64")||k.startsWith("EP128"))return "EP128";
+        String k = key.toUpperCase(java.util.Locale.ROOT);
+        if (k.startsWith("VIC20")) return "VIC20";
+        if (k.startsWith("PETV")) return "PETV232K";
+        if (k.startsWith("PC386")) return "PC38633";
+        if (k.startsWith("PC486")) return "PC48633";
+        if (k.startsWith("AMIGA1200")) return "AMIGA1200";
+        if (k.equals("IIEDRIVE")) return "IIE";
+        if (k.equals("C128D80")) return "C128D";
+        if (k.equals("VZ200FDC")) return "VZ200";
+        if (k.equals("VZ300FDC")) return "VZ300";
+        if (k.startsWith("EP64") || k.startsWith("EP128")) return "EP128";
         return key;
     }
 
@@ -63,7 +73,8 @@ public abstract class Computer extends Device implements Runnable {
         }
         System.out.println("\nAvailable computers / consoles:");
         System.out.println("=======================================");
-        for (java.util.Map.Entry<String, java.util.List<ComputerDescriptor>> entry : brands.entrySet()) {
+        for (java.util.Map.Entry<String, java.util.List<ComputerDescriptor>> entry :
+                brands.entrySet()) {
             System.out.println(entry.getKey() + ":");
             for (ComputerDescriptor model : entry.getValue()) {
                 System.out.println("  " + model.name + " [" + model.key + "]");
@@ -74,62 +85,128 @@ public abstract class Computer extends Device implements Runnable {
 
     public static final ComputerDescriptor[] COMPUTERS = {
         // active systems
-        new ComputerDescriptor("CBM610", "Commodore", "CBM 610 (128K)", "jemu.system.cbm2.CBM2", true),
-        new ComputerDescriptor("CBM620", "Commodore", "CBM 620 (256K)", "jemu.system.cbm2.CBM2", true),
-        new ComputerDescriptor("CBM710", "Commodore", "CBM 710 (128K)", "jemu.system.cbm2.CBM2", true),
-        new ComputerDescriptor("CBM720", "Commodore", "CBM 720 (256K)", "jemu.system.cbm2.CBM2", true),
-        new ComputerDescriptor("P500", "Commodore", "CBM 510 / P500", "jemu.system.cbm2.CBM2", true),
-        new ComputerDescriptor("OSBORNE1", "Osborne", "Osborne 1", "jemu.system.osborne.Osborne", true),
+        new ComputerDescriptor(
+                "CBM610", "Commodore", "CBM 610 (128K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor(
+                "CBM620", "Commodore", "CBM 620 (256K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor(
+                "CBM710", "Commodore", "CBM 710 (128K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor(
+                "CBM720", "Commodore", "CBM 720 (256K)", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor(
+                "P500", "Commodore", "CBM 510 / P500", "jemu.system.cbm2.CBM2", true),
+        new ComputerDescriptor(
+                "OSBORNE1", "Osborne", "Osborne 1", "jemu.system.osborne.Osborne", true),
         new ComputerDescriptor("NC100", "Amstrad", "NC 100 Notepad", "jemu.system.nc.NC", true),
         new ComputerDescriptor("NC200", "Amstrad", "NC 200 Notebook", "jemu.system.nc.NC", true),
-        new ComputerDescriptor("NKCZ80", "NDR", "NDR-Klein-Computer (Z80 / GDP64K)", "jemu.system.nkc.NKC", true),
-        new ComputerDescriptor("ARCHIMEDES", "Acorn", "A3000", "jemu.system.archimedes.Archimedes", true),
-        new ComputerDescriptor("RISCPC", "Acorn", "Risc PC 700 (RISC OS 3.71)", "jemu.system.riscpc.RiscPC", true),
+        new ComputerDescriptor(
+                "NKCZ80", "NDR", "NDR-Klein-Computer (Z80 / GDP64K)", "jemu.system.nkc.NKC", true),
+        new ComputerDescriptor(
+                "ARCHIMEDES", "Acorn", "A3000", "jemu.system.archimedes.Archimedes", true),
+        new ComputerDescriptor(
+                "RISCPC", "Acorn", "Risc PC 700 (RISC OS 3.71)", "jemu.system.riscpc.RiscPC", true),
         new ComputerDescriptor("BBC-B", "Acorn", "BBC Model B", "jemu.system.bbc.BBC", true),
         new ComputerDescriptor("ATOM", "Acorn", "Atom", "jemu.system.atom.Atom", true),
-        new ComputerDescriptor("ELECTRON", "Acorn", "Electron", "jemu.system.electron.Electron", true),
+        new ComputerDescriptor(
+                "ELECTRON", "Acorn", "Electron", "jemu.system.electron.Electron", true),
         new ComputerDescriptor("464PLUS", "Amstrad", "464 Plus", "jemu.system.cpc.CPCPlus", true),
-        new ComputerDescriptor("464PLUS128", "Amstrad", "464 Plus (128K expansion)", "jemu.system.cpc.CPCPlus", false),
+        new ComputerDescriptor(
+                "464PLUS128",
+                "Amstrad",
+                "464 Plus (128K expansion)",
+                "jemu.system.cpc.CPCPlus",
+                false),
         new ComputerDescriptor("6128PLUS", "Amstrad", "6128 Plus", "jemu.system.cpc.CPCPlus", true),
         new ComputerDescriptor("CPC464", "Amstrad", "CPC 464", "jemu.system.cpc.CPC", true),
-        new ComputerDescriptor("CPC464CRTC0", "Amstrad", "CPC 464 (CRTC 0)", "jemu.system.cpc.CPC", false),
-        new ComputerDescriptor("CPC464A", "Amstrad", "CPC 464 (DDI-1)", "jemu.system.cpc.CPC", false),
-        new ComputerDescriptor("CPC464ACRTC0", "Amstrad", "CPC 464 (DDI-1, CRTC 0)", "jemu.system.cpc.CPC", false),
+        new ComputerDescriptor(
+                "CPC464CRTC0", "Amstrad", "CPC 464 (CRTC 0)", "jemu.system.cpc.CPC", false),
+        new ComputerDescriptor(
+                "CPC464A", "Amstrad", "CPC 464 (DDI-1)", "jemu.system.cpc.CPC", false),
+        new ComputerDescriptor(
+                "CPC464ACRTC0", "Amstrad", "CPC 464 (DDI-1, CRTC 0)", "jemu.system.cpc.CPC", false),
         new ComputerDescriptor("CPC6128", "Amstrad", "CPC 6128", "jemu.system.cpc.CPC", true),
-        new ComputerDescriptor("CPC6128CRTC0", "Amstrad", "CPC 6128 (CRTC 0)", "jemu.system.cpc.CPC", false),
+        new ComputerDescriptor(
+                "CPC6128CRTC0", "Amstrad", "CPC 6128 (CRTC 0)", "jemu.system.cpc.CPC", false),
         new ComputerDescriptor("CPC664", "Amstrad", "CPC 664", "jemu.system.cpc.CPC", true),
-        new ComputerDescriptor("CPC664CRTC0", "Amstrad", "CPC 664 (CRTC 0)", "jemu.system.cpc.CPC", false),
+        new ComputerDescriptor(
+                "CPC664CRTC0", "Amstrad", "CPC 664 (CRTC 0)", "jemu.system.cpc.CPC", false),
         new ComputerDescriptor("GX4000", "Amstrad", "GX4000", "jemu.system.cpc.CPCPlus", true),
-        new ComputerDescriptor("GX4000128", "Amstrad", "GX4000 (128K expansion)", "jemu.system.cpc.CPCPlus", false),
+        new ComputerDescriptor(
+                "GX4000128",
+                "Amstrad",
+                "GX4000 (128K expansion)",
+                "jemu.system.cpc.CPCPlus",
+                false),
         new ComputerDescriptor("PCW8256", "Amstrad", "PCW 8256", "jemu.system.pcw.PCW", true),
         new ComputerDescriptor("PCW8512", "Amstrad", "PCW 8512", "jemu.system.pcw.PCW", true),
         new ComputerDescriptor("PCW9512", "Amstrad", "PCW 9512", "jemu.system.pcw.PCW", true),
         new ComputerDescriptor("PCW16", "Amstrad", "PCW 16", "jemu.system.pcw16.PCW16", true),
         new ComputerDescriptor("IIE", "Apple", "IIe", "jemu.system.iie.AppleIIe", true),
-        new ComputerDescriptor("IIEDRIVE", "Apple", "IIe + Drive II", "jemu.system.iie.AppleIIe", false),
-        new ComputerDescriptor("ATARILYNX", "Atari", "Lynx I (development)", "jemu.system.atarilynx.AtariLynx", true),
-        new ComputerDescriptor("JAGUAR", "Atari", "Jaguar (development)", "jemu.system.jaguar.Jaguar", true),
-        new ComputerDescriptor("NGP", "SNK", "Neo Geo Pocket", "jemu.system.ngp.NeoGeoPocket", true),
-        new ComputerDescriptor("NGPC", "SNK", "Neo Geo Pocket Color", "jemu.system.ngp.NeoGeoPocket", true),
-        new ComputerDescriptor("ATARI2600", "Atari", "2600", "jemu.system.atari2600.Atari2600", true),
+        new ComputerDescriptor(
+                "IIEDRIVE", "Apple", "IIe + Drive II", "jemu.system.iie.AppleIIe", false),
+        new ComputerDescriptor(
+                "ATARILYNX",
+                "Atari",
+                "Lynx I (development)",
+                "jemu.system.atarilynx.AtariLynx",
+                true),
+        new ComputerDescriptor(
+                "JAGUAR", "Atari", "Jaguar (development)", "jemu.system.jaguar.Jaguar", true),
+        new ComputerDescriptor(
+                "NGP", "SNK", "Neo Geo Pocket", "jemu.system.ngp.NeoGeoPocket", true),
+        new ComputerDescriptor(
+                "NGPC", "SNK", "Neo Geo Pocket Color", "jemu.system.ngp.NeoGeoPocket", true),
+        new ComputerDescriptor(
+                "ATARI2600", "Atari", "2600", "jemu.system.atari2600.Atari2600", true),
         new ComputerDescriptor("AXL", "Atari", "800XL", "jemu.system.axl.Atari800XL", true),
         new ComputerDescriptor("AST", "Atari", "ST", "jemu.system.atari_st.AtariST", true),
         new ComputerDescriptor("LYNX48", "Camputers", "Lynx 48K", "jemu.system.lynx.Lynx", true),
         new ComputerDescriptor("LYNX96", "Camputers", "Lynx 96K", "jemu.system.lynx.Lynx", true),
         new ComputerDescriptor("LYNX128", "Camputers", "Lynx 128K", "jemu.system.lynx.Lynx", true),
         new ComputerDescriptor("C128D", "Commodore", "128D", "jemu.system.c128.C128D", true),
-        new ComputerDescriptor("C128D80", "Commodore", "128D (80)", "jemu.system.c128.C128D", false),
+        new ComputerDescriptor(
+                "C128D80", "Commodore", "128D (80)", "jemu.system.c128.C128D", false),
         new ComputerDescriptor("C64", "Commodore", "64", "jemu.system.c64.C64", true),
-        new ComputerDescriptor("AMIGA", "Commodore", "Amiga 500", "jemu.system.amiga.Amiga500", true),
-        new ComputerDescriptor("AMIGA2", "Commodore", "Amiga 500 (2 FDD)", "jemu.system.amiga.Amiga500", false),
-        new ComputerDescriptor("AMIGA4", "Commodore", "Amiga 500 (4 FDD)", "jemu.system.amiga.Amiga500", false),
-        new ComputerDescriptor("AMIGA600", "Commodore", "Amiga 600", "jemu.system.amiga.Amiga600", true),
-        new ComputerDescriptor("AMIGA600TWO", "Commodore", "Amiga 600 (2 FDD)", "jemu.system.amiga.Amiga600", false),
-        new ComputerDescriptor("AMIGA600FOUR", "Commodore", "Amiga 600 (4 FDD)", "jemu.system.amiga.Amiga600", false),
-        new ComputerDescriptor("AMIGA1200", "Commodore", "Amiga 1200", "jemu.system.amiga.Amiga1200", true),
-        new ComputerDescriptor("AMIGA1200040", "Commodore", "Amiga 1200 - 68040 (legacy profile)", "jemu.system.amiga.Amiga1200_040", false),
-        new ComputerDescriptor("AMIGA1200TWO", "Commodore", "Amiga 1200 (2 FDD)", "jemu.system.amiga.Amiga1200", false),
-        new ComputerDescriptor("AMIGA1200FOUR", "Commodore", "Amiga 1200 (4 FDD)", "jemu.system.amiga.Amiga1200", false),
+        new ComputerDescriptor(
+                "AMIGA", "Commodore", "Amiga 500", "jemu.system.amiga.Amiga500", true),
+        new ComputerDescriptor(
+                "AMIGA2", "Commodore", "Amiga 500 (2 FDD)", "jemu.system.amiga.Amiga500", false),
+        new ComputerDescriptor(
+                "AMIGA4", "Commodore", "Amiga 500 (4 FDD)", "jemu.system.amiga.Amiga500", false),
+        new ComputerDescriptor(
+                "AMIGA600", "Commodore", "Amiga 600", "jemu.system.amiga.Amiga600", true),
+        new ComputerDescriptor(
+                "AMIGA600TWO",
+                "Commodore",
+                "Amiga 600 (2 FDD)",
+                "jemu.system.amiga.Amiga600",
+                false),
+        new ComputerDescriptor(
+                "AMIGA600FOUR",
+                "Commodore",
+                "Amiga 600 (4 FDD)",
+                "jemu.system.amiga.Amiga600",
+                false),
+        new ComputerDescriptor(
+                "AMIGA1200", "Commodore", "Amiga 1200", "jemu.system.amiga.Amiga1200", true),
+        new ComputerDescriptor(
+                "AMIGA1200040",
+                "Commodore",
+                "Amiga 1200 - 68040 (legacy profile)",
+                "jemu.system.amiga.Amiga1200_040",
+                false),
+        new ComputerDescriptor(
+                "AMIGA1200TWO",
+                "Commodore",
+                "Amiga 1200 (2 FDD)",
+                "jemu.system.amiga.Amiga1200",
+                false),
+        new ComputerDescriptor(
+                "AMIGA1200FOUR",
+                "Commodore",
+                "Amiga 1200 (4 FDD)",
+                "jemu.system.amiga.Amiga1200",
+                false),
         new ComputerDescriptor("C16", "Commodore", "C16", "jemu.system.plus4.Plus4", true),
         new ComputerDescriptor("PETV216K", "Commodore", "PET V2 16k", "jemu.system.pet.PET", false),
         new ComputerDescriptor("PETV232K", "Commodore", "PET", "jemu.system.pet.PET", true),
@@ -138,76 +215,170 @@ public abstract class Computer extends Device implements Runnable {
         new ComputerDescriptor("PLUS4", "Commodore", "Plus 4", "jemu.system.plus4.Plus4", true),
         new ComputerDescriptor("SX64", "Commodore", "SX64", "jemu.system.c64.C64", true),
         new ComputerDescriptor("VIC20", "Commodore", "VIC-20", "jemu.system.vic20.VIC20", true),
-        new ComputerDescriptor("VIC20E16K", "Commodore", "VIC-20 16k", "jemu.system.vic20.VIC20", false),
-        new ComputerDescriptor("VIC20E24K", "Commodore", "VIC-20 24k", "jemu.system.vic20.VIC20", false),
-        new ComputerDescriptor("VIC20E32K", "Commodore", "VIC-20 32k", "jemu.system.vic20.VIC20", false),
-        new ComputerDescriptor("VIC20E35K", "Commodore", "VIC-20 35k", "jemu.system.vic20.VIC20", false),
-        new ComputerDescriptor("VIC20E3K", "Commodore", "VIC-20 3k", "jemu.system.vic20.VIC20", false),
-        new ComputerDescriptor("VIC20E8K", "Commodore", "VIC-20 8k", "jemu.system.vic20.VIC20", false),
+        new ComputerDescriptor(
+                "VIC20E16K", "Commodore", "VIC-20 16k", "jemu.system.vic20.VIC20", false),
+        new ComputerDescriptor(
+                "VIC20E24K", "Commodore", "VIC-20 24k", "jemu.system.vic20.VIC20", false),
+        new ComputerDescriptor(
+                "VIC20E32K", "Commodore", "VIC-20 32k", "jemu.system.vic20.VIC20", false),
+        new ComputerDescriptor(
+                "VIC20E35K", "Commodore", "VIC-20 35k", "jemu.system.vic20.VIC20", false),
+        new ComputerDescriptor(
+                "VIC20E3K", "Commodore", "VIC-20 3k", "jemu.system.vic20.VIC20", false),
+        new ComputerDescriptor(
+                "VIC20E8K", "Commodore", "VIC-20 8k", "jemu.system.vic20.VIC20", false),
         new ComputerDescriptor("VZ200", "Dick Smith", "VZ-200", "jemu.system.vz.VZ", true),
-        new ComputerDescriptor("VZ200FDC", "Dick Smith", "VZ-200 + FDC", "jemu.system.vz.VZ", false),
+        new ComputerDescriptor(
+                "VZ200FDC", "Dick Smith", "VZ-200 + FDC", "jemu.system.vz.VZ", false),
         new ComputerDescriptor("VZ300", "Dick Smith", "VZ-300", "jemu.system.vz.VZ", true),
-        new ComputerDescriptor("VZ300FDC", "Dick Smith", "VZ-300 + FDC", "jemu.system.vz.VZ", false),
-        new ComputerDescriptor("DRAGON32", "Dragon Data Ltd.", "Dragon 32", "jemu.system.dragon.Dragon", true),
-        new ComputerDescriptor("DRAGON64", "Dragon Data Ltd.", "Dragon 64", "jemu.system.dragon.Dragon", true),
-        new ComputerDescriptor("EP64", "Enterprise", "Enterprise 64", "jemu.system.enterprise.Enterprise", false),
-        new ComputerDescriptor("EP128", "Enterprise", "Enterprise", "jemu.system.enterprise.Enterprise", true),
-        new ComputerDescriptor("EP64FDC", "Enterprise", "Enterprise 64 (FDC)", "jemu.system.enterprise.Enterprise", false),
-        new ComputerDescriptor("EP128FDC", "Enterprise", "Enterprise 128 (FDC)", "jemu.system.enterprise.Enterprise", false),
-        new ComputerDescriptor("SAMCOUPE", "MGT", "SAM Coupé", "jemu.system.samcoupe.SamCoupe", true),
-        new ComputerDescriptor("AQUARIUS", "Mattel", "Aquarius", "jemu.system.aquarius.Aquarius", true),
-        new ComputerDescriptor("INTELLIVISION", "Mattel", "Intellivision", "jemu.system.intellivision.Intellivision", true),
+        new ComputerDescriptor(
+                "VZ300FDC", "Dick Smith", "VZ-300 + FDC", "jemu.system.vz.VZ", false),
+        new ComputerDescriptor(
+                "DRAGON32", "Dragon Data Ltd.", "Dragon 32", "jemu.system.dragon.Dragon", true),
+        new ComputerDescriptor(
+                "DRAGON64", "Dragon Data Ltd.", "Dragon 64", "jemu.system.dragon.Dragon", true),
+        new ComputerDescriptor(
+                "EP64", "Enterprise", "Enterprise 64", "jemu.system.enterprise.Enterprise", false),
+        new ComputerDescriptor(
+                "EP128", "Enterprise", "Enterprise", "jemu.system.enterprise.Enterprise", true),
+        new ComputerDescriptor(
+                "EP64FDC",
+                "Enterprise",
+                "Enterprise 64 (FDC)",
+                "jemu.system.enterprise.Enterprise",
+                false),
+        new ComputerDescriptor(
+                "EP128FDC",
+                "Enterprise",
+                "Enterprise 128 (FDC)",
+                "jemu.system.enterprise.Enterprise",
+                false),
+        new ComputerDescriptor(
+                "SAMCOUPE", "MGT", "SAM Coupé", "jemu.system.samcoupe.SamCoupe", true),
+        new ComputerDescriptor(
+                "AQUARIUS", "Mattel", "Aquarius", "jemu.system.aquarius.Aquarius", true),
+        new ComputerDescriptor(
+                "INTELLIVISION",
+                "Mattel",
+                "Intellivision",
+                "jemu.system.intellivision.Intellivision",
+                true),
         new ComputerDescriptor("MSX", "MSX", "MSX 1", "jemu.system.msx.MSX", true),
-        new ComputerDescriptor("MSX2128", "MSX", "MSX 2 (128K mapper)", "jemu.system.msx2.MSX2", false),
-        new ComputerDescriptor("MSX2256", "MSX", "MSX 2 (256K mapper)", "jemu.system.msx2.MSX2", false),
+        new ComputerDescriptor(
+                "MSX2128", "MSX", "MSX 2 (128K mapper)", "jemu.system.msx2.MSX2", false),
+        new ComputerDescriptor(
+                "MSX2256", "MSX", "MSX 2 (256K mapper)", "jemu.system.msx2.MSX2", false),
         new ComputerDescriptor("MSX2", "MSX", "MSX 2 (512K mapper)", "jemu.system.msx2.MSX2", true),
-        new ComputerDescriptor("MSX2P", "MSX", "MSX 2+ (512K mapper)", "jemu.system.msx2.MSX2", true),
-        new ComputerDescriptor("MSX21M", "MSX", "MSX 2 (1MB mapper)", "jemu.system.msx2.MSX2", false),
-        new ComputerDescriptor("MSX22M", "MSX", "MSX 2 (2MB mapper)", "jemu.system.msx2.MSX2", false),
-        new ComputerDescriptor("MSX24M", "MSX", "MSX 2 (4MB mapper)", "jemu.system.msx2.MSX2", false),
-        new ComputerDescriptor("PC38633", "PC", "386DX/33 + 387 (OPTi 495, preview)", "jemu.system.pc486.PC486", true),
-        new ComputerDescriptor("PC48620", "PC", "486SX/20 (SiS 496)", "jemu.system.pc486.PC486", false),
-        new ComputerDescriptor("PC48625", "PC", "486DX/25 (SiS 496)", "jemu.system.pc486.PC486", false),
+        new ComputerDescriptor(
+                "MSX2P", "MSX", "MSX 2+ (512K mapper)", "jemu.system.msx2.MSX2", true),
+        new ComputerDescriptor(
+                "MSX21M", "MSX", "MSX 2 (1MB mapper)", "jemu.system.msx2.MSX2", false),
+        new ComputerDescriptor(
+                "MSX22M", "MSX", "MSX 2 (2MB mapper)", "jemu.system.msx2.MSX2", false),
+        new ComputerDescriptor(
+                "MSX24M", "MSX", "MSX 2 (4MB mapper)", "jemu.system.msx2.MSX2", false),
+        new ComputerDescriptor(
+                "PC38633",
+                "PC",
+                "386DX/33 + 387 (OPTi 495, preview)",
+                "jemu.system.pc486.PC486",
+                true),
+        new ComputerDescriptor(
+                "PC48620", "PC", "486SX/20 (SiS 496)", "jemu.system.pc486.PC486", false),
+        new ComputerDescriptor(
+                "PC48625", "PC", "486DX/25 (SiS 496)", "jemu.system.pc486.PC486", false),
         new ComputerDescriptor("PC48633", "PC", "486 (SiS 496)", "jemu.system.pc486.PC486", true),
-        new ComputerDescriptor("PC48640", "PC", "486DX/40 (SiS 496)", "jemu.system.pc486.PC486", false),
-        new ComputerDescriptor("PC48650", "PC", "486DX2/50 (SiS 496)", "jemu.system.pc486.PC486", false),
-        new ComputerDescriptor("PC48666", "PC", "486DX2/66 (SiS 496)", "jemu.system.pc486.PC486", false),
-        new ComputerDescriptor("FAMICOM", "Nintendo", "Famicom Disk-System", "jemu.system.nes.NES", true),
+        new ComputerDescriptor(
+                "PC48640", "PC", "486DX/40 (SiS 496)", "jemu.system.pc486.PC486", false),
+        new ComputerDescriptor(
+                "PC48650", "PC", "486DX2/50 (SiS 496)", "jemu.system.pc486.PC486", false),
+        new ComputerDescriptor(
+                "PC48666", "PC", "486DX2/66 (SiS 496)", "jemu.system.pc486.PC486", false),
+        new ComputerDescriptor(
+                "FAMICOM", "Nintendo", "Famicom Disk-System", "jemu.system.nes.NES", true),
         new ComputerDescriptor("GBASM", "Nintendo", "Gameboy Advance", "jemu.system.gba.GBA", true),
-        new ComputerDescriptor("GBA", "Nintendo", "Gameboy Advance (HD)", "jemu.system.gba.GBA", true),
+        new ComputerDescriptor(
+                "GBA", "Nintendo", "Gameboy Advance (HD)", "jemu.system.gba.GBA", true),
         new ComputerDescriptor("GB", "Nintendo", "Gameboy Classic", "jemu.system.gbc.GBC", true),
         new ComputerDescriptor("GBC", "Nintendo", "Gameboy Color", "jemu.system.gbc.GBC", true),
         new ComputerDescriptor("SGB", "Nintendo", "Gameboy Super", "jemu.system.gbc.GBC", true),
         new ComputerDescriptor("NESPAL", "Nintendo", "NES (PAL)", "jemu.system.nes.NES", true),
         new ComputerDescriptor("NESNTSC", "Nintendo", "NES (USA)", "jemu.system.nes.NES", true),
-        new ComputerDescriptor("SNESNTSC", "Nintendo", "Super Nintendo", "jemu.system.snes.SNES", true),
-        new ComputerDescriptor("SNESNTSCLOW", "Nintendo", "Super Nintendo (Lo-Res)", "jemu.system.snes.SNES", true),
+        new ComputerDescriptor(
+                "SNESNTSC", "Nintendo", "Super Nintendo", "jemu.system.snes.SNES", true),
+        new ComputerDescriptor(
+                "SNESNTSCLOW",
+                "Nintendo",
+                "Super Nintendo (Lo-Res)",
+                "jemu.system.snes.SNES",
+                true),
         new ComputerDescriptor("N64", "Nintendo", "N64", "jemu.system.n64.N64", true),
         new ComputerDescriptor("ORIC", "Oric", "Oric Atmos", "jemu.system.oric.Oric", true),
-        new ComputerDescriptor("ORIC1", "Oric", "Oric-1 (BASIC 1.0)", "jemu.system.oric.Oric", true),
-        new ComputerDescriptor("A520EX", "Patisonic", "Aleste 520 EX", "jemu.system.a520ex.Aleste520EX", true),
+        new ComputerDescriptor(
+                "ORIC1", "Oric", "Oric-1 (BASIC 1.0)", "jemu.system.oric.Oric", true),
+        new ComputerDescriptor(
+                "A520EX", "Patisonic", "Aleste 520 EX", "jemu.system.a520ex.Aleste520EX", true),
         new ComputerDescriptor("Z9001", "Robotron", "Z9001", "jemu.system.z9001.Z9001", true),
         new ComputerDescriptor("KC85_1", "Robotron", "KC 85/1", "jemu.system.z9001.Z9001", true),
         new ComputerDescriptor("KC87", "Robotron", "KC 87", "jemu.system.z9001.Z9001", true),
-        new ComputerDescriptor("A5105", "Robotron", "KC A5105 (BIC)", "jemu.system.a5105.A5105", true),
+        new ComputerDescriptor(
+                "A5105", "Robotron", "KC A5105 (BIC)", "jemu.system.a5105.A5105", true),
         new ComputerDescriptor("TRS80", "Radio-Shack", "TRS-80", "jemu.system.trs80.TRS80", true),
-        new ComputerDescriptor("COCO1", "Radio-Shack", "Color Computer 1", "jemu.system.coco.Coco", true),
-        new ComputerDescriptor("COCO2", "Radio-Shack", "Color Computer 2", "jemu.system.coco.Coco", true),
-        new ComputerDescriptor("COCO3", "Radio-Shack", "Color Computer 3", "jemu.system.coco.Coco", true),
+        new ComputerDescriptor(
+                "COCO1", "Radio-Shack", "Color Computer 1", "jemu.system.coco.Coco", true),
+        new ComputerDescriptor(
+                "COCO2", "Radio-Shack", "Color Computer 2", "jemu.system.coco.Coco", true),
+        new ComputerDescriptor(
+                "COCO3", "Radio-Shack", "Color Computer 3", "jemu.system.coco.Coco", true),
         new ComputerDescriptor("SEGAGEAR", "Sega", "Game Gear", "jemu.system.sega.SMS", true),
-        new ComputerDescriptor("GENESIS", "Sega", "Genesis / Mega-Drive", "jemu.system.genesis.Genesis", true),
-        new ComputerDescriptor("GENESISNTSC", "Sega", "Genesis / Mega-Drive (NTSC)", "jemu.system.genesis.Genesis", true),
-        new ComputerDescriptor("GENESISPAL", "Sega", "Genesis / Mega-Drive (PAL)", "jemu.system.genesis.Genesis", true),
-        new ComputerDescriptor("SEGAMASTER", "Sega", "Master System (PAL)", "jemu.system.sega.SMS", true),
-        new ComputerDescriptor("SEGAMASTERNTSC", "Sega", "Master System (USA)", "jemu.system.sega.SMS", true),
+        new ComputerDescriptor(
+                "GENESIS", "Sega", "Genesis / Mega-Drive", "jemu.system.genesis.Genesis", true),
+        new ComputerDescriptor(
+                "GENESISNTSC",
+                "Sega",
+                "Genesis / Mega-Drive (NTSC)",
+                "jemu.system.genesis.Genesis",
+                true),
+        new ComputerDescriptor(
+                "GENESISPAL",
+                "Sega",
+                "Genesis / Mega-Drive (PAL)",
+                "jemu.system.genesis.Genesis",
+                true),
+        new ComputerDescriptor(
+                "SEGAMASTER", "Sega", "Master System (PAL)", "jemu.system.sega.SMS", true),
+        new ComputerDescriptor(
+                "SEGAMASTERNTSC", "Sega", "Master System (USA)", "jemu.system.sega.SMS", true),
         new ComputerDescriptor("SG1000", "Sega", "SG-1000", "jemu.system.sg1000.SG1000", true),
-        new ComputerDescriptor("SHARPFAMICOM", "Sharp", "Twin-Famicom", "jemu.system.nes.NES", true),
-        new ComputerDescriptor("SPECTRUM128", "Sinclair", "ZX Spectrum 128K", "jemu.system.spectrum128k.Spectrum128k", true),
-        new ComputerDescriptor("SPECTRUMNEXT", "Sinclair", "ZX Spectrum Next", "jemu.system.next.SpectrumNext", true),
-        new ComputerDescriptor("TURBOSPECTRUM", "Sorin Cismas", "Turbo Spectrum", "jemu.system.cobra2.Cobra2", true),
+        new ComputerDescriptor(
+                "SHARPFAMICOM", "Sharp", "Twin-Famicom", "jemu.system.nes.NES", true),
+        new ComputerDescriptor(
+                "SPECTRUM128",
+                "Sinclair",
+                "ZX Spectrum 128K",
+                "jemu.system.spectrum128k.Spectrum128k",
+                true),
+        new ComputerDescriptor(
+                "SPECTRUMNEXT",
+                "Sinclair",
+                "ZX Spectrum Next",
+                "jemu.system.next.SpectrumNext",
+                true),
+        new ComputerDescriptor(
+                "TURBOSPECTRUM",
+                "Sorin Cismas",
+                "Turbo Spectrum",
+                "jemu.system.cobra2.Cobra2",
+                true),
         new ComputerDescriptor("HC85", "ICE Felix", "HC-85", "jemu.system.hc85.HC85", true),
-        new ComputerDescriptor("SPECTRUM48", "Sinclair", "ZX Spectrum 48K", "jemu.system.spectrum.Spectrum", true),
-        new ComputerDescriptor("SPECTRUM128+3", "Sinclair", "ZX Spectrum +3", "jemu.system.spectrum128k.Spectrum128k", true),
+        new ComputerDescriptor(
+                "SPECTRUM48", "Sinclair", "ZX Spectrum 48K", "jemu.system.spectrum.Spectrum", true),
+        new ComputerDescriptor(
+                "SPECTRUM128+3",
+                "Sinclair",
+                "ZX Spectrum +3",
+                "jemu.system.spectrum128k.Spectrum128k",
+                true),
         new ComputerDescriptor("ZX80", "Sinclair", "ZX80", "jemu.system.zx.ZX", true),
         new ComputerDescriptor("ZX81", "Sinclair", "ZX81", "jemu.system.zx.ZX", true),
         new ComputerDescriptor("MZ700", "Sharp", "MZ-700", "jemu.system.mz.MZ", true),
@@ -215,16 +386,31 @@ public abstract class Computer extends Device implements Runnable {
         new ComputerDescriptor("MTX500", "Memotech", "MTX500 (32 KB)", "jemu.system.mtx.MTX", true),
         new ComputerDescriptor("MTX512", "Memotech", "MTX512 (64 KB)", "jemu.system.mtx.MTX", true),
         new ComputerDescriptor("ACE", "Jupiter Cantab", "Jupiter Ace", "jemu.system.ace.Ace", true),
-        new ComputerDescriptor("EINSTEIN", "Tatung", "Einstein TC-01", "jemu.system.einstein.Einstein", true),
-        new ComputerDescriptor("TI99", "Texas Instruments", "TI-99/4A", "jemu.system.ti99.TI99", true),
-        new ComputerDescriptor("TI99F18A", "Texas Instruments", "TI-99/4A (F18A)", "jemu.system.ti99.TI99", true),
-        new ComputerDescriptor("TI99XB", "Texas Instruments", "TI-99/4A (Extended BASIC)", "jemu.system.ti99.TI99", true),
-        new ComputerDescriptor("TI99EA", "Texas Instruments", "TI-99/4A (Editor/Assembler)", "jemu.system.ti99.TI99", true),
+        new ComputerDescriptor(
+                "EINSTEIN", "Tatung", "Einstein TC-01", "jemu.system.einstein.Einstein", true),
+        new ComputerDescriptor(
+                "TI99", "Texas Instruments", "TI-99/4A", "jemu.system.ti99.TI99", true),
+        new ComputerDescriptor(
+                "TI99F18A", "Texas Instruments", "TI-99/4A (F18A)", "jemu.system.ti99.TI99", true),
+        new ComputerDescriptor(
+                "TI99XB",
+                "Texas Instruments",
+                "TI-99/4A (Extended BASIC)",
+                "jemu.system.ti99.TI99",
+                true),
+        new ComputerDescriptor(
+                "TI99EA",
+                "Texas Instruments",
+                "TI-99/4A (Editor/Assembler)",
+                "jemu.system.ti99.TI99",
+                true),
         new ComputerDescriptor("TO8", "Thomson", "TO-8", "jemu.system.to8.TO8", true),
         // inactive systems
         new ComputerDescriptor("IIGS", "Apple", "II GS", "jemu.system.iigs.AppleIIGS", true),
         new ComputerDescriptor("SNESPAL", "Nintendo", "SNES (PAL)", "jemu.system.snes.SNES", false),
-        new ComputerDescriptor("SNESPALLOW", "Nintendo", "SNES (PAL)(Lo-Res)", "jemu.system.snes.SNES", false),};
+        new ComputerDescriptor(
+                "SNESPALLOW", "Nintendo", "SNES (PAL)(Lo-Res)", "jemu.system.snes.SNES", false),
+    };
 
     public static final String DEFAULT_COMPUTER = "6128PLUS";
 
@@ -242,12 +428,8 @@ public abstract class Computer extends Device implements Runnable {
 
     // MAX_FILE_SIZE entfernt – keine Größenbeschränkung mehr.
     // Für Abwärtskompatibilität als Konstante erhalten, aber nicht mehr als Limit verwendet.
-    /**
-     * @deprecated Keine Größenbeschränkung mehr. Konstante nur für
-     * Kompatibilität.
-     */
-    @Deprecated
-    public static final int MAX_FILE_SIZE = Integer.MAX_VALUE;
+    /** @deprecated Keine Größenbeschränkung mehr. Konstante nur für Kompatibilität. */
+    @Deprecated public static final int MAX_FILE_SIZE = Integer.MAX_VALUE;
 
     public static boolean debugTiming = false;
 
@@ -278,9 +460,9 @@ public abstract class Computer extends Device implements Runnable {
         for (int index = 0; index < COMPUTERS.length; index++) {
             if (COMPUTERS[index].key.equalsIgnoreCase(name)) {
                 Class cl = Util.findClass(null, COMPUTERS[index].className);
-                Constructor con = cl.getConstructor(new Class[]{String.class});
-                try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(name)) {
-                    return (Computer) con.newInstance(new Object[]{name});
+                Constructor con = cl.getConstructor(new Class[] {String.class});
+                try (jemu.util.RomFiles.ModelScope scope = jemu.util.RomFiles.forModel(name)) {
+                    return (Computer) con.newInstance(new Object[] {name});
                 }
             }
         }
@@ -294,10 +476,10 @@ public abstract class Computer extends Device implements Runnable {
             for (int index = 0; index < COMPUTERS.length; index++) {
                 if (COMPUTERS[index].key.equalsIgnoreCase(name)) {
                     Class cl = Util.findClass(null, COMPUTERS[index].className);
-                    Constructor con = cl.getConstructor(new Class[]{String.class});
-                    try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(name)) {
-                    return (Computer) con.newInstance(new Object[]{name});
-                }
+                    Constructor con = cl.getConstructor(new Class[] {String.class});
+                    try (jemu.util.RomFiles.ModelScope scope = jemu.util.RomFiles.forModel(name)) {
+                        return (Computer) con.newInstance(new Object[] {name});
+                    }
                 }
             }
         } catch (Exception ex) {
@@ -319,26 +501,31 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     protected static void showError(Computer computer) {
-        Thread g = new Thread() {
-            public void run() {
-                try {
-                    while (computer == null || computer.getDisplay() == null) {
-                        Thread.sleep(100);
+        Thread g =
+                new Thread() {
+                    public void run() {
+                        try {
+                            while (computer == null || computer.getDisplay() == null) {
+                                Thread.sleep(100);
+                            }
+                            Display display = computer.getDisplay();
+                            int length = faultName.length();
+                            if (length < "ERROR: Computer not found:".length()) {
+                                length = "ERROR: Computer not found:".length();
+                            }
+                            length *= 8;
+                            length += 2;
+                            int posx = (display.getImageWidth() / 2) - (length / 2);
+                            display.showError(
+                                    posx,
+                                    display.getImageHeight() - 26,
+                                    "ERROR: Computer not found:\n" + faultName,
+                                    255,
+                                    350);
+                        } catch (Exception ex) {
+                        }
                     }
-                    Display display = computer.getDisplay();
-                    int length = faultName.length();
-                    if (length < "ERROR: Computer not found:".length()) {
-                        length = "ERROR: Computer not found:".length();
-                    }
-                    length *= 8;
-                    length += 2;
-                    int posx = (display.getImageWidth() / 2) - (length / 2);
-                    display.showError(posx, display.getImageHeight() - 26,
-                            "ERROR: Computer not found:\n" + faultName, 255, 350);
-                } catch (Exception ex) {
-                }
-            }
-        };
+                };
         g.start();
     }
 
@@ -360,10 +547,7 @@ public abstract class Computer extends Device implements Runnable {
         Samples.stopAll();
     }
 
-    /**
-     * Lets related machine profiles share ROMs without sharing their media
-     * folder.
-     */
+    /** Lets related machine profiles share ROMs without sharing their media folder. */
     protected void setRomBasePath(String path) {
         romPath = jemu.util.RomFiles.systemDirectory(path) + "/rom/";
     }
@@ -396,11 +580,24 @@ public abstract class Computer extends Device implements Runnable {
         ".rom",
         ".rpk",
         ".ccc",
-        ".bas", ".card", ".sram",
+        ".bas",
+        ".card",
+        ".sram",
         // NKC machine code and decoded cassette images
-        ".hex", ".ihx", ".dat", ".gosi", ".imd", ".d80", ".d82",
+        ".hex",
+        ".ihx",
+        ".dat",
+        ".gosi",
+        ".imd",
+        ".d80",
+        ".d82",
         // Acorn Atom native program and cassette formats
-        ".atm", ".uef", ".uef.gz", ".csw", ".csw.gz", ".wav",
+        ".atm",
+        ".uef",
+        ".uef.gz",
+        ".csw",
+        ".csw.gz",
+        ".wav",
         ".prg",
         // Robotron KC native program images
         ".kcc",
@@ -425,7 +622,9 @@ public abstract class Computer extends Device implements Runnable {
         ".d71",
         ".tap",
         ".ace",
-        ".mtx", ".mzf", ".mzt",
+        ".mtx",
+        ".mzf",
+        ".mzt",
         ".crt",
         ".vsf",
         ".t64",
@@ -480,18 +679,28 @@ public abstract class Computer extends Device implements Runnable {
         // TRS80
         ".cas",
         // Atari Lynx cartridges and RAM executables
-        ".lnx", ".lyx", ".bll",
+        ".lnx",
+        ".lyx",
+        ".bll",
         // Atari Jaguar cartridges and RAM executables
-        ".j64", ".jag", ".abs", ".cof",
+        ".j64",
+        ".jag",
+        ".abs",
+        ".cof",
         // Neo Geo Pocket cartridges
-        ".ngp", ".ngc", ".npc", ".ngpc",
+        ".ngp",
+        ".ngc",
+        ".npc",
+        ".ngpc",
         // VZ
-        ".vz",};
+        ".vz",
+    };
 
     /** Local media first; packaged resources are a fallback, never an applet URL. */
     private InputStream openLocalResource(String name) throws IOException {
-        try { return new FileInputStream(name); }
-        catch (FileNotFoundException missing) {
+        try {
+            return new FileInputStream(name);
+        } catch (FileNotFoundException missing) {
             String resource = name.replace('\\', '/');
             if (!resource.startsWith("/")) resource = "/" + resource;
             InputStream stream = Computer.class.getResourceAsStream(resource);
@@ -517,8 +726,8 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /**
-     * Erzeugt die Files.txt im angegebenen Pfad, falls sie nicht existiert. Nur
-     * Dateien mit erlaubten Erweiterungen werden aufgenommen.
+     * Erzeugt die Files.txt im angegebenen Pfad, falls sie nicht existiert. Nur Dateien mit
+     * erlaubten Erweiterungen werden aufgenommen.
      */
     private void generateFilesTxt(String filesTxtPath) {
         try {
@@ -533,24 +742,27 @@ public abstract class Computer extends Device implements Runnable {
             if (!a.exists()) {
                 File directory = new File(path);
 
-                final Set<String> allowedExtSet = new HashSet<>(Arrays.asList(allowedFileExtensions));
+                final Set<String> allowedExtSet =
+                        new HashSet<>(Arrays.asList(allowedFileExtensions));
 
-                File[] foundFiles = directory.listFiles((dir, fileName) -> {
-                    if (fileName.equalsIgnoreCase("Files.txt")) {
-                        return false;
-                    }
-                    String lower = fileName.toLowerCase();
-                    int dotIndex = lower.lastIndexOf('.');
-                    if (dotIndex == -1) {
-                        return false;
-                    }
-                    String ext = lower.substring(dotIndex);
-                    return allowedExtSet.contains(ext);
-                });
+                File[] foundFiles =
+                        directory.listFiles(
+                                (dir, fileName) -> {
+                                    if (fileName.equalsIgnoreCase("Files.txt")) {
+                                        return false;
+                                    }
+                                    String lower = fileName.toLowerCase();
+                                    int dotIndex = lower.lastIndexOf('.');
+                                    if (dotIndex == -1) {
+                                        return false;
+                                    }
+                                    String ext = lower.substring(dotIndex);
+                                    return allowedExtSet.contains(ext);
+                                });
 
                 if (foundFiles != null && foundFiles.length > 0) {
-                    Arrays.sort(foundFiles, (f1, f2)
-                            -> f1.getName().compareToIgnoreCase(f2.getName()));
+                    Arrays.sort(
+                            foundFiles, (f1, f2) -> f1.getName().compareToIgnoreCase(f2.getName()));
 
                     StringBuilder content = new StringBuilder();
                     Map<String, Integer> nameCounter = new HashMap<>();
@@ -561,8 +773,10 @@ public abstract class Computer extends Device implements Runnable {
                             String fileName = file.getName();
 
                             int dotIndex = fileName.lastIndexOf('.');
-                            String baseName = (dotIndex != -1) ? fileName.substring(0, dotIndex) : fileName;
-                            String extension = (dotIndex != -1) ? fileName.substring(dotIndex + 1) : "";
+                            String baseName =
+                                    (dotIndex != -1) ? fileName.substring(0, dotIndex) : fileName;
+                            String extension =
+                                    (dotIndex != -1) ? fileName.substring(dotIndex + 1) : "";
 
                             String safeFileName = fileName.replace(",", ";");
                             String displayName = baseName.replace(",", " ");
@@ -614,8 +828,8 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /**
-     * Löscht die Files.txt und erzeugt sie neu. Die interne Dateiliste wird
-     * ebenfalls zurückgesetzt.
+     * Löscht die Files.txt und erzeugt sie neu. Die interne Dateiliste wird ebenfalls
+     * zurückgesetzt.
      */
     public void refreshFiles() {
         if (filePath == null) {
@@ -651,8 +865,9 @@ public abstract class Computer extends Device implements Runnable {
 
             if (!a.exists()) {
                 File directory = new File(path);
-                File[] files = directory.listFiles((dir, fileName)
-                        -> !fileName.equalsIgnoreCase("Files.txt"));
+                File[] files =
+                        directory.listFiles(
+                                (dir, fileName) -> !fileName.equalsIgnoreCase("Files.txt"));
 
                 if (files != null && files.length > 0) {
                     StringBuilder content = new StringBuilder();
@@ -664,9 +879,10 @@ public abstract class Computer extends Device implements Runnable {
                                     && !lower.endsWith(".ss0")
                                     && !lower.endsWith(".bor")
                                     && !lower.endsWith(".srm")) {
-                                String baseName = fileName.contains(".")
-                                        ? fileName.substring(0, fileName.lastIndexOf('.'))
-                                        : fileName;
+                                String baseName =
+                                        fileName.contains(".")
+                                                ? fileName.substring(0, fileName.lastIndexOf('.'))
+                                                : fileName;
                                 content.append(baseName).append("=").append(fileName).append("\n");
                             }
                         }
@@ -739,8 +955,7 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /**
-     * Liest eine Datei vollständig ohne Größenbeschränkung. Erstellt ggf.
-     * fehlende Verzeichnisse.
+     * Liest eine Datei vollständig ohne Größenbeschränkung. Erstellt ggf. fehlende Verzeichnisse.
      *
      * @param name Dateipfad
      * @return Dateiinhalt als byte[], oder null bei Fehler
@@ -763,8 +978,8 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /**
-     * Liest eine Datei mit exakt der angegebenen Größe. Erstellt ggf. fehlende
-     * Verzeichnisse. Für Abwärtskompatibilität erhalten.
+     * Liest eine Datei mit exakt der angegebenen Größe. Erstellt ggf. fehlende Verzeichnisse. Für
+     * Abwärtskompatibilität erhalten.
      *
      * @param name Dateipfad
      * @param size Anzahl zu lesender Bytes
@@ -786,26 +1001,34 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     public byte[] getRom(String name, int size) {
-        try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(this.name)) { return jemu.util.RomFiles.read(name, size); }
-        catch (IOException e) { throw new RuntimeException("Failed to load ROM: " + name + ": " + e.getMessage(), e); }
+        try (jemu.util.RomFiles.ModelScope scope = jemu.util.RomFiles.forModel(this.name)) {
+            return jemu.util.RomFiles.read(name, size);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to load ROM: " + name + ": " + e.getMessage(), e);
+        }
     }
 
     public byte[] getRom(String name) {
-        try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(this.name)) { return jemu.util.RomFiles.read(name); }
-        catch (IOException e) { throw new RuntimeException("Failed to load ROM: " + name + ": " + e.getMessage(), e); }
+        try (jemu.util.RomFiles.ModelScope scope = jemu.util.RomFiles.forModel(this.name)) {
+            return jemu.util.RomFiles.read(name);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to load ROM: " + name + ": " + e.getMessage(), e);
+        }
     }
 
     protected boolean hasRom(String name) {
-        try (jemu.util.RomFiles.ModelScope scope=jemu.util.RomFiles.forModel(this.name)) { return jemu.util.RomFiles.exists(name); }
+        try (jemu.util.RomFiles.ModelScope scope = jemu.util.RomFiles.forModel(this.name)) {
+            return jemu.util.RomFiles.exists(name);
+        }
     }
 
     /**
-     * Liest eine Datei vollständig ohne jede Größenbeschränkung. Verwendet
-     * ByteArrayOutputStream, der dynamisch wächst.
+     * Liest eine Datei vollständig ohne jede Größenbeschränkung. Verwendet ByteArrayOutputStream,
+     * der dynamisch wächst.
      *
      * @param name Dateipfad
-     * @param crop true = gibt genau die gelesenen Bytes zurück; false = für
-     * interne Verwendung (immer true sinnvoll bei unbekannter Größe)
+     * @param crop true = gibt genau die gelesenen Bytes zurück; false = für interne Verwendung
+     *     (immer true sinnvoll bei unbekannter Größe)
      * @return Dateiinhalt als byte[]
      */
     private byte[] getFile(String name, boolean crop) {
@@ -831,9 +1054,8 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /**
-     * Liest eine Datei mit fixer Puffergröße (Abwärtskompatibilität). Für neue
-     * Aufrufe bevorzuge {@link #getFile(String)} oder
-     * {@link #getFile(String, boolean)}.
+     * Liest eine Datei mit fixer Puffergröße (Abwärtskompatibilität). Für neue Aufrufe bevorzuge
+     * {@link #getFile(String)} oder {@link #getFile(String, boolean)}.
      *
      * @param name Dateipfad
      * @param size Maximale Anzahl zu lesender Bytes
@@ -944,22 +1166,29 @@ public abstract class Computer extends Device implements Runnable {
         String lower = name.toLowerCase(Locale.ROOT);
         // A state/program is not an inserted medium, even if it was loaded
         // through the same file dialog as a disk or cartridge.
-        if (lower.matches(".*\\.(sna|z80|state|a5s|igs|vsf|vs20|ace|srm|bas|prg|p|o|80|81|xex|nex)$")) return false;
+        if (lower.matches(
+                ".*\\.(sna|z80|state|a5s|igs|vsf|vs20|ace|srm|bas|prg|p|o|80|81|xex|nex)$"))
+            return false;
         if (!loader.equals("load")) return true; // Explicit disk/HDD/CD mount.
-        if (lower.endsWith(".gz")) return restartMedium(name.substring(0, name.length() - 3), loader);
+        if (lower.endsWith(".gz"))
+            return restartMedium(name.substring(0, name.length() - 3), loader);
         if (lower.endsWith(".zip")) {
             try (ZipFile zip = new ZipFile(name)) {
                 Enumeration<? extends ZipEntry> entries = zip.entries();
                 boolean medium = false;
                 while (entries.hasMoreElements()) {
                     ZipEntry entry = entries.nextElement();
-                    if (!entry.isDirectory() && !entry.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
+                    if (!entry.isDirectory()
+                            && !entry.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
                         medium |= restartMedium(entry.getName(), "load");
                 }
                 return medium;
-            } catch (IOException ignored) { return false; }
+            } catch (IOException ignored) {
+                return false;
+            }
         }
-        return lower.matches(".*\\.(d80|d82|imd|card|sram|dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
+        return lower.matches(
+                ".*\\.(d80|d82|imd|card|sram|dsk|edsk|adf|adl|atr|d64|d71|d81|dsd|ssd|do|po|2mg|2img|nib|g64|dms|mgt|trd|scl|sbt|fd|sdf|ldf|os9|vfd|flp|ima|img|st|msa|dim|psi|raw|hdf|hdd|vhd|vdi|qed|chd|dif|iso|cue|tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|rom|bin|cpr|crt|ccc|rpk|grm|mx2|nes|fds|sfc|smc|fig|gb|gbc|cgb|gba|sms|gg|sg|sg1000|md|gen|smd|32x|n64|v64|z64|a26|a78|lnx|j64|jag|ngp|ngc|col|int|vec)$");
     }
 
     /** Clear the restart entry as well as preventing restoration on eject. */
@@ -970,11 +1199,16 @@ public abstract class Computer extends Device implements Runnable {
     }
 
     /** Clear native persistent mounts before the front end creates a clean machine. */
-    protected boolean ejectCustomMedium(String path) throws Exception { return false; }
+    protected boolean ejectCustomMedium(String path) throws Exception {
+        return false;
+    }
 
     public final void ejectLastMedia() throws Exception {
         String path = getLastMediaPath();
-        if (!path.isEmpty() && ejectCustomMedium(path)) { forgetLastMedia(); return; }
+        if (!path.isEmpty() && ejectCustomMedium(path)) {
+            forgetLastMedia();
+            return;
+        }
         String loader = Settings.get(mediaSetting("LOADER"), "load");
         String method = null;
         if (loader.equals("mountHardDisk")) method = "ejectHardDisk";
@@ -983,17 +1217,19 @@ public abstract class Computer extends Device implements Runnable {
             // Acorn models also expose HDD/CD mounts through their file loader.
             // Their native ejectors clear the existing EXTRAS_* mount settings.
             String lower = path.toLowerCase(Locale.ROOT);
-            if (lower.endsWith(".iso") || lower.endsWith(".cue") || lower.endsWith(".bin")) method = "ejectCDROM";
+            if (lower.endsWith(".iso") || lower.endsWith(".cue") || lower.endsWith(".bin"))
+                method = "ejectCDROM";
             else if (new File(path).length() >= 2097152) method = "ejectHardDisk";
         }
-        if (method != null) try {
-            getClass().getMethod(method).invoke(this);
-        } catch (NoSuchMethodException absent) {
-            // Other models discard their removable media with the cold restart.
-        } catch (InvocationTargetException error) {
-            if (error.getCause() instanceof Exception) throw (Exception)error.getCause();
-            throw error;
-        }
+        if (method != null)
+            try {
+                getClass().getMethod(method).invoke(this);
+            } catch (NoSuchMethodException absent) {
+                // Other models discard their removable media with the cold restart.
+            } catch (InvocationTargetException error) {
+                if (error.getCause() instanceof Exception) throw (Exception) error.getCause();
+                throw error;
+            }
         forgetLastMedia();
     }
 
@@ -1010,7 +1246,8 @@ public abstract class Computer extends Device implements Runnable {
 
     /** Preserve specialised mount operations, including their drive number. */
     public final void loadMountedMedia(String loader, int slot, String path) throws Exception {
-        if (!Arrays.asList("mountDisk", "mountFloppy", "mountHardDisk", "mountCDROM").contains(loader))
+        if (!Arrays.asList("mountDisk", "mountFloppy", "mountHardDisk", "mountCDROM")
+                .contains(loader))
             throw new IllegalArgumentException("Unsupported media operation: " + loader);
         mediaLoadDepth++;
         try {
@@ -1019,16 +1256,22 @@ public abstract class Computer extends Device implements Runnable {
             else getClass().getMethod(loader, String.class).invoke(this, path);
             rememberMedia(slot, path, loader);
         } catch (InvocationTargetException error) {
-            if (error.getCause() instanceof Exception) throw (Exception)error.getCause();
+            if (error.getCause() instanceof Exception) throw (Exception) error.getCause();
             throw error;
-        } finally { mediaLoadDepth--; bindMediaDrives(); }
+        } finally {
+            mediaLoadDepth--;
+            bindMediaDrives();
+        }
     }
 
     @FunctionalInterface
-    public interface MediaEjector { void eject() throws Exception; }
+    public interface MediaEjector {
+        void eject() throws Exception;
+    }
 
     /** Keep per-drive eject callbacks from clearing another slot's restart entry. */
-    public final void ejectFloppyMedia(int slot, String path, MediaEjector operation) throws Exception {
+    public final void ejectFloppyMedia(int slot, String path, MediaEjector operation)
+            throws Exception {
         mediaLoadDepth++;
         try {
             operation.eject();
@@ -1037,10 +1280,15 @@ public abstract class Computer extends Device implements Runnable {
                     && slot == Settings.getInt(mediaSetting("TYPE"), 0)) forgetLastMedia();
             else if (loader.equals("load") && slot == 0 && path != null && !path.isEmpty()) {
                 String saved = getLastMediaPath();
-                if (!saved.isEmpty() && new File(path).getCanonicalPath().equals(new File(saved).getCanonicalPath()))
-                    forgetLastMedia();
+                if (!saved.isEmpty()
+                        && new File(path)
+                                .getCanonicalPath()
+                                .equals(new File(saved).getCanonicalPath())) forgetLastMedia();
             }
-        } finally { mediaLoadDepth--; bindMediaDrives(); }
+        } finally {
+            mediaLoadDepth--;
+            bindMediaDrives();
+        }
     }
 
     public final void forgetMountedMedia(String loader, int slot) {
@@ -1050,26 +1298,35 @@ public abstract class Computer extends Device implements Runnable {
 
     public final void forgetLastTapeMedia() {
         String path = getLastMediaPath().toLowerCase(Locale.ROOT);
-        if (path.matches(".*\\.(tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|gz)$")) forgetLastMedia();
+        if (path.matches(".*\\.(tap|tzx|cdt|csw|uef|wav|mtx|mzf|mzt|t64|cas|k7|caq|taq|gz)$"))
+            forgetLastMedia();
     }
 
     private void bindMediaDrives() {
         if (!mediaSession) return;
         Drive[] drives = getFloppyDrives();
         if (drives == null) return;
-        for (Drive drive : drives) if (drive != null) drive.setEjectListener(() -> {
-            if (restoringMedia || mediaLoadDepth != 0) return;
-            String saved = getLastMediaPath();
-            if (saved.isEmpty()) return;
-            for (int head = 0; head < 2; head++) {
-                DiscImage disk = drive.getDisc(1 << head);
-                if (disk != null) try {
-                    if (new File(disk.getName()).getCanonicalPath().equals(new File(saved).getCanonicalPath())) {
-                        forgetLastMedia(); break;
-                    }
-                } catch (IOException ignored) { }
-            }
-        });
+        for (Drive drive : drives)
+            if (drive != null)
+                drive.setEjectListener(
+                        () -> {
+                            if (restoringMedia || mediaLoadDepth != 0) return;
+                            String saved = getLastMediaPath();
+                            if (saved.isEmpty()) return;
+                            for (int head = 0; head < 2; head++) {
+                                DiscImage disk = drive.getDisc(1 << head);
+                                if (disk != null)
+                                    try {
+                                        if (new File(disk.getName())
+                                                .getCanonicalPath()
+                                                .equals(new File(saved).getCanonicalPath())) {
+                                            forgetLastMedia();
+                                            break;
+                                        }
+                                    } catch (IOException ignored) {
+                                    }
+                            }
+                        });
     }
 
     /** Called by either front end after hardware and user options are ready. */
@@ -1079,7 +1336,9 @@ public abstract class Computer extends Device implements Runnable {
         String path = getLastMediaPath();
         if (!restore || path.isEmpty()) return;
         if (!new File(path).isFile()) {
-            if (display != null) display.showMessage(10, 10, "Last medium not found: " + new File(path).getName(), 150);
+            if (display != null)
+                display.showMessage(
+                        10, 10, "Last medium not found: " + new File(path).getName(), 150);
             return;
         }
         restoringMedia = true;
@@ -1091,7 +1350,8 @@ public abstract class Computer extends Device implements Runnable {
         } catch (Exception error) {
             System.err.println("Could not restore medium for " + getName() + ": " + path);
             error.printStackTrace();
-            if (display != null) display.showMessage(10, 10, "Could not reload: " + new File(path).getName(), 150);
+            if (display != null)
+                display.showMessage(10, 10, "Could not reload: " + new File(path).getName(), 150);
         } finally {
             restoringMedia = false;
         }
@@ -1100,9 +1360,12 @@ public abstract class Computer extends Device implements Runnable {
     /** All machine loaders enter here; only successful outer loads are saved. */
     private jemu.core.device.tape.TapeDeck cassetteDeck;
     /** Null for models without an implemented cassette-image reader. */
-    protected jemu.core.device.tape.TapeDeck createTapeDeck(){return null;}
-    public final jemu.core.device.tape.TapeDeck getTapeDeck(){
-        if(cassetteDeck==null)cassetteDeck=createTapeDeck();
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return null;
+    }
+
+    public final jemu.core.device.tape.TapeDeck getTapeDeck() {
+        if (cassetteDeck == null) cassetteDeck = createTapeDeck();
         return cassetteDeck;
     }
 
@@ -1110,7 +1373,10 @@ public abstract class Computer extends Device implements Runnable {
         boolean outer = mediaLoadDepth++ == 0;
         try {
             loadFileImpl(type, name);
-            if(outer && name!=null){jemu.core.device.tape.TapeDeck deck=getTapeDeck();if(deck!=null&&deck.accepts(name))deck.inserted(name);}
+            if (outer && name != null) {
+                jemu.core.device.tape.TapeDeck deck = getTapeDeck();
+                if (deck != null && deck.accepts(name)) deck.inserted(name);
+            }
             if (outer && mediaSession && !restoringMedia && name != null) {
                 rememberMedia(type, name, "load");
             }
@@ -1126,8 +1392,7 @@ public abstract class Computer extends Device implements Runnable {
 
     public abstract Dimension getDisplaySize(boolean large);
 
-    public void setLarge(boolean value) {
-    }
+    public void setLarge(boolean value) {}
 
     public Dimension getDisplayScale(boolean large) {
         return large ? Display.SCALE_2 : Display.SCALE_1;
@@ -1276,7 +1541,9 @@ public abstract class Computer extends Device implements Runnable {
             files = new ArrayList();
             LineNumberReader reader = null;
             try {
-                reader = new LineNumberReader(new InputStreamReader(openFile(filePath + "Files.txt")));
+                reader =
+                        new LineNumberReader(
+                                new InputStreamReader(openFile(filePath + "Files.txt")));
                 String line;
                 while ((line = reader.readLine()) != null) {
                     int iDesc = line.indexOf('=');
@@ -1291,8 +1558,10 @@ public abstract class Computer extends Device implements Runnable {
                         // Semikolons im Dateinamen zurück zu Kommas wandeln
                         name = name.replace(";", ",");
 
-                        String instructions = iName < line.length()
-                                ? line.substring(iName + 1).trim().replace('|', '\n') : "";
+                        String instructions =
+                                iName < line.length()
+                                        ? line.substring(iName + 1).trim().replace('|', '\n')
+                                        : "";
                         files.add(new FileDescriptor(desc, name, instructions));
                     }
                 }
@@ -1316,7 +1585,9 @@ public abstract class Computer extends Device implements Runnable {
             files = new ArrayList();
             LineNumberReader reader = null;
             try {
-                reader = new LineNumberReader(new InputStreamReader(openFile(filePath + "Files.txt")));
+                reader =
+                        new LineNumberReader(
+                                new InputStreamReader(openFile(filePath + "Files.txt")));
                 String line;
                 while ((line = reader.readLine()) != null) {
                     int iDesc = line.indexOf('=');
@@ -1327,8 +1598,10 @@ public abstract class Computer extends Device implements Runnable {
                             iName = line.length();
                         }
                         String name = line.substring(iDesc + 1, iName).trim();
-                        String instructions = iName < line.length()
-                                ? line.substring(iName + 1).trim().replace('|', '\n') : "";
+                        String instructions =
+                                iName < line.length()
+                                        ? line.substring(iName + 1).trim().replace('|', '\n')
+                                        : "";
                         files.add(new FileDescriptor(desc, name, instructions));
                     }
                 }
@@ -1371,8 +1644,13 @@ public abstract class Computer extends Device implements Runnable {
         if (timer != null) {
             syncProcessor(timer.getUpdates(), timer.getDeviation());
         } else {
-            syncProcessor((((getProcessor().getCycles() - startCycles) * 2000
-                    / getProcessor().getCyclesPerSecond()) + 1) / 2, 200);
+            syncProcessor(
+                    (((getProcessor().getCycles() - startCycles)
+                                            * 2000
+                                            / getProcessor().getCyclesPerSecond())
+                                    + 1)
+                            / 2,
+                    200);
         }
     }
 
@@ -1382,15 +1660,23 @@ public abstract class Computer extends Device implements Runnable {
         startCycles = getProcessor().getCycles();
         long time = timer != null ? timer.getCount() : System.currentTimeMillis();
         if (debugTiming) {
-            System.out.println(" E: " + startTime + ", " + time + ", " + deviation
-                    + ", cycles=" + startCycles + " @ " + System.currentTimeMillis());
+            System.out.println(
+                    " E: "
+                            + startTime
+                            + ", "
+                            + time
+                            + ", "
+                            + deviation
+                            + ", cycles="
+                            + startCycles
+                            + " @ "
+                            + System.currentTimeMillis());
         }
         // Native audio clocks advance in blocks. A small positive offset is
         // bounded presentation jitter, not a reason to skip up to twenty frames.
         // Use the timer's own units and advertised tolerance; large overruns
         // still follow the existing catch-up and resynchronisation paths.
-        if (timer != null && time > startTime
-                && time - startTime <= Math.max(0L, deviation)) {
+        if (timer != null && time > startTime && time - startTime <= Math.max(0L, deviation)) {
             setFrameSkip(0);
             return;
         }
@@ -1419,7 +1705,8 @@ public abstract class Computer extends Device implements Runnable {
                 long start = System.currentTimeMillis();
                 long last = time;
                 int cnt = 0;
-                while ((time = timer != null ? timer.getCount() : System.currentTimeMillis()) < startTime) {
+                while ((time = timer != null ? timer.getCount() : System.currentTimeMillis())
+                        < startTime) {
                     if (timer != null && System.currentTimeMillis() - start > maxResync) {
                         timer.resync();
                         startTime = timer.getCount();
@@ -1434,7 +1721,8 @@ public abstract class Computer extends Device implements Runnable {
                     cnt++;
                 }
                 if (debugTiming) {
-                    System.out.println(" C:" + cnt + "/" + (time - last) + " @ " + System.currentTimeMillis());
+                    System.out.println(
+                            " C:" + cnt + "/" + (time - last) + " @ " + System.currentTimeMillis());
                 }
             } catch (Exception e) {
                 e.printStackTrace();
@@ -1450,11 +1738,9 @@ public abstract class Computer extends Device implements Runnable {
         frameSkip = value;
     }
 
-    public void displayLostFocus() {
-    }
+    public void displayLostFocus() {}
 
-    public void updateDisplay(boolean wait) {
-    }
+    public void updateDisplay(boolean wait) {}
 
     @Override
     public String getName() {
@@ -1477,12 +1763,11 @@ public abstract class Computer extends Device implements Runnable {
         return null;
     }
 
-    /**
-     * Drives with activity LEDs; separate from floppy image/control APIs.
-     */
+    /** Drives with activity LEDs; separate from floppy image/control APIs. */
     public Drive[] getActivityDrives() {
         return getFloppyDrives();
     }
+
     private Runnable driveIndicatorsChangedListener;
 
     public void setDriveIndicatorsChangedListener(Runnable listener) {

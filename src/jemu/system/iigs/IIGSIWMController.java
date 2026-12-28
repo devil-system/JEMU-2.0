@@ -1,15 +1,28 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Apple IIGS IWM (Integrated Woz Machine) Controller.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iigs;
 
 /**
  * Apple IIGS IWM (Integrated Woz Machine) Controller.
- * 
- * Steuert sowohl 5.25" (Disk II kompatibel) als auch 3.5" Laufwerke.
- * Der Modus wird über $C031 Bit 6 umgeschaltet.
+ *
+ * <p>Steuert sowohl 5.25" (Disk II kompatibel) als auch 3.5" Laufwerke. Der Modus wird über $C031
+ * Bit 6 umgeschaltet.
  */
 public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     protected static final boolean DEBUG = Boolean.getBoolean("jemu.iigs.traceDisk");
 
@@ -19,7 +32,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
 
     // Mode: false = 5.25" (Disk II), true = 3.5" (SmartPort/IWM)
     protected boolean mode35;
-    
+
     // $C031 DISKREG
     protected int diskReg;
     private int modeRegister;
@@ -27,7 +40,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
 
     // IWM State für 3.5" Modus
     protected boolean motorOn;
-    protected int selectedDrive;  // 0 oder 1
+    protected int selectedDrive; // 0 oder 1
     protected boolean q6State;
     protected boolean q7State;
     protected int dataLatch;
@@ -46,7 +59,8 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         mode35 = false;
         diskReg = 0;
         modeRegister = 0;
-        phases = 0;handshakeReads=0;
+        phases = 0;
+        handshakeReads = 0;
         motorOn = false;
         selectedDrive = 0;
         q6State = false;
@@ -57,69 +71,96 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         disk525.setControllerSelected(true);
     }
 
-    /**
-     * Liest DISKREG ($C031).
-     */
+    /** Liest DISKREG ($C031). */
     public int readDiskReg() {
         return diskReg;
     }
 
-    /**
-     * Schreibt DISKREG ($C031).
-     * Bit 6: 0 = 5.25" Modus, 1 = 3.5" Modus
-     */
+    /** Schreibt DISKREG ($C031). Bit 6: 0 = 5.25" Modus, 1 = 3.5" Modus */
     public void writeDiskReg(int value) {
         diskReg = value & 0xFF;
         boolean newMode = (value & 0x40) != 0;
         disk525.setControllerSelected(!newMode);
-        
+
         if (newMode != mode35) {
             mode35 = newMode;
             if (DEBUG) {
-                if (DEBUG) System.out.println("IWM: Mode changed to " + (mode35 ? "3.5\"" : "5.25\""));
+                if (DEBUG)
+                    System.out.println("IWM: Mode changed to " + (mode35 ? "3.5\"" : "5.25\""));
             }
         }
     }
 
-    /**
-     * Liest IWM/Disk II Register ($C0E0-$C0EF).
-     */
+    /** Liest IWM/Disk II Register ($C0E0-$C0EF). */
     private void touchSwitch(int reg) {
         reg &= 15;
-        if(reg<8){int bit=1<<(reg>>>1);phases=(reg&1)!=0?phases|bit:phases&~bit;}
-        switch(reg) {
-            case 8: motorOn=false;break; case 9:motorOn=true;break;
-            case 10:selectedDrive=0;break;case 11:selectedDrive=1;break;
-            case 12:q6State=false;break;case 13:q6State=true;break;
-            case 14:q7State=false;break;case 15:q7State=true;break;
+        if (reg < 8) {
+            int bit = 1 << (reg >>> 1);
+            phases = (reg & 1) != 0 ? phases | bit : phases & ~bit;
+        }
+        switch (reg) {
+            case 8:
+                motorOn = false;
+                break;
+            case 9:
+                motorOn = true;
+                break;
+            case 10:
+                selectedDrive = 0;
+                break;
+            case 11:
+                selectedDrive = 1;
+                break;
+            case 12:
+                q6State = false;
+                break;
+            case 13:
+                q6State = true;
+                break;
+            case 14:
+                q7State = false;
+                break;
+            case 15:
+                q7State = true;
+                break;
         }
     }
+
     public int readRegister(int address) {
         boardRegisters.transfer(1);
         touchSwitch(address);
-        int data=readDriveRegister(address);
-        if((address & 1)!=0)return 0;
-        if(q6State && !q7State) {
-            boolean protect=(phases & 0x0a)==0x0a || (mode35?!smartPort.isDiskLoaded(selectedDrive):(!disk525.diskLoaded[selectedDrive] || disk525.writeProtect[selectedDrive]));
-            return modeRegister | (motorOn?0x20:0) | (protect?0x80:0);
+        int data = readDriveRegister(address);
+        if ((address & 1) != 0) return 0;
+        if (q6State && !q7State) {
+            boolean protect =
+                    (phases & 0x0a) == 0x0a
+                            || (mode35
+                                    ? !smartPort.isDiskLoaded(selectedDrive)
+                                    : (!disk525.diskLoaded[selectedDrive]
+                                            || disk525.writeProtect[selectedDrive]));
+            return modeRegister | (motorOn ? 0x20 : 0) | (protect ? 0x80 : 0);
         }
-        if(!q6State && q7State) {
-            if((phases & 0x0a)==0x0a && ++handshakeReads>=4){handshakeReads=0;return 0x80;}
+        if (!q6State && q7State) {
+            if ((phases & 0x0a) == 0x0a && ++handshakeReads >= 4) {
+                handshakeReads = 0;
+                return 0x80;
+            }
             return 0xc0;
         }
-        if(!q6State && !q7State && (phases & 0x0a)==0x0a)return 0xff;
+        if (!q6State && !q7State && (phases & 0x0a) == 0x0a) return 0xff;
         return data;
     }
-    public void writeRegister(int address,int value) {
+
+    public void writeRegister(int address, int value) {
         boardRegisters.transfer(-1);
         touchSwitch(address);
-        if((address & 1)!=0 && q6State && q7State && !motorOn) {
+        if ((address & 1) != 0 && q6State && q7State && !motorOn) {
             // The IWM mode latch exists in both 5.25 and 3.5 inch selection.
-            if(!mode35)disk525.readRegister(address);
-            modeRegister=value & 0x1f;
+            if (!mode35) disk525.readRegister(address);
+            modeRegister = value & 0x1f;
             return;
         }
-        writeDriveRegister(address,value);
+        writeDriveRegister(address, value);
     }
 
     private int readDriveRegister(int address) {
@@ -130,9 +171,12 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
 
         // 3.5" Modus
         int reg = address & 0x0F;
-        
+
         switch (reg) {
-            case 0x0: case 0x2: case 0x4: case 0x6:
+            case 0x0:
+            case 0x2:
+            case 0x4:
+            case 0x6:
                 // Phase lines - nicht verwendet im 3.5" Modus
                 return 0;
 
@@ -186,9 +230,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         }
     }
 
-    /**
-     * Schreibt IWM/Disk II Register.
-     */
+    /** Schreibt IWM/Disk II Register. */
     private void writeDriveRegister(int address, int value) {
         if (!mode35) {
             disk525.writeRegister(address, value);
@@ -196,7 +238,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         }
 
         int reg = address & 0x0F;
-        
+
         switch (reg) {
             case 0xD: // Q6H + Write
                 q6State = true;
@@ -211,9 +253,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         }
     }
 
-    /**
-     * Liest ein Byte im 3.5" Modus.
-     */
+    /** Liest ein Byte im 3.5" Modus. */
     protected int readDataByte() {
         if (!motorOn || !smartPort.isDiskLoaded(selectedDrive)) {
             return 0x00;
@@ -229,7 +269,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         }
 
         int data = blockBuffer[blockOffset++] & 0xFF;
-        
+
         // Nächster Block nach 512 Bytes
         if (blockOffset >= 512) {
             currentBlock++;
@@ -239,9 +279,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         return data;
     }
 
-    /**
-     * Schreibt ein Byte im 3.5" Modus.
-     */
+    /** Schreibt ein Byte im 3.5" Modus. */
     protected void writeDataByte(int value) {
         dataLatch = value & 0xFF;
 
@@ -258,9 +296,7 @@ public class IIGSIWMController implements jemu.core.device.RegisterBusActivity.S
         }
     }
 
-    /**
-     * Setzt den aktuellen Block (für Seek-Operationen).
-     */
+    /** Setzt den aktuellen Block (für Seek-Operationen). */
     public void setCurrentBlock(int block) {
         currentBlock = block;
         blockOffset = 0;

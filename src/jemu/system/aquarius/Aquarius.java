@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation of the Mattel Aquarius home computer (1983).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.aquarius;
 
 import java.awt.Dimension;
@@ -19,17 +29,15 @@ import jemu.util.diss.DissZ80;
 /**
  * Emulation of the Mattel Aquarius home computer (1983).
  *
- * Technical specs: - Zilog Z80A CPU @ 3.5 MHz (NTSC), 3.5469 MHz PAL-ish - 8 KB
- * on-board Microsoft BASIC ROM - 4 KB on-board RAM (screen/colour/system +
- * user) - Memory-mapped character + colour RAM at 0x3000-0x3FFF - TEA1002
- * colour encoder -> 40x25 text (320x200), 16 colours, semigraphics - 1-bit
- * software-driven sound on cassette/sound output (port $FC bit 0) - 6x8
- * keyboard matrix read via port $FF (high address byte = column select) -
- * Vertical sync flag readable on port $FD bit 0 - Optional 16K cartridge at
- * 0xC000-0xFFFF (external bus, scrambled by the "software lock" byte written to
- * port $FF)
+ * <p>Technical specs: - Zilog Z80A CPU @ 3.5 MHz (NTSC), 3.5469 MHz PAL-ish - 8 KB on-board
+ * Microsoft BASIC ROM - 4 KB on-board RAM (screen/colour/system + user) - Memory-mapped character +
+ * colour RAM at 0x3000-0x3FFF - TEA1002 colour encoder -> 40x25 text (320x200), 16 colours,
+ * semigraphics - 1-bit software-driven sound on cassette/sound output (port $FC bit 0) - 6x8
+ * keyboard matrix read via port $FF (high address byte = column select) - Vertical sync flag
+ * readable on port $FD bit 0 - Optional 16K cartridge at 0xC000-0xFFFF (external bus, scrambled by
+ * the "software lock" byte written to port $FF)
  *
- * ROM expected at: jemu/system/aquarius/rom/aquarius.rom (8192 bytes).
+ * <p>ROM expected at: jemu/system/aquarius/rom/aquarius.rom (8192 bytes).
  *
  * @author JEMU
  */
@@ -52,22 +60,22 @@ public class Aquarius extends Computer {
     protected SoundPlayer player = SoundUtil.getSoundPlayer(false);
     protected int audioAdd;
     protected int audioCount;
-    protected int soundBit = 0;          // current level of port $FC D0 (1 = high)
-    protected int soundByte = 0;         // unsigned 8-bit PCM level (0 or 255 for 1-bit beeper)
+    protected int soundBit = 0; // current level of port $FC D0 (1 = high)
+    protected int soundByte = 0; // unsigned 8-bit PCM level (0 or 255 for 1-bit beeper)
 
     // Frame/vsync state
     protected int frameCycles = 0;
-    protected boolean vsync = false;     // D0 of port $FD (true during VBLANK)
+    protected boolean vsync = false; // D0 of port $FD (true during VBLANK)
 
     // Port state
-    protected int lockPattern = 0x00;    // port $FF (software lock)
-    protected int printerBit = 1;        // port $FE D0 (printer data, starts at 1 per spec)
-    protected int mapperBit = 0;         // port $FD D0 write (memory swap)
+    protected int lockPattern = 0x00; // port $FF (software lock)
+    protected int printerBit = 1; // port $FE D0 (printer data, starts at 1 per spec)
+    protected int mapperBit = 0; // port $FD D0 write (memory swap)
 
     // Virtual cassette: .CAQ images replayed bit-accurately through port $FC
     // bit 0, so the ROM's own CLOAD / CLOAD* routines parse them.
     protected AquariusTape tape = new AquariusTape();
-    protected long totalCycles = 0;      // absolute Z80 cycle counter for the tape
+    protected long totalCycles = 0; // absolute Z80 cycle counter for the tape
 
     public Aquarius(String name) {
         super(name);
@@ -108,8 +116,7 @@ public class Aquarius extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public int getBorderColor() {
@@ -152,9 +159,10 @@ public class Aquarius extends Computer {
         try {
             font = getRom(romPath + "chars.rom");
         } catch (RuntimeException re) {
-            System.out.println("Aquarius: character ROM not found (aqfont.rom / chars.rom)"
-                    + " - screen will be blank: " + re.getMessage());
-
+            System.out.println(
+                    "Aquarius: character ROM not found (aqfont.rom / chars.rom)"
+                            + " - screen will be blank: "
+                            + re.getMessage());
         }
         if (font != null) {
             video.setFontData(font);
@@ -388,12 +396,23 @@ public class Aquarius extends Computer {
                 shortName = name.substring(slash + 1);
             }
             tape.insert(data, shortName);
-            String msg = "Tape inserted: " + shortName + "\n"
-                    + (tape.getImageCount() > 1 ? "queued as file #" + tape.getImageCount() + "\n" : "")
-                    + "type CLOAD, then RUN";
+            String msg =
+                    "Tape inserted: "
+                            + shortName
+                            + "\n"
+                            + (tape.getImageCount() > 1
+                                    ? "queued as file #" + tape.getImageCount() + "\n"
+                                    : "")
+                            + "type CLOAD, then RUN";
             showMessage(msg);
-            System.out.println("Aquarius: tape image '" + shortName + "' queued ("
-                    + data.length + " bytes, position #" + tape.getImageCount() + ")");
+            System.out.println(
+                    "Aquarius: tape image '"
+                            + shortName
+                            + "' queued ("
+                            + data.length
+                            + " bytes, position #"
+                            + tape.getImageCount()
+                            + ")");
             return;
         }
         // Generic raw binary: load at 0x3901 (start of BASIC)
@@ -405,18 +424,21 @@ public class Aquarius extends Computer {
     }
 
     /**
-     * The virtual cassette with the queued .CAQ images. Multiple images are
-     * played back one after another, like files recorded consecutively on a
-     * real tape: load the BASIC part first (CLOAD), then the machine code part;
-     * the program picks it up itself via CLOAD* while running.
+     * The virtual cassette with the queued .CAQ images. Multiple images are played back one after
+     * another, like files recorded consecutively on a real tape: load the BASIC part first (CLOAD),
+     * then the machine code part; the program picks it up itself via CLOAD* while running.
      */
     public AquariusTape getTape() {
         return tape;
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,tape::hasTape,"caq","taq")
-            .transport(null,null,tape::rewind,tape::clear)
-            .status(()->"Automatic cassette reader; queued files: "+String.join(", ",tape.getImageNames()));
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, tape::hasTape, "caq", "taq")
+                .transport(null, null, tape::rewind, tape::clear)
+                .status(
+                        () ->
+                                "Automatic cassette reader; queued files: "
+                                        + String.join(", ", tape.getImageNames()));
     }
 }

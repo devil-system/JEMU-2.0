@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Local sample memory and indexed registers of the InterWave synthesizer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.util.Arrays;
@@ -25,16 +35,18 @@ final class PC486InterWave {
 
     // GRV0001 serial identifier and Wave & Codec descriptor from the EEPROM dump.
     private static final byte[] SERIAL = decode("1e560001d117000030");
-    private static final byte[] RESOURCES = decode("0a1010821d0047726176697320556c747261536f756e6420506c756720262050"
-            + "6c6179151e56000002820c0057617665202620436f64656331002200982a2012"
-            + "2a80124701200220020110470120032003010847012c032c030104310122009c"
-            + "2aea192aea194701200220020110470120032003010847012c032c0301043101"
-            + "2200982a20122a80124701400240020110470140034003010847014c034c0301"
-            + "04310122009c2aea192aea194701400240020110470140034003010847014c03"
-            + "4c030104310122009c2aea192aea194701300230020110470130033003010847"
-            + "013c033c030104310122009c2aea192aea194701500250020110470150035003"
-            + "010847015c035c030104310122009c2aea192aea194701600260020110470160"
-            + "036003010847016c036c030104387933");
+    private static final byte[] RESOURCES =
+            decode(
+                    "0a1010821d0047726176697320556c747261536f756e6420506c756720262050"
+                            + "6c6179151e56000002820c0057617665202620436f64656331002200982a2012"
+                            + "2a80124701200220020110470120032003010847012c032c030104310122009c"
+                            + "2aea192aea194701200220020110470120032003010847012c032c0301043101"
+                            + "2200982a20122a80124701400240020110470140034003010847014c034c0301"
+                            + "04310122009c2aea192aea194701400240020110470140034003010847014c03"
+                            + "4c030104310122009c2aea192aea194701300230020110470130033003010847"
+                            + "013c033c030104310122009c2aea192aea194701500250020110470150035003"
+                            + "010847015c035c030104310122009c2aea192aea194701600260020110470160"
+                            + "036003010847016c036c030104387933");
 
     private final int[] configuration = new int[256];
     private int pnpRegister;
@@ -63,6 +75,7 @@ final class PC486InterWave {
         this.threadedAudio = threadedAudio;
         reset();
     }
+
     private int selectedRegister;
     private int selectedVoice;
     private final int[][] voices = new int[32][14];
@@ -70,7 +83,8 @@ final class PC486InterWave {
     private final int[] rampVolumes = new int[32];
     private int rampInterrupts;
     private int voiceInterrupts;
-    private static final boolean TRACE = Boolean.parseBoolean(System.getProperty("jemu.pc486.traceInterWave", "false"));
+    private static final boolean TRACE =
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.traceInterWave", "false"));
     private static final int PORT_TRACE_LIMIT = 96;
     private int tracedPorts;
     private int lastTracePort = -1;
@@ -115,11 +129,13 @@ final class PC486InterWave {
         if ((control & 2) == 0) {
             count = dma.transferFromMemory(channel, dmaBuffer, 0, length);
             for (int i = 0; i < count; i++) {
-                sampleRam[address + i] = (byte) (dmaBuffer[i] ^ dmaSignMask(control, dmaOffset + i));
+                sampleRam[address + i] =
+                        (byte) (dmaBuffer[i] ^ dmaSignMask(control, dmaOffset + i));
             }
         } else {
             for (int i = 0; i < length; i++) {
-                dmaBuffer[i] = (byte) (sampleRam[address + i] ^ dmaSignMask(control, dmaOffset + i));
+                dmaBuffer[i] =
+                        (byte) (sampleRam[address + i] ^ dmaSignMask(control, dmaOffset + i));
             }
             count = dma.transferToMemory(channel, dmaBuffer, 0, length);
         }
@@ -137,8 +153,7 @@ final class PC486InterWave {
     }
 
     private static int dmaSignMask(int control, int offset) {
-        return (control & 0x80) != 0 && ((control & 0x40) == 0 || (offset & 1) != 0)
-                ? 0x80 : 0;
+        return (control & 0x80) != 0 && ((control & 0x40) == 0 || (offset & 1) != 0) ? 0x80 : 0;
     }
 
     void advanceCycles(int cycles, int cpuClock) {
@@ -151,8 +166,10 @@ final class PC486InterWave {
             audioCycles -= cpuClock;
             int stereo = mixFrame();
             if (player == null && stereo != 0x8080) {
-                player = threadedAudio ? new jemu.core.device.sound.ThreadedJavaSound(256)
-                        : SoundUtil.getSoundPlayer(256, true);
+                player =
+                        threadedAudio
+                                ? new jemu.core.device.sound.ThreadedJavaSound(256)
+                                : SoundUtil.getSoundPlayer(256, true);
                 player.setFormat(SoundUtil.UPCM8);
                 player.play();
                 if (TRACE && !reportedPcm) {
@@ -277,7 +294,8 @@ final class PC486InterWave {
 
     private int[] selectedRegisters() {
         return (selectedRegister & 0x7f) < voices[selectedVoice].length
-                ? voices[selectedVoice] : registers;
+                ? voices[selectedVoice]
+                : registers;
     }
 
     private int readRegister() {
@@ -320,7 +338,8 @@ final class PC486InterWave {
                 voiceInterrupts &= ~(1 << selectedVoice);
             }
             if (TRACE && (target[0] & 0x300) != 0 && (value & 0x300) == 0) {
-                System.out.printf("[GUS] Voice %d started, frequency=%04x volume=%04x%n",
+                System.out.printf(
+                        "[GUS] Voice %d started, frequency=%04x volume=%04x%n",
                         selectedVoice, target[1], target[9]);
             }
         }
@@ -347,9 +366,11 @@ final class PC486InterWave {
     private boolean handlesSynthPort(int port) {
         int base = synthBase();
         int offset = port - base + 0x320;
-        return base != 0 && (configuration[0x30] & 1) != 0
+        return base != 0
+                && (configuration[0x30] & 1) != 0
                 && (isLegacyPort(port)
-                        || (offset >= VOICE_SELECT && offset <= DATA_HIGH) || offset == RAM_DATA);
+                        || (offset >= VOICE_SELECT && offset <= DATA_HIGH)
+                        || offset == RAM_DATA);
     }
 
     private boolean isLegacyPort(int port) {
@@ -481,7 +502,8 @@ final class PC486InterWave {
         if (isLegacyPort(port)) {
             int offset = port - legacyBase();
             if (offset == 6) {
-                return (dmaComplete ? 0x80 : 0) | (voiceInterrupts != 0 ? 0x20 : 0)
+                return (dmaComplete ? 0x80 : 0)
+                        | (voiceInterrupts != 0 ? 0x20 : 0)
                         | (rampInterrupts != 0 ? 0x40 : 0);
             }
             return offset == 15 ? legacyRegister : 0;
@@ -598,14 +620,20 @@ final class PC486InterWave {
     }
 
     private void tracePort(String direction, int port, int value) {
-        if (TRACE && port != 0x279 && port != 0xa79 && port != readAddress
+        if (TRACE
+                && port != 0x279
+                && port != 0xa79
+                && port != readAddress
                 && tracedPorts < PORT_TRACE_LIMIT
-                && (port != lastTracePort || value != lastTraceValue || !direction.equals(lastTraceDirection))) {
+                && (port != lastTracePort
+                        || value != lastTraceValue
+                        || !direction.equals(lastTraceDirection))) {
             lastTracePort = port;
             lastTraceValue = value;
             lastTraceDirection = direction;
             tracedPorts++;
-            System.out.printf("[GUS] %s %04X = %02X (register %02X)%n",
+            System.out.printf(
+                    "[GUS] %s %04X = %02X (register %02X)%n",
                     direction, port, value, selectedRegister);
         }
     }
@@ -661,4 +689,3 @@ final class PC486InterWave {
         return (registers[MEMORY_CONTROL] & 0x0200) != 0;
     }
 }
-

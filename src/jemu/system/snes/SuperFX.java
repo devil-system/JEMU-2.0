@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Java port of jgenesis' GraphicsSupportUnit (SuperFX/GSU).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.snes;
 
 /** Java port of jgenesis' GraphicsSupportUnit (SuperFX/GSU). */
@@ -115,18 +125,33 @@ public final class SuperFX implements SuperFXBackend {
         if (isRunning() && offset != 0x30 && offset != 0x31 && offset != 0x3B) return 0;
         if (offset <= 0x1F) return readWordPort(r[(offset >>> 1) & 0xF], offset);
         switch (offset) {
-            case 0x20: case 0x30: return (sfr & 0xBF) | (romBufferWaitCycles != 0 ? FLAG_R : 0);
-            case 0x21: case 0x31: {
-                int value = (sfr >>> 8) & 0xFF;
-                sfr &= ~FLAG_IRQ;
-                return value;
-            }
-            case 0x24: case 0x34: return pbr;
-            case 0x26: case 0x36: return rombr;
-            case 0x2B: case 0x3B: return VERSION;
-            case 0x2E: case 0x3E: return (cbr >>> 8) & 0xFF;
-            case 0x2F: case 0x3F: return cbr & 0xFF;
-            default: return 0;
+            case 0x20:
+            case 0x30:
+                return (sfr & 0xBF) | (romBufferWaitCycles != 0 ? FLAG_R : 0);
+            case 0x21:
+            case 0x31:
+                {
+                    int value = (sfr >>> 8) & 0xFF;
+                    sfr &= ~FLAG_IRQ;
+                    return value;
+                }
+            case 0x24:
+            case 0x34:
+                return pbr;
+            case 0x26:
+            case 0x36:
+                return rombr;
+            case 0x2B:
+            case 0x3B:
+                return VERSION;
+            case 0x2E:
+            case 0x3E:
+                return (cbr >>> 8) & 0xFF;
+            case 0x2F:
+            case 0x3F:
+                return cbr & 0xFF;
+            default:
+                return 0;
         }
     }
 
@@ -149,16 +174,27 @@ public final class SuperFX implements SuperFXBackend {
             return;
         }
         switch (offset) {
-            case 0x30: writeSfr(value); return;
-            case 0x34: pbr = value; return;
-            case 0x37: cfgr = value; return;
-            case 0x38: scbr = value; return;
-            case 0x39: clsr = value & 1; return;
+            case 0x30:
+                writeSfr(value);
+                return;
+            case 0x34:
+                pbr = value;
+                return;
+            case 0x37:
+                cfgr = value;
+                return;
+            case 0x38:
+                scbr = value;
+                return;
+            case 0x39:
+                clsr = value & 1;
+                return;
             case 0x3A:
                 scmr = value;
                 if (!isRunning()) screenConfig = value;
                 return;
-            default: return;
+            default:
+                return;
         }
     }
 
@@ -183,12 +219,28 @@ public final class SuperFX implements SuperFXBackend {
     public int cpuReadROM(int address) {
         if (!romAccessByGsu()) return readRom(address);
         switch (address & 0xF) {
-            case 0x04: return 0x04; case 0x05: return 0x01;
-            case 0x06: return 0x00; case 0x07: return 0x01;
-            case 0x08: return 0x00; case 0x09: return 0x01;
-            case 0x0A: return 0x08; case 0x0B: return 0x01;
-            case 0x0E: return 0x0C; case 0x0F: return 0x01;
-            default: return -1;
+            case 0x04:
+                return 0x04;
+            case 0x05:
+                return 0x01;
+            case 0x06:
+                return 0x00;
+            case 0x07:
+                return 0x01;
+            case 0x08:
+                return 0x00;
+            case 0x09:
+                return 0x01;
+            case 0x0A:
+                return 0x08;
+            case 0x0B:
+                return 0x01;
+            case 0x0E:
+                return 0x0C;
+            case 0x0F:
+                return 0x01;
+            default:
+                return -1;
         }
     }
 
@@ -239,14 +291,30 @@ public final class SuperFX implements SuperFXBackend {
         waitCycles -= gsuCycles;
     }
 
-    @Override public boolean isRunning() { return (sfr & FLAG_G) != 0; }
-    @Override public boolean getIRQ() { return (cfgr & 0x80) == 0 && (sfr & FLAG_IRQ) != 0; }
-    @Override public int getClsr() { return clsr; }
-    @Override public void setDebug(boolean debug) { this.debug = debug; }
+    @Override
+    public boolean isRunning() {
+        return (sfr & FLAG_G) != 0;
+    }
+
+    @Override
+    public boolean getIRQ() {
+        return (cfgr & 0x80) == 0 && (sfr & FLAG_IRQ) != 0;
+    }
+
+    @Override
+    public int getClsr() {
+        return clsr;
+    }
+
+    @Override
+    public void setDebug(boolean debug) {
+        this.debug = debug;
+    }
 
     @Override
     public String getStateString() {
-        return String.format("SFX(JGen) PC=$%04X PBR=$%02X SFR=$%04X [%s] CBR=$%04X SCMR=$%02X CFG=$%02X",
+        return String.format(
+                "SFX(JGen) PC=$%04X PBR=$%02X SFR=$%04X [%s] CBR=$%04X SCMR=$%02X CFG=$%02X",
                 r[15], pbr, sfr, isRunning() ? "RUN" : "STOP", cbr, scmr, screenConfig);
     }
 
@@ -348,9 +416,11 @@ public final class SuperFX implements SuperFXBackend {
             stopState = 0;
         }
         if (romPointerChanged) romPointerChanged = false;
-        else if (romBufferWaitCycles != 0) romBufferWaitCycles = Math.max(0, romBufferWaitCycles - cycles);
+        else if (romBufferWaitCycles != 0)
+            romBufferWaitCycles = Math.max(0, romBufferWaitCycles - cycles);
         if (ramBufferWritten) ramBufferWritten = false;
-        else if (ramBufferWaitCycles != 0) ramBufferWaitCycles = Math.max(0, ramBufferWaitCycles - cycles);
+        else if (ramBufferWaitCycles != 0)
+            ramBufferWaitCycles = Math.max(0, ramBufferWaitCycles - cycles);
         tickPixelPipeline(cycles);
         return cycles;
     }
@@ -375,13 +445,29 @@ public final class SuperFX implements SuperFXBackend {
         return offset < CACHE_SIZE && cacheValid[offset >>> 4];
     }
 
-    private static boolean bankIsRom(int bank) { int b = bank & 0x7F; return b <= 0x5F; }
-    private static boolean bankIsRam(int bank) { int b = bank & 0x7F; return b == 0x70 || b == 0x71; }
-    private int memoryAccessCycles() { return (clsr & 1) == 0 ? 3 : 5; }
-    private boolean isRomAccessOpcode(int op) { return op == 0xDF || op == 0xEF; }
+    private static boolean bankIsRom(int bank) {
+        int b = bank & 0x7F;
+        return b <= 0x5F;
+    }
+
+    private static boolean bankIsRam(int bank) {
+        int b = bank & 0x7F;
+        return b == 0x70 || b == 0x71;
+    }
+
+    private int memoryAccessCycles() {
+        return (clsr & 1) == 0 ? 3 : 5;
+    }
+
+    private boolean isRomAccessOpcode(int op) {
+        return op == 0xDF || op == 0xEF;
+    }
+
     private boolean isRamAccessOpcode(int op) {
         int alt = (sfr >>> 8) & 3;
-        return (op >= 0x30 && op <= 0x3B) || (op >= 0x40 && op <= 0x4B) || op == 0x90
+        return (op >= 0x30 && op <= 0x3B)
+                || (op >= 0x40 && op <= 0x4B)
+                || op == 0x90
                 || (alt != 0 && ((op >= 0xA0 && op <= 0xAF) || op >= 0xF0));
     }
     /* Minimum execution time from the corresponding JGenesis instruction tables. */
@@ -410,7 +496,10 @@ public final class SuperFX implements SuperFXBackend {
         if (op >= 0x4D && op <= 0x8F) return access;
         if (op == 0x90) return instructionFromCache ? 1 : access;
         if (op >= 0x91 && op <= 0x9E) return access;
-        if (op == 0x9F) return instructionFromCache ? (((cfgr & 0x20) != 0) ? 4 : 8) : (((cfgr & 0x20) != 0) ? 7 : 11);
+        if (op == 0x9F)
+            return instructionFromCache
+                    ? (((cfgr & 0x20) != 0) ? 4 : 8)
+                    : (((cfgr & 0x20) != 0) ? 7 : 11);
         if (op >= 0xA0 && op <= 0xAF) {
             int alt = opcodeAlt;
             if (alt == 0) return 2 * access;
@@ -448,52 +537,99 @@ public final class SuperFX implements SuperFXBackend {
         if (op >= 0x71 && op <= 0x7F) return logic(op & 15, alt, 0);
         if (op >= 0x80 && op <= 0x8F) return multiply(op & 15, alt);
         if (op >= 0x98 && op <= 0x9D) return (alt & 1) != 0 ? ljmp(op & 15) : jmp(op & 15);
-        if (op >= 0xA0 && op <= 0xAF) return alt == 0 ? ibt(op & 15) : ((alt & 1) != 0 ? lms(op & 15) : sms(op & 15));
+        if (op >= 0xA0 && op <= 0xAF)
+            return alt == 0 ? ibt(op & 15) : ((alt & 1) != 0 ? lms(op & 15) : sms(op & 15));
         if (op >= 0xB0 && op <= 0xBF) return from(op & 15);
         if (op >= 0xC1 && op <= 0xCF) return logic(op & 15, alt, 1);
         if (op >= 0xD0 && op <= 0xDE) return inc(op & 15);
         if (op >= 0xE0 && op <= 0xEE) return dec(op & 15);
-        if (op >= 0xF0) return alt == 0 ? iwt(op & 15) : ((alt & 1) != 0 ? lm(op & 15) : sm(op & 15));
+        if (op >= 0xF0)
+            return alt == 0 ? iwt(op & 15) : ((alt & 1) != 0 ? lm(op & 15) : sm(op & 15));
 
         switch (op) {
-            case 0x00: clearPrefixes(); return 1;
-            case 0x01: clearPrefixes(); return 1;
-            case 0x02: return cache();
-            case 0x03: return shift(false, false);
-            case 0x04: return shift(true, false);
-            case 0x05: return branch(true);
-            case 0x06: return branch(sign() == overflow());
-            case 0x07: return branch(sign() != overflow());
-            case 0x08: return branch(!zero());
-            case 0x09: return branch(zero());
-            case 0x0A: return branch(!sign());
-            case 0x0B: return branch(sign());
-            case 0x0C: return branch(!carry());
-            case 0x0D: return branch(carry());
-            case 0x0E: return branch(!overflow());
-            case 0x0F: return branch(overflow());
-            case 0x3C: return loop();
-            // Prefixes accumulate: ALT1 followed by ALT2 is ALT3. They are
-            // cleared only by the instruction families documented to do so.
-            case 0x3D: sfr |= FLAG_ALT1; return 1;
-            case 0x3E: sfr |= FLAG_ALT2; return 1;
-            case 0x3F: sfr |= FLAG_ALT1 | FLAG_ALT2; return 1;
-            case 0x4C: return (alt & 1) != 0 ? rpix() : plot();
-            case 0x4D: return swap();
-            case 0x4E: return (alt & 1) != 0 ? cmode() : color();
-            case 0x4F: return unaryNot();
-            case 0x70: return merge();
-            case 0x90: return sbk();
-            case 0x91: case 0x92: case 0x93: case 0x94: return link(op & 15);
-            case 0x95: return sex();
-            case 0x96: return asrOrDiv2((alt & 1) != 0);
-            case 0x97: return ror();
-            case 0x9E: return lob();
-            case 0x9F: return fmult();
-            case 0xC0: return hib();
-            case 0xDF: return alt == 3 ? romb() : (alt == 2 ? nop() : getc());
-            case 0xEF: return getb(alt);
-            default: clearPrefixes(); return 1;
+            case 0x00:
+                clearPrefixes();
+                return 1;
+            case 0x01:
+                clearPrefixes();
+                return 1;
+            case 0x02:
+                return cache();
+            case 0x03:
+                return shift(false, false);
+            case 0x04:
+                return shift(true, false);
+            case 0x05:
+                return branch(true);
+            case 0x06:
+                return branch(sign() == overflow());
+            case 0x07:
+                return branch(sign() != overflow());
+            case 0x08:
+                return branch(!zero());
+            case 0x09:
+                return branch(zero());
+            case 0x0A:
+                return branch(!sign());
+            case 0x0B:
+                return branch(sign());
+            case 0x0C:
+                return branch(!carry());
+            case 0x0D:
+                return branch(carry());
+            case 0x0E:
+                return branch(!overflow());
+            case 0x0F:
+                return branch(overflow());
+            case 0x3C:
+                return loop();
+                // Prefixes accumulate: ALT1 followed by ALT2 is ALT3. They are
+                // cleared only by the instruction families documented to do so.
+            case 0x3D:
+                sfr |= FLAG_ALT1;
+                return 1;
+            case 0x3E:
+                sfr |= FLAG_ALT2;
+                return 1;
+            case 0x3F:
+                sfr |= FLAG_ALT1 | FLAG_ALT2;
+                return 1;
+            case 0x4C:
+                return (alt & 1) != 0 ? rpix() : plot();
+            case 0x4D:
+                return swap();
+            case 0x4E:
+                return (alt & 1) != 0 ? cmode() : color();
+            case 0x4F:
+                return unaryNot();
+            case 0x70:
+                return merge();
+            case 0x90:
+                return sbk();
+            case 0x91:
+            case 0x92:
+            case 0x93:
+            case 0x94:
+                return link(op & 15);
+            case 0x95:
+                return sex();
+            case 0x96:
+                return asrOrDiv2((alt & 1) != 0);
+            case 0x97:
+                return ror();
+            case 0x9E:
+                return lob();
+            case 0x9F:
+                return fmult();
+            case 0xC0:
+                return hib();
+            case 0xDF:
+                return alt == 3 ? romb() : (alt == 2 ? nop() : getc());
+            case 0xEF:
+                return getb(alt);
+            default:
+                clearPrefixes();
+                return 1;
         }
     }
 
@@ -506,17 +642,18 @@ public final class SuperFX implements SuperFXBackend {
     }
 
     /**
-     * R15 is the instruction pipeline's program counter.  Any instruction
-     * that reads it observes the address of the instruction in flight, i.e.
-     * the incremented PC minus one.  This applies to explicit R15 operands as
-     * well as to SREG; treating only SREG specially desynchronises code that
-     * stores or combines the current PC.
+     * R15 is the instruction pipeline's program counter. Any instruction that reads it observes the
+     * address of the instruction in flight, i.e. the incremented PC minus one. This applies to
+     * explicit R15 operands as well as to SREG; treating only SREG specially desynchronises code
+     * that stores or combines the current PC.
      */
     private int readGsuRegister(int register) {
         return register == 15 ? (r[15] - 1) & 0xFFFF : r[register] & 0xFFFF;
     }
 
-    private int readSource() { return readGsuRegister(sreg); }
+    private int readSource() {
+        return readGsuRegister(sreg);
+    }
 
     private void writeGsuRegister(int register, int value) {
         value &= 0xFFFF;
@@ -541,27 +678,70 @@ public final class SuperFX implements SuperFXBackend {
         sreg = dreg = 0;
     }
 
-    private boolean zero() { return (sfr & FLAG_Z) != 0; }
-    private boolean carry() { return (sfr & FLAG_C) != 0; }
-    private boolean sign() { return (sfr & FLAG_S) != 0; }
-    private boolean overflow() { return (sfr & FLAG_V) != 0; }
-    private void flag(int bit, boolean set) { if (set) sfr |= bit; else sfr &= ~bit; }
-    private void zs(int value) { value &= 0xFFFF; flag(FLAG_Z, value == 0); flag(FLAG_S, (value & 0x8000) != 0); }
+    private boolean zero() {
+        return (sfr & FLAG_Z) != 0;
+    }
+
+    private boolean carry() {
+        return (sfr & FLAG_C) != 0;
+    }
+
+    private boolean sign() {
+        return (sfr & FLAG_S) != 0;
+    }
+
+    private boolean overflow() {
+        return (sfr & FLAG_V) != 0;
+    }
+
+    private void flag(int bit, boolean set) {
+        if (set) sfr |= bit;
+        else sfr &= ~bit;
+    }
+
+    private void zs(int value) {
+        value &= 0xFFFF;
+        flag(FLAG_Z, value == 0);
+        flag(FLAG_S, (value & 0x8000) != 0);
+    }
     /** Z/S are derived from an 8-bit result for HIB, LOB, and RPIX. */
-    private void zsByte(int value) { value &= 0xFF; flag(FLAG_Z, value == 0); flag(FLAG_S, (value & 0x80) != 0); }
+    private void zsByte(int value) {
+        value &= 0xFF;
+        flag(FLAG_Z, value == 0);
+        flag(FLAG_S, (value & 0x80) != 0);
+    }
 
     private int to(int n) {
         if ((sfr & FLAG_B) == 0) dreg = n;
-        else { writeGsuRegister(n, readSource()); clearPrefixes(); }
+        else {
+            writeGsuRegister(n, readSource());
+            clearPrefixes();
+        }
         return 1;
     }
+
     private int from(int n) {
         if ((sfr & FLAG_B) == 0) sreg = n;
-        else { int v = n == 15 ? (r[15] - 1) & 0xFFFF : r[n]; writeGsuRegister(dreg, v); zs(v); flag(FLAG_V, (v & 0x80) != 0); clearPrefixes(); }
+        else {
+            int v = n == 15 ? (r[15] - 1) & 0xFFFF : r[n];
+            writeGsuRegister(dreg, v);
+            zs(v);
+            flag(FLAG_V, (v & 0x80) != 0);
+            clearPrefixes();
+        }
         return 1;
     }
-    private int with(int n) { sreg = dreg = n; sfr |= FLAG_B; return 1; }
-    private int nop() { clearPrefixes(); return 1; }
+
+    private int with(int n) {
+        sreg = dreg = n;
+        sfr |= FLAG_B;
+        return 1;
+    }
+
+    private int nop() {
+        clearPrefixes();
+        return 1;
+    }
 
     private int branch(boolean take) {
         int displacement = (byte) fetchOperand();
@@ -574,6 +754,7 @@ public final class SuperFX implements SuperFXBackend {
         // Conditional branches deliberately preserve ALT/B/SREG/DREG.
         return cycles;
     }
+
     private int loop() {
         r[12] = (r[12] - 1) & 0xFFFF;
         zs(r[12]);
@@ -586,13 +767,20 @@ public final class SuperFX implements SuperFXBackend {
         clearPrefixes();
         return cycles;
     }
-    private int link(int n) { r[11] = (r[15] + n - 1) & 0xFFFF; clearPrefixes(); return 1; }
+
+    private int link(int n) {
+        r[11] = (r[15] + n - 1) & 0xFFFF;
+        clearPrefixes();
+        return 1;
+    }
+
     private int jmp(int n) {
         int cycles = fillCacheFromPc(r[15]) + instructionAccessCycles;
         r[15] = r[n];
         justJumped = true;
         return cycles;
     }
+
     private int ljmp(int n) {
         r[15] = readSource();
         pbr = r[n] & 0xFF;
@@ -605,6 +793,7 @@ public final class SuperFX implements SuperFXBackend {
         clearPrefixes();
         return cycles;
     }
+
     private int cache() {
         int pc = (r[15] - 1) & 0xFFFF;
         int newCbr = pc & 0xFFF0;
@@ -630,21 +819,107 @@ public final class SuperFX implements SuperFXBackend {
         return cycles + instructionAccessCycles + (instructionFromCache ? 0 : 1);
     }
 
-    private int stw(int n) { int a = r[n] & ramMask; int v = readSource(), wait = ramBufferWaitCycles; writeRamWord(a, v); ramBufferWaitCycles = 2 * memoryAccessCycles(); ramBufferWritten = true; clearPrefixes(); return instructionFromCache ? 1 + Math.max(0, wait - 1) : memoryAccessCycles() + wait; }
-    private int stb(int n) { int a = r[n] & ramMask; int wait = ramBufferWaitCycles; writeRam(a, readSource()); ramBufferWaitCycles = memoryAccessCycles(); ramBufferWritten = true; clearPrefixes(); return (instructionFromCache ? 1 : (bankIsRam(pbr) ? 6 : 3)) + wait; }
-    private int ldw(int n) { int a = r[n] & ramMask; writeGsuRegister(dreg, readRamWord(a)); lastRamAddress = a; clearPrefixes(); return 2; }
-    private int ldb(int n) { int a = r[n] & ramMask; writeGsuRegister(dreg, readRam(a)); lastRamAddress = a; clearPrefixes(); return 1; }
-    private int sbk() { int wait = ramBufferWaitCycles; writeRamWord(lastRamAddress, readSource()); ramBufferWaitCycles = 2 * memoryAccessCycles(); ramBufferWritten = true; clearPrefixes(); return instructionFromCache ? 1 + Math.max(0, wait - 1) : memoryAccessCycles() + wait; }
-    private int ibt(int n) { writeGsuRegister(n, (byte) fetchOperand()); clearPrefixes(); return 2; }
-    private int iwt(int n) { int lo = fetchOperand(); int hi = fetchOperand(); writeGsuRegister(n, lo | hi << 8); clearPrefixes(); return 3; }
-    private int lms(int n) { int a = (fetchOperand() << 1) & ramMask; writeGsuRegister(n, readRamWord(a)); lastRamAddress = a; clearPrefixes(); return 2; }
-    private int sms(int n) { int a = (fetchOperand() << 1) & ramMask, wait = ramBufferWaitCycles; writeRamWord(a, readGsuRegister(n)); ramBufferWaitCycles = 2 * memoryAccessCycles(); ramBufferWritten = true; clearPrefixes(); return (instructionFromCache ? 1 : (bankIsRam(pbr) ? 10 : 6)) + wait; }
-    private int lm(int n) { int lo = fetchOperand(), hi = fetchOperand(); int a = (lo | hi << 8) & ramMask; writeGsuRegister(n, readRamWord(a)); lastRamAddress = a; clearPrefixes(); return 2; }
-    private int sm(int n) { int lo = fetchOperand(), hi = fetchOperand(); int a = (lo | hi << 8) & ramMask, wait = ramBufferWaitCycles; writeRamWord(a, readGsuRegister(n)); ramBufferWaitCycles = 2 * memoryAccessCycles(); ramBufferWritten = true; clearPrefixes(); return (instructionFromCache ? 2 : (bankIsRam(pbr) ? 15 : 9)) + wait; }
+    private int stw(int n) {
+        int a = r[n] & ramMask;
+        int v = readSource(), wait = ramBufferWaitCycles;
+        writeRamWord(a, v);
+        ramBufferWaitCycles = 2 * memoryAccessCycles();
+        ramBufferWritten = true;
+        clearPrefixes();
+        return instructionFromCache ? 1 + Math.max(0, wait - 1) : memoryAccessCycles() + wait;
+    }
+
+    private int stb(int n) {
+        int a = r[n] & ramMask;
+        int wait = ramBufferWaitCycles;
+        writeRam(a, readSource());
+        ramBufferWaitCycles = memoryAccessCycles();
+        ramBufferWritten = true;
+        clearPrefixes();
+        return (instructionFromCache ? 1 : (bankIsRam(pbr) ? 6 : 3)) + wait;
+    }
+
+    private int ldw(int n) {
+        int a = r[n] & ramMask;
+        writeGsuRegister(dreg, readRamWord(a));
+        lastRamAddress = a;
+        clearPrefixes();
+        return 2;
+    }
+
+    private int ldb(int n) {
+        int a = r[n] & ramMask;
+        writeGsuRegister(dreg, readRam(a));
+        lastRamAddress = a;
+        clearPrefixes();
+        return 1;
+    }
+
+    private int sbk() {
+        int wait = ramBufferWaitCycles;
+        writeRamWord(lastRamAddress, readSource());
+        ramBufferWaitCycles = 2 * memoryAccessCycles();
+        ramBufferWritten = true;
+        clearPrefixes();
+        return instructionFromCache ? 1 + Math.max(0, wait - 1) : memoryAccessCycles() + wait;
+    }
+
+    private int ibt(int n) {
+        writeGsuRegister(n, (byte) fetchOperand());
+        clearPrefixes();
+        return 2;
+    }
+
+    private int iwt(int n) {
+        int lo = fetchOperand();
+        int hi = fetchOperand();
+        writeGsuRegister(n, lo | hi << 8);
+        clearPrefixes();
+        return 3;
+    }
+
+    private int lms(int n) {
+        int a = (fetchOperand() << 1) & ramMask;
+        writeGsuRegister(n, readRamWord(a));
+        lastRamAddress = a;
+        clearPrefixes();
+        return 2;
+    }
+
+    private int sms(int n) {
+        int a = (fetchOperand() << 1) & ramMask, wait = ramBufferWaitCycles;
+        writeRamWord(a, readGsuRegister(n));
+        ramBufferWaitCycles = 2 * memoryAccessCycles();
+        ramBufferWritten = true;
+        clearPrefixes();
+        return (instructionFromCache ? 1 : (bankIsRam(pbr) ? 10 : 6)) + wait;
+    }
+
+    private int lm(int n) {
+        int lo = fetchOperand(), hi = fetchOperand();
+        int a = (lo | hi << 8) & ramMask;
+        writeGsuRegister(n, readRamWord(a));
+        lastRamAddress = a;
+        clearPrefixes();
+        return 2;
+    }
+
+    private int sm(int n) {
+        int lo = fetchOperand(), hi = fetchOperand();
+        int a = (lo | hi << 8) & ramMask, wait = ramBufferWaitCycles;
+        writeRamWord(a, readGsuRegister(n));
+        ramBufferWaitCycles = 2 * memoryAccessCycles();
+        ramBufferWritten = true;
+        clearPrefixes();
+        return (instructionFromCache ? 2 : (bankIsRam(pbr) ? 15 : 9)) + wait;
+    }
 
     private int arithmetic(int n, int alt, int kind) {
         int a = readSource();
-        int b = kind == 0 ? ((alt & 2) != 0 ? n : readGsuRegister(n)) : (((alt & 1) == 0 && (alt & 2) != 0) ? n : readGsuRegister(n));
+        int b =
+                kind == 0
+                        ? ((alt & 2) != 0 ? n : readGsuRegister(n))
+                        : (((alt & 1) == 0 && (alt & 2) != 0) ? n : readGsuRegister(n));
         int result;
         if (kind == 0) {
             int carryIn = (alt & 1) != 0 ? (carry() ? 1 : 0) : 0;
@@ -667,36 +942,158 @@ public final class SuperFX implements SuperFXBackend {
             boolean bit14Borrow = (a & 0x7FFF) < (b & 0x7FFF) + borrow;
             flag(FLAG_C, !didBorrow);
             flag(FLAG_V, bit14Borrow != didBorrow);
-            if (alt == 3) { zs(result); clearPrefixes(); return 1; }
+            if (alt == 3) {
+                zs(result);
+                clearPrefixes();
+                return 1;
+            }
         }
-        result &= 0xFFFF; writeGsuRegister(dreg, result); zs(result); clearPrefixes(); return 1;
+        result &= 0xFFFF;
+        writeGsuRegister(dreg, result);
+        zs(result);
+        clearPrefixes();
+        return 1;
     }
+
     private int logic(int n, int alt, int kind) {
-        int a = readSource(), b = (alt & 2) != 0 ? n : readGsuRegister(n); int value;
+        int a = readSource(), b = (alt & 2) != 0 ? n : readGsuRegister(n);
+        int value;
         if (kind == 0) value = (alt & 1) != 0 ? a & ~b : a & b;
         else value = (alt & 1) != 0 ? a ^ b : a | b;
-        writeGsuRegister(dreg, value); zs(value); clearPrefixes(); return 1;
+        writeGsuRegister(dreg, value);
+        zs(value);
+        clearPrefixes();
+        return 1;
     }
+
     private int multiply(int n, int alt) {
         int a = readSource() & 0xFF, b = ((alt & 2) != 0 ? n : readGsuRegister(n)) & 0xFF;
         int value = (alt & 1) == 0 ? (byte) a * (byte) b : a * b;
-        writeGsuRegister(dreg, value); zs(value); clearPrefixes();
+        writeGsuRegister(dreg, value);
+        zs(value);
+        clearPrefixes();
         if (instructionFromCache) return (cfgr & 0x20) != 0 ? 1 : 2;
         return (cfgr & 0x20) != 0 ? 3 : 5;
     }
-    private int inc(int n) { int v = (r[n] + 1) & 0xFFFF; writeGsuRegister(n, v); zs(v); clearPrefixes(); return 1; }
-    private int dec(int n) { int v = (r[n] - 1) & 0xFFFF; writeGsuRegister(n, v); zs(v); clearPrefixes(); return 1; }
-    private int unaryNot() { int v = ~readSource() & 0xFFFF; writeGsuRegister(dreg, v); zs(v); clearPrefixes(); return 1; }
-    private int shift(boolean left, boolean unused) { int v = readSource(); int r0 = left ? ((v << 1) | (carry() ? 1 : 0)) : v >>> 1; flag(FLAG_C, left ? (v & 0x8000) != 0 : (v & 1) != 0); writeGsuRegister(dreg, r0); zs(r0); clearPrefixes(); return 1; }
-    private int asrOrDiv2(boolean div2) { int v = readSource(); int result = div2 ? ((short) v == -1 ? 0 : ((short) v >> 1)) : ((short) v >> 1); flag(FLAG_C, (v & 1) != 0); writeGsuRegister(dreg, result); zs(result); clearPrefixes(); return 1; }
-    private int ror() { int v = readSource(); int result = (v >>> 1) | (carry() ? 0x8000 : 0); flag(FLAG_C, (v & 1) != 0); writeGsuRegister(dreg, result); zs(result); clearPrefixes(); return 1; }
-    private int fmult() { long product = (long) (short) readSource() * (short) r[6]; if ((sfr & FLAG_ALT1) != 0) r[4] = (int) product & 0xFFFF; int high = (int) (product >> 16) & 0xFFFF; writeGsuRegister(dreg, high); zs(high); flag(FLAG_C, (product & 0x8000) != 0); clearPrefixes(); if (instructionFromCache) return (cfgr & 0x20) != 0 ? 4 : 8; return (cfgr & 0x20) != 0 ? 7 : 11; }
-    private int sex() { int v = (byte) readSource(); writeGsuRegister(dreg, v); zs(v); clearPrefixes(); return 1; }
-    private int swap() { int v = readSource(); v = (v >>> 8) | (v << 8); writeGsuRegister(dreg, v); zs(v); clearPrefixes(); return 1; }
-    private int lob() { int v = readSource() & 0xFF; writeGsuRegister(dreg, v); zsByte(v); clearPrefixes(); return 1; }
-    private int hib() { int v = (readSource() >>> 8) & 0xFF; writeGsuRegister(dreg, v); zsByte(v); clearPrefixes(); return 1; }
-    private int merge() { int v = (r[7] & 0xFF00) | ((r[8] >>> 8) & 0xFF); writeGsuRegister(dreg, v); flag(FLAG_Z, (v & 0xF0F0) != 0); flag(FLAG_C, (v & 0xE0E0) != 0); flag(FLAG_S, (v & 0x8080) != 0); flag(FLAG_V, (v & 0xC0C0) != 0); clearPrefixes(); return 1; }
-    private int romb() { rombr = readSource() & 0xFF; int wait = romBufferWaitCycles; romBufferWaitCycles = 0; clearPrefixes(); return instructionAccessCycles + wait; }
+
+    private int inc(int n) {
+        int v = (r[n] + 1) & 0xFFFF;
+        writeGsuRegister(n, v);
+        zs(v);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int dec(int n) {
+        int v = (r[n] - 1) & 0xFFFF;
+        writeGsuRegister(n, v);
+        zs(v);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int unaryNot() {
+        int v = ~readSource() & 0xFFFF;
+        writeGsuRegister(dreg, v);
+        zs(v);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int shift(boolean left, boolean unused) {
+        int v = readSource();
+        int r0 = left ? ((v << 1) | (carry() ? 1 : 0)) : v >>> 1;
+        flag(FLAG_C, left ? (v & 0x8000) != 0 : (v & 1) != 0);
+        writeGsuRegister(dreg, r0);
+        zs(r0);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int asrOrDiv2(boolean div2) {
+        int v = readSource();
+        int result = div2 ? ((short) v == -1 ? 0 : ((short) v >> 1)) : ((short) v >> 1);
+        flag(FLAG_C, (v & 1) != 0);
+        writeGsuRegister(dreg, result);
+        zs(result);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int ror() {
+        int v = readSource();
+        int result = (v >>> 1) | (carry() ? 0x8000 : 0);
+        flag(FLAG_C, (v & 1) != 0);
+        writeGsuRegister(dreg, result);
+        zs(result);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int fmult() {
+        long product = (long) (short) readSource() * (short) r[6];
+        if ((sfr & FLAG_ALT1) != 0) r[4] = (int) product & 0xFFFF;
+        int high = (int) (product >> 16) & 0xFFFF;
+        writeGsuRegister(dreg, high);
+        zs(high);
+        flag(FLAG_C, (product & 0x8000) != 0);
+        clearPrefixes();
+        if (instructionFromCache) return (cfgr & 0x20) != 0 ? 4 : 8;
+        return (cfgr & 0x20) != 0 ? 7 : 11;
+    }
+
+    private int sex() {
+        int v = (byte) readSource();
+        writeGsuRegister(dreg, v);
+        zs(v);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int swap() {
+        int v = readSource();
+        v = (v >>> 8) | (v << 8);
+        writeGsuRegister(dreg, v);
+        zs(v);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int lob() {
+        int v = readSource() & 0xFF;
+        writeGsuRegister(dreg, v);
+        zsByte(v);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int hib() {
+        int v = (readSource() >>> 8) & 0xFF;
+        writeGsuRegister(dreg, v);
+        zsByte(v);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int merge() {
+        int v = (r[7] & 0xFF00) | ((r[8] >>> 8) & 0xFF);
+        writeGsuRegister(dreg, v);
+        flag(FLAG_Z, (v & 0xF0F0) != 0);
+        flag(FLAG_C, (v & 0xE0E0) != 0);
+        flag(FLAG_S, (v & 0x8080) != 0);
+        flag(FLAG_V, (v & 0xC0C0) != 0);
+        clearPrefixes();
+        return 1;
+    }
+
+    private int romb() {
+        rombr = readSource() & 0xFF;
+        int wait = romBufferWaitCycles;
+        romBufferWaitCycles = 0;
+        clearPrefixes();
+        return instructionAccessCycles + wait;
+    }
+
     private int getb(int alt) {
         int v = romBuffer;
         int source = readSource();
@@ -712,14 +1109,38 @@ public final class SuperFX implements SuperFXBackend {
         return instructionAccessCycles + wait;
     }
 
-    private boolean romAccessByGsu() { return isRunning() && (scmr & 0x10) != 0; }
-    private boolean ramAccessByGsu() { return isRunning() && (scmr & 0x08) != 0; }
-    private int mapCodeCacheAddress(int address) { return ((address & 0xFFFF) - 0x3100 - (cbr & 0x1FF)) & 0x1FF; }
-    private int readRom(int address) { return rom.length == 0 ? 0 : rom[address & romMask] & 0xFF; }
-    private int readRam(int address) { return ram.length == 0 ? 0 : ram[address & ramMask] & 0xFF; }
-    private void writeRam(int address, int value) { if (ram.length != 0) ram[address & ramMask] = (byte) value; }
-    private int readRamWord(int address) { return readRam(address) | readRam(address ^ 1) << 8; }
-    private void writeRamWord(int address, int value) { writeRam(address, value); writeRam(address ^ 1, value >>> 8); }
+    private boolean romAccessByGsu() {
+        return isRunning() && (scmr & 0x10) != 0;
+    }
+
+    private boolean ramAccessByGsu() {
+        return isRunning() && (scmr & 0x08) != 0;
+    }
+
+    private int mapCodeCacheAddress(int address) {
+        return ((address & 0xFFFF) - 0x3100 - (cbr & 0x1FF)) & 0x1FF;
+    }
+
+    private int readRom(int address) {
+        return rom.length == 0 ? 0 : rom[address & romMask] & 0xFF;
+    }
+
+    private int readRam(int address) {
+        return ram.length == 0 ? 0 : ram[address & ramMask] & 0xFF;
+    }
+
+    private void writeRam(int address, int value) {
+        if (ram.length != 0) ram[address & ramMask] = (byte) value;
+    }
+
+    private int readRamWord(int address) {
+        return readRam(address) | readRam(address ^ 1) << 8;
+    }
+
+    private void writeRamWord(int address, int value) {
+        writeRam(address, value);
+        writeRam(address ^ 1, value >>> 8);
+    }
 
     private void updateCbr(int value) {
         int newCbr = value & 0xFFF0;
@@ -738,7 +1159,8 @@ public final class SuperFX implements SuperFXBackend {
         int offset = (pc - cbr) & 0xFFFF;
         if (offset >= CACHE_SIZE || cacheValid[offset >>> 4]) return 0;
         int line = offset & ~0x0F;
-        for (int i = 0; i < (offset & 0x0F); i++) cache[line + i] = (byte) readGsuMemory(pbr, (pc & 0xFFF0) | i);
+        for (int i = 0; i < (offset & 0x0F); i++)
+            cache[line + i] = (byte) readGsuMemory(pbr, (pc & 0xFFF0) | i);
         return memoryAccessCycles() * (offset & 0x0F);
     }
 
@@ -747,23 +1169,44 @@ public final class SuperFX implements SuperFXBackend {
         int offset = (pc - cbr) & 0xFFFF;
         if (offset >= CACHE_SIZE || cacheValid[offset >>> 4]) return 0;
         int line = offset & ~0x0F;
-        for (int i = offset & 0x0F; i < 16; i++) cache[line + i] = (byte) readGsuMemory(pbr, (pc & 0xFFF0) | i);
+        for (int i = offset & 0x0F; i < 16; i++)
+            cache[line + i] = (byte) readGsuMemory(pbr, (pc & 0xFFF0) | i);
         cacheValid[offset >>> 4] = true;
         return memoryAccessCycles() * (16 - (offset & 0x0F));
     }
 
-    private int colorBitplanes() { int colors = screenConfig & 3; return colors == 0 ? 2 : colors == 1 ? 4 : 8; }
-    private int colorMask() { int colors = screenConfig & 3; return colors == 0 ? 3 : colors == 1 ? 15 : 255; }
-    private int tileSize() { return colorBitplanes() << 3; }
-    private boolean porBit(int bit) { return (por & (1 << bit)) != 0; }
-    private boolean forceObjMode() { return porBit(4); }
+    private int colorBitplanes() {
+        int colors = screenConfig & 3;
+        return colors == 0 ? 2 : colors == 1 ? 4 : 8;
+    }
+
+    private int colorMask() {
+        int colors = screenConfig & 3;
+        return colors == 0 ? 3 : colors == 1 ? 15 : 255;
+    }
+
+    private int tileSize() {
+        return colorBitplanes() << 3;
+    }
+
+    private boolean porBit(int bit) {
+        return (por & (1 << bit)) != 0;
+    }
+
+    private boolean forceObjMode() {
+        return porBit(4);
+    }
 
     private int tileAddress(int x, int y) {
         int tileX = (x & 0xFF) >>> 3;
         int tileY = (y & 0xFF) >>> 3;
         int tileNumber;
         if (forceObjMode() || ((screenConfig & 0x24) == 0x24)) {
-            tileNumber = (((y >>> 7) & 1) << 9) | (((x >>> 7) & 1) << 8) | ((tileY & 15) << 4) | (tileX & 15);
+            tileNumber =
+                    (((y >>> 7) & 1) << 9)
+                            | (((x >>> 7) & 1) << 8)
+                            | ((tileY & 15) << 4)
+                            | (tileX & 15);
         } else if ((screenConfig & 0x20) != 0) tileNumber = tileX * 0x18 + tileY;
         else if ((screenConfig & 0x04) != 0) tileNumber = tileX * 0x14 + tileY;
         else tileNumber = tileX * 0x10 + tileY;
@@ -782,7 +1225,10 @@ public final class SuperFX implements SuperFXBackend {
                 int a = (base + plane * 8) & ramMask;
                 writeRam(a, (readRam(a) & ~(1 << shift)) | (((colorValue >>> plane) & 1) << shift));
                 a = (a + 1) & ramMask;
-                writeRam(a, (readRam(a) & ~(1 << shift)) | (((colorValue >>> (plane + 1)) & 1) << shift));
+                writeRam(
+                        a,
+                        (readRam(a) & ~(1 << shift))
+                                | (((colorValue >>> (plane + 1)) & 1) << shift));
             }
         }
         int completedCycles = pixelFlushCycles;
@@ -847,18 +1293,45 @@ public final class SuperFX implements SuperFXBackend {
             colorValue |= ((readRam(base + plane * 8 + 1) >>> shift) & 1) << (plane + 1);
         }
         writeGsuRegister(dreg, colorValue);
-        zsByte(colorValue); clearPrefixes(); return cycles;
+        zsByte(colorValue);
+        clearPrefixes();
+        return cycles;
     }
 
-    private int cmode() { por = readSource() & 0x1F; clearPrefixes(); return 1; }
+    private int cmode() {
+        por = readSource() & 0x1F;
+        clearPrefixes();
+        return 1;
+    }
+
     private int maskColor(int value) {
         value &= 0xFF;
         if (porBit(2)) value = (value & 0xF0) | (value >>> 4);
         if (porBit(3)) value = (value & 0x0F) | (color & 0xF0);
         return value;
     }
-    private int color() { color = maskColor(readSource()); clearPrefixes(); return 1; }
-    private int getc() { int wait = romBufferWaitCycles; color = maskColor(romBuffer); romBufferWaitCycles = 0; clearPrefixes(); return instructionAccessCycles + wait; }
-    private static int readWordPort(int value, int offset) { return (offset & 1) == 0 ? value & 0xFF : (value >>> 8) & 0xFF; }
-    private static int maskFor(int length) { int mask = 1; while (mask < Math.max(1, length)) mask <<= 1; return mask - 1; }
+
+    private int color() {
+        color = maskColor(readSource());
+        clearPrefixes();
+        return 1;
+    }
+
+    private int getc() {
+        int wait = romBufferWaitCycles;
+        color = maskColor(romBuffer);
+        romBufferWaitCycles = 0;
+        clearPrefixes();
+        return instructionAccessCycles + wait;
+    }
+
+    private static int readWordPort(int value, int offset) {
+        return (offset & 1) == 0 ? value & 0xFF : (value >>> 8) & 0xFF;
+    }
+
+    private static int maskFor(int length) {
+        int mask = 1;
+        while (mask < Math.max(1, length)) mask <<= 1;
+        return mask - 1;
+    }
 }

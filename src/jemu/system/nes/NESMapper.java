@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the NES Mapper hardware component for Nintendo Entertainment System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // ===== NESMapper.java - ppuCycle() hinzufügen =====
 package jemu.system.nes;
 
@@ -65,27 +75,19 @@ public abstract class NESMapper {
         }
     }
 
-    /**
-     * Called every CPU cycle
-     */
-    public void cycle() {
-    }
+    /** Called every CPU cycle */
+    public void cycle() {}
 
-    /**
-     * Called every PPU cycle (3x per CPU cycle). Used by MMC3 for accurate
-     * scanline counting.
-     */
-    public void ppuCycle() {
-    }
+    /** Called every PPU cycle (3x per CPU cycle). Used by MMC3 for accurate scanline counting. */
+    public void ppuCycle() {}
 
     public boolean isIRQActive() {
         return false;
     }
 
     /**
-     * Returns true if this mapper handles nametable reads/writes itself.
-     * Override in mappers that need per-quadrant nametable control (e.g. JY
-     * Company).
+     * Returns true if this mapper handles nametable reads/writes itself. Override in mappers that
+     * need per-quadrant nametable control (e.g. JY Company).
      */
     public boolean handlesNametables() {
         return false;
@@ -105,8 +107,7 @@ public abstract class NESMapper {
      *
      * @param address PPU address in range $2000-$2FFF
      */
-    public void writeNametable(int address, int value) {
-    }
+    public void writeNametable(int address, int value) {}
 
     protected void setMirroring(int mode) {
         this.mirroring = mode;
@@ -118,5 +119,4 @@ public abstract class NESMapper {
     public int getMirroring() {
         return mirroring;
     }
-
 }

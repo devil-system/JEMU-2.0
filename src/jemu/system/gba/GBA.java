@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Game Boy Advance hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gba;
 
 import java.awt.*;
@@ -86,8 +96,7 @@ public class GBA extends Computer {
     }
 
     @Override
-    public void setPalette(int p) {
-    }
+    public void setPalette(int p) {}
 
     @Override
     public int getBorderColor() {
@@ -100,24 +109,36 @@ public class GBA extends Computer {
         biosData = loadBios();
         if (biosData != null && biosData.length == 0x4000) {
             biosValid = true;
-            System.out.println("[GBA] BIOS loaded: " + biosData.length + " bytes, crc32=" + hex(crc32(biosData), 8));
+            System.out.println(
+                    "[GBA] BIOS loaded: "
+                            + biosData.length
+                            + " bytes, crc32="
+                            + hex(crc32(biosData), 8));
             memory.setBios(biosData);
         } else {
             biosValid = false;
             int size = biosData == null ? 0 : biosData.length;
             System.err.println("[GBA] ERROR: No valid 16KB BIOS found. Got " + size + " bytes.");
-            System.err.println("[GBA]        Expected resource/file: jemu/" + romPath + "gba_bios.bin");
-            System.err.println("[GBA]        Commercial games often black-screen when BIOS SWI calls hit empty BIOS memory.");
+            System.err.println(
+                    "[GBA]        Expected resource/file: jemu/" + romPath + "gba_bios.bin");
+            System.err.println(
+                    "[GBA]        Commercial games often black-screen when BIOS SWI calls hit empty BIOS memory.");
             memory.setBios(new byte[0x4000]);
         }
         SoundPlayer sp = apu.getSoundPlayer();
         if (sp != null) {
             sp.play();
         }
-        if (ppu.isDoubleSize){
-            display.showMessage(10,10,"[GBA]: F5 - Save State, F9 - Load state,\n       F10 - Toggle BIOS Skip, F11 - Toggle LCD Mode");
-        } else {            
-            display.showMessage(4,10,"[GBA]: F5 - Save State\n       F9 - Load state,\n       F10 - Toggle BIOS Skip");
+        if (ppu.isDoubleSize) {
+            display.showMessage(
+                    10,
+                    10,
+                    "[GBA]: F5 - Save State, F9 - Load state,\n       F10 - Toggle BIOS Skip, F11 - Toggle LCD Mode");
+        } else {
+            display.showMessage(
+                    4,
+                    10,
+                    "[GBA]: F5 - Save State\n       F9 - Load state,\n       F10 - Toggle BIOS Skip");
         }
         reset();
     }
@@ -144,9 +165,7 @@ public class GBA extends Computer {
         }
 
         String[] resourceCandidates = {
-            romPath + "gba_bios.bin",
-            romPath + "GBA_bios.rom",
-            romPath + "open_gba_bios.bin"
+            romPath + "gba_bios.bin", romPath + "GBA_bios.rom", romPath + "open_gba_bios.bin"
         };
         for (String candidate : resourceCandidates) {
             try {
@@ -157,7 +176,12 @@ public class GBA extends Computer {
                 }
             } catch (RuntimeException ex) {
                 if (debugEnabled) {
-                    System.err.println("[GBA] BIOS candidate missing: jemu/" + candidate + " (" + ex.getMessage() + ")");
+                    System.err.println(
+                            "[GBA] BIOS candidate missing: jemu/"
+                                    + candidate
+                                    + " ("
+                                    + ex.getMessage()
+                                    + ")");
                 }
             }
         }
@@ -165,7 +189,8 @@ public class GBA extends Computer {
     }
 
     private byte[] readFile(File file) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream((int) Math.min(file.length(), 0x4000));
+        ByteArrayOutputStream out =
+                new ByteArrayOutputStream((int) Math.min(file.length(), 0x4000));
         InputStream in = new FileInputStream(file);
         try {
             byte[] buffer = new byte[8192];
@@ -223,9 +248,11 @@ public class GBA extends Computer {
         if (skipBios || !biosValid) {
             if (!biosValid) {
                 warnedMissingBios = true;
-                System.err.println("[GBA] Booting without a valid BIOS; SWI calls will probably fail.");
+                System.err.println(
+                        "[GBA] Booting without a valid BIOS; SWI calls will probably fail.");
             } else {
-                System.out.println("[GBA] Skipping BIOS boot animation and starting cartridge at 0x08000000.");
+                System.out.println(
+                        "[GBA] Skipping BIOS boot animation and starting cartridge at 0x08000000.");
             }
             cpu.setCPSR((cpu.getCPSR() & ~0x1F) | ARM7TDMI.MODE_SYSTEM);
             cpu.setRegister(ARM7TDMI.ARM_SP, 0x03007F00);
@@ -266,7 +293,7 @@ public class GBA extends Computer {
             case FRAME_EVENT:
                 frameCounter++;
                 if (display != null && frameSkip == 0) {
-//                    display.setScaledDisplay(true);
+                    //                    display.setScaledDisplay(true);
                     display.updateImage(false);
                 }
                 autoSaveBackup();
@@ -310,7 +337,10 @@ public class GBA extends Computer {
         }
         romData = buf.toByteArray();
         if (romData.length < 0xC0) {
-            throw new EOFException("[GBA] ROM is too small to contain a valid GBA header: " + romData.length + " bytes");
+            throw new EOFException(
+                    "[GBA] ROM is too small to contain a valid GBA header: "
+                            + romData.length
+                            + " bytes");
         }
         loadROMData(romData);
     }
@@ -338,20 +368,36 @@ public class GBA extends Computer {
         System.out.println("[GBA] Code:   " + new String(gameCode));
         System.out.println("[GBA] Backup: " + entry.storage);
         System.out.println("[GBA] GPIO:   " + entry.gpio);
-        System.out.println("[GBA] Size:   " + data.length + " bytes (" + (data.length / 1024) + " KB)");
+        System.out.println(
+                "[GBA] Size:   " + data.length + " bytes (" + (data.length / 1024) + " KB)");
         System.out.println("[GBA] CRC32:  " + hex(crc32(data), 8));
         System.out.println("[GBA] Entry:  PC will start at 0x08000000 after reset");
-        debug("ROM title=" + title
-                + " code=" + new String(gameCode)
-                + " backup=" + entry.storage
-                + " size=" + data.length
-                + " crc32=" + hex(crc32(data), 8));
+        debug(
+                "ROM title="
+                        + title
+                        + " code="
+                        + new String(gameCode)
+                        + " backup="
+                        + entry.storage
+                        + " size="
+                        + data.length
+                        + " crc32="
+                        + hex(crc32(data), 8));
         if (display != null) {
-            String info = "=== GBA ROM ===\n"
-                    + "Title:  " + title + "\n"
-                    + "Code:   " + new String(gameCode) + "\n"
-                    + "Backup: " + entry.storage + "\n"
-                    + "Size:   " + (data.length / 1024) + " KB";
+            String info =
+                    "=== GBA ROM ===\n"
+                            + "Title:  "
+                            + title
+                            + "\n"
+                            + "Code:   "
+                            + new String(gameCode)
+                            + "\n"
+                            + "Backup: "
+                            + entry.storage
+                            + "\n"
+                            + "Size:   "
+                            + (data.length / 1024)
+                            + " KB";
             display.showMessage(10, 10, info, 128, 64);
         }
         reset();
@@ -367,17 +413,28 @@ public class GBA extends Computer {
         }
         if (frameCounter <= 5 || frameCounter % 300 == 0) {
             GBAIORegisters io = memory.getIO();
-            System.out.println("[GBA] frame=" + frameCounter
-                    + " pc=" + hex(cpu.getProgramCounter(), 8)
-                    + " cpsr=" + hex(cpu.getCPSR(), 8)
-                    + " dispcnt=" + hex(io.dispcnt, 4)
-                    + " vcount=" + io.getVCount()
-                    + " ime=" + io.ime
-                    + " ie=" + hex(io.ie, 4)
-                    + " if=" + hex(io.ifl, 4)
-                    + " cycles=" + cpu.getCycles());
+            System.out.println(
+                    "[GBA] frame="
+                            + frameCounter
+                            + " pc="
+                            + hex(cpu.getProgramCounter(), 8)
+                            + " cpsr="
+                            + hex(cpu.getCPSR(), 8)
+                            + " dispcnt="
+                            + hex(io.dispcnt, 4)
+                            + " vcount="
+                            + io.getVCount()
+                            + " ime="
+                            + io.ime
+                            + " ie="
+                            + hex(io.ie, 4)
+                            + " if="
+                            + hex(io.ifl, 4)
+                            + " cycles="
+                            + cpu.getCycles());
             if (warnedMissingBios) {
-                System.err.println("[GBA] Still running without valid BIOS; a black screen is expected for many games.");
+                System.err.println(
+                        "[GBA] Still running without valid BIOS; a black screen is expected for many games.");
             }
         }
     }
@@ -500,11 +557,19 @@ public class GBA extends Computer {
 
     protected void dumpRuntimeState(String reason) {
         GBAIORegisters io = memory.getIO();
-        System.out.println("[GBA] State (" + reason + "): pc=" + hex(cpu.getProgramCounter(), 8)
-                + ", sp=" + hex(cpu.getSP(), 8)
-                + ", cpsr=" + hex(cpu.getCPSR(), 8)
-                + ", dispcnt=" + hex(io.dispcnt, 4)
-                + ", postflg=" + io.postflg);
+        System.out.println(
+                "[GBA] State ("
+                        + reason
+                        + "): pc="
+                        + hex(cpu.getProgramCounter(), 8)
+                        + ", sp="
+                        + hex(cpu.getSP(), 8)
+                        + ", cpsr="
+                        + hex(cpu.getCPSR(), 8)
+                        + ", dispcnt="
+                        + hex(io.dispcnt, 4)
+                        + ", postflg="
+                        + io.postflg);
         debugState(reason);
     }
 
@@ -519,7 +584,8 @@ public class GBA extends Computer {
             debug("opened");
         } catch (IOException ex) {
             debugLog = null;
-            System.err.println("[GBA] Could not open debug log " + debugLogFile.getAbsolutePath() + ": " + ex);
+            System.err.println(
+                    "[GBA] Could not open debug log " + debugLogFile.getAbsolutePath() + ": " + ex);
         }
     }
 
@@ -536,10 +602,14 @@ public class GBA extends Computer {
         if (debugLog == null) {
             return;
         }
-        debugLog.println(System.currentTimeMillis()
-                + " cycles=" + (cpu != null ? cpu.getCycles() : 0)
-                + " frame=" + frameCounter
-                + " " + msg);
+        debugLog.println(
+                System.currentTimeMillis()
+                        + " cycles="
+                        + (cpu != null ? cpu.getCycles() : 0)
+                        + " frame="
+                        + frameCounter
+                        + " "
+                        + msg);
     }
 
     public void debugState(String reason) {
@@ -547,21 +617,36 @@ public class GBA extends Computer {
             return;
         }
         GBAIORegisters io = memory.getIO();
-        debug(reason
-                + " pc=" + hex(cpu.getProgramCounter(), 8)
-                + " rawpc=" + hex(cpu.getRawPC(), 8)
-                + " sp=" + hex(cpu.getSP(), 8)
-                + " lr=" + hex(cpu.getLR(), 8)
-                + " cpsr=" + hex(cpu.getCPSR(), 8)
-                + " mode=" + (cpu.getExecutionMode() == ARM7TDMI.EXEC_THUMB ? "THUMB" : "ARM")
-                + " dispcnt=" + hex(io.dispcnt, 4)
-                + " dispstat=" + hex(io.dispstat, 4)
-                + " vcount=" + io.getVCount()
-                + " ime=" + io.ime
-                + " ie=" + hex(io.ie, 4)
-                + " if=" + hex(io.ifl, 4)
-                + " waitcnt=" + hex(io.waitcnt, 4)
-                + " halted=" + cpu.isHalted());
+        debug(
+                reason
+                        + " pc="
+                        + hex(cpu.getProgramCounter(), 8)
+                        + " rawpc="
+                        + hex(cpu.getRawPC(), 8)
+                        + " sp="
+                        + hex(cpu.getSP(), 8)
+                        + " lr="
+                        + hex(cpu.getLR(), 8)
+                        + " cpsr="
+                        + hex(cpu.getCPSR(), 8)
+                        + " mode="
+                        + (cpu.getExecutionMode() == ARM7TDMI.EXEC_THUMB ? "THUMB" : "ARM")
+                        + " dispcnt="
+                        + hex(io.dispcnt, 4)
+                        + " dispstat="
+                        + hex(io.dispstat, 4)
+                        + " vcount="
+                        + io.getVCount()
+                        + " ime="
+                        + io.ime
+                        + " ie="
+                        + hex(io.ie, 4)
+                        + " if="
+                        + hex(io.ifl, 4)
+                        + " waitcnt="
+                        + hex(io.waitcnt, 4)
+                        + " halted="
+                        + cpu.isHalted());
     }
 
     protected void checkDebugPC() {
@@ -682,7 +767,8 @@ public class GBA extends Computer {
                 lcdDisplayEffect = !lcdDisplayEffect;
                 ppu.setLCDDisplayEffect(lcdDisplayEffect);
                 if (display != null) {
-                    display.showMessage(10, 10, lcdDisplayEffect ? "LCD EFFECT ON" : "LCD EFFECT OFF", 128, 60);
+                    display.showMessage(
+                            10, 10, lcdDisplayEffect ? "LCD EFFECT ON" : "LCD EFFECT OFF", 128, 60);
                 }
                 break;
             case KeyEvent.VK_F10:

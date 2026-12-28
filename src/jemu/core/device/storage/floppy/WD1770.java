@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      WD1770/WD2793 Floppy Controller Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.storage.floppy;
 
 import jemu.core.device.Device;
@@ -5,38 +15,47 @@ import jemu.core.device.Device;
 /**
  * WD1770/WD2793 Floppy Controller Emulation.
  *
- * Complete implementation with all command types: - Type I: Restore, Seek,
- * Step, Step-In, Step-Out - Type II: Read Sector, Write Sector - Type III: Read
- * Address, Read Track, Write Track - Type IV: Force Interrupt
+ * <p>Complete implementation with all command types: - Type I: Restore, Seek, Step, Step-In,
+ * Step-Out - Type II: Read Sector, Write Sector - Type III: Read Address, Read Track, Write Track -
+ * Type IV: Force Interrupt
  *
  * @author Richard Wilson (original), extended for full emulation
  */
-public class WD1770 extends Device implements jemu.core.device.RegisterBusActivity.Source, jemu.core.device.MediaBusActivity.Source {
-    private final transient jemu.core.device.MediaBusActivity boardMedia = new jemu.core.device.MediaBusActivity();
-    public jemu.core.device.MediaBusActivity getMediaBusActivity(){return boardMedia;}
+public class WD1770 extends Device
+        implements jemu.core.device.RegisterBusActivity.Source,
+                jemu.core.device.MediaBusActivity.Source {
+    private final transient jemu.core.device.MediaBusActivity boardMedia =
+            new jemu.core.device.MediaBusActivity();
 
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    public jemu.core.device.MediaBusActivity getMediaBusActivity() {
+        return boardMedia;
+    }
 
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // Timing constants (in CPU cycles at 1MHz)
-    public static final int MOTOR_ON_DELAY = 500000;   // 500ms
-    public static final int MOTOR_OFF_DELAY = 1500000;  // 1.5s
-    public static final int BYTE_TIME = 32;       // ~32µs per byte at 250kbps
-    public static final int SECTOR_TIME = 6400;     // Time to find sector
-    public static final int SETTLE_TIME = 30000;    // 30ms head settle
+    public static final int MOTOR_ON_DELAY = 500000; // 500ms
+    public static final int MOTOR_OFF_DELAY = 1500000; // 1.5s
+    public static final int BYTE_TIME = 32; // ~32µs per byte at 250kbps
+    public static final int SECTOR_TIME = 6400; // Time to find sector
+    public static final int SETTLE_TIME = 30000; // 30ms head settle
 
     // Status Register bits
     public static final int STATUS_MOTOR_ON = 0x80;
     public static final int STATUS_WRITE_PROTECT = 0x40;
-    public static final int STATUS_SPIN_UP = 0x20;  // Type I
-    public static final int STATUS_RECORD_TYPE = 0x20;  // Type II/III (deleted data mark)
+    public static final int STATUS_SPIN_UP = 0x20; // Type I
+    public static final int STATUS_RECORD_TYPE = 0x20; // Type II/III (deleted data mark)
     public static final int STATUS_NOT_FOUND = 0x10;
     public static final int STATUS_CRC_ERROR = 0x08;
-    public static final int STATUS_TRACK_ZERO = 0x04;  // Type I
-    public static final int STATUS_LOST_DATA = 0x04;  // Type II/III
-    public static final int STATUS_INDEX = 0x02;  // Type I
-    public static final int STATUS_DATA_REQUEST = 0x02;  // Type II/III
+    public static final int STATUS_TRACK_ZERO = 0x04; // Type I
+    public static final int STATUS_LOST_DATA = 0x04; // Type II/III
+    public static final int STATUS_INDEX = 0x02; // Type I
+    public static final int STATUS_DATA_REQUEST = 0x02; // Type II/III
     public static final int STATUS_BUSY = 0x01;
 
     // Controller modes
@@ -107,8 +126,8 @@ public class WD1770 extends Device implements jemu.core.device.RegisterBusActivi
     }
 
     /**
-     * Speeds up only mechanical delays.  Data-byte timing is deliberately
-     * unchanged so software polling DRQ cannot lose bytes.
+     * Speeds up only mechanical delays. Data-byte timing is deliberately unchanged so software
+     * polling DRQ cannot lose bytes.
      */
     public void setMechanicalDelayDivisor(int value) {
         mechanicalDelayDivisor = Math.max(1, value);
@@ -474,7 +493,7 @@ public class WD1770 extends Device implements jemu.core.device.RegisterBusActivi
         currentTrack = targetTrack;
         if (updateTrack) {
             trackReg = currentTrack;
-                playTrack(direction);
+            playTrack(direction);
         }
 
         // Update drive position
@@ -607,8 +626,7 @@ public class WD1770 extends Device implements jemu.core.device.RegisterBusActivi
             count = BYTE_TIME * 10;
         } else {
             // Read sector
-            sectorBuffer = drive.getSector(
-                    transferC, transferH, transferR, transferN);
+            sectorBuffer = drive.getSector(transferC, transferH, transferR, transferN);
 
             if (sectorBuffer == null) {
                 status |= STATUS_NOT_FOUND;

@@ -1,3 +1,15 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      The Mouse-Systems mouse hanging off serial port 1 of the PCW16 (MAME pcw16.cpp:
+ *               com1 = mouse, 1200 baud, 5-byte packets: 0x80 | ~buttons, dx/2, dy/2, dx-dx/2,
+ *               dy-dy/2).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw16;
 
 import java.awt.AWTException;
@@ -14,12 +26,11 @@ import java.awt.image.BufferedImage;
 import jemu.ui.Display;
 
 /**
- * The Mouse-Systems mouse hanging off serial port 1 of the PCW16 (MAME
- * pcw16.cpp: com1 = mouse, 1200 baud, 5-byte packets:
- * 0x80 | ~buttons, dx/2, dy/2, dx-dx/2, dy-dy/2).
+ * The Mouse-Systems mouse hanging off serial port 1 of the PCW16 (MAME pcw16.cpp: com1 = mouse,
+ * 1200 baud, 5-byte packets: 0x80 | ~buttons, dx/2, dy/2, dx-dx/2, dy-dy/2).
  *
- * Host capture follows the same pattern as PC486Mouse: click to capture with
- * an invisible cursor and robot recentering, middle button releases.
+ * <p>Host capture follows the same pattern as PC486Mouse: click to capture with an invisible cursor
+ * and robot recentering, middle button releases.
  */
 final class PCW16Mouse implements MouseListener, MouseMotionListener {
 
@@ -90,9 +101,10 @@ final class PCW16Mouse implements MouseListener, MouseMotionListener {
         queueMotion(dx, dy);
     }
 
-    /** Headless/test feed: press or release a button (1 = left, 3 = right).
-     *  The middle button never reaches the guest: the host UI uses it to
-     *  release the pointer capture. */
+    /**
+     * Headless/test feed: press or release a button (1 = left, 3 = right). The middle button never
+     * reaches the guest: the host UI uses it to release the pointer capture.
+     */
     void injectButton(int button, boolean down) {
         if (button == 1) {
             leftButton = down;
@@ -152,8 +164,7 @@ final class PCW16Mouse implements MouseListener, MouseMotionListener {
     }
 
     @Override
-    public void mouseEntered(MouseEvent e) {
-    }
+    public void mouseEntered(MouseEvent e) {}
 
     @Override
     public void mouseExited(MouseEvent e) {
@@ -163,8 +174,7 @@ final class PCW16Mouse implements MouseListener, MouseMotionListener {
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
-    }
+    public void mouseClicked(MouseEvent e) {}
 
     private void updateButtons(MouseEvent e, boolean down) {
         if (e.getButton() == MouseEvent.BUTTON1) {
@@ -206,27 +216,29 @@ final class PCW16Mouse implements MouseListener, MouseMotionListener {
         }
     }
 
-    /** One byte time at 1200 baud, 8N1 (MAME hlemouse set_rate(1'200)).
-     *  Called from PCW16.cycle() at 120 Hz byte rate; streams the 5-byte
-     *  report phase by phase exactly like the reference device. */
+    /**
+     * One byte time at 1200 baud, 8N1 (MAME hlemouse set_rate(1'200)). Called from PCW16.cycle() at
+     * 120 Hz byte rate; streams the 5-byte report phase by phase exactly like the reference device.
+     */
     void serialTick() {
         switch (phase) {
-            case 0: {
-                int btn = buttonBits();
-                boolean dirty = g[0] != 0 || g[1] != 0 || btn != btnSent;
-                if (!dirty) {
-                    return; // idle mouse transmits nothing
+            case 0:
+                {
+                    int btn = buttonBits();
+                    boolean dirty = g[0] != 0 || g[1] != 0 || btn != btnSent;
+                    if (!dirty) {
+                        return; // idle mouse transmits nothing
+                    }
+                    btnSent = btn;
+                    pbuf[0] = 0x80 | (btn & 0x07);
+                    pbuf[1] = take(0);
+                    pbuf[2] = take(1);
+                    pbuf[3] = take(0);
+                    pbuf[4] = take(1);
+                    emit(pbuf[0]);
+                    phase = 1;
+                    break;
                 }
-                btnSent = btn;
-                pbuf[0] = 0x80 | (btn & 0x07);
-                pbuf[1] = take(0);
-                pbuf[2] = take(1);
-                pbuf[3] = take(0);
-                pbuf[4] = take(1);
-                emit(pbuf[0]);
-                phase = 1;
-                break;
-            }
             default:
                 emit(pbuf[phase]);
                 phase = (phase >= 4) ? 0 : phase + 1;
@@ -308,8 +320,9 @@ final class PCW16Mouse implements MouseListener, MouseMotionListener {
     private Cursor getInvisibleCursor() {
         if (invisibleCursor == null) {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            invisibleCursor = Toolkit.getDefaultToolkit()
-                    .createCustomCursor(img, new Point(0, 0), "pcw16-mouse");
+            invisibleCursor =
+                    Toolkit.getDefaultToolkit()
+                            .createCustomCursor(img, new Point(0, 0), "pcw16-mouse");
         }
         return invisibleCursor;
     }

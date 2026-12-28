@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Event-driven cassette player for the Electron ULA input.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import java.io.ByteArrayInputStream;
@@ -11,15 +21,14 @@ import java.util.zip.InflaterInputStream;
 /**
  * Event-driven cassette player for the Electron ULA input.
  *
- * The player deliberately produces a cassette level, rather than placing bytes
- * directly in the CPU or MOS. ElectronULA then performs the same 1200/2400 Hz
- * pulse decoding that the hardware does. This keeps cassette loading on the
- * normal CPU/IRQ path and avoids sleeps or frame-rate hacks.
+ * <p>The player deliberately produces a cassette level, rather than placing bytes directly in the
+ * CPU or MOS. ElectronULA then performs the same 1200/2400 Hz pulse decoding that the hardware
+ * does. This keeps cassette loading on the normal CPU/IRQ path and avoids sleeps or frame-rate
+ * hacks.
  *
- * The common UEF chunks (0100, 0102, 0104, 0110, 0111, 0112, 0113 and 0116) and
- * CSW 1.x/2.x RLE/Z-RLE images are supported. WAV files are intentionally not
- * accepted: an analogue WAV front end needs a separate level detector and is
- * not equivalent to a digital UEF/CSW pulse image.
+ * <p>The common UEF chunks (0100, 0102, 0104, 0110, 0111, 0112, 0113 and 0116) and CSW 1.x/2.x
+ * RLE/Z-RLE images are supported. WAV files are intentionally not accepted: an analogue WAV front
+ * end needs a separate level detector and is not equivalent to a digital UEF/CSW pulse image.
  */
 public final class ElectronTape {
 
@@ -102,12 +111,9 @@ public final class ElectronTape {
         return noise;
     }
 
-    /**
-     * Advance the tape by ULA pixel clocks; called from Electron.cycle().
-     */
+    /** Advance the tape by ULA pixel clocks; called from Electron.cycle(). */
     public void tick(int pixelClocks) {
-        if (paused || ula == null || !inserted || !ula.isMotorOn()
-                || !ula.isTapeInputEnabled()) {
+        if (paused || ula == null || !inserted || !ula.isMotorOn() || !ula.isTapeInputEnabled()) {
             playtape = false;
             if (ula != null) {
                 ula.setTapeInput(false);
@@ -145,11 +151,10 @@ public final class ElectronTape {
 
     private void parseUEF(byte[] source) throws IOException {
         byte[] data = source;
-        if (source.length >= 2 && (source[0] & 0xff) == 0x1f
-                && (source[1] & 0xff) == 0x8b) {
+        if (source.length >= 2 && (source[0] & 0xff) == 0x1f && (source[1] & 0xff) == 0x8b) {
             data = gunzip(source);
         }
-        byte[] magic = new byte[]{'U', 'E', 'F', ' ', 'F', 'i', 'l', 'e', '!', 0};
+        byte[] magic = new byte[] {'U', 'E', 'F', ' ', 'F', 'i', 'l', 'e', '!', 0};
         if (data.length < 12 || !startsWith(data, magic)) {
             throw new IOException("Not an Electron UEF or CSW image");
         }
@@ -184,8 +189,7 @@ public final class ElectronTape {
                         int parity = data[position + 1] & 0xff;
                         int stop = (byte) data[position + 2];
                         for (int i = position + 3; i < end; i++) {
-                            appendByte(data[i] & 0xff, dataBits, parity, stop,
-                                    frequency);
+                            appendByte(data[i] & 0xff, dataBits, parity, stop, frequency);
                         }
                     }
                     break;
@@ -203,16 +207,16 @@ public final class ElectronTape {
                     break;
                 case 0x0112:
                     if (length >= 2) {
-                        appendLow(secondsToCycles(le16(data, position)
-                                / (frequency * 2.0)));
+                        appendLow(secondsToCycles(le16(data, position) / (frequency * 2.0)));
                     }
                     break;
                 case 0x0113:
                     if (length >= 4) {
-                        int bits = (data[position] & 0xff)
-                                | ((data[position + 1] & 0xff) << 8)
-                                | ((data[position + 2] & 0xff) << 16)
-                                | ((data[position + 3] & 0xff) << 24);
+                        int bits =
+                                (data[position] & 0xff)
+                                        | ((data[position + 1] & 0xff) << 8)
+                                        | ((data[position + 2] & 0xff) << 16)
+                                        | ((data[position + 3] & 0xff) << 24);
                         float changed = Float.intBitsToFloat(bits);
                         if (changed > 1.0f && changed < 100000.0f) {
                             frequency = changed;
@@ -221,10 +225,11 @@ public final class ElectronTape {
                     break;
                 case 0x0116:
                     if (length >= 4) {
-                        int bits = (data[position] & 0xff)
-                                | ((data[position + 1] & 0xff) << 8)
-                                | ((data[position + 2] & 0xff) << 16)
-                                | ((data[position + 3] & 0xff) << 24);
+                        int bits =
+                                (data[position] & 0xff)
+                                        | ((data[position + 1] & 0xff) << 8)
+                                        | ((data[position + 2] & 0xff) << 16)
+                                        | ((data[position + 3] & 0xff) << 24);
                         float seconds = Float.intBitsToFloat(bits);
                         if (seconds > 0.0f && seconds < 3600.0f) {
                             appendLow(secondsToCycles(seconds));
@@ -240,8 +245,7 @@ public final class ElectronTape {
         }
     }
 
-    private void appendByte(int value, int dataBits, int parity, int stopBits,
-            double frequency) {
+    private void appendByte(int value, int dataBits, int parity, int stopBits, double frequency) {
         appendBit(0, frequency); // Electron UART start bit
         int parityValue = 0;
         for (int bit = 0; bit < dataBits && bit < 8; bit++) {
@@ -264,8 +268,7 @@ public final class ElectronTape {
         }
     }
 
-    private void appendRawBits(byte[] data, int offset, int bitCount,
-            double frequency) {
+    private void appendRawBits(byte[] data, int offset, int bitCount, double frequency) {
         for (int bit = 0; bit < bitCount; bit++) {
             int value = (data[offset + (bit >> 3)] >> (bit & 7)) & 1;
             appendBit(value, frequency);
@@ -292,8 +295,7 @@ public final class ElectronTape {
     }
 
     private void appendWave(double waveFrequency) {
-        int half = (int) Math.max(1,
-                Math.round(ULA_CLOCK / (2.0 * waveFrequency)));
+        int half = (int) Math.max(1, Math.round(ULA_CLOCK / (2.0 * waveFrequency)));
         appendSegment(true, half);
         appendSegment(false, half);
     }
@@ -315,7 +317,8 @@ public final class ElectronTape {
             Segment last = segments.get(segments.size() - 1);
             if (last.level && level || !last.level && !level) {
                 long merged = (long) last.cycles + cycles;
-                segments.set(segments.size() - 1,
+                segments.set(
+                        segments.size() - 1,
                         new Segment(level, (int) Math.min(Integer.MAX_VALUE, merged)));
                 return;
             }
@@ -350,8 +353,11 @@ public final class ElectronTape {
         if (compression == 1) {
             pulses = copyOfRange(data, position, data.length);
         } else if (compression == 2) {
-            pulses = readAll(new InflaterInputStream(
-                    new ByteArrayInputStream(data, position, data.length - position)));
+            pulses =
+                    readAll(
+                            new InflaterInputStream(
+                                    new ByteArrayInputStream(
+                                            data, position, data.length - position)));
         } else {
             throw new IOException("Unsupported CSW compression: " + compression);
         }
@@ -369,16 +375,18 @@ public final class ElectronTape {
             } else {
                 samples = count;
             }
-            long cycles = Math.max(1L,
-                    Math.round(samples * (double) ULA_CLOCK / sampleRate));
+            long cycles = Math.max(1L, Math.round(samples * (double) ULA_CLOCK / sampleRate));
             appendSegment(level, (int) Math.min(Integer.MAX_VALUE, cycles));
             level = !level;
         }
     }
 
     private static boolean isCsw(byte[] data) {
-        byte[] magic = new byte[]{'C', 'o', 'm', 'p', 'r', 'e', 's', 's',
-            'e', 'd', ' ', 'S', 'q', 'u', 'a', 'r', 'e', ' ', 'W', 'a', 'v', 'e'};
+        byte[] magic =
+                new byte[] {
+                    'C', 'o', 'm', 'p', 'r', 'e', 's', 's', 'e', 'd', ' ', 'S', 'q', 'u', 'a', 'r',
+                    'e', ' ', 'W', 'a', 'v', 'e'
+                };
         return startsWith(data, magic);
     }
 
@@ -430,10 +438,18 @@ public final class ElectronTape {
         if (seconds <= 0.0) {
             return 0;
         }
-        return (int) Math.min(Integer.MAX_VALUE,
-                Math.round(seconds * ULA_CLOCK));
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(seconds * ULA_CLOCK));
     }
-    public void setPaused(boolean value){paused=value;}
-    public boolean isPaused(){return paused;}
-    public int getProgress(){return segments.isEmpty()?0:(int)((long)segmentIndex*100/segments.size());}
+
+    public void setPaused(boolean value) {
+        paused = value;
+    }
+
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public int getProgress() {
+        return segments.isEmpty() ? 0 : (int) ((long) segmentIndex * 100 / segments.size());
+    }
 }

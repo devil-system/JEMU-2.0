@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Atari XL/XE hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.axl;
 
 import java.awt.*;
@@ -148,8 +158,8 @@ public class Atari800XL extends Computer {
         byte[] ram = memory.getRam();
         long dliCycle = antic.getDliCycle();
         if (cpuCycle >= dliCycle) {
-            ram[ANTIC.IO_NMIRES_NMIST] &= ~NMI_VBI;  // Clear VBI flag
-            ram[ANTIC.IO_NMIRES_NMIST] |= NMI_DLI;   // Set DLI flag
+            ram[ANTIC.IO_NMIRES_NMIST] &= ~NMI_VBI; // Clear VBI flag
+            ram[ANTIC.IO_NMIRES_NMIST] |= NMI_DLI; // Set DLI flag
             if ((ram[ANTIC.IO_NMIEN] & NMI_DLI) != 0) {
                 cpu.nmi();
             }
@@ -162,12 +172,12 @@ public class Atari800XL extends Computer {
         }
     }
 
-//        public void triggerWSYNC() {
-//        // CPU anhalten bis exakt zum BEGINN der nächsten Scanline (Cycle 0)
-//        // WSYNC_RELEASE_CYCLE = 105 wird NICHT mehr benötigt!
-//        wsyncReleaseCycle = nextScanlineCycle;
-//        cpu.setReady(false);
-//    }
+    //        public void triggerWSYNC() {
+    //        // CPU anhalten bis exakt zum BEGINN der nächsten Scanline (Cycle 0)
+    //        // WSYNC_RELEASE_CYCLE = 105 wird NICHT mehr benötigt!
+    //        wsyncReleaseCycle = nextScanlineCycle;
+    //        cpu.setReady(false);
+    //    }
     public void triggerWSYNC() {
         long cycleInScanline = cpu.getCycles() - scanlineStartCycle;
 
@@ -192,11 +202,11 @@ public class Atari800XL extends Computer {
 
         // Scanline inkrementieren
         currentScanline++;
-        
+
         // Speichere Start-Cycle der NEUEN Scanline
         scanlineStartCycle = nextScanlineCycle;
         nextScanlineCycle += CYCLES_PER_LINE;
-        
+
         // VCOUNT aktualisieren (halbierte Scanline-Nummer)
         ram[ANTIC.IO_VCOUNT] = (byte) ((currentScanline >> 1) & 0xFF);
 
@@ -243,7 +253,7 @@ public class Atari800XL extends Computer {
     }
 
     // ... Rest der Klasse bleibt unverändert ...
-    
+
     @Override
     public Disassembler getDisassembler() {
         return disassembler;
@@ -319,8 +329,7 @@ public class Atari800XL extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public void keyPressed(KeyEvent e) {

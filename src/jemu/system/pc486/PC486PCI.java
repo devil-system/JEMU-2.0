@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the PC486 PCI hardware component for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.util.Arrays;
@@ -6,15 +16,13 @@ import jemu.core.device.Device;
 /**
  * SiS 496/497 PCI Chipset Emulation mit S3 VGA PCI Device.
  *
- * Der SiS 496 ist der Host-to-PCI Bridge (Device 0, Function 0).
- * Er verwaltet DRAM-Konfiguration, Shadow-RAM-Steuerung und Cache.
+ * <p>Der SiS 496 ist der Host-to-PCI Bridge (Device 0, Function 0). Er verwaltet
+ * DRAM-Konfiguration, Shadow-RAM-Steuerung und Cache.
  *
- * S3 VGA ist als PCI Device 0x12 (Bus 0, Funktion 0)
- * eingetragen für Windows 95 Hardware-Erkennung.
+ * <p>S3 VGA ist als PCI Device 0x12 (Bus 0, Funktion 0) eingetragen für Windows 95
+ * Hardware-Erkennung.
  *
- * Shadow-Register:
- *   Reg 0x44: Shadow-Enable (Bit pro 32KB Block)
- *   Reg 0x45: Shadow-Modus Bits 0-1
+ * <p>Shadow-Register: Reg 0x44: Shadow-Enable (Bit pro 32KB Block) Reg 0x45: Shadow-Modus Bits 0-1
  */
 final class PC486PCI extends Device {
 
@@ -22,20 +30,18 @@ final class PC486PCI extends Device {
     private static final int TRACE_LIMIT = 160;
 
     /**
-     * Award/SIS496 CPU type register 0xBF low 3 bits:
-     * 0=80486DX, 1=80486SX, 2=80486SX2, ... 7=P24T.
+     * Award/SIS496 CPU type register 0xBF low 3 bits: 0=80486DX, 1=80486SX, 2=80486SX2, ... 7=P24T.
      * Bit 4 adds the "-S" suffix. Default must be 0 for 486DX.
      */
     private static final int BIOS_CPU_TYPE_REGISTER_BF =
             Integer.getInteger("jemu.pc486.sis496.cpuType", 0x00) & 0xFF;
 
     /**
-     * Force SiS 496/497 host-processor-type bits to 000 = Intel i486DX/DX2.
-     * This affects PCI config reg 40[4:2] and 81[4:2].
+     * Force SiS 496/497 host-processor-type bits to 000 = Intel i486DX/DX2. This affects PCI config
+     * reg 40[4:2] and 81[4:2].
      */
     private static final boolean FORCE_486DX_CPU_TYPE =
-            Boolean.parseBoolean(System.getProperty(
-                    "jemu.pc486.sis496.force486dxCpuType", "true"));
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.sis496.force486dxCpuType", "true"));
 
     // S3 VGA PCI: Device 0x12 (Slot 2), Function 0
     private static final int S3_VGA_BUS = 0;
@@ -49,15 +55,16 @@ final class PC486PCI extends Device {
 
     /** S3 configuration space; identity follows the selected video BIOS. */
     private final byte[] s3VgaConfig = new byte[256];
+
     private int s3DeviceId = 0x88C1;
     private int s3Revision;
     private boolean s3VgaClass;
 
     void configureVga(PC486VGA vga) {
-        this.vga=vga;
-        s3DeviceId=vga.getPciDeviceId();
-        s3Revision=vga.getPciRevision();
-        s3VgaClass=vga.isPciVgaClass();
+        this.vga = vga;
+        s3DeviceId = vga.getPciDeviceId();
+        s3Revision = vga.getPciRevision();
+        s3VgaClass = vga.isPciVgaClass();
         applyVgaIdentity();
     }
 
@@ -66,38 +73,38 @@ final class PC486PCI extends Device {
     private int optiIndex;
     private final byte[] optiRegisters = new byte[16];
 
-    /** Basic 82C495 configuration/shadow interface for the AMI 386DX board.
-     * Register definitions cross-checked against PCem opti495.c / RBIL.
-     * Cache wait states and the full DRAM controller are not cycle-exact.
+    /**
+     * Basic 82C495 configuration/shadow interface for the AMI 386DX board. Register definitions
+     * cross-checked against PCem opti495.c / RBIL. Cache wait states and the full DRAM controller
+     * are not cycle-exact.
      */
-    boolean is386Board() { return opti386; }
+    boolean is386Board() {
+        return opti386;
+    }
 
     void configure386Board() {
         opti386 = true;
-        java.util.Arrays.fill(optiRegisters, (byte)0);
-        optiRegisters[2] = (byte)0x80; // F segment: ROM reads, RAM shadow writes.
+        java.util.Arrays.fill(optiRegisters, (byte) 0);
+        optiRegisters[2] = (byte) 0x80; // F segment: ROM reads, RAM shadow writes.
     }
 
-
     private void applyVgaIdentity() {
-        s3VgaConfig[2]=(byte)s3DeviceId;
-        s3VgaConfig[3]=(byte)(s3DeviceId>>>8);
-        s3VgaConfig[8]=(byte)s3Revision;
-        s3VgaConfig[0x0a]=(byte)(s3VgaClass?0:1);
-        s3VgaConfig[0x0b]=(byte)(s3VgaClass?3:0);
+        s3VgaConfig[2] = (byte) s3DeviceId;
+        s3VgaConfig[3] = (byte) (s3DeviceId >>> 8);
+        s3VgaConfig[8] = (byte) s3Revision;
+        s3VgaConfig[0x0a] = (byte) (s3VgaClass ? 0 : 1);
+        s3VgaConfig[0x0b] = (byte) (s3VgaClass ? 3 : 0);
     }
 
     /**
-     * SiS-496 CPU-Level-Konfigurationsregister (Index-Port 0x22 / Daten-Port
-     * 0x23). Ueber diese Register liest das Award-BIOS u. a. den CPU-Typ aus
-     * (Register 0xBF). Bisher waren die Ports 0x22/0x23 nicht implementiert und
-     * lieferten 0xFF -> das BIOS interpretierte das als CPU-Typ-Index 7 ("P24T")
-     * mit gesetztem "-S"-Suffix-Bit (Bit 4). Daher erschien "P24T-S".
+     * SiS-496 CPU-Level-Konfigurationsregister (Index-Port 0x22 / Daten-Port 0x23). Ueber diese
+     * Register liest das Award-BIOS u. a. den CPU-Typ aus (Register 0xBF). Bisher waren die Ports
+     * 0x22/0x23 nicht implementiert und lieferten 0xFF -> das BIOS interpretierte das als
+     * CPU-Typ-Index 7 ("P24T") mit gesetztem "-S"-Suffix-Bit (Bit 4). Daher erschien "P24T-S".
      *
-     * ACHTUNG: Der echte SiS-Host-CPU-Typ liegt in den PCI-Konfigurations-
-     * registern 0x40/0x81, Bits 4:2 (000 = i486DX/DX2, 010 = P24D/P24T
-     * etc.). Aeltere Versuche ueber 0xBF waren BIOS-spezifisch und treffen
-     * nicht auf alle Award/SiS-496 BIOS-Versionen zu.
+     * <p>ACHTUNG: Der echte SiS-Host-CPU-Typ liegt in den PCI-Konfigurations- registern 0x40/0x81,
+     * Bits 4:2 (000 = i486DX/DX2, 010 = P24D/P24T etc.). Aeltere Versuche ueber 0xBF waren
+     * BIOS-spezifisch und treffen nicht auf alle Award/SiS-496 BIOS-Versionen zu.
      */
     private final byte[] cpuConfig = new byte[256];
 
@@ -113,7 +120,11 @@ final class PC486PCI extends Device {
 
     @Override
     public void reset() {
-        if (opti386) { java.util.Arrays.fill(optiRegisters, (byte)0); optiRegisters[2]=(byte)0x80; optiIndex=0; }
+        if (opti386) {
+            java.util.Arrays.fill(optiRegisters, (byte) 0);
+            optiRegisters[2] = (byte) 0x80;
+            optiIndex = 0;
+        }
         // ─── SiS 496 Host Bridge ──────────────────────────────────────────
         Arrays.fill(sis496, (byte) 0);
         sis496[0x00] = 0x39;
@@ -163,7 +174,7 @@ final class PC486PCI extends Device {
         // CPU-Level-Konfigurationsregister (Ports 0x22/0x23) zuruecksetzen.
         Arrays.fill(cpuConfig, (byte) 0);
         cpuConfig[0x01] = (byte) 0xC0; // built-in 206 timing default
-        cpuConfig[0x71] = 0x01;        // ISA timing default per datasheet
+        cpuConfig[0x71] = 0x01; // ISA timing default per datasheet
         cpuConfig[0x72] = (byte) 0xFF; // SMOUT default
         cpuConfig[0x76] = (byte) 0xFF; // SMOUT high default
         cpuConfig[0xBF] = (byte) BIOS_CPU_TYPE_REGISTER_BF;
@@ -214,7 +225,7 @@ final class PC486PCI extends Device {
         if (opti386) {
             if (port == 0x22) optiIndex = value & 255;
             else if (port == 0x24 && optiIndex >= 0x20 && optiIndex <= 0x2c)
-                optiRegisters[optiIndex - 0x20] = (byte)value;
+                optiRegisters[optiIndex - 0x20] = (byte) value;
             return;
         }
         port &= 0xFFFF;
@@ -231,9 +242,9 @@ final class PC486PCI extends Device {
         if (port == 0x23) {
             int idx = cpuConfigIndex & 0xFF;
             if (TRACE) {
-                System.out.printf("[PCI/SIS496] write IDX[%02X]=%02X%s%n",
-                        idx, value & 0xFF,
-                        idx == 0xBF ? " ignored" : "");
+                System.out.printf(
+                        "[PCI/SIS496] write IDX[%02X]=%02X%s%n",
+                        idx, value & 0xFF, idx == 0xBF ? " ignored" : "");
             }
             writeIndexedConfig(idx, value);
             return;
@@ -255,8 +266,8 @@ final class PC486PCI extends Device {
 
             // S3 VGA: Device 0x12
             if (isS3VgaSelected() && reg >= 0 && reg < s3VgaConfig.length) {
-                if(vga!=null&&(reg==0x12||reg==0x13)){
-                    vga.writePciApertureByte(reg,value);
+                if (vga != null && (reg == 0x12 || reg == 0x13)) {
+                    vga.writePciApertureByte(reg, value);
                     return;
                 }
                 if (reg >= 0x04) {
@@ -308,7 +319,7 @@ final class PC486PCI extends Device {
 
     private int configForAddress(int reg) {
         int dev = (address >>> 11) & 0x1F;
-        int fn  = (address >>> 8) & 0x07;
+        int fn = (address >>> 8) & 0x07;
         int bus = (address >>> 16) & 0xFF;
 
         if (bus != 0 || fn != 0) {
@@ -320,11 +331,10 @@ final class PC486PCI extends Device {
             return readSis496Register(reg);
         }
 
-
         // S3 86C864 VGA: Device 0x12
         if (dev == S3_VGA_DEV && reg >= 0 && reg < s3VgaConfig.length) {
-            if(vga!=null&&vga.isLegacyIsaVideo())return 0xff;
-            if(vga!=null&&(reg==0x12||reg==0x13))return vga.readPciApertureByte(reg);
+            if (vga != null && vga.isLegacyIsaVideo()) return 0xff;
+            if (vga != null && (reg == 0x12 || reg == 0x13)) return vga.readPciApertureByte(reg);
             return s3VgaConfig[reg] & 0xFF;
         }
 
@@ -334,15 +344,18 @@ final class PC486PCI extends Device {
     private boolean isSis496Selected() {
         int bus = (address >>> 16) & 0xFF;
         int dev = (address >>> 11) & 0x1F;
-        int fn  = (address >>> 8) & 0x07;
+        int fn = (address >>> 8) & 0x07;
         return bus == 0 && fn == 0 && (dev == 0 || dev == 5);
     }
 
     private boolean isS3VgaSelected() {
         int bus = (address >>> 16) & 0xFF;
         int dev = (address >>> 11) & 0x1F;
-        int fn  = (address >>> 8) & 0x07;
-        return (vga==null||!vga.isLegacyIsaVideo()) && bus == S3_VGA_BUS && fn == 0 && dev == S3_VGA_DEV;
+        int fn = (address >>> 8) & 0x07;
+        return (vga == null || !vga.isLegacyIsaVideo())
+                && bus == S3_VGA_BUS
+                && fn == 0
+                && dev == S3_VGA_DEV;
     }
 
     private void trace(String op, int port, int reg, int value) {
@@ -351,8 +364,9 @@ final class PC486PCI extends Device {
         }
         int bus = (address >>> 16) & 0xFF;
         int dev = (address >>> 11) & 0x1F;
-        int fn  = (address >>> 8) & 0x07;
-        System.out.printf("[PCI] %s port=%04X bus=%02X dev=%02X fn=%d reg=%02X value=%02X addr=%08X%n",
+        int fn = (address >>> 8) & 0x07;
+        System.out.printf(
+                "[PCI] %s port=%04X bus=%02X dev=%02X fn=%d reg=%02X value=%02X addr=%08X%n",
                 op, port & 0xFFFF, bus, dev, fn, reg & 0xFF, value & 0xFF, address);
         traceCount++;
     }
@@ -360,15 +374,15 @@ final class PC486PCI extends Device {
     // --- Shadow-RAM-Steuerung (Original-Logik) ---
 
     boolean shadowReadInternal(long address) {
-        if (opti386) return address >= 0xf0000L && address < 0x100000L
-                && (optiRegisters[2] & 0x80) == 0;
+        if (opti386)
+            return address >= 0xf0000L && address < 0x100000L && (optiRegisters[2] & 0x80) == 0;
         int mode = shadowMode(address);
         return mode == 2 || mode == 3;
     }
 
     boolean shadowWriteInternal(long address) {
-        if (opti386) return address >= 0xf0000L && address < 0x100000L
-                && (optiRegisters[2] & 0x80) != 0;
+        if (opti386)
+            return address >= 0xf0000L && address < 0x100000L && (optiRegisters[2] & 0x80) != 0;
         int mode = shadowMode(address);
         return mode == 0 || mode == 2;
     }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the ST Shifter hardware component for Atari ST.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari_st;
 
 import java.awt.*;
@@ -5,12 +15,22 @@ import jemu.core.device.*;
 import jemu.core.renderer.*;
 import jemu.ui.*;
 
-public class STShifter extends Renderer implements jemu.core.device.RegisterBusActivity.Source, jemu.core.device.VideoBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity boardVideo = new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity() { return boardVideo; }
+public class STShifter extends Renderer
+        implements jemu.core.device.RegisterBusActivity.Source,
+                jemu.core.device.VideoBusActivity.Source {
+    private final transient jemu.core.device.VideoBusActivity boardVideo =
+            new jemu.core.device.VideoBusActivity();
 
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters=new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return boardVideo;
+    }
+
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int RES_LOW = 0;
     public static final int RES_MEDIUM = 1;
@@ -31,10 +51,9 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
     public static final int DISPLAY_WIDTH = LOW_WIDTH + BORDER_LEFT + BORDER_RIGHT;
     public static final int DISPLAY_HEIGHT = LOW_HEIGHT + BORDER_TOP + BORDER_BOTTOM;
 
-    public static final Dimension DISPLAY_SIZE =
-        new Dimension(DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    public static final Dimension DISPLAY_SIZE = new Dimension(DISPLAY_WIDTH, DISPLAY_HEIGHT);
     public static final Dimension DISPLAY_SIZE_LARGE =
-        new Dimension(MED_WIDTH, MED_HEIGHT + BORDER_TOP + BORDER_BOTTOM);
+            new Dimension(MED_WIDTH, MED_HEIGHT + BORDER_TOP + BORDER_BOTTOM);
 
     protected AtariST computer;
 
@@ -53,7 +72,6 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
     protected int lastDisplayLine = 263;
     protected int displayWidth = LOW_WIDTH;
     protected int displayHeight = LOW_HEIGHT;
-
 
     // Debug
     protected boolean debugLog = false;
@@ -150,11 +168,9 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         int idx = (address - 0xFF8240) / 2;
         if (idx >= 0 && idx < 16) {
             if ((address & 1) == 0) {
-                stPalette[idx] = (stPalette[idx] & 0x00FF)
-                               | ((value & 0x07) << 8);
+                stPalette[idx] = (stPalette[idx] & 0x00FF) | ((value & 0x07) << 8);
             } else {
-                stPalette[idx] = (stPalette[idx] & 0x0700)
-                               | (value & 0x77);
+                stPalette[idx] = (stPalette[idx] & 0x0700) | (value & 0x77);
             }
             updateColor(idx);
             if (idx == 0) {
@@ -235,8 +251,7 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
     }
 
     public boolean isDisplayLine(int line) {
-        return line >= firstDisplayLine
-            && line < firstDisplayLine + displayHeight;
+        return line >= firstDisplayLine && line < firstDisplayLine + displayHeight;
     }
 
     public void renderScanline(int line) {
@@ -272,8 +287,7 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         }
     }
 
-    protected void renderLowResLine(byte[] ram, int ramSize,
-                                    int displayLine) {
+    protected void renderLowResLine(byte[] ram, int ramSize, int displayLine) {
         // Screen position: displayLine maps to pixel row
         // with BORDER_TOP offset
         int screenY = displayLine + BORDER_TOP;
@@ -292,16 +306,21 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         // 320 pixels = 20 groups × 16 pixels per group
         // Each group = 4 words (4 bitplanes), interleaved
         for (int group = 0; group < 20; group++) {
-            int w0 = readWordSafe(ram, ramSize, addr); addr += 2;
-            int w1 = readWordSafe(ram, ramSize, addr); addr += 2;
-            int w2 = readWordSafe(ram, ramSize, addr); addr += 2;
-            int w3 = readWordSafe(ram, ramSize, addr); addr += 2;
+            int w0 = readWordSafe(ram, ramSize, addr);
+            addr += 2;
+            int w1 = readWordSafe(ram, ramSize, addr);
+            addr += 2;
+            int w2 = readWordSafe(ram, ramSize, addr);
+            addr += 2;
+            int w3 = readWordSafe(ram, ramSize, addr);
+            addr += 2;
 
             for (int bit = 15; bit >= 0; bit--) {
-                int colorIdx = ((w0 >> bit) & 1)
-                             | (((w1 >> bit) & 1) << 1)
-                             | (((w2 >> bit) & 1) << 2)
-                             | (((w3 >> bit) & 1) << 3);
+                int colorIdx =
+                        ((w0 >> bit) & 1)
+                                | (((w1 >> bit) & 1) << 1)
+                                | (((w2 >> bit) & 1) << 2)
+                                | (((w3 >> bit) & 1) << 3);
                 int px = BORDER_LEFT + group * 16 + (15 - bit);
                 pixels[lineOffset + px] = rgbPalette[colorIdx];
             }
@@ -315,8 +334,7 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         videoCounter = addr & 0xFFFFFF;
     }
 
-    protected void renderMedResLine(byte[] ram, int ramSize,
-                                    int displayLine) {
+    protected void renderMedResLine(byte[] ram, int ramSize, int displayLine) {
         int screenY = displayLine + BORDER_TOP;
         if (screenY < 0 || screenY >= DISPLAY_HEIGHT) return;
 
@@ -334,17 +352,16 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         // 40 groups × 2 words per group = 80 bytes per line
         // Display scaled to 320 pixels width
         for (int group = 0; group < 40; group++) {
-            int w0 = readWordSafe(ram, ramSize, addr); addr += 2;
-            int w1 = readWordSafe(ram, ramSize, addr); addr += 2;
+            int w0 = readWordSafe(ram, ramSize, addr);
+            addr += 2;
+            int w1 = readWordSafe(ram, ramSize, addr);
+            addr += 2;
 
             for (int bit = 15; bit >= 0; bit--) {
-                int colorIdx = ((w0 >> bit) & 1)
-                             | (((w1 >> bit) & 1) << 1);
+                int colorIdx = ((w0 >> bit) & 1) | (((w1 >> bit) & 1) << 1);
                 // Scale 640 -> 320: two source pixels per output pixel
-                int px = BORDER_LEFT
-                       + (group * 16 + (15 - bit)) / 2;
-                if (px >= BORDER_LEFT
-                    && px < BORDER_LEFT + LOW_WIDTH) {
+                int px = BORDER_LEFT + (group * 16 + (15 - bit)) / 2;
+                if (px >= BORDER_LEFT && px < BORDER_LEFT + LOW_WIDTH) {
                     pixels[lineOffset + px] = rgbPalette[colorIdx];
                 }
             }
@@ -358,8 +375,7 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         videoCounter = addr & 0xFFFFFF;
     }
 
-    protected void renderHighResLine(byte[] ram, int ramSize,
-                                     int displayLine) {
+    protected void renderHighResLine(byte[] ram, int ramSize, int displayLine) {
         // High res: 640x400 mono, scale to 320x200
         int screenY = displayLine / 2 + BORDER_TOP;
         if (displayLine % 2 != 0) {
@@ -381,16 +397,13 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
 
         // 40 words per line, 1 bitplane
         for (int group = 0; group < 40; group++) {
-            int w0 = readWordSafe(ram, ramSize, addr); addr += 2;
+            int w0 = readWordSafe(ram, ramSize, addr);
+            addr += 2;
 
             for (int bit = 15; bit >= 0; bit--) {
-                int px = BORDER_LEFT
-                       + (group * 16 + (15 - bit)) / 2;
-                if (px >= BORDER_LEFT
-                    && px < BORDER_LEFT + LOW_WIDTH) {
-                    pixels[lineOffset + px] =
-                        ((w0 >> bit) & 1) != 0
-                            ? 0xFF000000 : 0xFFFFFFFF;
+                int px = BORDER_LEFT + (group * 16 + (15 - bit)) / 2;
+                if (px >= BORDER_LEFT && px < BORDER_LEFT + LOW_WIDTH) {
+                    pixels[lineOffset + px] = ((w0 >> bit) & 1) != 0 ? 0xFF000000 : 0xFFFFFFFF;
                 }
             }
         }
@@ -433,12 +446,10 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         addr &= 0xFFFFFF;
         if (addr + 1 < ramSize) {
             boardVideo.transfer(2);
-            return ((ram[addr] & 0xFF) << 8)
-                 | (ram[addr + 1] & 0xFF);
+            return ((ram[addr] & 0xFF) << 8) | (ram[addr + 1] & 0xFF);
         }
         return 0;
     }
-
 
     public int getBorderColor() {
         return rgbPalette[0];
@@ -455,7 +466,15 @@ public class STShifter extends Renderer implements jemu.core.device.RegisterBusA
         return DISPLAY_SIZE;
     }
 
-    public int getResolution() { return resolution; }
-    public int getVideoBase() { return videoBase; }
-    public int getVideoCounter() { return videoCounter; }
+    public int getResolution() {
+        return resolution;
+    }
+
+    public int getVideoBase() {
+        return videoBase;
+    }
+
+    public int getVideoCounter() {
+        return videoCounter;
+    }
 }

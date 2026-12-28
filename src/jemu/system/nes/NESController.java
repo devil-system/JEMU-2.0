@@ -1,11 +1,22 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      NES Controller (Standard Joypad) 8 buttons: A, B, Select, Start, Up, Down, Left,
+ *               Right.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
 import java.awt.event.KeyEvent;
 
 /**
  * NES Controller (Standard Joypad)
- * 
- * 8 buttons: A, B, Select, Start, Up, Down, Left, Right
+ *
+ * <p>8 buttons: A, B, Select, Start, Up, Down, Left, Right
  */
 public class NESController {
 
@@ -42,60 +53,51 @@ public class NESController {
         strobe = false;
     }
 
-    /**
-     * Write to $4016 (controller strobe)
-     */
+    /** Write to $4016 (controller strobe) */
     public void write(int value) {
         boolean newStrobe = (value & 0x01) != 0;
-        
+
         // On strobe falling edge, latch button states
         if (strobe && !newStrobe) {
             shiftRegister[0] = buttonState[0];
             shiftRegister[1] = buttonState[1];
         }
-        
+
         strobe = newStrobe;
     }
 
-    /**
-     * Read from $4016 (controller 1) or $4017 (controller 2)
-     */
+    /** Read from $4016 (controller 1) or $4017 (controller 2) */
     public int read(int controller) {
         if (controller < 0 || controller > 1) return 0;
-        
+
         if (strobe) {
             // While strobe is high, continuously reload and return A button
             return buttonState[controller] & 0x01;
         }
-        
+
         // Return current bit and shift
         int result = shiftRegister[controller] & 0x01;
-        shiftRegister[controller] = (shiftRegister[controller] >> 1) | 0x80; // Feed 1s after 8 reads
-        
+        shiftRegister[controller] =
+                (shiftRegister[controller] >> 1) | 0x80; // Feed 1s after 8 reads
+
         return result;
     }
 
-    /**
-     * Press a button
-     */
+    /** Press a button */
     public void pressButton(int controller, int button) {
         if (controller >= 0 && controller < 2 && button >= 0 && button < 8) {
             buttonState[controller] |= (1 << button);
         }
     }
 
-    /**
-     * Release a button
-     */
+    /** Release a button */
     public void releaseButton(int controller, int button) {
         if (controller >= 0 && controller < 2 && button >= 0 && button < 8) {
             buttonState[controller] &= ~(1 << button);
         }
     }
 
-    /**
-     * Handle key press
-     */
+    /** Handle key press */
     public void keyPressed(int keyCode) {
         // Controller 1
         if (keyCode == keyA) pressButton(0, BUTTON_A);
@@ -106,7 +108,7 @@ public class NESController {
         else if (keyCode == keyDown) pressButton(0, BUTTON_DOWN);
         else if (keyCode == keyLeft) pressButton(0, BUTTON_LEFT);
         else if (keyCode == keyRight) pressButton(0, BUTTON_RIGHT);
-        
+
         // Controller 2 (numpad)
         else if (keyCode == KeyEvent.VK_NUMPAD2) pressButton(1, BUTTON_A);
         else if (keyCode == KeyEvent.VK_NUMPAD1) pressButton(1, BUTTON_B);
@@ -118,9 +120,7 @@ public class NESController {
         else if (keyCode == KeyEvent.VK_NUMPAD6) pressButton(1, BUTTON_RIGHT);
     }
 
-    /**
-     * Handle key release
-     */
+    /** Handle key release */
     public void keyReleased(int keyCode) {
         // Controller 1
         if (keyCode == keyA) releaseButton(0, BUTTON_A);
@@ -131,7 +131,7 @@ public class NESController {
         else if (keyCode == keyDown) releaseButton(0, BUTTON_DOWN);
         else if (keyCode == keyLeft) releaseButton(0, BUTTON_LEFT);
         else if (keyCode == keyRight) releaseButton(0, BUTTON_RIGHT);
-        
+
         // Controller 2 (numpad)
         else if (keyCode == KeyEvent.VK_NUMPAD2) releaseButton(1, BUTTON_A);
         else if (keyCode == KeyEvent.VK_NUMPAD1) releaseButton(1, BUTTON_B);
@@ -143,10 +143,9 @@ public class NESController {
         else if (keyCode == KeyEvent.VK_NUMPAD6) releaseButton(1, BUTTON_RIGHT);
     }
 
-    /**
-     * Set key mappings for controller 1
-     */
-    public void setKeyMappings(int a, int b, int select, int start, int up, int down, int left, int right) {
+    /** Set key mappings for controller 1 */
+    public void setKeyMappings(
+            int a, int b, int select, int start, int up, int down, int left, int right) {
         this.keyA = a;
         this.keyB = b;
         this.keySelect = select;

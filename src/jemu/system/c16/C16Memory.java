@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      C16/Plus4 Memory System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // =============================================================================
 // FILE: jemu/system/c16/C16Memory.java
 // =============================================================================
@@ -8,34 +18,23 @@ import jemu.core.device.memory.Memory;
 /**
  * C16/Plus4 Memory System.
  *
- * Complete address space from the CPU's perspective:
+ * <p>Complete address space from the CPU's perspective:
  *
- *   $0000-$0001  CPU I/O port (data direction + data)
- *   $0002-$3FFF  RAM (mirrored to fill 16K/64K)
- *   $4000-$7FFF  RAM
- *   $8000-$BFFF  RAM or ROM (BASIC / Function LO / Cartridge LO)
- *   $C000-$FBFF  RAM or ROM (KERNAL / Function HI / Cartridge HI)
- *   $FC00-$FCFF  Always KERNAL ROM (when any ROM is enabled)
- *   $FD00-$FD0F  ACIA 6551 (Plus/4 only, accent keys on C16)
- *   $FD10-$FD1F  PIO1 6529B
- *   $FD20-$FD2F  (unused, accent keys on Plus/4)
- *   $FD30-$FD3F  PIO2 6529B (active keyboard column select)
- *   $FD40-$FDCF  (unused)
- *   $FDD0-$FDDF  ROM bank select
- *   $FDE0-$FDFF  (unused)
- *   $FE00-$FEFF  (expansion port accent keys etc)
- *   $FF00-$FF1F  TED registers (always active)
- *   $FF20-$FF3D  ROM or RAM (TED regs stop at $FF1F)
- *   $FF3E        Write: switch to ROM
- *   $FF3F        Write: switch to RAM
- *   $FF40-$FFFF  RAM or ROM
+ * <p>$0000-$0001 CPU I/O port (data direction + data) $0002-$3FFF RAM (mirrored to fill 16K/64K)
+ * $4000-$7FFF RAM $8000-$BFFF RAM or ROM (BASIC / Function LO / Cartridge LO) $C000-$FBFF RAM or
+ * ROM (KERNAL / Function HI / Cartridge HI) $FC00-$FCFF Always KERNAL ROM (when any ROM is enabled)
+ * $FD00-$FD0F ACIA 6551 (Plus/4 only, accent keys on C16) $FD10-$FD1F PIO1 6529B $FD20-$FD2F
+ * (unused, accent keys on Plus/4) $FD30-$FD3F PIO2 6529B (active keyboard column select)
+ * $FD40-$FDCF (unused) $FDD0-$FDDF ROM bank select $FDE0-$FDFF (unused) $FE00-$FEFF (expansion port
+ * accent keys etc) $FF00-$FF1F TED registers (always active) $FF20-$FF3D ROM or RAM (TED regs stop
+ * at $FF1F) $FF3E Write: switch to ROM $FF3F Write: switch to RAM $FF40-$FFFF RAM or ROM
  *
- * The TED has its own memory view for video fetches, controlled by
- * bit 2 of $FF12 (video ROM select) independently of the CPU's ROM/RAM state.
+ * <p>The TED has its own memory view for video fetches, controlled by bit 2 of $FF12 (video ROM
+ * select) independently of the CPU's ROM/RAM state.
  *
- * ROM bank select ($FDD0-$FDDF):
- *   Address bits 0-1 select LOW bank:  0=BASIC, 1=Function, 2=Cartridge, 3=reserved
- *   Address bits 2-3 select HIGH bank: 0=KERNAL, 1=Function, 2=Cartridge, 3=reserved
+ * <p>ROM bank select ($FDD0-$FDDF): Address bits 0-1 select LOW bank: 0=BASIC, 1=Function,
+ * 2=Cartridge, 3=reserved Address bits 2-3 select HIGH bank: 0=KERNAL, 1=Function, 2=Cartridge,
+ * 3=reserved
  */
 public class C16Memory extends Memory {
 
@@ -45,26 +44,26 @@ public class C16Memory extends Memory {
     protected int ramMask;
 
     // ROMs - each 16K
-    protected byte[] basicRom;       // LOW slot 0: $8000-$BFFF
-    protected byte[] kernalRom;      // HIGH slot 0: $C000-$FFFF
-    protected byte[] funRomLo;       // LOW slot 1
-    protected byte[] funRomHi;       // HIGH slot 1
-    protected byte[] cartRomLo;      // LOW slot 2
-    protected byte[] cartRomHi;      // HIGH slot 2
+    protected byte[] basicRom; // LOW slot 0: $8000-$BFFF
+    protected byte[] kernalRom; // HIGH slot 0: $C000-$FFFF
+    protected byte[] funRomLo; // LOW slot 1
+    protected byte[] funRomHi; // HIGH slot 1
+    protected byte[] cartRomLo; // LOW slot 2
+    protected byte[] cartRomHi; // HIGH slot 2
 
     // CPU port at $0000/$0001
-    protected int portDir = 0;       // $0000 data direction (bit=1 means output)
-    protected int portData = 0;      // $0001 data latch
-    protected int portOut = 0;       // effective output value
+    protected int portDir = 0; // $0000 data direction (bit=1 means output)
+    protected int portData = 0; // $0001 data latch
+    protected int portOut = 0; // effective output value
 
     // Banking state
-    protected boolean romEnabled = true;   // $FF3E enables, $FF3F disables
-    protected int romBankLo = 0;           // low ROM selection (0-3)
-    protected int romBankHi = 0;           // high ROM selection (0-3)
+    protected boolean romEnabled = true; // $FF3E enables, $FF3F disables
+    protected int romBankLo = 0; // low ROM selection (0-3)
+    protected int romBankHi = 0; // high ROM selection (0-3)
 
     // I/O chips
-    protected int pio1 = 0xff;       // $FD10: PIO1 6529B
-    protected int pio2 = 0xff;       // $FD30: PIO2 6529B (active keyboard scan columns)
+    protected int pio1 = 0xff; // $FD10: PIO1 6529B
+    protected int pio2 = 0xff; // $FD30: PIO2 6529B (active keyboard scan columns)
 
     // TED reference for register dispatching
     protected TED ted;
@@ -90,10 +89,7 @@ public class C16Memory extends Memory {
         kernalRom = copyRom(data, 16384);
     }
 
-    /**
-     * Set function ROM.
-     * For Plus/4, 3PLUS1.ROM is 32K: first 16K = low, second 16K = high.
-     */
+    /** Set function ROM. For Plus/4, 3PLUS1.ROM is 32K: first 16K = low, second 16K = high. */
     public void setFunctionRom(byte[] data) {
         if (data == null || data.length == 0) return;
 
@@ -102,8 +98,7 @@ public class C16Memory extends Memory {
 
         System.arraycopy(data, 0, funRomLo, 0, Math.min(data.length, 16384));
         if (data.length > 16384) {
-            System.arraycopy(data, 16384, funRomHi, 0,
-                    Math.min(data.length - 16384, 16384));
+            System.arraycopy(data, 16384, funRomHi, 0, Math.min(data.length - 16384, 16384));
         }
     }
 
@@ -126,8 +121,8 @@ public class C16Memory extends Memory {
         portData = 0;
         portOut = 0;
         romEnabled = true;
-        romBankLo = 0;   // BASIC
-        romBankHi = 0;   // KERNAL
+        romBankLo = 0; // BASIC
+        romBankHi = 0; // KERNAL
         pio1 = 0xff;
         pio2 = 0xff;
     }
@@ -255,9 +250,7 @@ public class C16Memory extends Memory {
         return ram[address & ramMask] & 0xff;
     }
 
-    /**
-     * Read from currently selected low ROM bank ($8000-$BFFF).
-     */
+    /** Read from currently selected low ROM bank ($8000-$BFFF). */
     protected int readLowRom(int address) {
         int offset = address & 0x3fff;
         switch (romBankLo) {
@@ -275,9 +268,7 @@ public class C16Memory extends Memory {
         return ram[address & ramMask] & 0xff;
     }
 
-    /**
-     * Read from currently selected high ROM bank ($C000-$FFFF).
-     */
+    /** Read from currently selected high ROM bank ($C000-$FFFF). */
     protected int readHighRom(int address) {
         int offset = address & 0x3fff;
 
@@ -450,11 +441,11 @@ public class C16Memory extends Memory {
     /**
      * Read byte from the TED's memory view.
      *
-     * The TED has its own ROM/RAM select bit ($FF12 bit 2) which is
-     * independent of the CPU's $FF3E/$FF3F state.
+     * <p>The TED has its own ROM/RAM select bit ($FF12 bit 2) which is independent of the CPU's
+     * $FF3E/$FF3F state.
      *
-     * @param address   16-bit address
-     * @param useRom    TED's video ROM select state ($FF12 bit 2)
+     * @param address 16-bit address
+     * @param useRom TED's video ROM select state ($FF12 bit 2)
      */
     public int tedReadByte(int address, boolean useRom) {
         address &= 0xffff;
@@ -474,8 +465,8 @@ public class C16Memory extends Memory {
     }
 
     /**
-     * Read byte from the CPU-bank-selected memory view.
-     * Used by TED for screen/color matrix fetches which use the CPU's ROM banking.
+     * Read byte from the CPU-bank-selected memory view. Used by TED for screen/color matrix fetches
+     * which use the CPU's ROM banking.
      */
     public int cpuBankReadByte(int address) {
         address &= 0xffff;

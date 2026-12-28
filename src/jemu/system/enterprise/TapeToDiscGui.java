@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      DSK manager for the Enterprise: keeps a working set of files that can be written
+ *               to a 720 KiB FAT12/EXDOS .dsk (via EnterpriseVirtualDisk).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import java.awt.BorderLayout;
@@ -32,12 +43,11 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.AbstractTableModel;
 
 /**
- * DSK manager for the Enterprise: keeps a working set of files that can be
- * written to a 720 KiB FAT12/EXDOS .dsk (via {@link EnterpriseVirtualDisk}).
- * Files can be imported from cassette recordings (WAV, {@link TapeToDisc}),
- * ZIP/RAR archives (nested .dsk/.img entries are unpacked), single host files
- * and existing disk images, and exported as .dsk, loose files or ZIP.
- * Opened with Ctrl+F11 from a running Enterprise; also runnable standalone.
+ * DSK manager for the Enterprise: keeps a working set of files that can be written to a 720 KiB
+ * FAT12/EXDOS .dsk (via {@link EnterpriseVirtualDisk}). Files can be imported from cassette
+ * recordings (WAV, {@link TapeToDisc}), ZIP/RAR archives (nested .dsk/.img entries are unpacked),
+ * single host files and existing disk images, and exported as .dsk, loose files or ZIP. Opened with
+ * Ctrl+F11 from a running Enterprise; also runnable standalone.
  */
 public final class TapeToDiscGui {
 
@@ -78,7 +88,7 @@ public final class TapeToDiscGui {
         }
     }
 
-    private final Enterprise machine;                 /* null if standalone */
+    private final Enterprise machine; /* null if standalone */
     private final JFrame frame;
     private final JButton addFilesBtn = new JButton("Add files ...");
     private final JButton addArchiveBtn = new JButton("Add archive ...");
@@ -145,16 +155,17 @@ public final class TapeToDiscGui {
         frame.setSize(720, 440);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent e) {
-                synchronized (TapeToDiscGui.class) {
-                    if (instance == TapeToDiscGui.this) {
-                        instance = null;
+        frame.addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        synchronized (TapeToDiscGui.class) {
+                            if (instance == TapeToDiscGui.this) {
+                                instance = null;
+                            }
+                        }
                     }
-                }
-            }
-        });
+                });
         frame.setVisible(true);
         updateStatus();
     }
@@ -189,15 +200,16 @@ public final class TapeToDiscGui {
             @Override
             protected List<Row> doInBackground() throws Exception {
                 String lower = f.getName().toLowerCase(Locale.ROOT);
-                List<EnterpriseVirtualDisk.HostFile> files = lower.endsWith(".rar")
-                        ? EnterpriseVirtualDisk.filesFromRar(f.toPath())
-                        : EnterpriseVirtualDisk.filesFromZip(f.toPath());
+                List<EnterpriseVirtualDisk.HostFile> files =
+                        lower.endsWith(".rar")
+                                ? EnterpriseVirtualDisk.filesFromRar(f.toPath())
+                                : EnterpriseVirtualDisk.filesFromZip(f.toPath());
                 String src = lower.endsWith(".rar") ? "rar" : "zip";
                 List<Row> result = new ArrayList<>();
                 for (EnterpriseVirtualDisk.HostFile hf : files) {
                     String lowerName = hf.name().toLowerCase(Locale.ROOT);
-                    String s = lowerName.endsWith(".dsk") || lowerName.endsWith(".img")
-                            ? "dsk" : src;
+                    String s =
+                            lowerName.endsWith(".dsk") || lowerName.endsWith(".img") ? "dsk" : src;
                     result.add(new Row(hf.name(), hf.data(), s));
                 }
                 return result;
@@ -263,8 +275,10 @@ public final class TapeToDiscGui {
                 try {
                     List<Row> got = get();
                     rows.addAll(got);
-                    setStatus(got.isEmpty() ? "No files found on " + f.getName() + "."
-                            : "Added " + got.size() + " file(s) from " + f.getName() + ".");
+                    setStatus(
+                            got.isEmpty()
+                                    ? "No files found on " + f.getName() + "."
+                                    : "Added " + got.size() + " file(s) from " + f.getName() + ".");
                 } catch (Exception ex) {
                     setStatus("Decode error: " + rootMessage(ex));
                 }
@@ -311,8 +325,14 @@ public final class TapeToDiscGui {
         try {
             byte[] disk = EnterpriseVirtualDisk.build(hostFiles());
             Files.write(fc.getSelectedFile().toPath(), disk);
-            setStatus("Wrote " + fc.getSelectedFile().getName() + " ("
-                    + disk.length + " bytes, " + rows.size() + " file(s)).");
+            setStatus(
+                    "Wrote "
+                            + fc.getSelectedFile().getName()
+                            + " ("
+                            + disk.length
+                            + " bytes, "
+                            + rows.size()
+                            + " file(s)).");
         } catch (Exception ex) {
             setStatus("Write error: " + rootMessage(ex));
         }
@@ -351,8 +371,8 @@ public final class TapeToDiscGui {
         if (fc.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        try (ZipOutputStream zip = new ZipOutputStream(
-                new FileOutputStream(fc.getSelectedFile()))) {
+        try (ZipOutputStream zip =
+                new ZipOutputStream(new FileOutputStream(fc.getSelectedFile()))) {
             Set<String> used = new HashSet<>();
             for (Row r : rows) {
                 ZipEntry entry = new ZipEntry(uniqueName(r.name, used));
@@ -361,8 +381,12 @@ public final class TapeToDiscGui {
                 zip.write(r.data);
                 zip.closeEntry();
             }
-            setStatus("Exported " + rows.size() + " file(s) to "
-                    + fc.getSelectedFile().getName() + ".");
+            setStatus(
+                    "Exported "
+                            + rows.size()
+                            + " file(s) to "
+                            + fc.getSelectedFile().getName()
+                            + ".");
         } catch (Exception ex) {
             setStatus("ZIP error: " + rootMessage(ex));
         }
@@ -411,8 +435,14 @@ public final class TapeToDiscGui {
         for (Row r : rows) {
             bytes += (r.data.length + 1023) / 1024 * 1024;
         }
-        String cap = rows.isEmpty() ? "" : "  (" + rows.size() + " file(s), "
-                + (bytes + 1023) / 1024 + " KiB of 720 KiB)";
+        String cap =
+                rows.isEmpty()
+                        ? ""
+                        : "  ("
+                                + rows.size()
+                                + " file(s), "
+                                + (bytes + 1023) / 1024
+                                + " KiB of 720 KiB)";
         status.setText(" " + lastAction + cap);
         removeBtn.setEnabled(!rows.isEmpty());
         dskBtn.setEnabled(!rows.isEmpty());

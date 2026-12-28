@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      PCW8256/8512 nine-pin dot-matrix printer controller.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import java.awt.Color;
@@ -14,15 +24,14 @@ import javax.swing.SwingUtilities;
 /**
  * PCW8256/8512 nine-pin dot-matrix printer controller.
  *
- * The real controller accepts a stream of two-byte commands on FC during
- * reset and on FD during normal operation.  This class models the port
- * protocol and the matrix head sufficiently for CP/M and LocoScript printer
- * drivers: status/error reads are real, command handshaking is honoured, and
+ * <p>The real controller accepts a stream of two-byte commands on FC during reset and on FD during
+ * normal operation. This class models the port protocol and the matrix head sufficiently for CP/M
+ * and LocoScript printer drivers: status/error reads are real, command handshaking is honoured, and
  * the printed dots are shown on a host-side page window.
  *
- * Coordinates used by the firmware are in 1/360 inch.  The host page is a
- * scaled raster image; this keeps the emulation independent of host printer
- * drivers and, importantly, does not add sleeps or alter PCW timing.
+ * <p>Coordinates used by the firmware are in 1/360 inch. The host page is a scaled raster image;
+ * this keeps the emulation independent of host printer drivers and, importantly, does not add
+ * sleeps or alter PCW timing.
  */
 public final class PCWPrinterController {
     public static final int PORT_COMMAND = 0xfc;
@@ -45,8 +54,8 @@ public final class PCWPrinterController {
         PRINTING
     }
 
-    private final BufferedImage page = new BufferedImage(
-            IMAGE_WIDTH, IMAGE_HEIGHT, BufferedImage.TYPE_INT_RGB);
+    private final BufferedImage page =
+            new BufferedImage(IMAGE_WIDTH, IMAGE_HEIGHT, BufferedImage.TYPE_INT_RGB);
     private final byte[] command = new byte[2];
 
     private int commandPosition;
@@ -96,9 +105,9 @@ public final class PCWPrinterController {
     }
 
     /**
-     * Read FC (controller error) or FD (printer status).  The status byte is
-     * the same bit layout used by the 8256/8512 firmware: bail, finished,
-     * feeder and paper are present, with no busy/fault bits asserted.
+     * Read FC (controller error) or FD (printer status). The status byte is the same bit layout
+     * used by the 8256/8512 firmware: bail, finished, feeder and paper are present, with no
+     * busy/fault bits asserted.
      */
     public synchronized int readPort(int port) {
         if (!connected) {
@@ -255,42 +264,43 @@ public final class PCWPrinterController {
 
     private void ensureWindow() {
         if (GraphicsEnvironment.isHeadless() || frame != null) return;
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                synchronized (PCWPrinterController.this) {
-                    if (frame != null || GraphicsEnvironment.isHeadless()) return;
-                    frame = new JFrame("PCW Dot-Matrix Printer");
-                    pageLabel = new JLabel(new ImageIcon(page));
-                    frame.add(new JScrollPane(pageLabel));
-                    frame.pack();
-                    frame.setLocationByPlatform(true);
-                    frame.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
-                    frame.setVisible(true);
-                }
-            }
-        });
+        SwingUtilities.invokeLater(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        synchronized (PCWPrinterController.this) {
+                            if (frame != null || GraphicsEnvironment.isHeadless()) return;
+                            frame = new JFrame("PCW Dot-Matrix Printer");
+                            pageLabel = new JLabel(new ImageIcon(page));
+                            frame.add(new JScrollPane(pageLabel));
+                            frame.pack();
+                            frame.setLocationByPlatform(true);
+                            frame.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
+                            frame.setVisible(true);
+                        }
+                    }
+                });
     }
 
     private void repaintPage() {
         if (pageLabel != null) {
-            SwingUtilities.invokeLater(new Runnable() {
-                @Override
-                public void run() {
-                    if (pageLabel != null) pageLabel.repaint();
-                }
-            });
+            SwingUtilities.invokeLater(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            if (pageLabel != null) pageLabel.repaint();
+                        }
+                    });
         }
     }
 
     /** Returns a snapshot suitable for diagnostics or screenshot tools. */
     public synchronized BufferedImage getPageImage() {
-        BufferedImage copy = new BufferedImage(
-                page.getWidth(), page.getHeight(), page.getType());
+        BufferedImage copy = new BufferedImage(page.getWidth(), page.getHeight(), page.getType());
         Graphics2D graphics = copy.createGraphics();
         try {
-            graphics.setRenderingHint(RenderingHints.KEY_RENDERING,
-                    RenderingHints.VALUE_RENDER_SPEED);
+            graphics.setRenderingHint(
+                    RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
             graphics.drawImage(page, 0, 0, null);
         } finally {
             graphics.dispose();

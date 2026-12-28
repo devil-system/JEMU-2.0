@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Atari ST.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // STMemory.java - komplett überarbeitet
 package jemu.system.atari_st;
 
@@ -52,9 +62,12 @@ public class STMemory extends Memory {
         this.romSize = tosData.length;
         this.romBase = detectROMBase(tosData);
 
-        System.out.println("TOS ROM mapped at $"
-                + String.format("%06X", romBase)
-                + ", size=" + romSize + " bytes");
+        System.out.println(
+                "TOS ROM mapped at $"
+                        + String.format("%06X", romBase)
+                        + ", size="
+                        + romSize
+                        + " bytes");
         boolean hasTOSHeader = hasTOSHeader(tosData);
         System.out.println("TOS Header-Format erkannt: " + hasTOSHeader);
 
@@ -66,9 +79,11 @@ public class STMemory extends Memory {
             }
             hasPatchedResetVectors = true;
             installResetVectors();
-            System.out.println("TOS Header: Setze Reset-SSP=$"
-                    + String.format("%08X", resetSSP)
-                    + " Reset-PC=$" + String.format("%08X", resetPC));
+            System.out.println(
+                    "TOS Header: Setze Reset-SSP=$"
+                            + String.format("%08X", resetSSP)
+                            + " Reset-PC=$"
+                            + String.format("%08X", resetPC));
         } else {
             hasPatchedResetVectors = false;
             if (tosData.length >= 8) {
@@ -78,9 +93,11 @@ public class STMemory extends Memory {
 
                 int ssp = readLong(tosData, 0);
                 int pc = readLong(tosData, 4);
-                System.out.println("TOS Reset-Vektoren: SSP=$"
-                        + String.format("%08X", ssp)
-                        + " PC=$" + String.format("%08X", pc));
+                System.out.println(
+                        "TOS Reset-Vektoren: SSP=$"
+                                + String.format("%08X", ssp)
+                                + " PC=$"
+                                + String.format("%08X", pc));
             }
         }
 
@@ -120,12 +137,14 @@ public class STMemory extends Memory {
         ram[address + 2] = (byte) ((value >> 8) & 0xFF);
         ram[address + 3] = (byte) (value & 0xFF);
     }
+
     private int detectROMBase(byte[] tosData) {
         if (tosData.length >= 8) {
-            int pc = ((tosData[4] & 0xFF) << 24)
-                    | ((tosData[5] & 0xFF) << 16)
-                    | ((tosData[6] & 0xFF) << 8)
-                    | (tosData[7] & 0xFF);
+            int pc =
+                    ((tosData[4] & 0xFF) << 24)
+                            | ((tosData[5] & 0xFF) << 16)
+                            | ((tosData[6] & 0xFF) << 8)
+                            | (tosData[7] & 0xFF);
             int base = pc & 0xFF0000;
             if (base == 0xFC0000 || base == 0xE00000) {
                 return base;
@@ -202,9 +221,7 @@ public class STMemory extends Memory {
             if (address >= romBase && address < romBase + romSize) {
                 return rom[address - romBase] & 0xFF;
             }
-            if (romBase == 0xFC0000
-                    && address >= 0xE00000
-                    && address < 0xE00000 + romSize) {
+            if (romBase == 0xFC0000 && address >= 0xE00000 && address < 0xE00000 + romSize) {
                 return rom[address - 0xE00000] & 0xFF;
             }
             if (address < 0x400) {
@@ -216,8 +233,7 @@ public class STMemory extends Memory {
             if (address < ramSize) {
                 return ram[address] & 0xFF;
             }
-            if (cartridge != null
-                    && address >= 0xFA0000 && address < 0xFC0000) {
+            if (cartridge != null && address >= 0xFA0000 && address < 0xFC0000) {
                 int offset = address - 0xFA0000;
                 if (offset < cartridge.length) {
                     return cartridge[offset] & 0xFF;
@@ -237,20 +253,18 @@ public class STMemory extends Memory {
         if (address < 0x400000) {
             return 0xFF;
         }
-        if (cartridge != null
-                && address >= 0xFA0000 && address < 0xFC0000) {
+        if (cartridge != null && address >= 0xFA0000 && address < 0xFC0000) {
             int offset = address - 0xFA0000;
             if (offset < cartridge.length) {
                 return cartridge[offset] & 0xFF;
             }
             return 0xFF;
         }
-        if (rom != null
-                && address >= romBase
-                && address < romBase + romSize) {
+        if (rom != null && address >= romBase && address < romBase + romSize) {
             return rom[address - romBase] & 0xFF;
         }
-        if (rom != null && romBase == 0xFC0000
+        if (rom != null
+                && romBase == 0xFC0000
                 && address >= 0xE00000
                 && address < 0xE00000 + romSize) {
             return rom[address - 0xE00000] & 0xFF;
@@ -286,16 +300,21 @@ public class STMemory extends Memory {
 
         if (debugFDC && address >= 0xFF8600 && address <= 0xFF860F) {
             int val = readDMA(address);
-            System.out.println("FDC READ  $" + String.format("%06X", address)
-                    + " = $" + String.format("%02X", val));
+            System.out.println(
+                    "FDC READ  $"
+                            + String.format("%06X", address)
+                            + " = $"
+                            + String.format("%02X", val));
             return val;
         }
 
         if (debugACIA && address >= 0xFFFC00 && address <= 0xFFFC07) {
-            int val = (address <= 0xFFFC03)
-                    ? readKeyboardACIA(address) : readMidiACIA(address);
-            System.out.println("ACIA READ $" + String.format("%06X", address)
-                    + " = $" + String.format("%02X", val));
+            int val = (address <= 0xFFFC03) ? readKeyboardACIA(address) : readMidiACIA(address);
+            System.out.println(
+                    "ACIA READ $"
+                            + String.format("%06X", address)
+                            + " = $"
+                            + String.format("%02X", val));
             return val;
         }
         if (address == 0xFF8001) {
@@ -345,8 +364,11 @@ public class STMemory extends Memory {
             // geschrieben wird (erstes Schreiben nach Reset durch TOS)
             if (romOverlay) {
                 romOverlay = false;
-                System.out.println("ROM Overlay deaktiviert bei PC-Zugriff"
-                        + " (MMU Write: $" + String.format("%02X", value) + ")");
+                System.out.println(
+                        "ROM Overlay deaktiviert bei PC-Zugriff"
+                                + " (MMU Write: $"
+                                + String.format("%02X", value)
+                                + ")");
             }
             return;
         }

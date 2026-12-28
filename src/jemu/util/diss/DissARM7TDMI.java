@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides Diss ARM7 TDMI support for emulator tools and utilities.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.util.diss;
 
 import jemu.core.*;
@@ -6,8 +16,8 @@ import jemu.core.device.memory.*;
 /**
  * ARM7TDMI Disassembler — unterstützt ARM (32-bit) und Thumb (16-bit).
  *
- * Erkennt den aktuellen Modus anhand des T-Bits im CPSR (falls gesetzt)
- * oder kann manuell umgeschaltet werden.
+ * <p>Erkennt den aktuellen Modus anhand des T-Bits im CPSR (falls gesetzt) oder kann manuell
+ * umgeschaltet werden.
  */
 public class DissARM7TDMI extends Disassembler {
 
@@ -17,12 +27,12 @@ public class DissARM7TDMI extends Disassembler {
     // ---- ARM Condition Codes ----
     private static final String[] COND = {
         "EQ", "NE", "CS", "CC", "MI", "PL", "VS", "VC",
-        "HI", "LS", "GE", "LT", "GT", "LE", "",   "NV"
+        "HI", "LS", "GE", "LT", "GT", "LE", "", "NV"
     };
 
     // ---- ARM Register-Namen ----
     private static final String[] REG = {
-        "R0", "R1", "R2",  "R3",  "R4",  "R5", "R6", "R7",
+        "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7",
         "R8", "R9", "R10", "R11", "R12", "SP", "LR", "PC"
     };
 
@@ -33,7 +43,7 @@ public class DissARM7TDMI extends Disassembler {
     };
 
     // ---- Shift-Typen ----
-    private static final String[] SHIFT = { "LSL", "LSR", "ASR", "ROR" };
+    private static final String[] SHIFT = {"LSL", "LSR", "ASR", "ROR"};
 
     // ---- Thumb ALU-Operationen ----
     private static final String[] THUMB_ALU = {
@@ -95,7 +105,7 @@ public class DissARM7TDMI extends Disassembler {
 
     private int readWord32(Memory memory, int[] address) {
         int addr = address[0];
-        int b0 = memory.readByte(addr,     config) & 0xFF;
+        int b0 = memory.readByte(addr, config) & 0xFF;
         int b1 = memory.readByte(addr + 1, config) & 0xFF;
         int b2 = memory.readByte(addr + 2, config) & 0xFF;
         int b3 = memory.readByte(addr + 3, config) & 0xFF;
@@ -105,15 +115,15 @@ public class DissARM7TDMI extends Disassembler {
 
     private int readWord16(Memory memory, int[] address) {
         int addr = address[0];
-        int b0 = memory.readByte(addr,     config) & 0xFF;
+        int b0 = memory.readByte(addr, config) & 0xFF;
         int b1 = memory.readByte(addr + 1, config) & 0xFF;
         address[0] = addr + 2;
         return b0 | (b1 << 8);
     }
 
     private String decodeARM(int op, int pc) {
-        int cond    = (op >>> 28) & 0xF;
-        String cs   = COND[cond];
+        int cond = (op >>> 28) & 0xF;
+        String cs = COND[cond];
 
         // ---- SWI ----
         if ((op >>> 24) == 0xEF || (op & 0x0F000000) == 0x0F000000) {
@@ -132,15 +142,15 @@ public class DissARM7TDMI extends Disassembler {
         }
         if ((op & 0x0E000000) == 0x0A000000) {
             boolean link = (op & 0x01000000) != 0;
-            int offset   = (op & 0x00FFFFFF) << 8;
-            offset       = (offset >> 6) + 8; // sign-extend, ×4, +8 (pipeline)
-            int target   = (pc + offset) & 0xFFFFFFFF;
+            int offset = (op & 0x00FFFFFF) << 8;
+            offset = (offset >> 6) + 8; // sign-extend, ×4, +8 (pipeline)
+            int target = (pc + offset) & 0xFFFFFFFF;
             return (link ? "BL" : "B") + cs + " 0x" + hex8(target);
         }
 
         // ---- MRS ----
         if ((op & 0x0FBF0FFF) == 0x010F0000) {
-            int rd    = (op >> 12) & 0xF;
+            int rd = (op >> 12) & 0xF;
             boolean ps = (op & 0x00400000) != 0;
             return "MRS" + cs + " " + REG[rd] + "," + (ps ? "SPSR" : "CPSR");
         }
@@ -152,14 +162,12 @@ public class DissARM7TDMI extends Disassembler {
             if ((op & 0x02000000) != 0) {
                 // Immediate
                 int rotate = ((op >> 8) & 0xF) * 2;
-                int imm    = op & 0xFF;
-                imm        = rotateRight(imm, rotate);
-                return "MSR" + cs + " " + (ps ? "SPSR" : "CPSR") + fields
-                     + ",#0x" + hex8(imm);
+                int imm = op & 0xFF;
+                imm = rotateRight(imm, rotate);
+                return "MSR" + cs + " " + (ps ? "SPSR" : "CPSR") + fields + ",#0x" + hex8(imm);
             } else {
                 int rm = op & 0xF;
-                return "MSR" + cs + " " + (ps ? "SPSR" : "CPSR") + fields
-                     + "," + REG[rm];
+                return "MSR" + cs + " " + (ps ? "SPSR" : "CPSR") + fields + "," + REG[rm];
             }
         }
 
@@ -176,11 +184,19 @@ public class DissARM7TDMI extends Disassembler {
         // ---- SWP / SWPB ----
         if ((op & 0x0FB00FF0) == 0x01000090) {
             boolean byte_ = (op & 0x00400000) != 0;
-            int rd  = (op >> 12) & 0xF;
-            int rn  = (op >> 16) & 0xF;
-            int rm  = op & 0xF;
-            return "SWP" + cs + (byte_ ? "B" : "") + " "
-                 + REG[rd] + "," + REG[rm] + ",[" + REG[rn] + "]";
+            int rd = (op >> 12) & 0xF;
+            int rn = (op >> 16) & 0xF;
+            int rm = op & 0xF;
+            return "SWP"
+                    + cs
+                    + (byte_ ? "B" : "")
+                    + " "
+                    + REG[rd]
+                    + ","
+                    + REG[rm]
+                    + ",["
+                    + REG[rn]
+                    + "]";
         }
 
         // ---- Halfword / Signed Transfers ----
@@ -210,56 +226,75 @@ public class DissARM7TDMI extends Disassembler {
     // ---- Multiply ----
     private String decodeMultiply(int op, String cs) {
         int mulOp = (op >> 21) & 0xF;
-        boolean s  = (op & 0x00100000) != 0;
+        boolean s = (op & 0x00100000) != 0;
         int rd = (op >> 16) & 0xF;
         int rn = (op >> 12) & 0xF;
-        int rs = (op >>  8) & 0xF;
+        int rs = (op >> 8) & 0xF;
         int rm = op & 0xF;
         String sf = s ? "S" : "";
         switch (mulOp & 3) {
-            case 0: return "MUL"  + cs + sf + " " + REG[rd] + "," + REG[rm] + "," + REG[rs];
-            case 1: return "MLA"  + cs + sf + " " + REG[rd] + "," + REG[rm] + "," + REG[rs] + "," + REG[rn];
-            default: return "DCD 0x" + hex8(op);
+            case 0:
+                return "MUL" + cs + sf + " " + REG[rd] + "," + REG[rm] + "," + REG[rs];
+            case 1:
+                return "MLA" + cs + sf + " " + REG[rd] + "," + REG[rm] + "," + REG[rs] + ","
+                        + REG[rn];
+            default:
+                return "DCD 0x" + hex8(op);
         }
     }
 
     private String decodeMultiplyLong(int op, String cs) {
-        int mulOp  = (op >> 21) & 0x7;
-        boolean s  = (op & 0x00100000) != 0;
-        int rdHi   = (op >> 16) & 0xF;
-        int rdLo   = (op >> 12) & 0xF;
-        int rs     = (op >>  8) & 0xF;
-        int rm     = op & 0xF;
-        String sf  = s ? "S" : "";
+        int mulOp = (op >> 21) & 0x7;
+        boolean s = (op & 0x00100000) != 0;
+        int rdHi = (op >> 16) & 0xF;
+        int rdLo = (op >> 12) & 0xF;
+        int rs = (op >> 8) & 0xF;
+        int rm = op & 0xF;
+        String sf = s ? "S" : "";
         String mnem;
         switch (mulOp) {
-            case 4: mnem = "UMULL"; break;
-            case 5: mnem = "UMLAL"; break;
-            case 6: mnem = "SMULL"; break;
-            case 7: mnem = "SMLAL"; break;
-            default: return "DCD 0x" + hex8(op);
+            case 4:
+                mnem = "UMULL";
+                break;
+            case 5:
+                mnem = "UMLAL";
+                break;
+            case 6:
+                mnem = "SMULL";
+                break;
+            case 7:
+                mnem = "SMLAL";
+                break;
+            default:
+                return "DCD 0x" + hex8(op);
         }
-        return mnem + cs + sf + " " + REG[rdLo] + "," + REG[rdHi]
-             + "," + REG[rm] + "," + REG[rs];
+        return mnem + cs + sf + " " + REG[rdLo] + "," + REG[rdHi] + "," + REG[rm] + "," + REG[rs];
     }
 
     // ---- Halfword / Signed Transfer ----
     private String decodeHalfwordTransfer(int op, String cs, int pc) {
         boolean load = (op & 0x00100000) != 0;
-        boolean pre  = (op & 0x01000000) != 0;
-        boolean up   = (op & 0x00800000) != 0;
-        boolean wb   = (op & 0x00200000) != 0;
-        boolean imm  = (op & 0x00400000) != 0;
-        int sh  = (op >> 5) & 3;
-        int rd  = (op >> 12) & 0xF;
-        int rn  = (op >> 16) & 0xF;
+        boolean pre = (op & 0x01000000) != 0;
+        boolean up = (op & 0x00800000) != 0;
+        boolean wb = (op & 0x00200000) != 0;
+        boolean imm = (op & 0x00400000) != 0;
+        int sh = (op >> 5) & 3;
+        int rd = (op >> 12) & 0xF;
+        int rn = (op >> 16) & 0xF;
 
         String mnem;
         switch (sh) {
-            case 1: mnem = load ? "LDRH"  : "STRH";  break;
-            case 2: mnem = load ? "LDRSB" : "???";   break;
-            case 3: mnem = load ? "LDRSH" : "???";   break;
-            default: return "DCD 0x" + hex8(op);
+            case 1:
+                mnem = load ? "LDRH" : "STRH";
+                break;
+            case 2:
+                mnem = load ? "LDRSB" : "???";
+                break;
+            case 3:
+                mnem = load ? "LDRSH" : "???";
+                break;
+            default:
+                return "DCD 0x" + hex8(op);
         }
 
         String offset;
@@ -271,17 +306,16 @@ public class DissARM7TDMI extends Disassembler {
             offset = (up ? "" : "-") + REG[rm];
         }
 
-        return mnem + cs + " " + REG[rd] + ","
-             + addressMode2or3(rn, offset, pre, wb, pc);
+        return mnem + cs + " " + REG[rd] + "," + addressMode2or3(rn, offset, pre, wb, pc);
     }
 
     // ---- Data Processing ----
     private String decodeDataProcessing(int op, String cs, int pc) {
-        boolean imm    = (op & 0x02000000) != 0;
+        boolean imm = (op & 0x02000000) != 0;
         int aluOp = (op >> 21) & 0xF;
-        boolean s      = (op & 0x00100000) != 0;
-        int rn    = (op >> 16) & 0xF;
-        int rd    = (op >> 12) & 0xF;
+        boolean s = (op & 0x00100000) != 0;
+        int rn = (op >> 16) & 0xF;
+        int rd = (op >> 12) & 0xF;
         String sf = s ? "S" : "";
 
         String op2 = imm ? decodeImmRotate(op) : decodeShifterOperand(op);
@@ -304,15 +338,15 @@ public class DissARM7TDMI extends Disassembler {
 
     private String decodeImmRotate(int op) {
         int rotate = ((op >> 8) & 0xF) * 2;
-        int imm    = op & 0xFF;
-        int value  = rotateRight(imm, rotate);
+        int imm = op & 0xFF;
+        int value = rotateRight(imm, rotate);
         return "#0x" + hex8(value);
     }
 
     private String decodeShifterOperand(int op) {
-        int rm    = op & 0xF;
+        int rm = op & 0xF;
         int shift = (op >> 4) & 0xFF;
-        int type  = (shift >> 1) & 3;
+        int type = (shift >> 1) & 3;
 
         if (shift == 0) {
             return REG[rm];
@@ -337,14 +371,14 @@ public class DissARM7TDMI extends Disassembler {
 
     // ---- Single Data Transfer ----
     private String decodeSingleTransfer(int op, String cs, int pc) {
-        boolean reg  = (op & 0x02000000) != 0;
-        boolean pre  = (op & 0x01000000) != 0;
-        boolean up   = (op & 0x00800000) != 0;
-        boolean byte_= (op & 0x00400000) != 0;
-        boolean wb   = (op & 0x00200000) != 0;
+        boolean reg = (op & 0x02000000) != 0;
+        boolean pre = (op & 0x01000000) != 0;
+        boolean up = (op & 0x00800000) != 0;
+        boolean byte_ = (op & 0x00400000) != 0;
+        boolean wb = (op & 0x00200000) != 0;
         boolean load = (op & 0x00100000) != 0;
-        int rn   = (op >> 16) & 0xF;
-        int rd   = (op >> 12) & 0xF;
+        int rn = (op >> 16) & 0xF;
+        int rd = (op >> 12) & 0xF;
 
         String mnem = (load ? "LDR" : "STR") + cs + (byte_ ? "B" : "");
 
@@ -354,7 +388,14 @@ public class DissARM7TDMI extends Disassembler {
             if (pre && rn == 15) {
                 // PC-relative: zeige absolute Adresse
                 int target = (pc + 8 + (up ? imm : -imm)) & 0xFFFFFFFF;
-                return mnem + " " + REG[rd] + ",[PC,#" + (up?"":"-") + imm + "] ; =0x" + hex8(target);
+                return mnem
+                        + " "
+                        + REG[rd]
+                        + ",[PC,#"
+                        + (up ? "" : "-")
+                        + imm
+                        + "] ; =0x"
+                        + hex8(target);
             }
             offset = "#" + (up ? "" : "-") + imm;
         } else {
@@ -364,19 +405,18 @@ public class DissARM7TDMI extends Disassembler {
         // T-Bit bei Post-Index + WB
         String tBit = (!pre && wb) ? "T" : "";
 
-        return mnem + tBit + " " + REG[rd] + ","
-             + addressMode2or3(rn, offset, pre, wb && pre, pc);
+        return mnem + tBit + " " + REG[rd] + "," + addressMode2or3(rn, offset, pre, wb && pre, pc);
     }
 
     // ---- Block Data Transfer ----
     private String decodeBlockTransfer(int op, String cs) {
         boolean load = (op & 0x00100000) != 0;
-        boolean up   = (op & 0x00800000) != 0;
-        boolean pre  = (op & 0x01000000) != 0;
-        boolean wb   = (op & 0x00200000) != 0;
-        boolean s    = (op & 0x00400000) != 0;
-        int rn       = (op >> 16) & 0xF;
-        int regList  = op & 0xFFFF;
+        boolean up = (op & 0x00800000) != 0;
+        boolean pre = (op & 0x01000000) != 0;
+        boolean wb = (op & 0x00200000) != 0;
+        boolean s = (op & 0x00400000) != 0;
+        int rn = (op >> 16) & 0xF;
+        int regList = op & 0xFFFF;
 
         String suffix;
         if (load) {
@@ -430,7 +470,7 @@ public class DissARM7TDMI extends Disassembler {
 
     private String disassembleThumb(Memory memory, int[] address) {
         int addr = address[0];
-        int op   = readWord16(memory, address);
+        int op = readWord16(memory, address);
         return decodeThumb(op, addr);
     }
 
@@ -438,25 +478,24 @@ public class DissARM7TDMI extends Disassembler {
         int group = (op >> 12) & 0xF;
 
         switch (group) {
-            case 0x0: case 0x1:
+            case 0x0:
+            case 0x1:
                 return decodeThumbShiftAddSub(op, pc);
-            case 0x2: case 0x3:
+            case 0x2:
+            case 0x3:
                 return decodeThumbDataImm(op);
             case 0x4:
                 if ((op & 0x0800) == 0) {
-                    if ((op & 0x0400) == 0)
-                        return decodeThumbALU(op);
-                    else
-                        return decodeThumbHiReg(op, pc);
+                    if ((op & 0x0400) == 0) return decodeThumbALU(op);
+                    else return decodeThumbHiReg(op, pc);
                 } else {
                     return decodeThumbPCLoad(op, pc);
                 }
             case 0x5:
-                if ((op & 0x0200) == 0)
-                    return decodeThumbLoadStoreReg(op);
-                else
-                    return decodeThumbLoadStoreSigned(op);
-            case 0x6: case 0x7:
+                if ((op & 0x0200) == 0) return decodeThumbLoadStoreReg(op);
+                else return decodeThumbLoadStoreSigned(op);
+            case 0x6:
+            case 0x7:
                 return decodeThumbLoadStoreImm(op);
             case 0x8:
                 return decodeThumbLoadStoreHalf(op);
@@ -481,135 +520,155 @@ public class DissARM7TDMI extends Disassembler {
 
     private String decodeThumbShiftAddSub(int op, int pc) {
         int subOp = (op >> 11) & 0x3;
-        int rd    = op & 7;
-        int rs    = (op >> 3) & 7;
-        int imm   = (op >> 6) & 0x1F;
+        int rd = op & 7;
+        int rs = (op >> 3) & 7;
+        int imm = (op >> 6) & 0x1F;
 
         switch (subOp) {
             case 0: // LSL Rd,Rs,#imm
-                if (imm == 0)
-                    return "MOV R" + rd + ",R" + rs;
+                if (imm == 0) return "MOV R" + rd + ",R" + rs;
                 return "LSL R" + rd + ",R" + rs + ",#" + imm;
             case 1: // LSR
                 return "LSR R" + rd + ",R" + rs + ",#" + (imm == 0 ? 32 : imm);
             case 2: // ASR
                 return "ASR R" + rd + ",R" + rs + ",#" + (imm == 0 ? 32 : imm);
-            case 3: {
-                int sub   = (op >> 9) & 3;
-                int rnimm = (op >> 6) & 7;
-                rs = (op >> 3) & 7;
-                rd = op & 7;
-                switch (sub) {
-                    case 0: return "ADD R" + rd + ",R" + rs + ",R" + rnimm;
-                    case 1: return "SUB R" + rd + ",R" + rs + ",R" + rnimm;
-                    case 2: return "ADD R" + rd + ",R" + rs + ",#" + rnimm;
-                    case 3: return "SUB R" + rd + ",R" + rs + ",#" + rnimm;
+            case 3:
+                {
+                    int sub = (op >> 9) & 3;
+                    int rnimm = (op >> 6) & 7;
+                    rs = (op >> 3) & 7;
+                    rd = op & 7;
+                    switch (sub) {
+                        case 0:
+                            return "ADD R" + rd + ",R" + rs + ",R" + rnimm;
+                        case 1:
+                            return "SUB R" + rd + ",R" + rs + ",R" + rnimm;
+                        case 2:
+                            return "ADD R" + rd + ",R" + rs + ",#" + rnimm;
+                        case 3:
+                            return "SUB R" + rd + ",R" + rs + ",#" + rnimm;
+                    }
                 }
-            }
         }
         return "DCD 0x" + hex4(op);
     }
 
     private String decodeThumbDataImm(int op) {
         int opcode = (op >> 11) & 3;
-        int rd     = (op >> 8) & 7;
-        int imm    = op & 0xFF;
+        int rd = (op >> 8) & 7;
+        int imm = op & 0xFF;
         switch (opcode) {
-            case 0: return "MOV R" + rd + ",#" + imm;
-            case 1: return "CMP R" + rd + ",#" + imm;
-            case 2: return "ADD R" + rd + ",#" + imm;
-            case 3: return "SUB R" + rd + ",#" + imm;
+            case 0:
+                return "MOV R" + rd + ",#" + imm;
+            case 1:
+                return "CMP R" + rd + ",#" + imm;
+            case 2:
+                return "ADD R" + rd + ",#" + imm;
+            case 3:
+                return "SUB R" + rd + ",#" + imm;
         }
         return "DCD 0x" + hex4(op);
     }
 
     private String decodeThumbALU(int op) {
         int aluOp = (op >> 6) & 0xF;
-        int rs    = (op >> 3) & 7;
-        int rd    = op & 7;
+        int rs = (op >> 3) & 7;
+        int rd = op & 7;
         return THUMB_ALU[aluOp] + " R" + rd + ",R" + rs;
     }
 
     private String decodeThumbHiReg(int op, int pc) {
         int subOp = (op >> 8) & 3;
-        int rd    = (op & 7) | ((op & 0x80) >> 4);
-        int rm    = (op >> 3) & 0xF;
+        int rd = (op & 7) | ((op & 0x80) >> 4);
+        int rm = (op >> 3) & 0xF;
         switch (subOp) {
-            case 0: return "ADD " + REG[rd] + "," + REG[rm];
-            case 1: return "CMP " + REG[rd] + "," + REG[rm];
-            case 2: return "MOV " + REG[rd] + "," + REG[rm];
-            case 3: {
-                // BX / BLX
-                boolean blx = (op & 0x80) != 0;
-                return (blx ? "BLX " : "BX ") + REG[rm];
-            }
+            case 0:
+                return "ADD " + REG[rd] + "," + REG[rm];
+            case 1:
+                return "CMP " + REG[rd] + "," + REG[rm];
+            case 2:
+                return "MOV " + REG[rd] + "," + REG[rm];
+            case 3:
+                {
+                    // BX / BLX
+                    boolean blx = (op & 0x80) != 0;
+                    return (blx ? "BLX " : "BX ") + REG[rm];
+                }
         }
         return "DCD 0x" + hex4(op);
     }
 
     private String decodeThumbPCLoad(int op, int pc) {
-        int rd     = (op >> 8) & 7;
+        int rd = (op >> 8) & 7;
         int offset = (op & 0xFF) << 2;
         int target = ((pc + 4) & 0xFFFFFFFC) + offset;
         return "LDR R" + rd + ",[PC,#" + offset + "] ; =0x" + hex8(target);
     }
 
     private String decodeThumbLoadStoreReg(int op) {
-        int ro  = (op >> 6) & 7;
-        int rb  = (op >> 3) & 7;
-        int rd  = op & 7;
+        int ro = (op >> 6) & 7;
+        int rb = (op >> 3) & 7;
+        int rd = op & 7;
         int sub = (op >> 10) & 3;
         switch (sub) {
-            case 0: return "STR R"  + rd + ",[R" + rb + ",R" + ro + "]";
-            case 1: return "STRB R" + rd + ",[R" + rb + ",R" + ro + "]";
-            case 2: return "LDR R"  + rd + ",[R" + rb + ",R" + ro + "]";
-            case 3: return "LDRB R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 0:
+                return "STR R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 1:
+                return "STRB R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 2:
+                return "LDR R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 3:
+                return "LDRB R" + rd + ",[R" + rb + ",R" + ro + "]";
         }
         return "DCD 0x" + hex4(op);
     }
 
     private String decodeThumbLoadStoreSigned(int op) {
-        int ro  = (op >> 6) & 7;
-        int rb  = (op >> 3) & 7;
-        int rd  = op & 7;
+        int ro = (op >> 6) & 7;
+        int rb = (op >> 3) & 7;
+        int rd = op & 7;
         int sub = (op >> 10) & 3;
         switch (sub) {
-            case 0: return "STRH R"  + rd + ",[R" + rb + ",R" + ro + "]";
-            case 1: return "LDRSB R" + rd + ",[R" + rb + ",R" + ro + "]";
-            case 2: return "LDRH R"  + rd + ",[R" + rb + ",R" + ro + "]";
-            case 3: return "LDRSH R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 0:
+                return "STRH R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 1:
+                return "LDRSB R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 2:
+                return "LDRH R" + rd + ",[R" + rb + ",R" + ro + "]";
+            case 3:
+                return "LDRSH R" + rd + ",[R" + rb + ",R" + ro + "]";
         }
         return "DCD 0x" + hex4(op);
     }
 
     private String decodeThumbLoadStoreImm(int op) {
-        int rd     = op & 7;
-        int rb     = (op >> 3) & 7;
+        int rd = op & 7;
+        int rb = (op >> 3) & 7;
         int offset = (op >> 6) & 0x1F;
         boolean load = (op & 0x0800) != 0;
-        boolean byte_= (op & 0x1000) != 0;
+        boolean byte_ = (op & 0x1000) != 0;
         int off = byte_ ? offset : offset << 2;
         String mnem = load ? (byte_ ? "LDRB" : "LDR") : (byte_ ? "STRB" : "STR");
         return mnem + " R" + rd + ",[R" + rb + ",#" + off + "]";
     }
 
     private String decodeThumbLoadStoreHalf(int op) {
-        int rd     = op & 7;
-        int rb     = (op >> 3) & 7;
+        int rd = op & 7;
+        int rb = (op >> 3) & 7;
         int offset = ((op >> 6) & 0x1F) << 1;
         boolean load = (op & 0x0800) != 0;
         return (load ? "LDRH" : "STRH") + " R" + rd + ",[R" + rb + ",#" + offset + "]";
     }
 
     private String decodeThumbSPRelLS(int op) {
-        int rd     = (op >> 8) & 7;
+        int rd = (op >> 8) & 7;
         int offset = (op & 0xFF) << 2;
         boolean load = (op & 0x0800) != 0;
         return (load ? "LDR" : "STR") + " R" + rd + ",[SP,#" + offset + "]";
     }
 
     private String decodeThumbLoadAddr(int op, int pc) {
-        int rd     = (op >> 8) & 7;
+        int rd = (op >> 8) & 7;
         int offset = (op & 0xFF) << 2;
         boolean sp = (op & 0x0800) != 0;
         if (sp) {
@@ -629,18 +688,22 @@ public class DissARM7TDMI extends Disassembler {
                 } else {
                     return "ADD SP,#" + ((op & 0x7F) << 2);
                 }
-            case 0x4: case 0x5: {
-                boolean lr   = (subOp & 1) != 0;
-                int regList  = op & 0xFF;
-                String regs  = thumbRegList(regList) + (lr ? ",LR" : "");
-                return "PUSH {" + regs + "}";
-            }
-            case 0xC: case 0xD: {
-                boolean pc   = (subOp & 1) != 0;
-                int regList  = op & 0xFF;
-                String regs  = thumbRegList(regList) + (pc ? ",PC" : "");
-                return "POP {" + regs + "}";
-            }
+            case 0x4:
+            case 0x5:
+                {
+                    boolean lr = (subOp & 1) != 0;
+                    int regList = op & 0xFF;
+                    String regs = thumbRegList(regList) + (lr ? ",LR" : "");
+                    return "PUSH {" + regs + "}";
+                }
+            case 0xC:
+            case 0xD:
+                {
+                    boolean pc = (subOp & 1) != 0;
+                    int regList = op & 0xFF;
+                    String regs = thumbRegList(regList) + (pc ? ",PC" : "");
+                    return "POP {" + regs + "}";
+                }
             case 0xE:
                 return "BKPT #" + (op & 0xFF);
             default:
@@ -649,10 +712,10 @@ public class DissARM7TDMI extends Disassembler {
     }
 
     private String decodeThumbLDMSTM(int op) {
-        int rb     = (op >> 8) & 7;
-        int regList= op & 0xFF;
+        int rb = (op >> 8) & 7;
+        int regList = op & 0xFF;
         boolean load = (op & 0x0800) != 0;
-        String regs  = thumbRegList(regList);
+        String regs = thumbRegList(regList);
         return (load ? "LDMIA" : "STMIA") + " R" + rb + "!,{" + regs + "}";
     }
 
@@ -664,7 +727,7 @@ public class DissARM7TDMI extends Disassembler {
         if (cond == 0xE) {
             return "BAL (undef)";
         }
-        int offset = (byte)(op & 0xFF);
+        int offset = (byte) (op & 0xFF);
         int target = (pc + 4 + (offset << 1)) & 0xFFFFFFFF;
         return "B" + COND[cond] + " 0x" + hex8(target);
     }
@@ -731,8 +794,8 @@ public class DissARM7TDMI extends Disassembler {
     // ========================================================================
 
     /**
-     * Gibt die Länge der Instruktion an der Adresse zurück.
-     * Wird vom Disassembler-Framework benötigt.
+     * Gibt die Länge der Instruktion an der Adresse zurück. Wird vom Disassembler-Framework
+     * benötigt.
      */
     public int getInstructionLength(int opcode, boolean thumb) {
         return thumb ? 2 : 4;

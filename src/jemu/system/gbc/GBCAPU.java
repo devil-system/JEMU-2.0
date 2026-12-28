@@ -1,12 +1,25 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates audio and sound-channel state for Game Boy/Game Boy Color.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gbc;
 
 import jemu.core.device.Device;
 import jemu.core.device.sound.*;
 
 public class GBCAPU extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     protected static final double MASTER_VOLUME = 0.75;
     protected static final int SAMPLE_RATE = 44100;
@@ -67,8 +80,8 @@ public class GBCAPU extends Device implements jemu.core.device.RegisterBusActivi
     }
 
     /**
-     * Called once per T-cycle (4.194304 MHz in normal speed).
-     * Each call represents exactly 1 T-cycle.
+     * Called once per T-cycle (4.194304 MHz in normal speed). Each call represents exactly 1
+     * T-cycle.
      */
     public void cycle() {
         if (!apuEnabled) return;
@@ -89,14 +102,29 @@ public class GBCAPU extends Device implements jemu.core.device.RegisterBusActivi
 
     protected void tickFrameSequencer() {
         switch (frameSeqStep & 7) {
-            case 0: clockLength(); break;
-            case 1: break;
-            case 2: clockLength(); clockSweep(); break;
-            case 3: break;
-            case 4: clockLength(); break;
-            case 5: break;
-            case 6: clockLength(); clockSweep(); break;
-            case 7: clockEnvelopes(); break;
+            case 0:
+                clockLength();
+                break;
+            case 1:
+                break;
+            case 2:
+                clockLength();
+                clockSweep();
+                break;
+            case 3:
+                break;
+            case 4:
+                clockLength();
+                break;
+            case 5:
+                break;
+            case 6:
+                clockLength();
+                clockSweep();
+                break;
+            case 7:
+                clockEnvelopes();
+                break;
         }
         frameSeqStep = (frameSeqStep + 1) & 7;
     }
@@ -142,8 +170,8 @@ public class GBCAPU extends Device implements jemu.core.device.RegisterBusActivi
         double lOut = (leftMix / 60.0) * (vinLeft + 1) / 8.0 * MASTER_VOLUME;
         double rOut = (rightMix / 60.0) * (vinRight + 1) / 8.0 * MASTER_VOLUME;
 
-        int l = Math.max(0, Math.min(255, (int)(lOut * 255)));
-        int r = Math.max(0, Math.min(255, (int)(rOut * 255)));
+        int l = Math.max(0, Math.min(255, (int) (lOut * 255)));
+        int r = Math.max(0, Math.min(255, (int) (rOut * 255)));
 
         player.writeStereo(l, r);
     }
@@ -158,34 +186,55 @@ public class GBCAPU extends Device implements jemu.core.device.RegisterBusActivi
         }
 
         switch (address) {
-            case 0xFF10: return ch1.getSweepReg() | 0x80;
-            case 0xFF11: return ch1.getLengthReg() | 0x3F;
-            case 0xFF12: return ch1.getEnvReg();
-            case 0xFF13: return 0xFF;
-            case 0xFF14: return ch1.getFreqHiReg() | 0xBF;
-            case 0xFF16: return ch2.getLengthReg() | 0x3F;
-            case 0xFF17: return ch2.getEnvReg();
-            case 0xFF18: return 0xFF;
-            case 0xFF19: return ch2.getFreqHiReg() | 0xBF;
-            case 0xFF1A: return ch3.getDACReg() | 0x7F;
-            case 0xFF1B: return 0xFF;
-            case 0xFF1C: return ch3.getVolReg() | 0x9F;
-            case 0xFF1D: return 0xFF;
-            case 0xFF1E: return ch3.getFreqHiReg() | 0xBF;
-            case 0xFF20: return 0xFF;
-            case 0xFF21: return ch4.getEnvReg();
-            case 0xFF22: return ch4.getPolyReg();
-            case 0xFF23: return ch4.getCtrlReg() | 0xBF;
-            case 0xFF24: return ((vinLeft & 7) << 4) | (vinRight & 7) | 0x77;
-            case 0xFF25: return (panLeft << 4) | panRight;
-            case 0xFF26: {
-                int status = apuEnabled ? 0x80 : 0x00;
-                if (ch1.isEnabled()) status |= 0x01;
-                if (ch2.isEnabled()) status |= 0x02;
-                if (ch3.isEnabled()) status |= 0x04;
-                if (ch4.isEnabled()) status |= 0x08;
-                return status | 0x70;
-            }
+            case 0xFF10:
+                return ch1.getSweepReg() | 0x80;
+            case 0xFF11:
+                return ch1.getLengthReg() | 0x3F;
+            case 0xFF12:
+                return ch1.getEnvReg();
+            case 0xFF13:
+                return 0xFF;
+            case 0xFF14:
+                return ch1.getFreqHiReg() | 0xBF;
+            case 0xFF16:
+                return ch2.getLengthReg() | 0x3F;
+            case 0xFF17:
+                return ch2.getEnvReg();
+            case 0xFF18:
+                return 0xFF;
+            case 0xFF19:
+                return ch2.getFreqHiReg() | 0xBF;
+            case 0xFF1A:
+                return ch3.getDACReg() | 0x7F;
+            case 0xFF1B:
+                return 0xFF;
+            case 0xFF1C:
+                return ch3.getVolReg() | 0x9F;
+            case 0xFF1D:
+                return 0xFF;
+            case 0xFF1E:
+                return ch3.getFreqHiReg() | 0xBF;
+            case 0xFF20:
+                return 0xFF;
+            case 0xFF21:
+                return ch4.getEnvReg();
+            case 0xFF22:
+                return ch4.getPolyReg();
+            case 0xFF23:
+                return ch4.getCtrlReg() | 0xBF;
+            case 0xFF24:
+                return ((vinLeft & 7) << 4) | (vinRight & 7) | 0x77;
+            case 0xFF25:
+                return (panLeft << 4) | panRight;
+            case 0xFF26:
+                {
+                    int status = apuEnabled ? 0x80 : 0x00;
+                    if (ch1.isEnabled()) status |= 0x01;
+                    if (ch2.isEnabled()) status |= 0x02;
+                    if (ch3.isEnabled()) status |= 0x04;
+                    if (ch4.isEnabled()) status |= 0x08;
+                    return status | 0x70;
+                }
             default:
                 if (idx >= 0 && idx < reg.length) return reg[idx] | 0xFF;
                 return 0xFF;
@@ -206,24 +255,60 @@ public class GBCAPU extends Device implements jemu.core.device.RegisterBusActivi
         if (!apuEnabled && address != 0xFF26) return;
 
         switch (address) {
-            case 0xFF10: ch1.writeSweep(value); break;
-            case 0xFF11: ch1.writeLength(value); break;
-            case 0xFF12: ch1.writeEnvelope(value); break;
-            case 0xFF13: ch1.writeFreqLo(value); break;
-            case 0xFF14: ch1.writeFreqHi(value); break;
-            case 0xFF16: ch2.writeLength(value); break;
-            case 0xFF17: ch2.writeEnvelope(value); break;
-            case 0xFF18: ch2.writeFreqLo(value); break;
-            case 0xFF19: ch2.writeFreqHi(value); break;
-            case 0xFF1A: ch3.writeDACEnable(value); break;
-            case 0xFF1B: ch3.writeLength(value); break;
-            case 0xFF1C: ch3.writeVolume(value); break;
-            case 0xFF1D: ch3.writeFreqLo(value); break;
-            case 0xFF1E: ch3.writeFreqHi(value); break;
-            case 0xFF20: ch4.writeLength(value); break;
-            case 0xFF21: ch4.writeEnvelope(value); break;
-            case 0xFF22: ch4.writePolynomial(value); break;
-            case 0xFF23: ch4.writeControl(value); break;
+            case 0xFF10:
+                ch1.writeSweep(value);
+                break;
+            case 0xFF11:
+                ch1.writeLength(value);
+                break;
+            case 0xFF12:
+                ch1.writeEnvelope(value);
+                break;
+            case 0xFF13:
+                ch1.writeFreqLo(value);
+                break;
+            case 0xFF14:
+                ch1.writeFreqHi(value);
+                break;
+            case 0xFF16:
+                ch2.writeLength(value);
+                break;
+            case 0xFF17:
+                ch2.writeEnvelope(value);
+                break;
+            case 0xFF18:
+                ch2.writeFreqLo(value);
+                break;
+            case 0xFF19:
+                ch2.writeFreqHi(value);
+                break;
+            case 0xFF1A:
+                ch3.writeDACEnable(value);
+                break;
+            case 0xFF1B:
+                ch3.writeLength(value);
+                break;
+            case 0xFF1C:
+                ch3.writeVolume(value);
+                break;
+            case 0xFF1D:
+                ch3.writeFreqLo(value);
+                break;
+            case 0xFF1E:
+                ch3.writeFreqHi(value);
+                break;
+            case 0xFF20:
+                ch4.writeLength(value);
+                break;
+            case 0xFF21:
+                ch4.writeEnvelope(value);
+                break;
+            case 0xFF22:
+                ch4.writePolynomial(value);
+                break;
+            case 0xFF23:
+                ch4.writeControl(value);
+                break;
             case 0xFF24:
                 vinRight = value & 0x07;
                 vinLeft = (value >> 4) & 0x07;
@@ -244,5 +329,4 @@ public class GBCAPU extends Device implements jemu.core.device.RegisterBusActivi
                 break;
         }
     }
-    
 }

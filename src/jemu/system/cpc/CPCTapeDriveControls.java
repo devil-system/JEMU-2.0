@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the CPC Tape Drive Controls hardware component for Amstrad CPC/Plus.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import javax.swing.*;
@@ -83,46 +93,45 @@ public class CPCTapeDriveControls {
             setForeground(FG_TEXT);
             setFont(new Font("Monospaced", Font.BOLD, 11));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            addMouseListener(new MouseAdapter() {
-                public void mouseEntered(MouseEvent e) {
-                    hovered = true;
-                    repaint();
-                }
+            addMouseListener(
+                    new MouseAdapter() {
+                        public void mouseEntered(MouseEvent e) {
+                            hovered = true;
+                            repaint();
+                        }
 
-                public void mouseExited(MouseEvent e) {
-                    hovered = false;
-                    pressed = false;
-                    repaint();
-                }
+                        public void mouseExited(MouseEvent e) {
+                            hovered = false;
+                            pressed = false;
+                            repaint();
+                        }
 
-                public void mousePressed(MouseEvent e) {
-                    pressed = true;
-                    repaint();
-                }
+                        public void mousePressed(MouseEvent e) {
+                            pressed = true;
+                            repaint();
+                        }
 
-                public void mouseReleased(MouseEvent e) {
-                    pressed = false;
-                    repaint();
-                }
-            });
+                        public void mouseReleased(MouseEvent e) {
+                            pressed = false;
+                            repaint();
+                        }
+                    });
         }
 
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int w = getWidth(), h = getHeight();
 
-            Color bg = !isEnabled() ? BG_PRESSED
-                    : pressed ? bgPressed
-                            : hovered ? bgHover
-                                    : BG_BUTTON;
+            Color bg =
+                    !isEnabled() ? BG_PRESSED : pressed ? bgPressed : hovered ? bgHover : BG_BUTTON;
             g2.setColor(bg);
             g2.fillRoundRect(0, 0, w - 1, h - 1, 4, 4);
 
-            Color border = (!isEnabled()) ? BORDER_COL.darker()
-                    : (hovered && isEnabled()) ? borderHover
-                            : borderNormal;
+            Color border =
+                    (!isEnabled())
+                            ? BORDER_COL.darker()
+                            : (hovered && isEnabled()) ? borderHover : borderNormal;
             g2.setColor(border);
             g2.drawRoundRect(0, 0, w - 1, h - 1, 4, 4);
 
@@ -130,9 +139,8 @@ public class CPCTapeDriveControls {
             FontMetrics fm = g2.getFontMetrics();
             String txt = getText();
             g2.setColor(isEnabled() ? getForeground() : FG_DIM);
-            g2.drawString(txt,
-                    (w - fm.stringWidth(txt)) / 2,
-                    (h - fm.getHeight()) / 2 + fm.getAscent());
+            g2.drawString(
+                    txt, (w - fm.stringWidth(txt)) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
             g2.dispose();
         }
 
@@ -156,8 +164,8 @@ public class CPCTapeDriveControls {
         private JList popupList;
 
         // Listeners
-        private final java.util.List<ActionListener> actionListeners
-                = new java.util.ArrayList<ActionListener>();
+        private final java.util.List<ActionListener> actionListeners =
+                new java.util.ArrayList<ActionListener>();
 
         DarkCombo() {
             setFont(new Font("Monospaced", Font.PLAIN, 10));
@@ -165,31 +173,32 @@ public class CPCTapeDriveControls {
             setFocusable(true);
             buildPopup();
 
-            addMouseListener(new MouseAdapter() {
-                public void mouseEntered(MouseEvent e) {
-                    hovered = true;
-                    repaint();
-                }
+            addMouseListener(
+                    new MouseAdapter() {
+                        public void mouseEntered(MouseEvent e) {
+                            hovered = true;
+                            repaint();
+                        }
 
-                public void mouseExited(MouseEvent e) {
-                    hovered = false;
-                    repaint();
-                }
+                        public void mouseExited(MouseEvent e) {
+                            hovered = false;
+                            repaint();
+                        }
 
-                public void mousePressed(MouseEvent e) {
-                    if (!enabled) {
-                        return;
-                    }
-                    pressed = true;
-                    repaint();
-                    showPopup();
-                }
+                        public void mousePressed(MouseEvent e) {
+                            if (!enabled) {
+                                return;
+                            }
+                            pressed = true;
+                            repaint();
+                            showPopup();
+                        }
 
-                public void mouseReleased(MouseEvent e) {
-                    pressed = false;
-                    repaint();
-                }
-            });
+                        public void mouseReleased(MouseEvent e) {
+                            pressed = false;
+                            repaint();
+                        }
+                    });
         }
 
         // ?? Popup ????????????????????????????????????????????????????
@@ -203,15 +212,16 @@ public class CPCTapeDriveControls {
             popupList.setFixedCellHeight(18);
             popupList.setBorder(new EmptyBorder(2, 4, 2, 4));
 
-            popupList.addMouseListener(new MouseAdapter() {
-                public void mouseReleased(MouseEvent e) {
-                    int i = popupList.locationToIndex(e.getPoint());
-                    if (i >= 0) {
-                        setSelectedIndex(i);
-                        popup.setVisible(false);
-                    }
-                }
-            });
+            popupList.addMouseListener(
+                    new MouseAdapter() {
+                        public void mouseReleased(MouseEvent e) {
+                            int i = popupList.locationToIndex(e.getPoint());
+                            if (i >= 0) {
+                                setSelectedIndex(i);
+                                popup.setVisible(false);
+                            }
+                        }
+                    });
 
             JScrollPane scroll = new JScrollPane(popupList);
             scroll.setBorder(new LineBorder(BORDER_COL, 1));
@@ -275,7 +285,8 @@ public class CPCTapeDriveControls {
 
         public Object getSelectedItem() {
             return (selectedIndex >= 0 && selectedIndex < model.getSize())
-                    ? model.getElementAt(selectedIndex) : null;
+                    ? model.getElementAt(selectedIndex)
+                    : null;
         }
 
         public void setEnabled(boolean b) {
@@ -306,15 +317,12 @@ public class CPCTapeDriveControls {
         // ?? Painting ?????????????????????????????????????????????????
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int w = getWidth(), h = getHeight();
 
             // Hintergrund
-            Color bg = !enabled ? BG_PRESSED
-                    : pressed ? BG_PRESSED
-                            : hovered ? BG_HOVER
-                                    : BG_BUTTON;
+            Color bg =
+                    !enabled ? BG_PRESSED : pressed ? BG_PRESSED : hovered ? BG_HOVER : BG_BUTTON;
             g2.setColor(bg);
             g2.fillRoundRect(0, 0, w - 1, h - 1, 4, 4);
 
@@ -340,9 +348,7 @@ public class CPCTapeDriveControls {
             g2.setColor(enabled ? FG_TEXT : FG_DIM);
             g2.setClip(4, 0, w - arrowW - 8, h);
             FontMetrics fm = g2.getFontMetrics();
-            String txt = selectedIndex >= 0
-                    ? model.getElementAt(selectedIndex).toString()
-                    : "";
+            String txt = selectedIndex >= 0 ? model.getElementAt(selectedIndex).toString() : "";
             g2.drawString(txt, 5, (h - fm.getHeight()) / 2 + fm.getAscent());
             g2.dispose();
         }
@@ -367,13 +373,14 @@ public class CPCTapeDriveControls {
 
     public void notifyTapeLoaded(final String fileName) {
         this.loadedFileName = fileName;
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                lblStatus.setToolTipText(fileName);
-                refreshBlockCombo();
-                updateUI();
-            }
-        });
+        SwingUtilities.invokeLater(
+                new Runnable() {
+                    public void run() {
+                        lblStatus.setToolTipText(fileName);
+                        refreshBlockCombo();
+                        updateUI();
+                    }
+                });
     }
 
     public void stopTimer() {
@@ -386,18 +393,17 @@ public class CPCTapeDriveControls {
     //  UI-Aufbau  –  alles in EINER kompakten Zeile
     // ================================================================
     private void buildUI() {
-        mainPanel = new JPanel(new BorderLayout(0, 2)) {
-            protected void paintComponent(Graphics g) {
-                g.setColor(BG_DARK);
-                g.fillRect(0, 0, getWidth(), getHeight());
-            }
-        };
+        mainPanel =
+                new JPanel(new BorderLayout(0, 2)) {
+                    protected void paintComponent(Graphics g) {
+                        g.setColor(BG_DARK);
+                        g.fillRect(0, 0, getWidth(), getHeight());
+                    }
+                };
         mainPanel.setOpaque(true);
         mainPanel.setBackground(BG_DARK);
-        mainPanel.setBorder(new CompoundBorder(
-                new LineBorder(BORDER_COL, 1),
-                new EmptyBorder(3, 5, 3, 5)
-        ));
+        mainPanel.setBorder(
+                new CompoundBorder(new LineBorder(BORDER_COL, 1), new EmptyBorder(3, 5, 3, 5)));
 
         mainPanel.add(buildTopRow(), BorderLayout.NORTH);
         mainPanel.add(buildStatusRow(), BorderLayout.SOUTH);
@@ -418,7 +424,7 @@ public class CPCTapeDriveControls {
         btnEject = new DarkButton(LBL_EJECT, COL_EJECT);
 
         Dimension btnDim = new Dimension(28, 22);
-        for (DarkButton b : new DarkButton[]{btnRewind, btnPlay, btnStop, btnEject}) {
+        for (DarkButton b : new DarkButton[] {btnRewind, btnPlay, btnStop, btnEject}) {
             b.setPreferredSize(btnDim);
         }
 
@@ -438,12 +444,13 @@ public class CPCTapeDriveControls {
         leftGroup.add(btnEject);
 
         // ?? Separator ????????????????????????????????????????????????
-        JPanel sep = new JPanel() {
-            protected void paintComponent(Graphics g) {
-                g.setColor(BORDER_COL);
-                g.drawLine(0, 0, 0, getHeight());
-            }
-        };
+        JPanel sep =
+                new JPanel() {
+                    protected void paintComponent(Graphics g) {
+                        g.setColor(BORDER_COL);
+                        g.drawLine(0, 0, 0, getHeight());
+                    }
+                };
         sep.setOpaque(false);
         sep.setPreferredSize(new Dimension(1, 18));
         leftGroup.add(sep);
@@ -458,12 +465,13 @@ public class CPCTapeDriveControls {
         btnGo.setFont(new Font("SansSerif", Font.PLAIN, 10));
         btnGo.setPreferredSize(new Dimension(28, 22));
         btnGo.setToolTipText("Jump to block");
-        btnGo.addActionListener(e -> {
-            Object sel = blockCombo.getSelectedItem();
-            if (sel instanceof BlockEntry) {
-                onJumpToBlock(((BlockEntry) sel).index);
-            }
-        });
+        btnGo.addActionListener(
+                e -> {
+                    Object sel = blockCombo.getSelectedItem();
+                    if (sel instanceof BlockEntry) {
+                        onJumpToBlock(((BlockEntry) sel).index);
+                    }
+                });
 
         btnClose = new DarkButton(LBL_CLOSE);
         btnClose.setFont(new Font("SansSerif", Font.PLAIN, 10));
@@ -491,17 +499,18 @@ public class CPCTapeDriveControls {
         p.setOpaque(false);
         p.setBorder(new EmptyBorder(2, 0, 0, 0));
 
-        progressBar = new JProgressBar(0, 100) {
-            protected void paintComponent(Graphics g) {
-                g.setColor(getBackground());
-                g.fillRect(0, 0, getWidth(), getHeight());
-                int filled = (int) ((getWidth() - 2) * (double) getValue() / getMaximum());
-                if (filled > 0) {
-                    g.setColor(getForeground());
-                    g.fillRect(1, 1, filled, getHeight() - 2);
-                }
-            }
-        };
+        progressBar =
+                new JProgressBar(0, 100) {
+                    protected void paintComponent(Graphics g) {
+                        g.setColor(getBackground());
+                        g.fillRect(0, 0, getWidth(), getHeight());
+                        int filled = (int) ((getWidth() - 2) * (double) getValue() / getMaximum());
+                        if (filled > 0) {
+                            g.setColor(getForeground());
+                            g.fillRect(1, 1, filled, getHeight() - 2);
+                        }
+                    }
+                };
         progressBar.setPreferredSize(new Dimension(0, 4));
         progressBar.setBorderPainted(false);
         progressBar.setForeground(FG_GREEN);
@@ -586,8 +595,9 @@ public class CPCTapeDriveControls {
     private void loadTapeViaDialog() {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Load CDT");
-        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(
-                "CDT Tape (*.cdt)", "cdt", "CDT"));
+        fc.setFileFilter(
+                new javax.swing.filechooser.FileNameExtensionFilter(
+                        "CDT Tape (*.cdt)", "cdt", "CDT"));
         if (fc.showOpenDialog(mainPanel) != JFileChooser.APPROVE_OPTION) {
             return;
         }
@@ -597,14 +607,18 @@ public class CPCTapeDriveControls {
             if (drive.load(bytes, f.getAbsolutePath())) {
                 notifyTapeLoaded(f.getAbsolutePath());
             } else {
-                JOptionPane.showMessageDialog(mainPanel,
+                JOptionPane.showMessageDialog(
+                        mainPanel,
                         "Not a valid CDT file:\n" + f.getName(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(mainPanel,
+            JOptionPane.showMessageDialog(
+                    mainPanel,
                     "Load error:\n" + ex.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -612,11 +626,14 @@ public class CPCTapeDriveControls {
     //  Update-Timer
     // ================================================================
     private void startUpdateTimer() {
-        updateTimer = new Timer(150, new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                updateUI();
-            }
-        });
+        updateTimer =
+                new Timer(
+                        150,
+                        new ActionListener() {
+                            public void actionPerformed(ActionEvent e) {
+                                updateUI();
+                            }
+                        });
         updateTimer.setCoalesce(true);
         updateTimer.start();
     }
@@ -652,11 +669,15 @@ public class CPCTapeDriveControls {
             progressBar.setValue(100);
             progressBar.setForeground(FG_ORANGE);
         } else if (playing) {
-            setStatus("PLAY  Blk " + (drive.getCurrentBlock() + 1) + "/" + drive.getNumBlocks(), FG_GREEN);
+            setStatus(
+                    "PLAY  Blk " + (drive.getCurrentBlock() + 1) + "/" + drive.getNumBlocks(),
+                    FG_GREEN);
             progressBar.setForeground(FG_GREEN);
             updateProgress();
         } else {
-            setStatus("STOP  Blk " + (drive.getCurrentBlock() + 1) + "/" + drive.getNumBlocks(), FG_YELLOW);
+            setStatus(
+                    "STOP  Blk " + (drive.getCurrentBlock() + 1) + "/" + drive.getNumBlocks(),
+                    FG_YELLOW);
             progressBar.setForeground(FG_YELLOW);
             updateProgress();
         }
@@ -672,8 +693,7 @@ public class CPCTapeDriveControls {
     private void updateProgress() {
         int total = drive.getNumBlocks();
         if (total > 0) {
-            progressBar.setValue(Math.min(
-                    (int) (100.0 * drive.getCurrentBlock() / total), 100));
+            progressBar.setValue(Math.min((int) (100.0 * drive.getCurrentBlock() / total), 100));
         }
     }
 
@@ -701,7 +721,7 @@ public class CPCTapeDriveControls {
             return;
         }
         if (!drive.isMotorOn()) {
-            return;  // ? nur während Wiedergabe synchronisieren
+            return; // ? nur während Wiedergabe synchronisieren
         }
         int cur = drive.getCurrentBlock();
         if (cur < 0 || cur >= blockCombo.getItemCount()) {

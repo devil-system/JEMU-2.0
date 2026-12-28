@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates audio and sound-channel state for Super Nintendo.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // ============================================================================
 //  SNESAPU.java
 //
@@ -25,11 +35,22 @@ package jemu.system.snes;
 import jemu.core.device.*;
 import jemu.core.device.sound.*;
 
-public class SNESAPU extends Device implements jemu.core.device.RegisterBusActivity.Source, jemu.core.device.VideoBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity audioMemoryActivity=new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity(){return audioMemoryActivity;}
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters=new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+public class SNESAPU extends Device
+        implements jemu.core.device.RegisterBusActivity.Source,
+                jemu.core.device.VideoBusActivity.Source {
+    private final transient jemu.core.device.VideoBusActivity audioMemoryActivity =
+            new jemu.core.device.VideoBusActivity();
+
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return audioMemoryActivity;
+    }
+
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // Reference to the parent SNES system
     protected SNES snes;
@@ -65,12 +86,12 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     protected boolean[] timerEnabled = new boolean[3];
 
     // Prescale counters — counted in SPC700 clock cycles
-    protected int timer01Prescale = 0;   // fires every 128 SPC clocks (8 kHz)
-    protected int timer2Prescale = 0;   // fires every 16 SPC clocks  (64 kHz)
+    protected int timer01Prescale = 0; // fires every 128 SPC clocks (8 kHz)
+    protected int timer2Prescale = 0; // fires every 16 SPC clocks  (64 kHz)
 
     // DSP sample generation timing
     protected int dspCycleCount = 0;
-    protected static final int DSP_CYCLES_PER_SAMPLE = 32;  // 32 kHz = SPC / 32
+    protected static final int DSP_CYCLES_PER_SAMPLE = 32; // 32 kHz = SPC / 32
 
     // DSP register address latch (written via $F2, data accessed at $F3)
     protected int dspAddress = 0;
@@ -189,8 +210,8 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     //  latches, so reads and writes do not collide.
     // ====================================================================
     /**
-     * Main CPU reads $2140-$2143 — returns the value last written by the SPC700
-     * to its output port registers ($F4-$F7).
+     * Main CPU reads $2140-$2143 — returns the value last written by the SPC700 to its output port
+     * registers ($F4-$F7).
      */
     public int readPort(int port) {
         boardRegisters.transfer(1);
@@ -198,8 +219,8 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     }
 
     /**
-     * Main CPU writes $2140-$2143 — the value becomes readable by the SPC700 at
-     * its input port registers ($F4-$F7).
+     * Main CPU writes $2140-$2143 — the value becomes readable by the SPC700 at its input port
+     * registers ($F4-$F7).
      */
     public void writePort(int port, int value) {
         boardRegisters.transfer(-1);
@@ -216,9 +237,8 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     //  IPL Boot ROM overlay at $FFC0-$FFFF.
     // ====================================================================
     /**
-     * SPC700 reads a byte from its address space. I/O registers at $F0-$FF are
-     * handled specially; the IPL ROM overlays ARAM at $FFC0-$FFFF when the boot
-     * ROM enable flag is set.
+     * SPC700 reads a byte from its address space. I/O registers at $F0-$FF are handled specially;
+     * the IPL ROM overlays ARAM at $FFC0-$FFFF when the boot ROM enable flag is set.
      */
     public int spcReadByte(int address) {
         address &= 0xFFFF;
@@ -236,9 +256,8 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     }
 
     /**
-     * SPC700 writes a byte to its address space. I/O registers at $F0-$FF are
-     * intercepted; all other writes (including $FFC0-$FFFF) go directly to
-     * ARAM.
+     * SPC700 writes a byte to its address space. I/O registers at $F0-$FF are intercepted; all
+     * other writes (including $FFC0-$FFFF) go directly to ARAM.
      */
     public void spcWriteByte(int address, int value) {
         address &= 0xFFFF;
@@ -279,7 +298,7 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
             case 0xF3:
                 return dsp.read(dspAddress & 0x7F);
 
-            // Input ports — SPC reads what the main CPU wrote
+                // Input ports — SPC reads what the main CPU wrote
             case 0xF4:
                 return cpuToPorts[0];
             case 0xF5:
@@ -289,34 +308,37 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
             case 0xF7:
                 return cpuToPorts[3];
 
-            // General-purpose RAM-backed I/O latches
+                // General-purpose RAM-backed I/O latches
             case 0xF8:
                 return aram[0xF8] & 0xFF;
             case 0xF9:
                 return aram[0xF9] & 0xFF;
 
-            // Timer target registers are write-only
+                // Timer target registers are write-only
             case 0xFA:
             case 0xFB:
             case 0xFC:
                 return 0;
 
-            // Timer output counters — reading clears the counter
-            case 0xFD: {
-                int v = timerOutput[0] & 0x0F;
-                timerOutput[0] = 0;
-                return v;
-            }
-            case 0xFE: {
-                int v = timerOutput[1] & 0x0F;
-                timerOutput[1] = 0;
-                return v;
-            }
-            case 0xFF: {
-                int v = timerOutput[2] & 0x0F;
-                timerOutput[2] = 0;
-                return v;
-            }
+                // Timer output counters — reading clears the counter
+            case 0xFD:
+                {
+                    int v = timerOutput[0] & 0x0F;
+                    timerOutput[0] = 0;
+                    return v;
+                }
+            case 0xFE:
+                {
+                    int v = timerOutput[1] & 0x0F;
+                    timerOutput[1] = 0;
+                    return v;
+                }
+            case 0xFF:
+                {
+                    int v = timerOutput[2] & 0x0F;
+                    timerOutput[2] = 0;
+                    return v;
+                }
         }
         return 0;
     }
@@ -336,36 +358,37 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
             case 0xF0: // TEST — hardware test register, ignored in emulation
                 break;
 
-            case 0xF1: { // CONTROL
-                controlReg = value;
+            case 0xF1:
+                { // CONTROL
+                    controlReg = value;
 
-                // Bits 0-2: Timer enable — re-enabling a timer resets its counters
-                for (int t = 0; t < 3; t++) {
-                    boolean wasEnabled = timerEnabled[t];
-                    timerEnabled[t] = (value & (1 << t)) != 0;
-                    if (!wasEnabled && timerEnabled[t]) {
-                        timerCounter[t] = 0;
-                        timerOutput[t] = 0;
+                    // Bits 0-2: Timer enable — re-enabling a timer resets its counters
+                    for (int t = 0; t < 3; t++) {
+                        boolean wasEnabled = timerEnabled[t];
+                        timerEnabled[t] = (value & (1 << t)) != 0;
+                        if (!wasEnabled && timerEnabled[t]) {
+                            timerCounter[t] = 0;
+                            timerOutput[t] = 0;
+                        }
                     }
-                }
 
-                // Bit 4: Clear CPU-to-SPC input ports 0 and 1
-                if ((value & 0x10) != 0) {
-                    cpuToPorts[0] = 0;
-                    cpuToPorts[1] = 0;
-                    port01Reset = true;
-                }
-                // Bit 5: Clear CPU-to-SPC input ports 2 and 3
-                if ((value & 0x20) != 0) {
-                    cpuToPorts[2] = 0;
-                    cpuToPorts[3] = 0;
-                    port23Reset = true;
-                }
+                    // Bit 4: Clear CPU-to-SPC input ports 0 and 1
+                    if ((value & 0x10) != 0) {
+                        cpuToPorts[0] = 0;
+                        cpuToPorts[1] = 0;
+                        port01Reset = true;
+                    }
+                    // Bit 5: Clear CPU-to-SPC input ports 2 and 3
+                    if ((value & 0x20) != 0) {
+                        cpuToPorts[2] = 0;
+                        cpuToPorts[3] = 0;
+                        port23Reset = true;
+                    }
 
-                // Bit 7: IPL Boot ROM enable/disable
-                bootROMEnabled = (value & 0x80) != 0;
-                break;
-            }
+                    // Bit 7: IPL Boot ROM enable/disable
+                    bootROMEnabled = (value & 0x80) != 0;
+                    break;
+                }
 
             case 0xF2: // DSP address latch
                 dspAddress = value & 0xFF;
@@ -377,7 +400,7 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
                 }
                 break;
 
-            // Output ports — SPC writes here, main CPU reads at $2140-$2143
+                // Output ports — SPC writes here, main CPU reads at $2140-$2143
             case 0xF4:
                 spcToPorts[0] = value;
                 break;
@@ -391,7 +414,7 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
                 spcToPorts[3] = value;
                 break;
 
-            // General-purpose RAM-backed I/O latches
+                // General-purpose RAM-backed I/O latches
             case 0xF8:
                 aram[0xF8] = (byte) value;
                 break;
@@ -399,7 +422,7 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
                 aram[0xF9] = (byte) value;
                 break;
 
-            // Timer target values (a value of 0 is interpreted as 256)
+                // Timer target values (a value of 0 is interpreted as 256)
             case 0xFA:
                 timerTarget[0] = value;
                 break;
@@ -412,7 +435,7 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
 
             default:
                 audioMemoryActivity.transfer(-1);
-        aram[address] = (byte) value;
+                aram[address] = (byte) value;
                 break;
         }
     }
@@ -425,9 +448,7 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     //  executes one SPC700 instruction cycle, advances the three timer
     //  prescalers, and triggers DSP sample generation at 32 kHz.
     // ====================================================================
-    /**
-     * Execute one SPC700 clock cycle and advance all APU timing.
-     */
+    /** Execute one SPC700 clock cycle and advance all APU timing. */
     public void spcCycle() {
         // Reset latches last for the remainder of exactly one APU clock.
         // Clear the previous clock's markers immediately before executing the
@@ -505,10 +526,9 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     }
 
     /**
-     * Advances one timer by one tick. If the internal counter reaches the
-     * target value, the 4-bit output counter is incremented (wrapping at 15)
-     * and the method returns true — useful for waking a sleeping SPC700 from a
-     * SLEEP instruction.
+     * Advances one timer by one tick. If the internal counter reaches the target value, the 4-bit
+     * output counter is incremented (wrapping at 15) and the method returns true — useful for
+     * waking a sleeping SPC700 from a SLEEP instruction.
      */
     protected boolean tickTimer(int timer) {
         if (!timerEnabled[timer]) {
@@ -518,7 +538,7 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
         timerCounter[timer]++;
         int target = timerTarget[timer];
         if (target == 0) {
-            target = 256;   // target of 0 means 256
+            target = 256; // target of 0 means 256
         }
         if (timerCounter[timer] >= target) {
             timerCounter[timer] = 0;
@@ -529,8 +549,8 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
     }
 
     /**
-     * Called by the SPC700 when it executes the SLEEP opcode ($EF). The CPU
-     * halts until a timer fires and wakes it.
+     * Called by the SPC700 when it executes the SLEEP opcode ($EF). The CPU halts until a timer
+     * fires and wakes it.
      */
     public void spcSleep() {
         spcSleeping = true;
@@ -560,31 +580,24 @@ public class SNESAPU extends Device implements jemu.core.device.RegisterBusActiv
 
     // Clamps a value to the signed 16-bit range [-32768, +32767]
     private static int clamp16(int v) {
-        return v > 32767 ? 32767
-                : v < -32768 ? -32768 : v;
+        return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
     }
 
     // ====================================================================
     //  Public accessors for ARAM (used by the S-DSP to read sample data
     //  and echo buffer contents)
     // ====================================================================
-    /**
-     * Reads a single byte from Audio RAM
-     */
+    /** Reads a single byte from Audio RAM */
     public int readARAM(int address) {
         return aram[address & 0xFFFF] & 0xFF;
     }
 
-    /**
-     * Returns a direct reference to the 64 KB ARAM array
-     */
+    /** Returns a direct reference to the 64 KB ARAM array */
     public byte[] getARAM() {
         return aram;
     }
 
-    /**
-     * Enables or disables debug output on all APU sub-components
-     */
+    /** Enables or disables debug output on all APU sub-components */
     public void setDebug(boolean d) {
         this.debug = d;
         spc.setDebug(d);

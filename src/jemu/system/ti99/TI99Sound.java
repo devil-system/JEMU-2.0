@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      TI-99/4A TMS9919 sound generator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.ti99;
 
 import jemu.core.device.sound.SoundDevice;
@@ -7,9 +17,9 @@ import jemu.core.device.sound.SoundUtil;
 /**
  * TI-99/4A TMS9919 sound generator.
  *
- * This is a cycle-driven Java port of the SN76489 model used by Old-Js99er.
- * The TI version is not interchangeable with the SMS PSG: in particular it
- * uses the TI 15-bit periodic-noise tap and the TI logarithmic output table.
+ * <p>This is a cycle-driven Java port of the SN76489 model used by Old-Js99er. The TI version is
+ * not interchangeable with the SMS PSG: in particular it uses the TI 15-bit periodic-noise tap and
+ * the TI logarithmic output table.
  */
 public class TI99Sound extends SoundDevice {
     private static final int CPU_CLOCK = 3_000_000;
@@ -27,7 +37,7 @@ public class TI99Sound extends SoundDevice {
     };
 
     /* TMS9919 register order: tone0, volume0, tone1, volume1,
-       tone2, volume2, noise, volume3. */
+    tone2, volume2, noise, volume3. */
     private final int[] reg = new int[8];
     private final int[] freqCounter = new int[4];
     private final int[] freqPolarity = new int[4];
@@ -49,8 +59,13 @@ public class TI99Sound extends SoundDevice {
         reset();
     }
 
-    public void setSpeech(TI99Speech value) { speech = value; }
-    public void setMuted(boolean value) { muted = value; }
+    public void setSpeech(TI99Speech value) {
+        speech = value;
+    }
+
+    public void setMuted(boolean value) {
+        muted = value;
+    }
 
     @Override
     public void reset() {
@@ -61,15 +76,15 @@ public class TI99Sound extends SoundDevice {
     }
 
     /**
-     * Match the F18A's GROM-clock controlled PSG clock divider. Old-Js99er
-     * treats D6 as the un-divided 3.579545 MHz clock and all other values as
-     * a divider relative to 112.
+     * Match the F18A's GROM-clock controlled PSG clock divider. Old-Js99er treats D6 as the
+     * un-divided 3.579545 MHz clock and all other values as a divider relative to 112.
      */
     public void setGROMClock(int gromClock) {
         gromClock &= 0xff;
-        chipClock = gromClock == 0xd6
-                ? CHIP_CLOCK
-                : (int) Math.round(CHIP_CLOCK * 112.0 / Math.max(1, gromClock));
+        chipClock =
+                gromClock == 0xd6
+                        ? CHIP_CLOCK
+                        : (int) Math.round(CHIP_CLOCK * 112.0 / Math.max(1, gromClock));
         initialisePsg(chipClock);
         clockFrac = 0;
     }
@@ -100,7 +115,9 @@ public class TI99Sound extends SoundDevice {
     }
 
     @Override
-    public void cycle() { cycle(1); }
+    public void cycle() {
+        cycle(1);
+    }
 
     /** Write one TMS9919 latch/data byte. */
     public void write(int value) {
@@ -163,8 +180,9 @@ public class TI99Sound extends SoundDevice {
             if (counter <= 0) {
                 int tone = Math.max(1, reg[i << 1]);
                 if (tone > 6) {
-                    long numerator = ((long) clockCyclesScaled - clockFrac
-                            + (2L << SCALE) * counter) << SCALE;
+                    long numerator =
+                            ((long) clockCyclesScaled - clockFrac + (2L << SCALE) * counter)
+                                    << SCALE;
                     long denominator = Math.max(1, (long) clockCyclesScaled + clockFrac);
                     freqPos[i] = (int) Math.floorDiv(numerator * freqPolarity[i], denominator);
                     freqPolarity[i] = -freqPolarity[i];
@@ -185,14 +203,18 @@ public class TI99Sound extends SoundDevice {
             }
             if (freqPolarity[3] == 1) {
                 if ((reg[6] & 0x04) != 0) {
-                    int feedback = ((noiseShiftReg & FEEDBACK_PATTERN) != 0
-                            && ((noiseShiftReg & FEEDBACK_PATTERN) ^ FEEDBACK_PATTERN) != 0)
-                            ? 1 : 0;
+                    int feedback =
+                            ((noiseShiftReg & FEEDBACK_PATTERN) != 0
+                                            && ((noiseShiftReg & FEEDBACK_PATTERN)
+                                                            ^ FEEDBACK_PATTERN)
+                                                    != 0)
+                                    ? 1
+                                    : 0;
                     noiseShiftReg = (noiseShiftReg >>> 1) | (feedback << 15);
                 } else {
                     int feedback = noiseShiftReg & 1;
-                    noiseShiftReg = (noiseShiftReg >>> 1)
-                            | (feedback << (PERIODIC_NOISE_CYCLE - 1));
+                    noiseShiftReg =
+                            (noiseShiftReg >>> 1) | (feedback << (PERIODIC_NOISE_CYCLE - 1));
                 }
             }
         }
@@ -207,12 +229,25 @@ public class TI99Sound extends SoundDevice {
         player.writeMono(output);
     }
 
-    public int getTone(int channel) { return reg[(channel % 3) << 1]; }
+    public int getTone(int channel) {
+        return reg[(channel % 3) << 1];
+    }
     /** Returns the raw, inverted TMS9919 volume latch (0=loudest, 15=off). */
-    public int getVolume(int channel) { return reg[(channel & 3) << 1 | 1]; }
-    public int getNoise() { return reg[6] & 7; }
-    public long getWrites() { return writes; }
-    public SoundPlayer getSoundPlayer() { return player; }
+    public int getVolume(int channel) {
+        return reg[(channel & 3) << 1 | 1];
+    }
+
+    public int getNoise() {
+        return reg[6] & 7;
+    }
+
+    public long getWrites() {
+        return writes;
+    }
+
+    public SoundPlayer getSoundPlayer() {
+        return player;
+    }
 
     public void dispose() {
         if (player != null) {

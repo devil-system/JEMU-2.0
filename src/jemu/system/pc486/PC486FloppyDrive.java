@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Models a floppy drive and mounted disk media for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import jemu.core.device.storage.floppy.DiscImage;
@@ -76,8 +86,7 @@ final class PC486FloppyDrive extends Drive {
 
         @Override
         public int getSectorCount(int cylinder, int head) {
-            return cylinder >= 0 && cylinder < tracks && head >= 0 && head < heads
-                    ? sectors : 0;
+            return cylinder >= 0 && cylinder < tracks && head >= 0 && head < heads ? sectors : 0;
         }
 
         @Override
@@ -85,7 +94,7 @@ final class PC486FloppyDrive extends Drive {
             if (getSectorCount(cylinder, head) == 0 || index < 0 || index >= sectors) {
                 return null;
             }
-            return new int[] { cylinder, head, index + 1, 2 };
+            return new int[] {cylinder, head, index + 1, 2};
         }
 
         @Override
@@ -100,18 +109,24 @@ final class PC486FloppyDrive extends Drive {
         }
 
         @Override
-        public void writeSector(int cylinder, int head, int c, int h, int r, int n,
-                byte[] sectorData) {
+        public void writeSector(
+                int cylinder, int head, int c, int h, int r, int n, byte[] sectorData) {
             int offset = sectorOffset(cylinder, head, c, h, r, n);
             if (offset >= 0 && sectorData != null) {
-                System.arraycopy(sectorData, 0, data, offset,
-                        Math.min(512, sectorData.length));
+                System.arraycopy(sectorData, 0, data, offset, Math.min(512, sectorData.length));
             }
         }
 
         private int sectorOffset(int cylinder, int head, int c, int h, int r, int n) {
-            if (n != 2 || cylinder != c || head != h || r < 1 || r > sectors
-                    || cylinder < 0 || cylinder >= tracks || head < 0 || head >= heads) {
+            if (n != 2
+                    || cylinder != c
+                    || head != h
+                    || r < 1
+                    || r > sectors
+                    || cylinder < 0
+                    || cylinder >= tracks
+                    || head < 0
+                    || head >= heads) {
                 return -1;
             }
             int offset = ((cylinder * heads + head) * sectors + (r - 1)) * 512;
@@ -120,17 +135,25 @@ final class PC486FloppyDrive extends Drive {
 
         private static int[] geometryFor(int length) {
             switch (length) {
-                case 163840:  return new int[] { 40, 1, 8 };
-                case 184320:  return new int[] { 40, 1, 9 };
-                case 327680:  return new int[] { 40, 2, 8 };
-                case 368640:  return new int[] { 40, 2, 9 };
-                case 737280:  return new int[] { 80, 2, 9 };
-                case 1228800: return new int[] { 80, 2, 15 };
-                case 1474560: return new int[] { 80, 2, 18 };
-                case 2949120: return new int[] { 80, 2, 36 };
+                case 163840:
+                    return new int[] {40, 1, 8};
+                case 184320:
+                    return new int[] {40, 1, 9};
+                case 327680:
+                    return new int[] {40, 2, 8};
+                case 368640:
+                    return new int[] {40, 2, 9};
+                case 737280:
+                    return new int[] {80, 2, 9};
+                case 1228800:
+                    return new int[] {80, 2, 15};
+                case 1474560:
+                    return new int[] {80, 2, 18};
+                case 2949120:
+                    return new int[] {80, 2, 36};
                 default:
                     int sectors = Math.max(1, length / (80 * 2 * 512));
-                    return new int[] { 80, 2, sectors };
+                    return new int[] {80, 2, sectors};
             }
         }
     }

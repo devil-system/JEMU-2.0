@@ -1,11 +1,18 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      MSX disk image format handler.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx;
 
 import jemu.core.device.storage.floppy.*;
 
-/**
- * MSX disk image format handler.
- * Supports standard MSX disk formats.
- */
+/** MSX disk image format handler. Supports standard MSX disk formats. */
 public class MSXDiscImage extends DiscImage {
 
     protected byte[] data;
@@ -30,19 +37,26 @@ public class MSXDiscImage extends DiscImage {
         int mediaDesc = (size > 21) ? (data[21] & 0xFF) : 0;
 
         // Also check if it looks like a valid boot sector
-        boolean validBoot = (size >= 512) && 
-            (data[0] == (byte)0xEB || data[0] == (byte)0xE9 || 
-             (data[0] == (byte)0x00 && mediaDesc >= 0xF8));
+        boolean validBoot =
+                (size >= 512)
+                        && (data[0] == (byte) 0xEB
+                                || data[0] == (byte) 0xE9
+                                || (data[0] == (byte) 0x00 && mediaDesc >= 0xF8));
 
         if (validBoot && mediaDesc >= 0xF8) {
             // Read geometry from BPB (BIOS Parameter Block)
-            int bpbBytesPerSector = (size >= 12) ? ((data[11] & 0xFF) | ((data[12] & 0xFF) << 8)) : 512;
-            int bpbSectorsPerTrack = (size >= 25) ? ((data[24] & 0xFF) | ((data[25] & 0xFF) << 8)) : 0;
+            int bpbBytesPerSector =
+                    (size >= 12) ? ((data[11] & 0xFF) | ((data[12] & 0xFF) << 8)) : 512;
+            int bpbSectorsPerTrack =
+                    (size >= 25) ? ((data[24] & 0xFF) | ((data[25] & 0xFF) << 8)) : 0;
             int bpbHeads = (size >= 27) ? ((data[26] & 0xFF) | ((data[27] & 0xFF) << 8)) : 0;
             int bpbTotalSectors = (size >= 20) ? ((data[19] & 0xFF) | ((data[20] & 0xFF) << 8)) : 0;
 
-            if (bpbBytesPerSector == 512 && bpbSectorsPerTrack > 0 && 
-                bpbSectorsPerTrack <= 18 && bpbHeads > 0 && bpbHeads <= 2) {
+            if (bpbBytesPerSector == 512
+                    && bpbSectorsPerTrack > 0
+                    && bpbSectorsPerTrack <= 18
+                    && bpbHeads > 0
+                    && bpbHeads <= 2) {
                 // Use BPB geometry
                 bytesPerSector = bpbBytesPerSector;
                 sectorsPerTrack = bpbSectorsPerTrack;
@@ -53,9 +67,17 @@ public class MSXDiscImage extends DiscImage {
                     tracks = size / (sectorsPerTrack * sides * bytesPerSector);
                 }
 
-                System.out.println("Disk BPB: " + tracks + "T " + sides + "S " + 
-                    sectorsPerTrack + "SPT media=0x" + Integer.toHexString(mediaDesc) +
-                    " totalSectors=" + bpbTotalSectors);
+                System.out.println(
+                        "Disk BPB: "
+                                + tracks
+                                + "T "
+                                + sides
+                                + "S "
+                                + sectorsPerTrack
+                                + "SPT media=0x"
+                                + Integer.toHexString(mediaDesc)
+                                + " totalSectors="
+                                + bpbTotalSectors);
             } else {
                 // BPB looks invalid, use media descriptor
                 applyMediaDescriptor(mediaDesc);
@@ -71,28 +93,76 @@ public class MSXDiscImage extends DiscImage {
         // Final validation
         int expectedSize = tracks * sides * sectorsPerTrack * bytesPerSector;
         if (expectedSize != size && expectedSize > 0) {
-            System.out.println("Disk size mismatch: expected " + expectedSize + 
-                " got " + size + ", adjusting tracks");
+            System.out.println(
+                    "Disk size mismatch: expected "
+                            + expectedSize
+                            + " got "
+                            + size
+                            + ", adjusting tracks");
             tracks = size / (sides * sectorsPerTrack * bytesPerSector);
             if (tracks <= 0) tracks = 1;
         }
 
-        System.out.println("Disk format: " + tracks + " tracks, " + sides +
-            " sides, " + sectorsPerTrack + " sectors/track" +
-            " (" + (tracks * sides * sectorsPerTrack * bytesPerSector / 1024) + "KB)");
+        System.out.println(
+                "Disk format: "
+                        + tracks
+                        + " tracks, "
+                        + sides
+                        + " sides, "
+                        + sectorsPerTrack
+                        + " sectors/track"
+                        + " ("
+                        + (tracks * sides * sectorsPerTrack * bytesPerSector / 1024)
+                        + "KB)");
     }
 
     protected void applyMediaDescriptor(int mediaDesc) {
         switch (mediaDesc) {
-            case 0xF8: tracks = 80; sides = 1; sectorsPerTrack = 9; break;
-            case 0xF9: tracks = 80; sides = 2; sectorsPerTrack = 9; break;
-            case 0xFA: tracks = 80; sides = 1; sectorsPerTrack = 8; break;
-            case 0xFB: tracks = 80; sides = 2; sectorsPerTrack = 8; break;
-            case 0xFC: tracks = 40; sides = 1; sectorsPerTrack = 9; break;
-            case 0xFD: tracks = 40; sides = 2; sectorsPerTrack = 9; break;
-            case 0xFE: tracks = 40; sides = 1; sectorsPerTrack = 8; break;
-            case 0xFF: tracks = 40; sides = 2; sectorsPerTrack = 8; break;
-            default:   tracks = 80; sides = 2; sectorsPerTrack = 9; break;
+            case 0xF8:
+                tracks = 80;
+                sides = 1;
+                sectorsPerTrack = 9;
+                break;
+            case 0xF9:
+                tracks = 80;
+                sides = 2;
+                sectorsPerTrack = 9;
+                break;
+            case 0xFA:
+                tracks = 80;
+                sides = 1;
+                sectorsPerTrack = 8;
+                break;
+            case 0xFB:
+                tracks = 80;
+                sides = 2;
+                sectorsPerTrack = 8;
+                break;
+            case 0xFC:
+                tracks = 40;
+                sides = 1;
+                sectorsPerTrack = 9;
+                break;
+            case 0xFD:
+                tracks = 40;
+                sides = 2;
+                sectorsPerTrack = 9;
+                break;
+            case 0xFE:
+                tracks = 40;
+                sides = 1;
+                sectorsPerTrack = 8;
+                break;
+            case 0xFF:
+                tracks = 40;
+                sides = 2;
+                sectorsPerTrack = 8;
+                break;
+            default:
+                tracks = 80;
+                sides = 2;
+                sectorsPerTrack = 9;
+                break;
         }
     }
 
@@ -105,18 +175,59 @@ public class MSXDiscImage extends DiscImage {
 
     protected void detectBySize(int size) {
         switch (size) {
-            case 737280: tracks = 80; sides = 2; sectorsPerTrack = 9; break;
-            case 368640: tracks = 80; sides = 1; sectorsPerTrack = 9; break;
-            case 655360: tracks = 80; sides = 2; sectorsPerTrack = 8; break;
-            case 327680: tracks = 80; sides = 1; sectorsPerTrack = 8; break;
-            case 360448: tracks = 80; sides = 2; sectorsPerTrack = 9; break; // 360KB variant
-            case 184320: tracks = 40; sides = 1; sectorsPerTrack = 9; break;
-            case 163840: tracks = 40; sides = 1; sectorsPerTrack = 8; break;
+            case 737280:
+                tracks = 80;
+                sides = 2;
+                sectorsPerTrack = 9;
+                break;
+            case 368640:
+                tracks = 80;
+                sides = 1;
+                sectorsPerTrack = 9;
+                break;
+            case 655360:
+                tracks = 80;
+                sides = 2;
+                sectorsPerTrack = 8;
+                break;
+            case 327680:
+                tracks = 80;
+                sides = 1;
+                sectorsPerTrack = 8;
+                break;
+            case 360448:
+                tracks = 80;
+                sides = 2;
+                sectorsPerTrack = 9;
+                break; // 360KB variant
+            case 184320:
+                tracks = 40;
+                sides = 1;
+                sectorsPerTrack = 9;
+                break;
+            case 163840:
+                tracks = 40;
+                sides = 1;
+                sectorsPerTrack = 8;
+                break;
             default:
-                if (size >= 737280)      { tracks = 80; sides = 2; sectorsPerTrack = 9; }
-                else if (size >= 368640) { tracks = 80; sides = 1; sectorsPerTrack = 9; }
-                else if (size >= 327680) { tracks = 40; sides = 2; sectorsPerTrack = 8; }
-                else                     { tracks = 40; sides = 1; sectorsPerTrack = 9; }
+                if (size >= 737280) {
+                    tracks = 80;
+                    sides = 2;
+                    sectorsPerTrack = 9;
+                } else if (size >= 368640) {
+                    tracks = 80;
+                    sides = 1;
+                    sectorsPerTrack = 9;
+                } else if (size >= 327680) {
+                    tracks = 40;
+                    sides = 2;
+                    sectorsPerTrack = 8;
+                } else {
+                    tracks = 40;
+                    sides = 1;
+                    sectorsPerTrack = 9;
+                }
 
                 int totalSectors = size / bytesPerSector;
                 int sectorsPerCyl = sectorsPerTrack * sides;
@@ -137,7 +248,7 @@ public class MSXDiscImage extends DiscImage {
 
     @Override
     public int[] getSectorID(int cylinder, int head, int index) {
-        return new int[]{cylinder, head, index + 1, 2};
+        return new int[] {cylinder, head, index + 1, 2};
     }
 
     @Override
@@ -146,7 +257,7 @@ public class MSXDiscImage extends DiscImage {
 
         // For single-sided disks, force head to 0
         if (sides == 1) head = 0;
-        
+
         if (head < 0 || head >= sides) return null;
         if (r < 1 || r > sectorsPerTrack) return null;
 
@@ -178,9 +289,23 @@ public class MSXDiscImage extends DiscImage {
         return trackNum * trackSize + sectorOffset;
     }
 
-    public byte[] getData() { return data; }
-    public int getTracks() { return tracks; }
-    public int getSides() { return sides; }
-    public int getSectorsPerTrack() { return sectorsPerTrack; }
-    public int getTotalSectors() { return tracks * sides * sectorsPerTrack; }
+    public byte[] getData() {
+        return data;
+    }
+
+    public int getTracks() {
+        return tracks;
+    }
+
+    public int getSides() {
+        return sides;
+    }
+
+    public int getSectorsPerTrack() {
+        return sectorsPerTrack;
+    }
+
+    public int getTotalSectors() {
+        return tracks * sides * sectorsPerTrack;
+    }
 }

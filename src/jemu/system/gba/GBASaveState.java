@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Reflection-backed GBA save state.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gba;
 
 import java.io.BufferedInputStream;
@@ -22,10 +32,9 @@ import java.util.Set;
 /**
  * Reflection-backed GBA save state.
  *
- * The GBA classes are deliberately plain emulator components rather than
- * serializable data models. This snapshotter stores only primitive state and
- * primitive arrays, while skipping wiring references such as Memory, Display,
- * SoundPlayer and parent Computer links.
+ * <p>The GBA classes are deliberately plain emulator components rather than serializable data
+ * models. This snapshotter stores only primitive state and primitive arrays, while skipping wiring
+ * references such as Memory, Display, SoundPlayer and parent Computer links.
  */
 public class GBASaveState {
 
@@ -50,7 +59,12 @@ public class GBASaveState {
         addSection("gba", gba, skip("debugLog", "debugLogFile", "romData", "biosData"));
         addSection("cpu", gba.getProcessor(), skip("memory", "gbaMemory"));
         GBAMemory memory = (GBAMemory) gba.getMemory();
-        addSection("memory", memory, skip("bios", "rom", "cpu", "ppu", "apu", "timer", "joypad", "dma", "gba", "io", "backup"));
+        addSection(
+                "memory",
+                memory,
+                skip(
+                        "bios", "rom", "cpu", "ppu", "apu", "timer", "joypad", "dma", "gba", "io",
+                        "backup"));
         addSection("io", memory.getIO(), skip("memory"));
         addSection("backup", memory.getBackup(), skip());
         addSection("timer", gba.getTimer(), skip("memory"));
@@ -92,7 +106,8 @@ public class GBASaveState {
         if (parent != null && !parent.exists()) {
             parent.mkdirs();
         }
-        DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(file)));
+        DataOutputStream out =
+                new DataOutputStream(new BufferedOutputStream(new FileOutputStream(file)));
         try {
             out.writeInt(MAGIC);
             out.writeInt(VERSION);
@@ -106,7 +121,8 @@ public class GBASaveState {
     }
 
     public static GBASaveState loadFromFile(String path) throws IOException {
-        DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(path)));
+        DataInputStream in =
+                new DataInputStream(new BufferedInputStream(new FileInputStream(path)));
         try {
             int magic = in.readInt();
             if (magic != MAGIC) {
@@ -134,7 +150,8 @@ public class GBASaveState {
         }
     }
 
-    private void restorePrivateSection(Map<String, Section> byName, String sectionName, Object owner, String fieldName)
+    private void restorePrivateSection(
+            Map<String, Section> byName, String sectionName, Object owner, String fieldName)
             throws IOException {
         Object child = getPrivateObject(owner, fieldName);
         if (child != null) {
@@ -170,7 +187,8 @@ public class GBASaveState {
         sections.add(section);
     }
 
-    private void restoreSection(Map<String, Section> byName, String name, Object target) throws IOException {
+    private void restoreSection(Map<String, Section> byName, String name, Object target)
+            throws IOException {
         Section section = byName.get(name);
         if (section == null || target == null) {
             return;
@@ -206,7 +224,8 @@ public class GBASaveState {
             }
             if (type.isEnum()) {
                 Object enumValue = field.get(object);
-                return new FieldValue(key, T_ENUM, enumValue == null ? null : ((Enum<?>) enumValue).name());
+                return new FieldValue(
+                        key, T_ENUM, enumValue == null ? null : ((Enum<?>) enumValue).name());
             }
             if (type == byte[].class) {
                 byte[] data = (byte[]) field.get(object);
@@ -265,7 +284,8 @@ public class GBASaveState {
         }
     }
 
-    private static void restoreByteArray(Field field, Object target, byte[] saved) throws Exception {
+    private static void restoreByteArray(Field field, Object target, byte[] saved)
+            throws Exception {
         if (saved == null) {
             if (!Modifier.isFinal(field.getModifiers())) field.set(target, null);
             return;
@@ -291,7 +311,8 @@ public class GBASaveState {
         }
     }
 
-    private static void restoreBooleanArray(Field field, Object target, boolean[] saved) throws Exception {
+    private static void restoreBooleanArray(Field field, Object target, boolean[] saved)
+            throws Exception {
         if (saved == null) {
             if (!Modifier.isFinal(field.getModifiers())) field.set(target, null);
             return;
@@ -313,7 +334,12 @@ public class GBASaveState {
         if (current != null) {
             for (int i = 0; i < Math.min(saved.length, current.length); i++) {
                 if (saved[i] != null && current[i] != null) {
-                    System.arraycopy(saved[i], 0, current[i], 0, Math.min(saved[i].length, current[i].length));
+                    System.arraycopy(
+                            saved[i],
+                            0,
+                            current[i],
+                            0,
+                            Math.min(saved[i].length, current[i].length));
                 }
             }
         } else if (!Modifier.isFinal(field.getModifiers())) {
@@ -330,7 +356,12 @@ public class GBASaveState {
         if (current != null) {
             for (int i = 0; i < Math.min(saved.length, current.length); i++) {
                 if (saved[i] != null && current[i] != null) {
-                    System.arraycopy(saved[i], 0, current[i], 0, Math.min(saved[i].length, current[i].length));
+                    System.arraycopy(
+                            saved[i],
+                            0,
+                            current[i],
+                            0,
+                            Math.min(saved[i].length, current[i].length));
                 }
             }
         } else if (!Modifier.isFinal(field.getModifiers())) {
@@ -355,25 +386,27 @@ public class GBASaveState {
             }
             current = current.getSuperclass();
         }
-        Collections.sort(fields, new Comparator<Field>() {
-            public int compare(Field a, Field b) {
-                return fieldKey(a).compareTo(fieldKey(b));
-            }
-        });
+        Collections.sort(
+                fields,
+                new Comparator<Field>() {
+                    public int compare(Field a, Field b) {
+                        return fieldKey(a).compareTo(fieldKey(b));
+                    }
+                });
         return fields;
     }
 
     private static boolean isSupported(Class<?> type) {
         return type == Integer.TYPE
-            || type == Long.TYPE
-            || type == Boolean.TYPE
-            || type == String.class
-            || type.isEnum()
-            || type == byte[].class
-            || type == int[].class
-            || type == boolean[].class
-            || type == byte[][].class
-            || type == int[][].class;
+                || type == Long.TYPE
+                || type == Boolean.TYPE
+                || type == String.class
+                || type.isEnum()
+                || type == byte[].class
+                || type == int[].class
+                || type == boolean[].class
+                || type == byte[][].class
+                || type == int[][].class;
     }
 
     private static Field findField(Class<?> type, String name) {

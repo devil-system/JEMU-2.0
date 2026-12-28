@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation of the Oric-1 / Oric Atmos, integrated into JEMU.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.oric;
 
 import java.awt.Dimension;
@@ -23,28 +33,25 @@ import jemu.util.diss.Diss6502;
 /**
  * Emulation of the Oric-1 / Oric Atmos, integrated into JEMU.
  *
- * <p>
- * The machine is a 1 MHz MOS 6502 with a 64 K address space, an HCS10017 ULA
- * video chip, a 6522 VIA for keyboard/timers, an AY-3-8912 sound chip and a
- * Microdisc WD1793 floppy controller. The CPU core, the AY-3-8910 PSG, the
- * display and the sound pipeline are all JEMU components; the Oric-specific
- * memory map, ULA, VIA, keyboard and tape logic live in this package.</p>
+ * <p>The machine is a 1 MHz MOS 6502 with a 64 K address space, an HCS10017 ULA video chip, a 6522
+ * VIA for keyboard/timers, an AY-3-8912 sound chip and a Microdisc WD1793 floppy controller. The
+ * CPU core, the AY-3-8910 PSG, the display and the sound pipeline are all JEMU components; the
+ * Oric-specific memory map, ULA, VIA, keyboard and tape logic live in this package.
  *
- * <p>
- * Two ROMs are required for a booting machine:</p>
+ * <p>Two ROMs are required for a booting machine:
+ *
  * <ul>
- * <li><code>system/oric/rom/basic11.rom</code> (16 K, Oric Atmos BASIC
- * 1.1)</li>
- * <li><code>system/oric/rom/basic10.rom</code> (16 K, Oric-1 BASIC 1.0)</li>
+ *   <li><code>system/oric/rom/basic11.rom</code> (16 K, Oric Atmos BASIC 1.1)
+ *   <li><code>system/oric/rom/basic10.rom</code> (16 K, Oric-1 BASIC 1.0)
  * </ul>
- * <p>
- * The Microdisc ROM (8 K) is optional. If a ROM is missing the machine still
- * starts with RAM only and reports the situation in the console.</p>
+ *
+ * <p>The Microdisc ROM (8 K) is optional. If a ROM is missing the machine still starts with RAM
+ * only and reports the situation in the console.
  */
 public class Oric extends Computer {
 
-    protected static final Dimension FULL_DISPLAY_SIZE = new Dimension(
-            OricUla.DISPLAY_WIDTH, OricUla.DISPLAY_HEIGHT);
+    protected static final Dimension FULL_DISPLAY_SIZE =
+            new Dimension(OricUla.DISPLAY_WIDTH, OricUla.DISPLAY_HEIGHT);
     protected static final int CYCLES_PER_SECOND = 1000000;
     protected static final int AUDIO_TEST = 0x40000000;
 
@@ -65,13 +72,14 @@ public class Oric extends Computer {
     protected OricMachineType machineType = OricMachineType.PAL;
     protected boolean isWarp = false;
 
-    private String romFileName = "basic11.rom";   // Oric Atmos default
+    private String romFileName = "basic11.rom"; // Oric Atmos default
 
     public Oric(String name) {
         super(name);
         setBasePath("oric");
 
-        if (name.toLowerCase().contains("oric1") || name.toLowerCase().contains("oric-1")
+        if (name.toLowerCase().contains("oric1")
+                || name.toLowerCase().contains("oric-1")
                 || name.toLowerCase().contains("basic10")) {
             machineType = OricMachineType.PAL;
             romFileName = "basic10.rom";
@@ -106,8 +114,11 @@ public class Oric extends Computer {
         if (basic != null && basic.length >= 0x4000) {
             memory.setBasicRom(basic);
         } else {
-            System.out.println("Oric: BASIC ROM '" + romFileName + "' not found - "
-                    + "place it in system/oric/rom/. RAM-only boot.");
+            System.out.println(
+                    "Oric: BASIC ROM '"
+                            + romFileName
+                            + "' not found - "
+                            + "place it in system/oric/rom/. RAM-only boot.");
         }
         byte[] micro = loadRomBytes("microdisc.rom");
         if (micro == null) {
@@ -121,21 +132,28 @@ public class Oric extends Computer {
         setTimer(psg.getSoundPlayer());
         super.initialise();
         psg.getSoundPlayer().play();
-//        display.setScaledDisplay(true);
-//        display.setUseFakeBorder(true);
+        //        display.setScaledDisplay(true);
+        //        display.setUseFakeBorder(true);
     }
 
-    /**
-     * Looks for a ROM in the jemu rom directory and a few other common spots.
-     */
+    /** Looks for a ROM in the jemu rom directory and a few other common spots. */
     private byte[] loadRomBytes(String fileName) {
         String[] candidates = {
             romPath + fileName,
             "jemu/" + romPath + fileName,
             romPath + fileName.replace(".rom", ".ROM"),
             "system/oric/rom/" + fileName,
-            File.separator + "home" + File.separator + "user" + File.separator
-            + "jemu" + File.separator + "jemu" + File.separator + romPath + fileName
+            File.separator
+                    + "home"
+                    + File.separator
+                    + "user"
+                    + File.separator
+                    + "jemu"
+                    + File.separator
+                    + "jemu"
+                    + File.separator
+                    + romPath
+                    + fileName
         };
         for (String candidate : candidates) {
             try {
@@ -143,8 +161,7 @@ public class Oric extends Computer {
                 if (f.isFile()) {
                     return readFile(f);
                 }
-                InputStream is = jemu.util.RomFiles.open(
-                        candidate.replace('\\', '/'));
+                InputStream is = jemu.util.RomFiles.open(candidate.replace('\\', '/'));
                 if (is != null) {
                     try {
                         return readStream(is);
@@ -271,8 +288,7 @@ public class Oric extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public int getBorderColor() {
@@ -326,14 +342,15 @@ public class Oric extends Computer {
                 diskPresent = false;
                 memory.resetRamToPowerOnPattern();
                 tape.loadTape(data);
-                reset();       // new media is a cold boot; F12 remains a warm reset
+                reset(); // new media is a cold boot; F12 remains a warm reset
             } else if (lower.endsWith(".dsk")) {
                 disk.Eject();
-                System.out.println("Oric: loading Microdisc disk " + name + " (" + data.length + " bytes)");
+                System.out.println(
+                        "Oric: loading Microdisc disk " + name + " (" + data.length + " bytes)");
                 memory.resetRamToPowerOnPattern();
                 disk.insertDisk(new File(name).getName(), data);
                 diskPresent = true;
-                reset();      // re-boot so the Microdisc ROM (and its reset vector) is used
+                reset(); // re-boot so the Microdisc ROM (and its reset vector) is used
             } else {
                 System.out.println("Oric: unknown file type: " + name);
             }
@@ -346,7 +363,8 @@ public class Oric extends Computer {
     public List<jemu.core.device.FileDescriptor> getFiles() {
         // Scan only the user-facing "file/" directory (not "rom/", which holds
         // the system ROMs).  Only loadable software (.tap / .dsk) is offered.
-        List<jemu.core.device.FileDescriptor> result = new ArrayList<jemu.core.device.FileDescriptor>();
+        List<jemu.core.device.FileDescriptor> result =
+                new ArrayList<jemu.core.device.FileDescriptor>();
         String base = getFilePath();
         if (base != null) {
             addDirectoryFiles(result, base);
@@ -359,7 +377,7 @@ public class Oric extends Computer {
 
     @Override
     public Drive[] getFloppyDrives() {
-        return new Drive[] { disk };
+        return new Drive[] {disk};
     }
 
     private void addDirectoryFiles(List<jemu.core.device.FileDescriptor> target, String dir) {
@@ -371,11 +389,13 @@ public class Oric extends Computer {
         if (files == null) {
             return;
         }
-        Arrays.sort(files, new Comparator<File>() {
-            public int compare(File a, File b) {
-                return a.getName().compareToIgnoreCase(b.getName());
-            }
-        });
+        Arrays.sort(
+                files,
+                new Comparator<File>() {
+                    public int compare(File a, File b) {
+                        return a.getName().compareToIgnoreCase(b.getName());
+                    }
+                });
         for (File f : files) {
             if (!f.isFile()) {
                 continue;
@@ -390,7 +410,8 @@ public class Oric extends Computer {
             String baseName = (dot != -1) ? name.substring(0, dot) : name;
             String ext = (dot != -1) ? name.substring(dot + 1).toLowerCase() : "";
             // Human-readable description, matching the base mechanism's style.
-            String description = baseName.replace(',', ' ').trim() + (ext.isEmpty() ? "" : " [" + ext + "]");
+            String description =
+                    baseName.replace(',', ' ').trim() + (ext.isEmpty() ? "" : " [" + ext + "]");
             String instructions = isDisk ? "Oric Microdisc disk image" : "Oric tape file";
             target.add(new jemu.core.device.FileDescriptor(description, name, instructions));
         }
@@ -420,9 +441,7 @@ public class Oric extends Computer {
         return disk;
     }
 
-    /**
-     * Convenience for tests / tools: drive the ULA through a full frame.
-     */
+    /** Convenience for tests / tools: drive the ULA through a full frame. */
     public boolean advanceFrame() {
         boolean done = false;
         for (int i = 0; i < 40000 && !done; i++) {
@@ -431,9 +450,11 @@ public class Oric extends Computer {
         return done;
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,()->getTape().isLoaded(),"tap")
-            .transport(null,null,()->getTape().rewind(),()->getTape().eject())
-            .progress(()->getTape().getProgress()).status(()->"ROM-controlled instant cassette reader; use CLOAD");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, () -> getTape().isLoaded(), "tap")
+                .transport(null, null, () -> getTape().rewind(), () -> getTape().eject())
+                .progress(() -> getTape().getProgress())
+                .status(() -> "ROM-controlled instant cassette reader; use CLOAD");
     }
 }

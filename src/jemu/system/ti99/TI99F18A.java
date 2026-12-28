@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Optional F18A enhanced VDP, modelled after Old-Js99er's F18A core.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.ti99;
 
 import java.awt.Dimension;
@@ -33,10 +43,11 @@ public final class TI99F18A extends TI99VDP {
         int[] result = new int[PALETTE_12BIT.length];
         for (int i = 0; i < result.length; i++) {
             String c = PALETTE_12BIT[i];
-            result[i] = 0xff000000
-                    | (Character.digit(c.charAt(0), 16) * 17 << 16)
-                    | (Character.digit(c.charAt(1), 16) * 17 << 8)
-                    | (Character.digit(c.charAt(2), 16) * 17);
+            result[i] =
+                    0xff000000
+                            | (Character.digit(c.charAt(0), 16) * 17 << 16)
+                            | (Character.digit(c.charAt(1), 16) * 17 << 8)
+                            | (Character.digit(c.charAt(2), 16) * 17);
         }
         return result;
     }
@@ -119,7 +130,9 @@ public final class TI99F18A extends TI99VDP {
     }
 
     /** Connect the F18A register-58 clock divider to the console PSG. */
-    public void setSound(TI99Sound value) { sound = value; }
+    public void setSound(TI99Sound value) {
+        sound = value;
+    }
 
     @Override
     public Dimension getDisplaySize(boolean large) {
@@ -176,7 +189,9 @@ public final class TI99F18A extends TI99VDP {
         gpu.resetGpu();
     }
 
-    private static long nowMillis() { return System.nanoTime() / 1_000_000L; }
+    private static long nowMillis() {
+        return System.nanoTime() / 1_000_000L;
+    }
 
     private void resetRegs() {
         Arrays.fill(registers, 0);
@@ -211,7 +226,9 @@ public final class TI99F18A extends TI99VDP {
     }
 
     @Override
-    public int getRegister(int index) { return registers[index & 63]; }
+    public int getRegister(int index) {
+        return registers[index & 63];
+    }
 
     @Override
     public void writeAddress(int value) {
@@ -254,14 +271,20 @@ public final class TI99F18A extends TI99VDP {
                 updateMode();
                 break;
             case 2:
-                nameTable = (registers[2] & (screenMode != MODE_TEXT_80 || unlocked ? 0x0f : 0x0c)) << 10;
+                nameTable =
+                        (registers[2] & (screenMode != MODE_TEXT_80 || unlocked ? 0x0f : 0x0c))
+                                << 10;
                 break;
             case 3:
-                colorTable = screenMode == MODE_BITMAP ? (registers[3] & 0x80) << 6 : registers[3] << 6;
+                colorTable =
+                        screenMode == MODE_BITMAP ? (registers[3] & 0x80) << 6 : registers[3] << 6;
                 updateTableMasks();
                 break;
             case 4:
-                patternTable = screenMode == MODE_BITMAP ? (registers[4] & 4) << 11 : (registers[4] & 7) << 11;
+                patternTable =
+                        screenMode == MODE_BITMAP
+                                ? (registers[4] & 4) << 11
+                                : (registers[4] & 7) << 11;
                 updateTableMasks();
                 break;
             case 5:
@@ -291,10 +314,18 @@ public final class TI99F18A extends TI99VDP {
                 tilePaletteSelect = (registers[24] & 3) << 4;
                 tilePaletteSelect2 = (registers[24] & 0x0c) << 2;
                 break;
-            case 25: hScroll2 = registers[25]; break;
-            case 26: vScroll2 = registers[26]; break;
-            case 27: hScroll1 = registers[27]; break;
-            case 28: vScroll1 = registers[28]; break;
+            case 25:
+                hScroll2 = registers[25];
+                break;
+            case 26:
+                vScroll2 = registers[26];
+                break;
+            case 27:
+                hScroll1 = registers[27];
+                break;
+            case 28:
+                vScroll1 = registers[28];
+                break;
             case 29:
                 hPageSize1 = (registers[29] & 2) << 9;
                 vPageSize1 = (registers[29] & 1) << 11;
@@ -315,11 +346,21 @@ public final class TI99F18A extends TI99VDP {
                 bitmapFat = (registers[31] & 0x10) != 0;
                 bitmapPaletteSelect = (registers[31] & (bitmapFat ? 0x0c : 0x0f)) << 2;
                 break;
-            case 32: bitmapBaseAddr = registers[32] << 6; break;
-            case 33: bitmapX = registers[33]; break;
-            case 34: bitmapY = registers[34]; break;
-            case 35: bitmapWidth = registers[35] == 0 ? 256 : registers[35]; break;
-            case 36: bitmapHeight = registers[36]; break;
+            case 32:
+                bitmapBaseAddr = registers[32] << 6;
+                break;
+            case 33:
+                bitmapX = registers[33];
+                break;
+            case 34:
+                bitmapY = registers[34];
+                break;
+            case 35:
+                bitmapWidth = registers[35] == 0 ? 256 : registers[35];
+                break;
+            case 36:
+                bitmapHeight = registers[36];
+                break;
             case 47:
                 paletteMode = (registers[47] & 0x80) != 0;
                 paletteIncrement = (registers[47] & 0x40) != 0;
@@ -351,7 +392,9 @@ public final class TI99F18A extends TI99VDP {
                 ecmPositionAttributes = (registers[50] & 2) != 0;
                 tileMap2AlwaysOnTop = (registers[50] & 1) == 0;
                 break;
-            case 51: maxSprites = registers[51] & 0x3f; break;
+            case 51:
+                maxSprites = registers[51] & 0x3f;
+                break;
             case 54:
                 gpuAddressLatch = true;
                 break;
@@ -409,9 +452,15 @@ public final class TI99F18A extends TI99VDP {
         if ((registers[0] & 2) != 0 && (registers[1] & 0x18) == 0) screenMode = MODE_BITMAP;
         else {
             switch ((registers[1] & 0x18) >>> 3) {
-                case 0: screenMode = MODE_GRAPHICS; break;
-                case 1: screenMode = MODE_MULTICOLOR; break;
-                default: screenMode = (registers[0] & 4) == 0 ? MODE_TEXT : MODE_TEXT_80; break;
+                case 0:
+                    screenMode = MODE_GRAPHICS;
+                    break;
+                case 1:
+                    screenMode = MODE_MULTICOLOR;
+                    break;
+                default:
+                    screenMode = (registers[0] & 4) == 0 ? MODE_TEXT : MODE_TEXT_80;
+                    break;
             }
         }
         if (screenMode == MODE_BITMAP) {
@@ -451,10 +500,11 @@ public final class TI99F18A extends TI99VDP {
             paletteByte = value & 15;
             return;
         }
-        colors[paletteIndex] = 0xff000000
-                | (paletteByte * 17 << 16)
-                | ((value >>> 4) * 17 << 8)
-                | ((value & 15) * 17);
+        colors[paletteIndex] =
+                0xff000000
+                        | (paletteByte * 17 << 16)
+                        | ((value >>> 4) * 17 << 8)
+                        | ((value & 15) * 17);
         paletteByte = -1;
         if (paletteIncrement) {
             paletteIndex++;
@@ -480,20 +530,34 @@ public final class TI99F18A extends TI99VDP {
                 status = 0x1f;
                 updateInterrupt();
                 return result;
-            case 1: return 0xe0;
-            case 2: return (gpu.running ? 0x80 : 0) | (vram[0xb000] & 0x7f);
-            case 3: return getCurrentLine();
-            case 4: return (int) ((counterSnap * 1_000_000L) & 0xff);
-            case 5: return (int) (((counterSnap * 1_000_000L) >>> 8) & 3);
-            case 6: return (int) ((counterSnap * 1_000L) & 0xff);
-            case 7: return (int) (((counterSnap * 1_000L) >>> 8) & 3);
-            case 8: return (int) (counterSnap % 1000) & 0xff;
-            case 9: return (int) (((counterSnap % 1000) >>> 8) & 3);
-            case 10: return (int) ((counterSnap / 1000L) & 0xff);
-            case 11: return (int) (((counterSnap / 1000L) >>> 8) & 0xff);
-            case 14: return 0x18;
-            case 15: return registers[15];
-            default: return 0;
+            case 1:
+                return 0xe0;
+            case 2:
+                return (gpu.running ? 0x80 : 0) | (vram[0xb000] & 0x7f);
+            case 3:
+                return getCurrentLine();
+            case 4:
+                return (int) ((counterSnap * 1_000_000L) & 0xff);
+            case 5:
+                return (int) (((counterSnap * 1_000_000L) >>> 8) & 3);
+            case 6:
+                return (int) ((counterSnap * 1_000L) & 0xff);
+            case 7:
+                return (int) (((counterSnap * 1_000L) >>> 8) & 3);
+            case 8:
+                return (int) (counterSnap % 1000) & 0xff;
+            case 9:
+                return (int) (((counterSnap % 1000) >>> 8) & 3);
+            case 10:
+                return (int) ((counterSnap / 1000L) & 0xff);
+            case 11:
+                return (int) (((counterSnap / 1000L) >>> 8) & 0xff);
+            case 14:
+                return 0x18;
+            case 15:
+                return registers[15];
+            default:
+                return 0;
         }
     }
 
@@ -507,9 +571,18 @@ public final class TI99F18A extends TI99VDP {
         int activeHeight = row30Enabled ? 240 : 192;
         return line >= activeHeight || lineCycles >= 2_250_000 ? 1 : 0;
     }
-    int bitmapBaseForGpu() { return bitmapBaseAddr; }
-    int bitmapWidthForGpu() { return bitmapWidth; }
-    void requestRedraw() { /* TI99VDP keeps rendering state private; writes are visible on the next line. */ }
+
+    int bitmapBaseForGpu() {
+        return bitmapBaseAddr;
+    }
+
+    int bitmapWidthForGpu() {
+        return bitmapWidth;
+    }
+
+    void requestRedraw() {
+        /* TI99VDP keeps rendering state private; writes are visible on the next line. */
+    }
 
     @Override
     public boolean tick(int cycles) {
@@ -554,7 +627,9 @@ public final class TI99F18A extends TI99VDP {
         return colors[n];
     }
 
-    private int vramByte(int address) { return vram[address & 0x3fff] & 255; }
+    private int vramByte(int address) {
+        return vram[address & 0x3fff] & 255;
+    }
 
     private int canonicalNameBase(int base, int hPage, int vPage) {
         return vPage != 0 ? base & 0x3000 : (hPage != 0 ? base & 0x3800 : base);
@@ -565,6 +640,7 @@ public final class TI99F18A extends TI99VDP {
         int palette;
         boolean priority;
         boolean transparent;
+
         TilePixel(int color, int palette, boolean priority, boolean transparent) {
             this.color = color;
             this.palette = palette;
@@ -593,9 +669,15 @@ public final class TI99F18A extends TI99VDP {
         }
         int rowOffset;
         switch (screenMode) {
-            case MODE_TEXT: rowOffset = (y1 >>> 3) * 40; break;
-            case MODE_TEXT_80: rowOffset = (y1 >>> 3) * 80; break;
-            default: rowOffset = (y1 >>> 3) << 5; break;
+            case MODE_TEXT:
+                rowOffset = (y1 >>> 3) * 40;
+                break;
+            case MODE_TEXT_80:
+                rowOffset = (y1 >>> 3) * 80;
+                break;
+            default:
+                rowOffset = (y1 >>> 3) << 5;
+                break;
         }
         int lineOffset = y1 & 7;
         int x1 = x - borderWidth + hScroll;
@@ -617,8 +699,11 @@ public final class TI99F18A extends TI99VDP {
             boolean transparent = true;
             int line = lineOffset;
             if (tileColorMode != COLOR_NORMAL) {
-                int attrAddr = ct + (ecmPositionAttributes
-                        ? nameRowBase + (x1 / cellWidth) + rowOffset - canonical : charNo);
+                int attrAddr =
+                        ct
+                                + (ecmPositionAttributes
+                                        ? nameRowBase + (x1 / cellWidth) + rowOffset - canonical
+                                        : charNo);
                 attr = vramByte(attrAddr);
                 priority = (attr & 0x80) != 0;
                 if ((attr & 0x40) != 0) bitShift = cellWidth - 1 - bitShift;
@@ -631,7 +716,8 @@ public final class TI99F18A extends TI99VDP {
             int palette;
             if (tileColorMode == COLOR_NORMAL) {
                 if (unlocked && ecmPositionAttributes) {
-                    int attrByte = vramByte(ct + nameRowBase + (x1 / cellWidth) + rowOffset - canonical);
+                    int attrByte =
+                            vramByte(ct + nameRowBase + (x1 / cellWidth) + rowOffset - canonical);
                     tileColor = (bits & (0x80 >>> bitShift)) != 0 ? attrByte >>> 4 : attrByte & 15;
                 } else {
                     tileColor = (bits & (0x80 >>> bitShift)) != 0 ? fgColor : bgColor;
@@ -655,7 +741,8 @@ public final class TI99F18A extends TI99VDP {
             int b = vramByte(patternTable + (charNo << 3) + ((y1 & 0x1c) >>> 2));
             int tileColor = (x1 & 4) == 0 ? b >>> 4 : b & 15;
             if (tileColor == 0) return new TilePixel(0, 0, false, true);
-            return new TilePixel(tileColor, second ? tilePaletteSelect2 : tilePaletteSelect, false, true);
+            return new TilePixel(
+                    tileColor, second ? tilePaletteSelect2 : tilePaletteSelect, false, true);
         }
 
         if (screenMode == MODE_GRAPHICS) {
@@ -700,31 +787,39 @@ public final class TI99F18A extends TI99VDP {
         int colourAddr = ct + (patternOffset & colorTableMask) + lineOffset;
         int patternByte = vramByte(patternAddr);
         int colorByte = vramByte(colourAddr);
-        int tileColor = (patternByte & (0x80 >>> bitShift)) != 0
-                ? colorByte >>> 4 : colorByte & 15;
+        int tileColor = (patternByte & (0x80 >>> bitShift)) != 0 ? colorByte >>> 4 : colorByte & 15;
         if (tileColor == 0) return new TilePixel(0, 0, false, true);
-        return new TilePixel(tileColor, second ? tilePaletteSelect2 : tilePaletteSelect, false, true);
+        return new TilePixel(
+                tileColor, second ? tilePaletteSelect2 : tilePaletteSelect, false, true);
     }
 
     private int enhancedColor(int patternAddr, int bitMask, int bit) {
         switch (tileColorMode) {
-            case COLOR_ECM1: return bit;
+            case COLOR_ECM1:
+                return bit;
             case COLOR_ECM2:
-                return bit | (((vramByte(patternAddr + tilePlaneOffset) & bitMask) != 0 ? 1 : 0) << 1);
+                return bit
+                        | (((vramByte(patternAddr + tilePlaneOffset) & bitMask) != 0 ? 1 : 0) << 1);
             case COLOR_ECM3:
                 return bit
                         | (((vramByte(patternAddr + tilePlaneOffset) & bitMask) != 0 ? 1 : 0) << 1)
-                        | (((vramByte(patternAddr + (tilePlaneOffset << 1)) & bitMask) != 0 ? 1 : 0) << 2);
-            default: return bit;
+                        | (((vramByte(patternAddr + (tilePlaneOffset << 1)) & bitMask) != 0 ? 1 : 0)
+                                << 2);
+            default:
+                return bit;
         }
     }
 
     private int enhancedPalette(int attr, int normalPalette) {
         switch (tileColorMode) {
-            case COLOR_ECM1: return (normalPalette & 0x20) | ((attr & 15) << 1);
-            case COLOR_ECM2: return (attr & 15) << 2;
-            case COLOR_ECM3: return (attr & 0x0e) << 2;
-            default: return normalPalette;
+            case COLOR_ECM1:
+                return (normalPalette & 0x20) | ((attr & 15) << 1);
+            case COLOR_ECM2:
+                return (attr & 15) << 2;
+            case COLOR_ECM3:
+                return (attr & 0x0e) << 2;
+            default:
+                return normalPalette;
         }
     }
 
@@ -765,14 +860,16 @@ public final class TI99F18A extends TI99VDP {
                             if ((attr & 0x80) != 0) sx -= 32;
                         } else {
                             sx = (sx + vramByte(spriteAttributeTable + (parent << 2) + 1)) & 255;
-                            if ((vramByte(spriteAttributeTable + (parent << 2) + 3) & 0x80) != 0) sx -= 32;
+                            if ((vramByte(spriteAttributeTable + (parent << 2) + 3) & 0x80) != 0)
+                                sx -= 32;
                         }
                         int pattern = vramByte(attrAddr + 2) & (size == 16 ? 0xfc : 0xff);
                         boolean flipY = unlocked && (attr & 0x20) != 0;
                         boolean flipX = unlocked && (attr & 0x40) != 0;
                         int baseColor = attr & 15;
                         int palette = spritePaletteSelect;
-                        if (spriteColorMode == COLOR_ECM1) palette = (spritePaletteSelect & 0x20) | (baseColor << 1);
+                        if (spriteColorMode == COLOR_ECM1)
+                            palette = (spritePaletteSelect & 0x20) | (baseColor << 1);
                         else if (spriteColorMode == COLOR_ECM2) palette = baseColor << 2;
                         else if (spriteColorMode == COLOR_ECM3) palette = (baseColor & 0x0e) << 2;
                         int row = (y - sy) / scale;
@@ -798,9 +895,10 @@ public final class TI99F18A extends TI99VDP {
                                 spriteColor = ((b0 & bit) != 0 ? 1 : 0) | ((b1 & bit) != 0 ? 2 : 0);
                             } else {
                                 on = false;
-                                spriteColor = ((b0 & bit) != 0 ? 1 : 0)
-                                        | ((b1 & bit) != 0 ? 2 : 0)
-                                        | ((b2 & bit) != 0 ? 4 : 0);
+                                spriteColor =
+                                        ((b0 & bit) != 0 ? 1 : 0)
+                                                | ((b1 & bit) != 0 ? 2 : 0)
+                                                | ((b2 & bit) != 0 ? 4 : 0);
                             }
                             if (spriteColor == 0 && !on) continue;
                             for (int mag = 0; mag < scale; mag++) {
@@ -815,7 +913,8 @@ public final class TI99F18A extends TI99VDP {
                         }
                     }
                     visible++;
-                    if (visible == 5 && (status & 0x40) == 0) status = (status & 0xa0) | 0x40 | sprite;
+                    if (visible == 5 && (status & 0x40) == 0)
+                        status = (status & 0xa0) | 0x40 | sprite;
                 }
             }
         }
@@ -830,8 +929,11 @@ public final class TI99F18A extends TI99VDP {
         int border = colors[bgColor & 15];
         if (y == 0 && topBorder != 0) Arrays.fill(pixels, 0, topBorder * FRAME_WIDTH, border);
         if (y == activeHeight - 1 && topBorder + activeHeight < FRAME_HEIGHT) {
-            Arrays.fill(pixels, (topBorder + activeHeight) * FRAME_WIDTH,
-                    FRAME_WIDTH * FRAME_HEIGHT, border);
+            Arrays.fill(
+                    pixels,
+                    (topBorder + activeHeight) * FRAME_WIDTH,
+                    FRAME_WIDTH * FRAME_HEIGHT,
+                    border);
         }
         Arrays.fill(pixels, off - BORDER_X, off, border);
         Arrays.fill(pixels, off + WIDTH, off + WIDTH + BORDER_X, border);
@@ -841,8 +943,8 @@ public final class TI99F18A extends TI99VDP {
         }
         prepareSprites(y);
         for (int x = 0; x < WIDTH; x++) {
-            TilePixel first = tileLayer1Enabled
-                    ? tilePixel(1, x, y) : new TilePixel(0, 0, false, true);
+            TilePixel first =
+                    tileLayer1Enabled ? tilePixel(1, x, y) : new TilePixel(0, 0, false, true);
             // An empty transparent tile reveals the VDP background color;
             // keep its zero color in the TilePixel so layer 2 can remain
             // transparent instead of replacing layer 1 with the backdrop.
@@ -884,10 +986,11 @@ public final class TI99F18A extends TI99VDP {
             for (int x = 0; x < WIDTH; x++) {
                 int p = off + x;
                 int c = pixels[p];
-                pixels[p] = 0xff000000
-                        | (((c >>> 16) & 255) * 3 / 4 << 16)
-                        | (((c >>> 8) & 255) * 3 / 4 << 8)
-                        | ((c & 255) * 3 / 4);
+                pixels[p] =
+                        0xff000000
+                                | (((c >>> 16) & 255) * 3 / 4 << 16)
+                                | (((c >>> 8) & 255) * 3 / 4 << 8)
+                                | ((c & 255) * 3 / 4);
             }
         }
     }

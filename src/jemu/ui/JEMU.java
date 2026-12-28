@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides JEMU behavior in the emulator user interface.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui;
 
 import jemu.core.*;
@@ -19,14 +29,21 @@ import javax.swing.border.*;
 import jemu.system.bbc.BBC;
 
 /**
- * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c)
- * 2002 Company:
+ * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c) 2002 Company:
  *
  * @author
  * @version 1.0
  */
-public class JEMU extends JPanel implements KeyListener, MouseListener, ItemListener,
-        ActionListener, FocusListener, Runnable, DriveListener, MouseMotionListener, MouseWheelListener {
+public class JEMU extends JPanel
+        implements KeyListener,
+                MouseListener,
+                ItemListener,
+                ActionListener,
+                FocusListener,
+                Runnable,
+                DriveListener,
+                MouseMotionListener,
+                MouseWheelListener {
 
     protected Computer computer = null;
 
@@ -112,66 +129,68 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
 
     // ==================== Drag & Drop ====================
     /**
-     * Registriert einen Drag & Drop Listener auf einer Komponente, der beim
-     * Ablegen einer Datei loadFile() aufruft.
+     * Registriert einen Drag & Drop Listener auf einer Komponente, der beim Ablegen einer Datei
+     * loadFile() aufruft.
      */
     protected void registerDropTarget(Component component) {
-        new DropTarget(component, DnDConstants.ACTION_COPY_OR_MOVE,
+        new DropTarget(
+                component,
+                DnDConstants.ACTION_COPY_OR_MOVE,
                 new DropTargetListener() {
-            @Override
-            public void dragEnter(DropTargetDragEvent dtde) {
-                if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-                    dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
-                } else {
-                    dtde.rejectDrag();
-                }
-            }
-
-            @Override
-            public void dragOver(DropTargetDragEvent dtde) {
-                if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-                    dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
-                } else {
-                    dtde.rejectDrag();
-                }
-            }
-
-            @Override
-            public void dropActionChanged(DropTargetDragEvent dtde) {
-            }
-
-            @Override
-            public void dragExit(DropTargetEvent dte) {
-            }
-
-            @Override
-            public void drop(DropTargetDropEvent dtde) {
-                try {
-                    if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-                        dtde.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
-                        @SuppressWarnings("unchecked")
-                        List<File> files = (List<File>) dtde.getTransferable()
-                                .getTransferData(DataFlavor.javaFileListFlavor);
-                        dtde.dropComplete(true);
-                        if (files != null && !files.isEmpty()) {
-                            File file = files.get(0);
-                            String filePath = file.getAbsolutePath();
-                            loadFile(Computer.TYPE_SNAPSHOT, filePath, false);
+                    @Override
+                    public void dragEnter(DropTargetDragEvent dtde) {
+                        if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                            dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
+                        } else {
+                            dtde.rejectDrag();
                         }
-                    } else {
-                        dtde.rejectDrop();
                     }
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                    dtde.rejectDrop();
-                }
-            }
-        }, true);
+
+                    @Override
+                    public void dragOver(DropTargetDragEvent dtde) {
+                        if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                            dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
+                        } else {
+                            dtde.rejectDrag();
+                        }
+                    }
+
+                    @Override
+                    public void dropActionChanged(DropTargetDragEvent dtde) {}
+
+                    @Override
+                    public void dragExit(DropTargetEvent dte) {}
+
+                    @Override
+                    public void drop(DropTargetDropEvent dtde) {
+                        try {
+                            if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                                dtde.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
+                                @SuppressWarnings("unchecked")
+                                List<File> files =
+                                        (List<File>)
+                                                dtde.getTransferable()
+                                                        .getTransferData(
+                                                                DataFlavor.javaFileListFlavor);
+                                dtde.dropComplete(true);
+                                if (files != null && !files.isEmpty()) {
+                                    File file = files.get(0);
+                                    String filePath = file.getAbsolutePath();
+                                    loadFile(Computer.TYPE_SNAPSHOT, filePath, false);
+                                }
+                            } else {
+                                dtde.rejectDrop();
+                            }
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+                            dtde.rejectDrop();
+                        }
+                    }
+                },
+                true);
     }
 
-    /**
-     * Ermittelt alle einzigartigen Marken aus den Computer-Deskriptoren
-     */
+    /** Ermittelt alle einzigartigen Marken aus den Computer-Deskriptoren */
     private List<String> getUniqueBrands() {
         LinkedHashSet<String> brands = new LinkedHashSet<>();
         for (ComputerDescriptor desc : Computer.COMPUTERS) {
@@ -184,9 +203,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         return sorted;
     }
 
-    /**
-     * Ermittelt alle Computer einer bestimmten Marke
-     */
+    /** Ermittelt alle Computer einer bestimmten Marke */
     private List<ComputerDescriptor> getComputersForBrand(String brand) {
         List<ComputerDescriptor> computers = new ArrayList<>();
         for (ComputerDescriptor desc : Computer.COMPUTERS) {
@@ -198,9 +215,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         return computers;
     }
 
-    /**
-     * Findet die Marke für einen bestimmten Computer-Key
-     */
+    /** Findet die Marke für einen bestimmten Computer-Key */
     private String getBrandForComputerKey(String key) {
         for (ComputerDescriptor desc : Computer.COMPUTERS) {
             if (desc.key.equalsIgnoreCase(key)) {
@@ -210,9 +225,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         return null;
     }
 
-    /**
-     * Aktualisiert die Computer-ComboBox basierend auf der ausgewählten Marke
-     */
+    /** Aktualisiert die Computer-ComboBox basierend auf der ausgewählten Marke */
     private void updateComputerChooser(String selectedBrand) {
         updatingBrand = true;
         cbComputerChooser.removeAllItems();
@@ -251,7 +264,8 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
             display.setBackground(Color.black);
             display.addKeyListener(this);
             display.addMouseListener(this);
-            display.addMouseMotionListener(this);display.addMouseWheelListener(this);
+            display.addMouseMotionListener(this);
+            display.addMouseWheelListener(this);
             display.addFocusListener(this);
             boolean debug = Util.getBoolean(getParameter("DEBUG", "false"));
             boolean pause = Util.getBoolean(getParameter("PAUSE", "false"));
@@ -400,8 +414,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         display.requestFocus();
     }
 
-    public void run() {
-    }
+    public void run() {}
 
     public void startComputer() {
         if (computer != null) computer.start();
@@ -412,27 +425,27 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         if (computer != null) computer.stop();
     }
 
-    public void destroy() {
-    }
+    public void destroy() {}
 
     public static void main(String[] args) {
         JEMU application = new JEMU();
         application.isStandalone = true;
-        JFrame frame = new JFrame() {
-            @Override
-            protected void processWindowEvent(WindowEvent e) {
-                super.processWindowEvent(e);
-                if (e.getID() == WindowEvent.WINDOW_CLOSING) {
-                    System.exit(0);
-                }
-            }
+        JFrame frame =
+                new JFrame() {
+                    @Override
+                    protected void processWindowEvent(WindowEvent e) {
+                        super.processWindowEvent(e);
+                        if (e.getID() == WindowEvent.WINDOW_CLOSING) {
+                            System.exit(0);
+                        }
+                    }
 
-            @Override
-            public synchronized void setTitle(String title) {
-                super.setTitle(title);
-                enableEvents(AWTEvent.WINDOW_EVENT_MASK);
-            }
-        };
+                    @Override
+                    public synchronized void setTitle(String title) {
+                        super.setTitle(title);
+                        enableEvents(AWTEvent.WINDOW_EVENT_MASK);
+                    }
+                };
         frame.setTitle("JEMU 2.0 - Improved Java Emulation Platform");
         frame.getContentPane().add(application, BorderLayout.CENTER);
         application.init();
@@ -442,9 +455,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         frame.pack();
         Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
         frame.setLocation(
-                (d.width - frame.getSize().width) / 2,
-                (d.height - frame.getSize().height) / 2
-        );
+                (d.width - frame.getSize().width) / 2, (d.height - frame.getSize().height) / 2);
         frame.setVisible(true);
         jemu.ui.StartupOptions.windowReady(application.display, frame);
     }
@@ -454,39 +465,40 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         paint(g);
     }
 
-    public void keyTyped(KeyEvent e) {
-    }
+    public void keyTyped(KeyEvent e) {}
 
     protected boolean altkey = false;
 
     /**
-     * Keep Swing/the window manager from grabbing VK_ALT (menu bar / system
-     * menu) so the emulated machine always sees Alt. Dispatchers run ahead of
-     * component key dispatch; the Alt event is forwarded to the guest here,
-     * through the same KeyTranslator the normal key path uses (it rewrites
-     * VK_ALT to VK_CLEAR, the code systems like the C64 detect Alt by), so
-     * Alt-combos everywhere keep working.
+     * Keep Swing/the window manager from grabbing VK_ALT (menu bar / system menu) so the emulated
+     * machine always sees Alt. Dispatchers run ahead of component key dispatch; the Alt event is
+     * forwarded to the guest here, through the same KeyTranslator the normal key path uses (it
+     * rewrites VK_ALT to VK_CLEAR, the code systems like the C64 detect Alt by), so Alt-combos
+     * everywhere keep working.
      */
     private void installAltGuard() {
-        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
-            if (e.getKeyCode() != KeyEvent.VK_ALT || computer == null) {
-                return false;
-            }
-            // Tool/editor input must not be forwarded to the emulated keyboard.
-            if (e.getComponent() != display && !SwingUtilities.isDescendingFrom(e.getComponent(), display)
-                    && !(e.getID() == KeyEvent.KEY_RELEASED && altkey)) {
-                return false;
-            }
-            if (e.getID() == KeyEvent.KEY_PRESSED) {
-                altkey = true;
-            } else if (e.getID() == KeyEvent.KEY_RELEASED) {
-                altkey = false;
-            }
-            e.consume();
-            computer.processKeyEvent(
-                    translator != null ? translator.translate(e, localkeys) : e);
-            return true;
-        });
+        KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                .addKeyEventDispatcher(
+                        e -> {
+                            if (e.getKeyCode() != KeyEvent.VK_ALT || computer == null) {
+                                return false;
+                            }
+                            // Tool/editor input must not be forwarded to the emulated keyboard.
+                            if (e.getComponent() != display
+                                    && !SwingUtilities.isDescendingFrom(e.getComponent(), display)
+                                    && !(e.getID() == KeyEvent.KEY_RELEASED && altkey)) {
+                                return false;
+                            }
+                            if (e.getID() == KeyEvent.KEY_PRESSED) {
+                                altkey = true;
+                            } else if (e.getID() == KeyEvent.KEY_RELEASED) {
+                                altkey = false;
+                            }
+                            e.consume();
+                            computer.processKeyEvent(
+                                    translator != null ? translator.translate(e, localkeys) : e);
+                            return true;
+                        });
     }
 
     protected boolean ctrlkey = false;
@@ -509,8 +521,14 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
             return;
         }
         int code = e.getKeyCode();
-        if (code == KeyEvent.VK_F11 || code == KeyEvent.VK_F12 || code == KeyEvent.VK_F10 || code == KeyEvent.VK_F9
-                || code == KeyEvent.VK_F8 || code == KeyEvent.VK_F7 || code == KeyEvent.VK_F6 || code == KeyEvent.VK_F5
+        if (code == KeyEvent.VK_F11
+                || code == KeyEvent.VK_F12
+                || code == KeyEvent.VK_F10
+                || code == KeyEvent.VK_F9
+                || code == KeyEvent.VK_F8
+                || code == KeyEvent.VK_F7
+                || code == KeyEvent.VK_F6
+                || code == KeyEvent.VK_F5
                 || code == KeyEvent.VK_F4) {
             altkey = false;
             ctrlkey = false;
@@ -557,7 +575,11 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
     public void mouseClicked(MouseEvent e) {
         if (sf2Mouse() != null && !ctrlkey) return;
         if (e.getClickCount() == 2) {
-            if ((computer.getName().toLowerCase().contains("amiga") || computer.getName().toLowerCase().startsWith("ast") || computer.getName().toLowerCase().startsWith("to8") || computer.getName().toLowerCase().contains("486")) && !ctrlkey) {
+            if ((computer.getName().toLowerCase().contains("amiga")
+                            || computer.getName().toLowerCase().startsWith("ast")
+                            || computer.getName().toLowerCase().startsWith("to8")
+                            || computer.getName().toLowerCase().contains("486"))
+                    && !ctrlkey) {
                 return;
             }
             if ((e.getModifiers() & MouseEvent.BUTTON1_MASK) != 0) {
@@ -565,12 +587,15 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
             } else {
                 System.out.println("Load File");
                 if (fileChooser == null) {
-                    fileChooser = new FileDialog(new Frame(), "Load Emulator File", FileDialog.LOAD);
+                    fileChooser =
+                            new FileDialog(new Frame(), "Load Emulator File", FileDialog.LOAD);
                 }
                 fileChooser.setVisible(true);
                 if (fileChooser.getFile() != null) {
-                    loadFile(Computer.TYPE_SNAPSHOT,
-                            fileChooser.getDirectory() + "/" + fileChooser.getFile(), false);
+                    loadFile(
+                            Computer.TYPE_SNAPSHOT,
+                            fileChooser.getDirectory() + "/" + fileChooser.getFile(),
+                            false);
                 }
             }
             ctrlkey = false;
@@ -580,57 +605,92 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
     private boolean sf2Captured;
     private Robot sf2Robot;
     private Cursor sf2InvisibleCursor;
+
     private jemu.system.cpc.Symbiface2 sf2Mouse() {
-        jemu.system.cpc.Symbiface2 sf = computer instanceof jemu.system.cpc.CPC
-                ? ((jemu.system.cpc.CPC)computer).getExtensions().sf2
-                : computer instanceof jemu.system.cpc.CPCPlus
-                ? ((jemu.system.cpc.CPCPlus)computer).getExtensions().sf2 : null;
+        jemu.system.cpc.Symbiface2 sf =
+                computer instanceof jemu.system.cpc.CPC
+                        ? ((jemu.system.cpc.CPC) computer).getExtensions().sf2
+                        : computer instanceof jemu.system.cpc.CPCPlus
+                                ? ((jemu.system.cpc.CPCPlus) computer).getExtensions().sf2
+                                : null;
         return sf != null && sf.isMouseEnabled() ? sf : null;
     }
+
     private void releaseSf2Mouse() {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
         if (sf != null) sf.releaseButtons();
         if (sf2Captured && display != null) display.setCursor(Cursor.getDefaultCursor());
         sf2Captured = false;
     }
+
     private void centerSf2Mouse() {
         if (!sf2Captured || sf2Robot == null || !display.isShowing()) return;
         try {
             Point screen = display.getLocationOnScreen();
-            sf2Robot.mouseMove(screen.x + display.getWidth()/2, screen.y + display.getHeight()/2);
-        } catch (IllegalComponentStateException ex) { releaseSf2Mouse(); }
+            sf2Robot.mouseMove(
+                    screen.x + display.getWidth() / 2, screen.y + display.getHeight() / 2);
+        } catch (IllegalComponentStateException ex) {
+            releaseSf2Mouse();
+        }
     }
+
     public void mouseMoved(MouseEvent e) {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
-        if (sf == null) { releaseSf2Mouse(); return; }
+        if (sf == null) {
+            releaseSf2Mouse();
+            return;
+        }
         if (!sf2Captured) return;
-        int dx = e.getX() - display.getWidth()/2;
-        int dy = e.getY() - display.getHeight()/2;
+        int dx = e.getX() - display.getWidth() / 2;
+        int dy = e.getY() - display.getHeight() / 2;
         if (dx != 0 || dy != 0) {
-            sf.move(dx*(double)display.getPointerSourceWidth()/Math.max(1,display.imageRect.width),
-                    dy*(double)display.getPointerSourceHeight()/Math.max(1,display.imageRect.height));
+            sf.move(
+                    dx
+                            * (double) display.getPointerSourceWidth()
+                            / Math.max(1, display.imageRect.width),
+                    dy
+                            * (double) display.getPointerSourceHeight()
+                            / Math.max(1, display.imageRect.height));
             centerSf2Mouse();
         }
     }
-    public void mouseDragged(MouseEvent e) { mouseMoved(e); }
+
+    public void mouseDragged(MouseEvent e) {
+        mouseMoved(e);
+    }
+
     public void mouseWheelMoved(MouseWheelEvent e) {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
         if (sf != null && sf2Captured) sf.scroll(-e.getWheelRotation());
     }
+
     private int sf2Button(MouseEvent e) {
-        return e.getButton()==MouseEvent.BUTTON1 ? 0 : e.getButton()==MouseEvent.BUTTON3 ? 1 : -1;
+        return e.getButton() == MouseEvent.BUTTON1
+                ? 0
+                : e.getButton() == MouseEvent.BUTTON3 ? 1 : -1;
     }
+
     public void mousePressed(MouseEvent e) {
         display.requestFocus();
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
         if (sf == null) return;
-        if (e.getButton() == MouseEvent.BUTTON2) { releaseSf2Mouse(); return; }
+        if (e.getButton() == MouseEvent.BUTTON2) {
+            releaseSf2Mouse();
+            return;
+        }
         if (!sf2Captured) {
             try {
                 if (sf2Robot == null) sf2Robot = new Robot();
-                if (sf2InvisibleCursor == null) sf2InvisibleCursor = Toolkit.getDefaultToolkit().createCustomCursor(
-                        new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB),
-                        new Point(0,0), "SYMBiFACE mouse");
+                if (sf2InvisibleCursor == null)
+                    sf2InvisibleCursor =
+                            Toolkit.getDefaultToolkit()
+                                    .createCustomCursor(
+                                            new java.awt.image.BufferedImage(
+                                                    16,
+                                                    16,
+                                                    java.awt.image.BufferedImage.TYPE_INT_ARGB),
+                                            new Point(0, 0),
+                                            "SYMBiFACE mouse");
                 sf2Captured = true;
                 display.setCursor(sf2InvisibleCursor);
                 centerSf2Mouse();
@@ -639,14 +699,19 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
             }
             return; // The capture click must not activate an item in the guest.
         }
-        sf.button(sf2Button(e),true);
+        sf.button(sf2Button(e), true);
     }
+
     public void mouseReleased(MouseEvent e) {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
-        if (sf != null && sf2Captured) sf.button(sf2Button(e),false);
+        if (sf != null && sf2Captured) sf.button(sf2Button(e), false);
     }
-    public void mouseEntered(MouseEvent e) { }
-    public void mouseExited(MouseEvent e) { centerSf2Mouse(); }
+
+    public void mouseEntered(MouseEvent e) {}
+
+    public void mouseExited(MouseEvent e) {
+        centerSf2Mouse();
+    }
 
     public void showDebugger() {
         if (!ctrlkey) {
@@ -655,12 +720,15 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         try {
             System.out.println("showDebugger");
             if (debug == null) {
-                debug = (Debugger) Util.secureConstructor(Debugger.class,
-                        new Class[]{}, new Object[]{});
+                debug =
+                        (Debugger)
+                                Util.secureConstructor(
+                                        Debugger.class, new Class[] {}, new Object[] {});
                 debug.setBounds(0, 0, 640, 450);
                 debug.setComputer(computer);
-                System.out.println(computer.getDisassembler()
-                        .disassemble(computer.getMemory(), new int[]{0x100, 0x200}));
+                System.out.println(
+                        computer.getDisassembler()
+                                .disassemble(computer.getMemory(), new int[] {0x100, 0x200}));
             }
             System.out.println("Showing Debugger");
             debug.setVisible(true);
@@ -687,9 +755,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         return loadFile(Computer.TYPE_UNKNOWN, name, true);
     }
 
-    /**
-     * SNES must be paused while replacing a cartridge; "SNES" contains "NES".
-     */
+    /** SNES must be paused while replacing a cartridge; "SNES" contains "NES". */
     private boolean stopComputerBeforeLoad() {
         String name = computer.getName().toLowerCase();
         return name.contains("snes") || (!name.contains("nes") && !name.contains("famic"));
@@ -725,15 +791,24 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
     }
 
     private boolean skipLastMediaRestore;
+
     public void ejectLastMedia() {
         if (computer == null) return;
         String model = computer.getName();
-        try { computer.ejectLastMedia(); }
-        catch (Exception error) { error.printStackTrace(); return; }
+        try {
+            computer.ejectLastMedia();
+        } catch (Exception error) {
+            error.printStackTrace();
+            return;
+        }
         skipLastMediaRestore = true;
-        try { setComputer(model, true, true); }
-        catch (Exception error) { error.printStackTrace(); }
-        finally { skipLastMediaRestore = false; }
+        try {
+            setComputer(model, true, true);
+        } catch (Exception error) {
+            error.printStackTrace();
+        } finally {
+            skipLastMediaRestore = false;
+        }
         focusDisplay();
     }
 
@@ -748,19 +823,23 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
     public void setComputer(String name, boolean start, boolean force) throws Exception {
         boolean retry = display.hasStartupNotice();
         display.clearStartupNotice();
-        setParameter("COMPUTER",name);
+        setParameter("COMPUTER", name);
         jemu.util.RomFiles.beginStartup(name);
         try {
             try {
-                if(jemu.util.RomOverrides.available(name))jemu.util.RomOverrides.validate(jemu.util.RomOverrides.load(name));
-            } catch(java.io.IOException error) {
-                throw new IllegalStateException("Selected ROM could not be loaded: "+error.getMessage(),error);
+                if (jemu.util.RomOverrides.available(name))
+                    jemu.util.RomOverrides.validate(jemu.util.RomOverrides.load(name));
+            } catch (java.io.IOException error) {
+                throw new IllegalStateException(
+                        "Selected ROM could not be loaded: " + error.getMessage(), error);
             }
             setComputerInternal(name, start, force || retry);
         } catch (RuntimeException error) {
             if (!jemu.util.RomFiles.isRomFailure(error)) throw error;
-            String romPath = computer == null || !name.equalsIgnoreCase(computer.getName())
-                    ? null : computer.getROMPath();
+            String romPath =
+                    computer == null || !name.equalsIgnoreCase(computer.getName())
+                            ? null
+                            : computer.getROMPath();
             String modelLabel = name;
             for (ComputerDescriptor descriptor : Computer.COMPUTERS) {
                 if (descriptor.key.equalsIgnoreCase(name)) {
@@ -770,7 +849,10 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
             }
             String help = jemu.util.RomFiles.startupHelp(modelLabel, romPath, error);
             if (computer != null) {
-                try { computer.dispose(); } catch (RuntimeException ignored) { }
+                try {
+                    computer.dispose();
+                } catch (RuntimeException ignored) {
+                }
                 computer = null;
             }
             display.showStartupNotice(help);
@@ -806,13 +888,17 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
                 System.out.println("Computer Disposed");
             }
             computer = newComputer;
-            computer.setDriveIndicatorsChangedListener(() -> SwingUtilities.invokeLater(this::refreshDriveIndicators));
+            computer.setDriveIndicatorsChangedListener(
+                    () -> SwingUtilities.invokeLater(this::refreshDriveIndicators));
             setFullSize(large);
             computer.initialise();
             MachineExtras.restore(computer);
-            if(computer instanceof jemu.system.cpc.CPC)((jemu.system.cpc.CPC)computer).applySelectedRoms();
-            else if(computer instanceof jemu.system.cpc.CPCPlus)((jemu.system.cpc.CPCPlus)computer).applySelectedRoms();
-            computer.beginMediaSession(!skipLastMediaRestore && jemu.ui.StartupOptions.restoreMedia());
+            if (computer instanceof jemu.system.cpc.CPC)
+                ((jemu.system.cpc.CPC) computer).applySelectedRoms();
+            else if (computer instanceof jemu.system.cpc.CPCPlus)
+                ((jemu.system.cpc.CPCPlus) computer).applySelectedRoms();
+            computer.beginMediaSession(
+                    !skipLastMediaRestore && jemu.ui.StartupOptions.restoreMedia());
             jemu.ui.StartupOptions.prepareComputer(computer);
             refreshDriveIndicators();
             cbGameChooser.removeAllItems();
@@ -849,14 +935,21 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
                 display.setOverlayFontStyle(DisplayOverlay.FontStyle.NOSTROMO);
             }
             if (computer != null) computer.setAutoFrameskip(bFskip.isSelected());
-            display.showInfo(display.imageHeight - 14,
-                    "* " + computer.getBrand() + " " + computer.getSystem() + " *", 50);
+            display.showInfo(
+                    display.imageHeight - 14,
+                    "* " + computer.getBrand() + " " + computer.getSystem() + " *",
+                    50);
             display.getOverlay().showImage(computer.getName());
             if (start) {
                 computer.start();
             }
-            System.out.println("****" + computer.getName()
-                    + " - Image size: " + display.imageWidth + "," + display.imageHeight);
+            System.out.println(
+                    "****"
+                            + computer.getName()
+                            + " - Image size: "
+                            + display.imageWidth
+                            + ","
+                            + display.imageHeight);
         }
         synchronizeComputerChooser();
     }
@@ -870,11 +963,15 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         try {
             cbBrandChooser.setSelectedItem(brand);
             updateComputerChooser(brand);
-            for (int i=0;i<cbComputerChooser.getItemCount();i++)
-                if (Computer.canonicalModelKey(computer.getName()).equalsIgnoreCase(cbComputerChooser.getItemAt(i).key)) {
-                    cbComputerChooser.setSelectedIndex(i); break;
+            for (int i = 0; i < cbComputerChooser.getItemCount(); i++)
+                if (Computer.canonicalModelKey(computer.getName())
+                        .equalsIgnoreCase(cbComputerChooser.getItemAt(i).key)) {
+                    cbComputerChooser.setSelectedIndex(i);
+                    break;
                 }
-        } finally { gotGames = old; }
+        } finally {
+            gotGames = old;
+        }
     }
 
     public void setFullSize(boolean value) {
@@ -947,8 +1044,7 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         computer.displayLostFocus();
     }
 
-    public void focusGained(FocusEvent e) {
-    }
+    public void focusGained(FocusEvent e) {}
 
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == bFskip) {
@@ -968,15 +1064,19 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
         }
         if (e.getSource() == bReset) {
             if (display.hasStartupNotice()) {
-                try { setComputer(Settings.get("COMPUTER", Computer.DEFAULT_COMPUTER), true, true); }
-                catch (Exception ex) { ex.printStackTrace(); }
+                try {
+                    setComputer(Settings.get("COMPUTER", Computer.DEFAULT_COMPUTER), true, true);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
             } else if (computer != null) computer.reset();
         }
         if (e.getSource() == bBoot) {
             BBC.boot();
         }
         if (e.getSource() == bSet) {
-            ComputerDescriptor selectedComputer = (ComputerDescriptor) cbComputerChooser.getSelectedItem();
+            ComputerDescriptor selectedComputer =
+                    (ComputerDescriptor) cbComputerChooser.getSelectedItem();
             if (selectedComputer != null) {
                 try {
                     setComputer(selectedComputer.key);
@@ -1039,9 +1139,19 @@ public class JEMU extends JPanel implements KeyListener, MouseListener, ItemList
 
     protected void drawLED(boolean lit, int drive) {
         Drive[] drives = computer == null ? null : computer.getActivityDrives();
-        boolean hdd = drives != null && drive < drives.length && drives[drive] != null && drives[drive].isHardDisk();
-        bLED[drive].setBackground(hdd ? new Color(lit ? 0x3080ff : 0x102040) : lit ? ledOn : ledOff);
-        bLED[drive].setBorder(new LineBorder(hdd ? new Color(lit ? 0x204080 : 0x081020) : lit ? ledBorderOn : ledBorderOff, 2));
+        boolean hdd =
+                drives != null
+                        && drive < drives.length
+                        && drives[drive] != null
+                        && drives[drive].isHardDisk();
+        bLED[drive].setBackground(
+                hdd ? new Color(lit ? 0x3080ff : 0x102040) : lit ? ledOn : ledOff);
+        bLED[drive].setBorder(
+                new LineBorder(
+                        hdd
+                                ? new Color(lit ? 0x204080 : 0x081020)
+                                : lit ? ledBorderOn : ledBorderOff,
+                        2));
     }
 
     public String getFloppyImageName(int drive, int head) {

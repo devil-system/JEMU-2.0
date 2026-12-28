@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the SIO Handler hardware component for Atari XL/XE.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.axl;
 
 import java.util.Arrays;
@@ -84,8 +94,7 @@ public class SIOHandler extends Drive {
             ck &= 0xFF;
         }
         // 132, 46, 143
-        if (ck != 132 && ck != 46 && ck != 143)
-        System.out.println(ck);
+        if (ck != 132 && ck != 46 && ck != 143) System.out.println(ck);
         return ck;
     }
 
@@ -162,7 +171,11 @@ public class SIOHandler extends Drive {
                 int provided = sioBuffer[SIO_DATA_OFFSET + sioPendingBytes];
                 int calculated = sioChecksum(sioBuffer, SIO_DATA_OFFSET, sioPendingBytes);
 
-                if (calculated != provided || diskData == null || sioPendingSector == 0 || offset + 16 >= diskSize || bytesToRead != sioPendingBytes) {
+                if (calculated != provided
+                        || diskData == null
+                        || sioPendingSector == 0
+                        || offset + 16 >= diskSize
+                        || bytesToRead != sioPendingBytes) {
                     sioBuffer[0] = 'N';
                     sioQueueSerinResponse(now, 1);
                 } else {
@@ -239,7 +252,14 @@ public class SIOHandler extends Drive {
                     }
                     lastTrack = diskTrack;
 
-                    System.out.println("Reading Track " + diskTrack + ", Sector " + sectorOnTrack + " (Absolute Sector: " + sectorIndex + ")");
+                    System.out.println(
+                            "Reading Track "
+                                    + diskTrack
+                                    + ", Sector "
+                                    + sectorOnTrack
+                                    + " (Absolute Sector: "
+                                    + sectorIndex
+                                    + ")");
                     sioSectorBytesAndOffset(sectorIndex, sectorSize, result);
                     bytesToRead = result[0];
                     offset = result[1];
@@ -307,7 +327,14 @@ public class SIOHandler extends Drive {
                         }
                         lastTrack = diskTrack;
 
-                        System.out.println("Writing Track " + diskTrack + ", Sector " + sectorOnTrack + " (Absolute Sector: " + sectorIndex + ")");
+                        System.out.println(
+                                "Writing Track "
+                                        + diskTrack
+                                        + ", Sector "
+                                        + sectorOnTrack
+                                        + " (Absolute Sector: "
+                                        + sectorIndex
+                                        + ")");
                         sioOutPhase = 1;
                         sioDataIndex = 0;
                         sioPendingCmd = cmd;

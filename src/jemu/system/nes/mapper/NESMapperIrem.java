@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements NES mapper 78 cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -6,8 +16,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * NES Mapper 78 - Irem 74HC161/32
- * 
- * Used by: Holy Diver, Uchuusen - Cosmo Carrier
+ *
+ * <p>Used by: Holy Diver, Uchuusen - Cosmo Carrier
  */
 public class NESMapperIrem extends NESMapper {
 
@@ -22,7 +32,7 @@ public class NESMapperIrem extends NESMapper {
     public void reset() {
         prgBank = 0;
         chrBank = 0;
-        
+
         System.out.println("=== Mapper 78 (Irem) Reset ===");
         System.out.println("PRG ROM: " + prgROMSize + " bytes");
         System.out.println("CHR ROM: " + chrROMSize + " bytes");
@@ -34,13 +44,13 @@ public class NESMapperIrem extends NESMapper {
         if (address >= 0x8000) {
             int numBanks = prgROMSize / 16384;
             int bank;
-            
+
             if (address < 0xC000) {
                 bank = prgBank % numBanks;
             } else {
                 bank = numBanks - 1;
             }
-            
+
             int offset = (bank * 16384) + (address & 0x3FFF);
             return prgROM[offset] & 0xFF;
         }
@@ -52,11 +62,12 @@ public class NESMapperIrem extends NESMapper {
         if (address >= 0x8000) {
             prgBank = value & 0x07;
             chrBank = (value >> 4) & 0x0F;
-            
+
             // Bit 3: Mirroring (variant dependent)
-            int mirror = ((value >> 3) & 0x01) != 0 ?
-                NESCartridge.MIRROR_ONESCREEN_HI :
-                NESCartridge.MIRROR_ONESCREEN_LO;
+            int mirror =
+                    ((value >> 3) & 0x01) != 0
+                            ? NESCartridge.MIRROR_ONESCREEN_HI
+                            : NESCartridge.MIRROR_ONESCREEN_LO;
             setMirroring(mirror);
         }
     }

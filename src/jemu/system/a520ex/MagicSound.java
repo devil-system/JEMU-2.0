@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Aleste 520EX Magic Sound - 4-channel DMA sound controller.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // a520ex/MagicSound.java
 package jemu.system.a520ex;
 
@@ -6,41 +16,33 @@ import jemu.core.device.sound.*;
 
 /**
  * Aleste 520EX Magic Sound - 4-channel DMA sound controller.
- * 
- * Port mapping (active when !(port.b.h & 4) && !(port.b.l & 32)):
- *   Unit = port.b.h & 3:
- *     0: DMA controller
- *     1: Timer (sample rate)
- *     2: Volume
- *     3: Memory mapper (per-channel)
- * 
- * Each channel has:
- *   - DMA start address, length
- *   - Mode (bit 4 = loop)
- *   - Timer (sample rate divider)
- *   - Volume (8-bit)
- *   - 4 x 16KB page mapper
- * 
- * Triggers NMI when a non-looping channel finishes.
+ *
+ * <p>Port mapping (active when !(port.b.h & 4) && !(port.b.l & 32)): Unit = port.b.h & 3: 0: DMA
+ * controller 1: Timer (sample rate) 2: Volume 3: Memory mapper (per-channel)
+ *
+ * <p>Each channel has: - DMA start address, length - Mode (bit 4 = loop) - Timer (sample rate
+ * divider) - Volume (8-bit) - 4 x 16KB page mapper
+ *
+ * <p>Triggers NMI when a non-looping channel finishes.
  */
 public class MagicSound {
 
     // Per-channel state
-    private int[][] mapper = new int[4][4];     // 4 channels x 4 pages
+    private int[][] mapper = new int[4][4]; // 4 channels x 4 pages
     private int[] volume = new int[4];
     private int[] timer = new int[4];
     private int[] dmaMode = new int[4];
-    private long[] dmaBeg = new long[4];         // Fixed-point 16.16
+    private long[] dmaBeg = new long[4]; // Fixed-point 16.16
     private long[] dmaLen = new long[4];
     private long[] dmaPtr = new long[4];
     private long[] dmaEnd = new long[4];
     private long[] dmaInc = new long[4];
 
-    private int dmaMask = 0x0F;     // Channel enable mask (1=disabled)
-    private int dmaStatus = 0;      // Channel completion status
+    private int dmaMask = 0x0F; // Channel enable mask (1=disabled)
+    private int dmaStatus = 0; // Channel completion status
 
     private Z80 z80;
-    private byte[] ram;             // Reference to main RAM
+    private byte[] ram; // Reference to main RAM
 
     // Audio sample rate for increment calculation
     private int sampleRate = 44100;
@@ -56,7 +58,7 @@ public class MagicSound {
     }
 
     public void reset() {
-        dmaMask = 0x0F;  // All channels disabled
+        dmaMask = 0x0F; // All channels disabled
         dmaStatus = 0;
         for (int i = 0; i < 4; i++) {
             dmaBeg[i] = 0;
@@ -133,7 +135,7 @@ public class MagicSound {
                     case 0x0A: // DMAMASK
                         ch = value & 3;
                         if ((value & 4) != 0) {
-                            dmaMask |= (1 << ch);  // Stop channel
+                            dmaMask |= (1 << ch); // Stop channel
                         } else {
                             // Start channel
                             dmaPtr[ch] = dmaBeg[ch];
@@ -160,7 +162,7 @@ public class MagicSound {
             case 1: // Timer
                 // Complex timer routing from Caprice code
                 if (((port & 4) == 0) && a > 2) {
-                    return;  // Timer 0, register > 2
+                    return; // Timer 0, register > 2
                 }
                 if ((port & 8) == 0) {
                     if (a > 0) return;

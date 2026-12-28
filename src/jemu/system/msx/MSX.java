@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates MSX hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx;
 
 import java.awt.*;
@@ -36,7 +46,7 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
     public static final int EXT_GETDPB = 0xE6;
     public static final int EXT_CHOICE = 0xE0;
     public static final int EXT_DSKFMT = 0xE8;
-    public static final int EXT_MTOFF  = 0xEA;
+    public static final int EXT_MTOFF = 0xEA;
 
     protected static final int[][] MEDIA_TYPE_DPB = {
         {0xF8, 0x02, 0x0F, 0x04, 0x01, 0x02, 0x01, 0x02, 0x70, 0x00, 0xC2, 0x00, 0x02, 0x00, 0x00},
@@ -179,9 +189,13 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
             memory.patchDiskROMAddress(targetAddr);
             diskPatchMap.put(targetAddr, extNum);
 
-            System.out.println("DiskROM: Patched 0x" + Integer.toHexString(jumpAddr) +
-                " -> 0x" + Integer.toHexString(targetAddr) +
-                " EXT=0x" + Integer.toHexString(extNum));
+            System.out.println(
+                    "DiskROM: Patched 0x"
+                            + Integer.toHexString(jumpAddr)
+                            + " -> 0x"
+                            + Integer.toHexString(targetAddr)
+                            + " EXT=0x"
+                            + Integer.toHexString(extNum));
         }
     }
 
@@ -197,21 +211,34 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
         if (extNum == null) return false;
 
         switch (extNum) {
-            case EXT_DISKIO: handleDSKIO(); return true;
-            case EXT_DSKCHG: handleDSKCHG(); return true;
-            case EXT_GETDPB: handleGETDPB(); return true;
-            case EXT_CHOICE: handleCHOICE(); return true;
-            case EXT_DSKFMT: handleDSKFMT(); return true;
-            case EXT_MTOFF:  handleMTOFF(); return true;
-            default: return false;
+            case EXT_DISKIO:
+                handleDSKIO();
+                return true;
+            case EXT_DSKCHG:
+                handleDSKCHG();
+                return true;
+            case EXT_GETDPB:
+                handleGETDPB();
+                return true;
+            case EXT_CHOICE:
+                handleCHOICE();
+                return true;
+            case EXT_DSKFMT:
+                handleDSKFMT();
+                return true;
+            case EXT_MTOFF:
+                handleMTOFF();
+                return true;
+            default:
+                return false;
         }
     }
 
     /**
      * DSKIO for MSX1: Read/write sectors.
-     * 
-     * MSX1 has a simple flat RAM in slot 3. The transfer address (HL)
-     * points into that RAM. We write directly to slot 3's memory array.
+     *
+     * <p>MSX1 has a simple flat RAM in slot 3. The transfer address (HL) points into that RAM. We
+     * write directly to slot 3's memory array.
      */
     protected void handleDSKIO() {
         int flags = z80.getF();
@@ -312,19 +339,23 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
         }
     }
 
-    /**
-     * Fill DPB directly into RAM (slot 3) for MSX1.
-     */
+    /** Fill DPB directly into RAM (slot 3) for MSX1. */
     protected void fillDPB(int addr, int driveNum, int mediaDesc) {
         int[] dpb = MSXDiskParameterBlock.build(fdc, driveNum, mediaDesc);
         byte[] ram = memory.getRAM();
         for (int i = 0; i < dpb.length; i++) {
-            ram[(addr + i) & 0xFFFF] = (byte)(dpb[i] & 0xFF);
+            ram[(addr + i) & 0xFFFF] = (byte) (dpb[i] & 0xFF);
         }
     }
 
-    protected void handleCHOICE() { z80.setHL(0); }
-    protected void handleDSKFMT() { z80.setF(z80.getF() & ~Z80.FC); }
+    protected void handleCHOICE() {
+        z80.setHL(0);
+    }
+
+    protected void handleDSKFMT() {
+        z80.setF(z80.getF() & ~Z80.FC);
+    }
+
     protected void handleMTOFF() {}
 
     // ========================================================================
@@ -399,17 +430,30 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
         int p = port & 0xFF;
 
         switch (p) {
-            case 0x98: return vdp.readVRAM();
-            case 0x99: return vdp.readStatus();
-            case 0x9A: case 0x9B: return 0xFF;
-            case 0xA0: case 0xA1: return 0xFF;
-            case 0xA2: return readPSGData();
-            case 0xA3: return 0xFF;
-            case 0xA8: return memory.getSlotSelect();
-            case 0xA9: return keyboard.readRow();
-            case 0xAA: return ppiPortC;
-            case 0xAB: return 0xFF;
-            case 0x90: return 0xFD;
+            case 0x98:
+                return vdp.readVRAM();
+            case 0x99:
+                return vdp.readStatus();
+            case 0x9A:
+            case 0x9B:
+                return 0xFF;
+            case 0xA0:
+            case 0xA1:
+                return 0xFF;
+            case 0xA2:
+                return readPSGData();
+            case 0xA3:
+                return 0xFF;
+            case 0xA8:
+                return memory.getSlotSelect();
+            case 0xA9:
+                return keyboard.readRow();
+            case 0xAA:
+                return ppiPortC;
+            case 0xAB:
+                return 0xFF;
+            case 0x90:
+                return 0xFD;
         }
         return 0xFF;
     }
@@ -420,15 +464,31 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
         value &= 0xFF;
 
         switch (p) {
-            case 0x98: vdp.writeVRAM(value); return;
-            case 0x99: vdp.writeControl(value); return;
-            case 0xA0: psg.setSelectedRegister(value); return;
-            case 0xA1: psg.writeRegister(value); return;
-            case 0xA8: memory.setSlotSelect(value); return;
-            case 0xA9: return;
-            case 0xAA: writePPIPortC(value); return;
-            case 0xAB: writePPIControl(value); return;
-            case 0x91: return;
+            case 0x98:
+                vdp.writeVRAM(value);
+                return;
+            case 0x99:
+                vdp.writeControl(value);
+                return;
+            case 0xA0:
+                psg.setSelectedRegister(value);
+                return;
+            case 0xA1:
+                psg.writeRegister(value);
+                return;
+            case 0xA8:
+                memory.setSlotSelect(value);
+                return;
+            case 0xA9:
+                return;
+            case 0xAA:
+                writePPIPortC(value);
+                return;
+            case 0xAB:
+                writePPIControl(value);
+                return;
+            case 0x91:
+                return;
         }
     }
 
@@ -461,23 +521,60 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
     // Display / Input
     // ========================================================================
 
-    @Override public void setPalette(int index) {}
-    @Override public void setDisplay(Display v) {
-        super.setDisplay(v); if (vdp != null) vdp.setDisplay(v);
+    @Override
+    public void setPalette(int index) {}
+
+    @Override
+    public void setDisplay(Display v) {
+        super.setDisplay(v);
+        if (vdp != null) vdp.setDisplay(v);
     }
-    @Override public void setFrameSkip(int v) {
-        super.setFrameSkip(v); if (vdp != null) vdp.setRendering(v == 0);
+
+    @Override
+    public void setFrameSkip(int v) {
+        super.setFrameSkip(v);
+        if (vdp != null) vdp.setRendering(v == 0);
     }
-    @Override public Memory getMemory() { return memory; }
-    @Override public Processor getProcessor() { return z80; }
-    @Override public Dimension getDisplaySize(boolean l) { return vdp.getDisplaySize(l); }
-    @Override public Dimension getDisplayScale(boolean l) {
+
+    @Override
+    public Memory getMemory() {
+        return memory;
+    }
+
+    @Override
+    public Processor getProcessor() {
+        return z80;
+    }
+
+    @Override
+    public Dimension getDisplaySize(boolean l) {
+        return vdp.getDisplaySize(l);
+    }
+
+    @Override
+    public Dimension getDisplayScale(boolean l) {
         return l ? Display.SCALE_2 : Display.SCALE_1;
     }
-    @Override public Disassembler getDisassembler() { return disassembler; }
-    @Override public void keyPressed(KeyEvent e) { keyboard.keyPressed(e.getKeyCode()); }
-    @Override public void keyReleased(KeyEvent e) { keyboard.keyReleased(e.getKeyCode()); }
-    @Override public void displayLostFocus() { keyboard.reset(); }
+
+    @Override
+    public Disassembler getDisassembler() {
+        return disassembler;
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+        keyboard.keyPressed(e.getKeyCode());
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        keyboard.keyReleased(e.getKeyCode());
+    }
+
+    @Override
+    public void displayLostFocus() {
+        keyboard.reset();
+    }
 
     // ========================================================================
     // File loading
@@ -522,9 +619,18 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
         try {
             MSXDiscImage disc = new MSXDiscImage(name, data);
             floppies[driveNum].setDisc(Drive.BOTH_HEADS, disc);
-            System.out.println("Disk loaded: " + name + " (" + data.length + " bytes, " +
-                disc.getTracks() + "T " + disc.getSides() + "S " +
-                disc.getSectorsPerTrack() + "SPT)");
+            System.out.println(
+                    "Disk loaded: "
+                            + name
+                            + " ("
+                            + data.length
+                            + " bytes, "
+                            + disc.getTracks()
+                            + "T "
+                            + disc.getSides()
+                            + "S "
+                            + disc.getSectorsPerTrack()
+                            + "SPT)");
             return true;
         } catch (Exception e) {
             System.out.println("Disk error: " + e.getMessage());
@@ -538,8 +644,19 @@ public class MSX extends Computer implements Z80.CpuExtensionHandler {
     }
 
     @Override
-    public Drive[] getFloppyDrives() { return hasDiskROM ? floppies : null; }
-    public boolean hasDiskSystem() { return hasDiskROM; }
-    public WD2793 getFDC() { return fdc; }
-    public String getMemoryInfo() { return memory.getSlotInfo(); }
+    public Drive[] getFloppyDrives() {
+        return hasDiskROM ? floppies : null;
+    }
+
+    public boolean hasDiskSystem() {
+        return hasDiskROM;
+    }
+
+    public WD2793 getFDC() {
+        return fdc;
+    }
+
+    public String getMemoryInfo() {
+        return memory.getSlotInfo();
+    }
 }

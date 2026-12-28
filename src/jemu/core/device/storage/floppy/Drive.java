@@ -1,10 +1,18 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulated single Disc Drive.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.storage.floppy;
 
 import jemu.core.device.*;
 
-/**
- * Emulated single Disc Drive
- */
+/** Emulated single Disc Drive */
 public class Drive extends Device {
 
     public static final int HEAD_0 = 1;
@@ -15,7 +23,7 @@ public class Drive extends Device {
     protected boolean active = false;
     protected boolean writeProtected = false;
     protected int cylinder = 0;
-    protected int head = 0;          // 0 oder 1 (aktuell ausgewählte Seite)
+    protected int head = 0; // 0 oder 1 (aktuell ausgewählte Seite)
     protected int sector = -1;
     protected int sides = 1;
     protected DiscImage[] discs = new DiscImage[2];
@@ -41,7 +49,11 @@ public class Drive extends Device {
     }
 
     private Runnable ejectListener;
-    public void setEjectListener(Runnable listener) { ejectListener = listener; }
+
+    public void setEjectListener(Runnable listener) {
+        ejectListener = listener;
+    }
+
     public void removeDisc() {
         if (ejectListener != null) ejectListener.run();
         for (int i = 0; i < discs.length; i++) {
@@ -73,8 +85,7 @@ public class Drive extends Device {
     }
 
     /**
-     * Get disc image by head flag (HEAD_0, HEAD_1, BOTH_HEADS). This is for
-     * legacy compatibility.
+     * Get disc image by head flag (HEAD_0, HEAD_1, BOTH_HEADS). This is for legacy compatibility.
      */
     public DiscImage getDisc(int headFlag) {
         if (headFlag == BOTH_HEADS) {
@@ -96,11 +107,9 @@ public class Drive extends Device {
         return null;
     }
 
-    /**
-     * Get disc for current head position (head ist 0 oder 1)
-     */
+    /** Get disc for current head position (head ist 0 oder 1) */
     protected DiscImage getCurrentDisc() {
-        // Wenn beide Seiten auf dieselbe Disc zeigen (BOTH_HEADS), 
+        // Wenn beide Seiten auf dieselbe Disc zeigen (BOTH_HEADS),
         // gib discs[0] zurück
         if (discs[0] != null) {
             return discs[0];
@@ -111,9 +120,7 @@ public class Drive extends Device {
         return null;
     }
 
-    /**
-     * Check if drive is ready (has a disc inserted)
-     */
+    /** Check if drive is ready (has a disc inserted) */
     public boolean isReady() {
         DiscImage disc = getCurrentDisc();
         boolean hasDisc = disc != null;
@@ -124,14 +131,16 @@ public class Drive extends Device {
         return active;
     }
 
-    public boolean isHardDisk() { return false; }
+    public boolean isHardDisk() {
+        return false;
+    }
 
     public boolean isWriteProtected() {
         DiscImage disc = getCurrentDisc();
         if (disc == null) {
             return true;
         }
-        return writeProtected;// || disc.isWriteProtected();
+        return writeProtected; // || disc.isWriteProtected();
     }
 
     public void setActiveListener(DriveListener value) {
@@ -155,11 +164,9 @@ public class Drive extends Device {
         return cylinder;
     }
 
-    /**
-     * Set current head/side (0 or 1)
-     */
+    /** Set current head/side (0 or 1) */
     public void setHead(int value) {
-        head = value & 1;  // Ensure 0 or 1
+        head = value & 1; // Ensure 0 or 1
         if (sides == 1) {
             head = 0;
         }
@@ -216,15 +223,23 @@ public class Drive extends Device {
         }
         byte[] data = disc.readSector(cylinder, head, c, h, r, n);
         if (data == null) {
-            System.out.println("Drive.getSector(C=" + c + " H=" + h + " R=" + r
-                    + "): not found (cyl=" + cylinder + " head=" + head + ")");
+            System.out.println(
+                    "Drive.getSector(C="
+                            + c
+                            + " H="
+                            + h
+                            + " R="
+                            + r
+                            + "): not found (cyl="
+                            + cylinder
+                            + " head="
+                            + head
+                            + ")");
         }
         return data;
     }
 
-    /**
-     * Write a sector to the disc.
-     */
+    /** Write a sector to the disc. */
     public void writeSector(int c, int h, int r, int n, byte[] data) {
         DiscImage disc = getCurrentDisc();
         if (disc != null) {
@@ -253,13 +268,16 @@ public class Drive extends Device {
         return cylinder == 0;
     }
 
-    /**
-     * Debug info
-     */
+    /** Debug info */
     public String getInfo() {
         DiscImage disc = getCurrentDisc();
-        return "Drive: cyl=" + cylinder + " head=" + head
-                + " disc=" + (disc != null ? disc.getName() : "none")
-                + " ready=" + isReady();
+        return "Drive: cyl="
+                + cylinder
+                + " head="
+                + head
+                + " disc="
+                + (disc != null ? disc.getName() : "none")
+                + " ready="
+                + isReady();
     }
 }

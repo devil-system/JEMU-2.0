@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Processes emulated mouse input for SAM Coupe.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.samcoupe;
 
 import java.awt.AWTException;
@@ -14,25 +24,22 @@ import java.awt.image.BufferedImage;
 import jemu.ui.Display;
 
 /**
- * Blue Alpha SAM Mouse.  Ported from SimCoupe's Mouse.cpp (Simon Owen,
- * based on Allan Skillman) for the guest protocol side; pointer capture
- * follows the proven EnterMice/PCW16 pattern (click to capture with an
- * invisible cursor and robot recentering, the recapturing click is
- * swallowed, middle button releases the capture and never reaches the
- * guest).
+ * Blue Alpha SAM Mouse. Ported from SimCoupe's Mouse.cpp (Simon Owen, based on Allan Skillman) for
+ * the guest protocol side; pointer capture follows the proven EnterMice/PCW16 pattern (click to
+ * capture with an invisible cursor and robot recentering, the recapturing click is swallowed,
+ * middle button releases the capture and never reaches the guest).
  *
- * Protocol: sequential nibble reads through port 0xFE with the high byte
- * 0xFF, ANDed onto the F-key row.  The 9-byte sequence is strobe 0xFF,
- * dummy 0xFF, buttons (active low, bit0 left, bit1 middle, bit2 right),
- * then three nibbles of Y movement and three of X (12-bit two's
- * complement deltas, up+/right+, clamped to +/-127 per epoch).  Any read
- * gap longer than ~38 us (228 T-states at 6 MHz) re-arms the strobe
- * (SimCoupe's MouseReset event, evaluated lazily here).
+ * <p>Protocol: sequential nibble reads through port 0xFE with the high byte 0xFF, ANDed onto the
+ * F-key row. The 9-byte sequence is strobe 0xFF, dummy 0xFF, buttons (active low, bit0 left, bit1
+ * middle, bit2 right), then three nibbles of Y movement and three of X (12-bit two's complement
+ * deltas, up+/right+, clamped to +/-127 per epoch). Any read gap longer than ~38 us (228 T-states
+ * at 6 MHz) re-arms the strobe (SimCoupe's MouseReset event, evaluated lazily here).
  */
 final class SamMouse implements MouseListener, MouseMotionListener {
 
     /** Lazy MOUSE_RESET_TIME: usecs_to_tstates(38) at 6 MHz. */
     private static final int RESET_CYCLES = 228;
+
     private static final int LIMIT = 127;
 
     private final SamCoupe machine;
@@ -48,17 +55,20 @@ final class SamMouse implements MouseListener, MouseMotionListener {
 
     /* ---------------- guest protocol state ---------------- */
 
-    private int deltaX, deltaY;     /* tracked, clamped +/-127 */
-    private int readX, readY;       /* latched for the current epoch */
-    private int buttons;            /* bit0 left, bit1 middle, bit2 right */
+    private int deltaX, deltaY; /* tracked, clamped +/-127 */
+    private int readX, readY; /* latched for the current epoch */
+    private int buttons; /* bit0 left, bit1 middle, bit2 right */
     private final int[] buffer = new int[9];
     private int bufPos;
     private long lastIn = -RESET_CYCLES * 2L;
 
-    /** Host pixels to SAM mouse units, -Dsamcoupe.mouseScale (0.3 =
-     *  SimCoupe's default mousemult=30). */
+    /**
+     * Host pixels to SAM mouse units, -Dsamcoupe.mouseScale (0.3 = SimCoupe's default
+     * mousemult=30).
+     */
     private final double scale =
             Double.parseDouble(System.getProperty("samcoupe.mouseScale", "0.3"));
+
     private double fracX, fracY;
 
     SamMouse(SamCoupe machine) {
@@ -106,7 +116,7 @@ final class SamMouse implements MouseListener, MouseMotionListener {
     /** Serves the next mouse nibble; ANDed onto port 0xFE/0xFF reads. */
     synchronized int in(long totalCycles) {
         if (totalCycles - lastIn > RESET_CYCLES) {
-            bufPos = 0;                     /* strobe re-arm after >38 us */
+            bufPos = 0; /* strobe re-arm after >38 us */
         }
         lastIn = totalCycles;
 
@@ -131,7 +141,7 @@ final class SamMouse implements MouseListener, MouseMotionListener {
             deltaX -= readX;
             deltaY -= readY;
             readX = readY = 0;
-            bufPos++;                       /* next epoch starts at dummy */
+            bufPos++; /* next epoch starts at dummy */
         }
         return 0xf0 | value;
     }
@@ -211,8 +221,7 @@ final class SamMouse implements MouseListener, MouseMotionListener {
     }
 
     @Override
-    public void mouseEntered(MouseEvent e) {
-    }
+    public void mouseEntered(MouseEvent e) {}
 
     @Override
     public void mouseExited(MouseEvent e) {
@@ -222,8 +231,7 @@ final class SamMouse implements MouseListener, MouseMotionListener {
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
-    }
+    public void mouseClicked(MouseEvent e) {}
 
     private void updateButtons(MouseEvent e, boolean down) {
         /* SimCoupe SetButton: bit0 = left, bit1 = middle, bit2 = right.
@@ -290,8 +298,9 @@ final class SamMouse implements MouseListener, MouseMotionListener {
     private Cursor getInvisibleCursor() {
         if (invisibleCursor == null) {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            invisibleCursor = Toolkit.getDefaultToolkit()
-                    .createCustomCursor(img, new Point(0, 0), "sam-mouse");
+            invisibleCursor =
+                    Toolkit.getDefaultToolkit()
+                            .createCustomCursor(img, new Point(0, 0), "sam-mouse");
         }
         return invisibleCursor;
     }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides the user-interface panel (Breakpoint Panel).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui;
 
 import java.awt.*;
@@ -8,9 +18,7 @@ import jemu.core.breakpoint.*;
 import jemu.core.device.*;
 import jemu.core.cpu.*;
 
-/**
- * Panel zur Anzeige und Verwaltung von Breakpoints
- */
+/** Panel zur Anzeige und Verwaltung von Breakpoints */
 public class BreakpointPanel extends JPanel {
 
     private Computer computer;
@@ -20,64 +28,65 @@ public class BreakpointPanel extends JPanel {
     private JButton btnDeleteAll;
     private JButton btnGoto;
     private JButton btnEdit;
-    
+
     private ActionListener actionListener;
 
     public BreakpointPanel() {
         setLayout(new BorderLayout());
-        
+
         // Tabellen-Model
         model = new BreakpointTableModel();
         table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setFillsViewportHeight(true);
-        
+
         // Spaltenbreiten
         TableColumnModel colModel = table.getColumnModel();
-        colModel.getColumn(0).setPreferredWidth(30);   // Enabled
-        colModel.getColumn(1).setPreferredWidth(70);   // Address
-        colModel.getColumn(2).setPreferredWidth(100);  // Condition
-        
+        colModel.getColumn(0).setPreferredWidth(30); // Enabled
+        colModel.getColumn(1).setPreferredWidth(70); // Address
+        colModel.getColumn(2).setPreferredWidth(100); // Condition
+
         // Doppelklick = Goto
-        table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    fireActionEvent("goto");
-                }
-            }
-        });
-        
+        table.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        if (e.getClickCount() == 2) {
+                            fireActionEvent("goto");
+                        }
+                    }
+                });
+
         JScrollPane scrollPane = new JScrollPane(table);
         scrollPane.setPreferredSize(new Dimension(200, 150));
         add(scrollPane, BorderLayout.CENTER);
-        
+
         // Button-Panel
         JPanel buttonPanel = new JPanel(new GridLayout(2, 2, 2, 2));
         buttonPanel.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        
+
         btnGoto = new JButton("Goto");
         btnGoto.setToolTipText("Jump to breakpoint address");
         btnGoto.addActionListener(e -> fireActionEvent("goto"));
         buttonPanel.add(btnGoto);
-        
+
         btnEdit = new JButton("Edit");
         btnEdit.setToolTipText("Edit condition");
         btnEdit.addActionListener(e -> editCondition());
         buttonPanel.add(btnEdit);
-        
+
         btnDelete = new JButton("Delete");
         btnDelete.setToolTipText("Delete selected breakpoint");
         btnDelete.addActionListener(e -> fireActionEvent("delete"));
         buttonPanel.add(btnDelete);
-        
+
         btnDeleteAll = new JButton("Delete All");
         btnDeleteAll.setToolTipText("Delete all breakpoints");
         btnDeleteAll.addActionListener(e -> fireActionEvent("deleteAll"));
         buttonPanel.add(btnDeleteAll);
-        
+
         add(buttonPanel, BorderLayout.SOUTH);
-        
+
         // Info-Label
         JLabel infoLabel = new JLabel("F9 = Toggle, Double-click = Goto");
         infoLabel.setFont(infoLabel.getFont().deriveFont(10f));
@@ -99,11 +108,11 @@ public class BreakpointPanel extends JPanel {
         model.setBreakpoints(bps != null ? bps : new Breakpoint[0]);
         updateButtons();
     }
-    
+
     protected void updateButtons() {
         boolean hasSelection = table.getSelectedRow() >= 0;
         boolean hasBreakpoints = model.getRowCount() > 0;
-        
+
         btnGoto.setEnabled(hasSelection);
         btnEdit.setEnabled(hasSelection);
         btnDelete.setEnabled(hasSelection);
@@ -124,17 +133,18 @@ public class BreakpointPanel extends JPanel {
         Breakpoint bp = getSelectedBreakpoint();
         if (bp != null) {
             String currentCondition = bp.condition != null ? bp.condition : "";
-            
-            String condition = (String) JOptionPane.showInputDialog(
-                this,
-                "Enter condition (leave empty for unconditional):\n" +
-                "Examples: A==42, (HL)>100, BC!=0",
-                "Edit Breakpoint Condition",
-                JOptionPane.PLAIN_MESSAGE,
-                null,
-                null,
-                currentCondition
-            );
+
+            String condition =
+                    (String)
+                            JOptionPane.showInputDialog(
+                                    this,
+                                    "Enter condition (leave empty for unconditional):\n"
+                                            + "Examples: A==42, (HL)>100, BC!=0",
+                                    "Edit Breakpoint Condition",
+                                    JOptionPane.PLAIN_MESSAGE,
+                                    null,
+                                    null,
+                                    currentCondition);
 
             if (condition != null) {
                 try {
@@ -142,11 +152,10 @@ public class BreakpointPanel extends JPanel {
                     refresh();
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(
-                        this,
-                        "Invalid condition: " + ex.getMessage(),
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE
-                    );
+                            this,
+                            "Invalid condition: " + ex.getMessage(),
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE);
                 }
             }
         }
@@ -155,7 +164,7 @@ public class BreakpointPanel extends JPanel {
     public void addActionListener(ActionListener l) {
         actionListener = AWTEventMulticaster.add(actionListener, l);
     }
-    
+
     public void removeActionListener(ActionListener l) {
         actionListener = AWTEventMulticaster.remove(actionListener, l);
     }
@@ -163,16 +172,13 @@ public class BreakpointPanel extends JPanel {
     private void fireActionEvent(String command) {
         if (actionListener != null) {
             actionListener.actionPerformed(
-                new ActionEvent(this, ActionEvent.ACTION_PERFORMED, command)
-            );
+                    new ActionEvent(this, ActionEvent.ACTION_PERFORMED, command));
         }
     }
 
-    /**
-     * Table Model für Breakpoints
-     */
+    /** Table Model für Breakpoints */
     private static class BreakpointTableModel extends AbstractTableModel {
-        
+
         private Breakpoint[] breakpoints = new Breakpoint[0];
         private final String[] columnNames = {"", "Address", "Condition"};
 
@@ -199,12 +205,12 @@ public class BreakpointPanel extends JPanel {
         public String getColumnName(int column) {
             return columnNames[column];
         }
-        
+
         @Override
         public Class<?> getColumnClass(int column) {
             return column == 0 ? Boolean.class : String.class;
         }
-        
+
         @Override
         public boolean isCellEditable(int row, int column) {
             return column == 0; // Nur Enabled-Checkbox editierbar
@@ -215,7 +221,7 @@ public class BreakpointPanel extends JPanel {
             if (row < 0 || row >= breakpoints.length) {
                 return null;
             }
-            
+
             Breakpoint bp = breakpoints[row];
             switch (col) {
                 case 0:
@@ -228,7 +234,7 @@ public class BreakpointPanel extends JPanel {
                     return "";
             }
         }
-        
+
         @Override
         public void setValueAt(Object value, int row, int col) {
             if (col == 0 && row >= 0 && row < breakpoints.length) {

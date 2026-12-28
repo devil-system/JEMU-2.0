@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the floppy-disk interface for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import jemu.core.device.Device;
@@ -6,12 +16,16 @@ import jemu.core.device.storage.floppy.Samples;
 
 final class PC486Floppy extends Device {
 
-    private boolean enabled=true;
-    void setEnabled(boolean value){enabled=value;if(!value)for(Drive d:activityDrives)if(d!=null)d.setActive(false);}
+    private boolean enabled = true;
+
+    void setEnabled(boolean value) {
+        enabled = value;
+        if (!value) for (Drive d : activityDrives) if (d != null) d.setActive(false);
+    }
 
     private static final int MSR_RQM = 0x80;
     private static final int MSR_DIO = 0x40;
-    private static final int MSR_CB  = 0x10;
+    private static final int MSR_CB = 0x10;
 
     private static final boolean DEBUG = false;
 
@@ -43,20 +57,17 @@ final class PC486Floppy extends Device {
     private int configByte;
 
     /**
-     * Disk-Change-Flag.
-     * Wird bei loadDisk() gesetzt und durch den ersten erfolgreichen
-     * Seek (oder Recalibrate) auf einen gueltigen Track zurueckgesetzt.
+     * Disk-Change-Flag. Wird bei loadDisk() gesetzt und durch den ersten erfolgreichen Seek (oder
+     * Recalibrate) auf einen gueltigen Track zurueckgesetzt.
      *
-     * DOS liest dieses Flag ueber Port 0x3F7 Bit 7.
-     * Solange es gesetzt ist, verwirft DOS seinen internen Cache
-     * und liest FAT/Directory frisch vom Medium.
+     * <p>DOS liest dieses Flag ueber Port 0x3F7 Bit 7. Solange es gesetzt ist, verwirft DOS seinen
+     * internen Cache und liest FAT/Directory frisch vom Medium.
      */
     private boolean diskChanged;
 
     /**
-     * Merkt sich, ob ueberhaupt schon einmal ein Image geladen war.
-     * Beim allerersten Laden soll diskChanged nicht unbedingt sofort
-     * gesetzt sein (haengt vom BIOS-Verhalten ab), aber fuer
+     * Merkt sich, ob ueberhaupt schon einmal ein Image geladen war. Beim allerersten Laden soll
+     * diskChanged nicht unbedingt sofort gesetzt sein (haengt vom BIOS-Verhalten ab), aber fuer
      * Sicherheit setzen wir es trotzdem.
      */
     private boolean everLoaded;
@@ -122,14 +133,13 @@ final class PC486Floppy extends Device {
         }
 
         if (DEBUG) {
-            System.out.printf("[FDC] loadDisk: name=%s size=%d diskChanged=%b%n",
+            System.out.printf(
+                    "[FDC] loadDisk: name=%s size=%d diskChanged=%b%n",
                     name, data == null ? 0 : data.length, diskChanged);
         }
     }
 
-    /**
-     * Entfernt die eingelegte Diskette.
-     */
+    /** Entfernt die eingelegte Diskette. */
     void ejectDisk() {
         loadDisk(null, null);
     }
@@ -138,29 +148,45 @@ final class PC486Floppy extends Device {
         return disk != null && disk.length >= 512;
     }
 
-    boolean isEnabled(){return enabled;}
+    boolean isEnabled() {
+        return enabled;
+    }
 
     boolean getInt13Geometry(int[] values) {
-        if(!enabled||values==null||values.length<4)return false;
+        if (!enabled || values == null || values.length < 4) return false;
         // INT13/AH08 describes the installed drive, not an inserted medium.
         // DOS uses this even with an empty drive to construct Win95's BPB.
-        values[0]=80;values[1]=2;values[2]=18;values[3]=2880;
+        values[0] = 80;
+        values[1] = 2;
+        values[2] = 18;
+        values[3] = 2880;
         return true;
     }
-    boolean readInt13Sectors(int cylinder, int head, int sector, int count,
-            byte[] destination, int destinationOffset) {
-        return transferInt13Sectors(false, cylinder, head, sector, count,
-                destination, destinationOffset);
+
+    boolean readInt13Sectors(
+            int cylinder,
+            int head,
+            int sector,
+            int count,
+            byte[] destination,
+            int destinationOffset) {
+        return transferInt13Sectors(
+                false, cylinder, head, sector, count, destination, destinationOffset);
     }
 
-    boolean writeInt13Sectors(int cylinder, int head, int sector, int count,
-            byte[] source, int sourceOffset) {
-        return transferInt13Sectors(true, cylinder, head, sector, count,
-                source, sourceOffset);
+    boolean writeInt13Sectors(
+            int cylinder, int head, int sector, int count, byte[] source, int sourceOffset) {
+        return transferInt13Sectors(true, cylinder, head, sector, count, source, sourceOffset);
     }
 
-    private boolean transferInt13Sectors(boolean write, int cylinder, int head,
-            int sector, int count, byte[] buffer, int bufferOffset) {
+    private boolean transferInt13Sectors(
+            boolean write,
+            int cylinder,
+            int head,
+            int sector,
+            int count,
+            byte[] buffer,
+            int bufferOffset) {
         if (!hasDisk() || buffer == null || count < 1) {
             return false;
         }
@@ -169,8 +195,12 @@ final class PC486Floppy extends Device {
         int heads = Math.max(1, diskHeads);
         int totalSectors = disk.length / bps;
 
-        if (sector < 1 || sector > spt || head < 0 || head >= heads
-                || cylinder < 0 || bufferOffset < 0
+        if (sector < 1
+                || sector > spt
+                || head < 0
+                || head >= heads
+                || cylinder < 0
+                || bufferOffset < 0
                 || bufferOffset + count * bps > buffer.length) {
             return false;
         }
@@ -239,7 +269,7 @@ final class PC486Floppy extends Device {
 
     @Override
     public int readPort(int port) {
-        if(!enabled)return 0xff;
+        if (!enabled) return 0xff;
         switch (port & 0xFFFF) {
             case 0x3F4:
                 return readMainStatusRegister();
@@ -257,7 +287,7 @@ final class PC486Floppy extends Device {
 
     @Override
     public void writePort(int port, int value) {
-        if(!enabled)return;
+        if (!enabled) return;
         value &= 0xFF;
 
         switch (port & 0xFFFF) {
@@ -285,16 +315,13 @@ final class PC486Floppy extends Device {
     /**
      * Liest das Digital Input Register.
      *
-     * Bit 7: DSKCHG (Disk Changed)
-     *   1 = Diskette wurde seit dem letzten erfolgreichen Seek gewechselt
-     *   0 = Keine Aenderung
+     * <p>Bit 7: DSKCHG (Disk Changed) 1 = Diskette wurde seit dem letzten erfolgreichen Seek
+     * gewechselt 0 = Keine Aenderung
      *
-     * Bits 0-6: Auf einem PC/AT normalerweise 0 oder
-     *           reflektieren den Data Rate.
+     * <p>Bits 0-6: Auf einem PC/AT normalerweise 0 oder reflektieren den Data Rate.
      *
-     * WICHTIG: Dieses Bit wird NUR durch einen Seek-Befehl
-     *          (einschliesslich Recalibrate) zurueckgesetzt,
-     *          NICHT durch das Lesen selbst!
+     * <p>WICHTIG: Dieses Bit wird NUR durch einen Seek-Befehl (einschliesslich Recalibrate)
+     * zurueckgesetzt, NICHT durch das Lesen selbst!
      */
     private int readDigitalInputRegister() {
         int dir = 0x00;
@@ -304,8 +331,7 @@ final class PC486Floppy extends Device {
         }
 
         if (DEBUG && diskChanged) {
-            System.out.printf("[FDC] DIR read: diskChanged=%b -> 0x%02X%n",
-                    diskChanged, dir);
+            System.out.printf("[FDC] DIR read: diskChanged=%b -> 0x%02X%n", diskChanged, dir);
         }
 
         return dir;
@@ -401,8 +427,7 @@ final class PC486Floppy extends Device {
             expectedParams = expectedParamCount(value);
 
             if (DEBUG) {
-                System.out.printf("[FDC] CMD %02X expectedParams=%d%n",
-                        value, expectedParams);
+                System.out.printf("[FDC] CMD %02X expectedParams=%d%n", value, expectedParams);
             }
 
             if (expectedParams == 0) {
@@ -423,22 +448,38 @@ final class PC486Floppy extends Device {
 
     private int expectedParamCount(int command) {
         switch (command & 0x1F) {
-            case 0x02: return 8;  // Read Track
-            case 0x03: return 2;  // Specify
-            case 0x04: return 1;  // Sense Drive Status
-            case 0x05: return 8;  // Write Data
-            case 0x06: return 8;  // Read Data
-            case 0x07: return 1;  // Recalibrate
-            case 0x08: return 0;  // Sense Interrupt Status
-            case 0x0A: return 1;  // Read ID
-            case 0x0C: return 8;  // Read Deleted Data
-            case 0x0D: return 5;  // Format Track
-            case 0x0F: return 2;  // Seek
-            case 0x10: return 0;  // Version
-            case 0x12: return 1;  // Perpendicular Mode
-            case 0x13: return 3;  // Configure
-            case 0x14: return 0;  // Lock
-            default:   return 0;
+            case 0x02:
+                return 8; // Read Track
+            case 0x03:
+                return 2; // Specify
+            case 0x04:
+                return 1; // Sense Drive Status
+            case 0x05:
+                return 8; // Write Data
+            case 0x06:
+                return 8; // Read Data
+            case 0x07:
+                return 1; // Recalibrate
+            case 0x08:
+                return 0; // Sense Interrupt Status
+            case 0x0A:
+                return 1; // Read ID
+            case 0x0C:
+                return 8; // Read Deleted Data
+            case 0x0D:
+                return 5; // Format Track
+            case 0x0F:
+                return 2; // Seek
+            case 0x10:
+                return 0; // Version
+            case 0x12:
+                return 1; // Perpendicular Mode
+            case 0x13:
+                return 3; // Configure
+            case 0x14:
+                return 0; // Lock
+            default:
+                return 0;
         }
     }
 
@@ -618,18 +659,10 @@ final class PC486Floppy extends Device {
         if (disk == null) {
             // Kein Medium -> Abnormal Termination
             st0 = 0x40 | drive | (head << 2);
-            setResult(st0, 0x01, 0x00,
-                    currentCylinder & 0xFF,
-                    head & 0xFF,
-                    0,
-                    0);
+            setResult(st0, 0x01, 0x00, currentCylinder & 0xFF, head & 0xFF, 0, 0);
         } else {
             st0 = 0x00 | drive | (head << 2);
-            setResult(st0, 0x00, 0x00,
-                    currentCylinder & 0xFF,
-                    head & 0xFF,
-                    1,
-                    2);
+            setResult(st0, 0x00, 0x00, currentCylinder & 0xFF, head & 0xFF, 1, 2);
         }
 
         raiseIRQ();
@@ -645,11 +678,7 @@ final class PC486Floppy extends Device {
 
         int st0 = drive | (head << 2);
 
-        setResult(st0, 0x00, 0x00,
-                currentCylinder & 0xFF,
-                head & 0xFF,
-                1,
-                2);
+        setResult(st0, 0x00, 0x00, currentCylinder & 0xFF, head & 0xFF, 1, 2);
 
         raiseIRQ();
     }
@@ -665,7 +694,8 @@ final class PC486Floppy extends Device {
         int oldCylinder = currentCylinder;
 
         if (DEBUG) {
-            System.out.printf("[FDC] SEEK drv=%d head=%d cyl=%d->%d diskChanged=%b%n",
+            System.out.printf(
+                    "[FDC] SEEK drv=%d head=%d cyl=%d->%d diskChanged=%b%n",
                     drive, head, currentCylinder, newCylinder, diskChanged);
         }
 
@@ -702,22 +732,21 @@ final class PC486Floppy extends Device {
     /**
      * Loescht das diskChanged-Flag nach einem erfolgreichen Seek.
      *
-     * Auf echter Hardware wird das DSKCHG-Signal durch einen
-     * Step-Puls des Kopfes zurueckgesetzt. Das bedeutet:
+     * <p>Auf echter Hardware wird das DSKCHG-Signal durch einen Step-Puls des Kopfes
+     * zurueckgesetzt. Das bedeutet:
      *
-     * 1. DOS liest DIR (0x3F7) -> Bit 7 gesetzt
-     * 2. DOS fuehrt einen Seek durch (typisch: Seek to Cyl 1, then Seek to Cyl 0)
-     * 3. DOS liest DIR erneut -> Bit 7 jetzt 0
-     * 4. DOS weiss: neue Disk eingelegt, Cache verwerfen
+     * <p>1. DOS liest DIR (0x3F7) -> Bit 7 gesetzt 2. DOS fuehrt einen Seek durch (typisch: Seek to
+     * Cyl 1, then Seek to Cyl 0) 3. DOS liest DIR erneut -> Bit 7 jetzt 0 4. DOS weiss: neue Disk
+     * eingelegt, Cache verwerfen
      *
-     * Wenn NACH dem Seek das Bit immer noch gesetzt waere,
-     * bedeutet das: keine Disk eingelegt (oder Laufwerk offen).
+     * <p>Wenn NACH dem Seek das Bit immer noch gesetzt waere, bedeutet das: keine Disk eingelegt
+     * (oder Laufwerk offen).
      */
     private void clearDiskChangedOnSeek() {
         if (hasDisk()) {
             if (DEBUG && diskChanged) {
-                System.out.printf("[FDC] Clearing diskChanged flag (seek to cyl %d)%n",
-                        currentCylinder);
+                System.out.printf(
+                        "[FDC] Clearing diskChanged flag (seek to cyl %d)%n", currentCylinder);
             }
             diskChanged = false;
         }
@@ -784,22 +813,33 @@ final class PC486Floppy extends Device {
         int requestedBytes = requestedSectors * sectorSize;
 
         if (DEBUG) {
-            System.out.printf("[FDC] %s%s drv=%d C=%d H=%d S=%d-%d N=%d "
+            System.out.printf(
+                    "[FDC] %s%s drv=%d C=%d H=%d S=%d-%d N=%d "
                             + "spt=%d heads=%d LBA=%d off=%d reqBytes=%d%n",
                     isWrite ? "WR" : "RD",
                     multiTrack ? "/MT" : "",
-                    drive, cylinder, head, sector, eot, sizeCode,
-                    spt, heads, lba, offset, requestedBytes);
+                    drive,
+                    cylinder,
+                    head,
+                    sector,
+                    eot,
+                    sizeCode,
+                    spt,
+                    heads,
+                    lba,
+                    offset,
+                    requestedBytes);
         }
 
-        boolean ok = hasDisk()
-                && sector >= 1
-                && sector <= spt
-                && head >= 0
-                && head < heads
-                && cylinder >= 0
-                && offset >= 0
-                && offset + sectorSize <= disk.length;
+        boolean ok =
+                hasDisk()
+                        && sector >= 1
+                        && sector <= spt
+                        && head >= 0
+                        && head < heads
+                        && cylinder >= 0
+                        && offset >= 0
+                        && offset + sectorSize <= disk.length;
 
         int transferred = 0;
 
@@ -814,8 +854,7 @@ final class PC486Floppy extends Device {
             }
 
             if (DEBUG) {
-                System.out.printf("[FDC] DMA wanted=%d transferred=%d%n",
-                        wantedBytes, transferred);
+                System.out.printf("[FDC] DMA wanted=%d transferred=%d%n", wantedBytes, transferred);
             }
         }
 
@@ -830,8 +869,8 @@ final class PC486Floppy extends Device {
                 sectorsTransferred = requestedSectors;
             }
 
-            int[] next = advanceChs(cylinder, head, sector, sectorsTransferred,
-                    trackEnd, multiTrack);
+            int[] next =
+                    advanceChs(cylinder, head, sector, sectorsTransferred, trackEnd, multiTrack);
             int endCylinder = next[0];
             int endHead = next[1];
             int endSector = next[2];
@@ -847,11 +886,15 @@ final class PC486Floppy extends Device {
             lastSt0 = st0;
 
             if (DEBUG) {
-                System.out.printf("[FDC] OK sectorsTransferred=%d -> result C=%d H=%d R=%d%n",
+                System.out.printf(
+                        "[FDC] OK sectorsTransferred=%d -> result C=%d H=%d R=%d%n",
                         sectorsTransferred, endCylinder, endHead, endSector);
             }
 
-            setResult(st0, st1, st2,
+            setResult(
+                    st0,
+                    st1,
+                    st2,
                     endCylinder & 0xFF,
                     endHead & 0xFF,
                     endSector & 0xFF,
@@ -875,20 +918,19 @@ final class PC486Floppy extends Device {
             lastSt0 = st0;
 
             if (DEBUG) {
-                System.out.printf("[FDC] FAILED disk=%s C=%d H=%d S=%d "
+                System.out.printf(
+                        "[FDC] FAILED disk=%s C=%d H=%d S=%d "
                                 + "off=%d diskLen=%d transferred=%d%n",
                         disk == null ? "null" : "ok",
-                        cylinder, head, sector,
+                        cylinder,
+                        head,
+                        sector,
                         offset,
                         disk == null ? 0 : disk.length,
                         transferred);
             }
 
-            setResult(st0, st1, st2,
-                    cylinder & 0xFF,
-                    head & 0xFF,
-                    sector & 0xFF,
-                    sizeCode & 0xFF);
+            setResult(st0, st1, st2, cylinder & 0xFF, head & 0xFF, sector & 0xFF, sizeCode & 0xFF);
         }
 
         raiseIRQ();
@@ -941,8 +983,8 @@ final class PC486Floppy extends Device {
     //  CHS Advance Helper
     // ================================================================
 
-    private int[] advanceChs(int cylinder, int head, int sector, int sectors,
-            int endOfTrack, boolean multiTrack) {
+    private int[] advanceChs(
+            int cylinder, int head, int sector, int sectors, int endOfTrack, boolean multiTrack) {
         int c = cylinder;
         int h = head;
         int s = sector;
@@ -964,7 +1006,7 @@ final class PC486Floppy extends Device {
             }
         }
 
-        return new int[] { c, h, s };
+        return new int[] {c, h, s};
     }
 
     // ================================================================
@@ -1019,17 +1061,17 @@ final class PC486Floppy extends Device {
 
         int len = disk.length;
 
-        if (len == 163840)  return 8;
-        if (len == 184320)  return 9;
-        if (len == 327680)  return 8;
-        if (len == 368640)  return 9;
-        if (len == 737280)  return 9;
+        if (len == 163840) return 8;
+        if (len == 184320) return 9;
+        if (len == 327680) return 8;
+        if (len == 368640) return 9;
+        if (len == 737280) return 9;
         if (len == 1228800) return 15;
         if (len == 1474560) return 18;
         if (len == 1720320) return 21;
         if (len == 2949120) return 36;
 
-        if (len <= 737280)  return 9;
+        if (len <= 737280) return 9;
         if (len <= 1228800) return 15;
 
         return 18;

@@ -1,10 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Atari 2600 PAL Color Palette.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari2600;
 
 /**
  * Atari 2600 PAL Color Palette.
  *
- * PAL TIA uses a different color encoding than NTSC.
- * PAL has fewer distinct hues (16 hues but some are duplicated).
+ * <p>PAL TIA uses a different color encoding than NTSC. PAL has fewer distinct hues (16 hues but
+ * some are duplicated).
  *
  * @author Markus
  */

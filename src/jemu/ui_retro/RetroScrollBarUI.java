@@ -1,14 +1,22 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Retro-styled ScrollBar UI.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui_retro;
 
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.*;
 
-/**
- * Retro-styled ScrollBar UI
- */
+/** Retro-styled ScrollBar UI */
 public class RetroScrollBarUI extends BasicScrollBarUI {
-    
+
     private final Color TRACK_COLOR = DebuggerPalette.color(0x1E1E1E);
     private final Color THUMB_COLOR = DebuggerPalette.color(0x4A4A4E);
     private final Color THUMB_HOVER = DebuggerPalette.color(0x5A5A5E);
@@ -62,23 +70,23 @@ public class RetroScrollBarUI extends BasicScrollBarUI {
 
         int arc = 4;
         int inset = 2;
-        
+
         if (scrollbar.getOrientation() == JScrollBar.VERTICAL) {
             g2.fillRoundRect(
-                thumbBounds.x + inset,
-                thumbBounds.y,
-                thumbBounds.width - inset * 2,
-                thumbBounds.height,
-                arc, arc
-            );
+                    thumbBounds.x + inset,
+                    thumbBounds.y,
+                    thumbBounds.width - inset * 2,
+                    thumbBounds.height,
+                    arc,
+                    arc);
         } else {
             g2.fillRoundRect(
-                thumbBounds.x,
-                thumbBounds.y + inset,
-                thumbBounds.width,
-                thumbBounds.height - inset * 2,
-                arc, arc
-            );
+                    thumbBounds.x,
+                    thumbBounds.y + inset,
+                    thumbBounds.width,
+                    thumbBounds.height - inset * 2,
+                    arc,
+                    arc);
         }
 
         g2.dispose();

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import jemu.core.cpu.I486;
@@ -9,9 +19,24 @@ final class PC486Memory extends Memory {
 
     static final int RAM_SIZE = 128 * 1024 * 1024;
 
-    private int installedRamBytes=32*1024*1024;
-    int getInstalledRamKB(){return installedRamBytes/1024;}
-    void setInstalledRamKB(int kb){if(kb!=1024&&kb!=2048&&kb!=4096&&kb!=8192&&kb!=16384&&kb!=32768&&kb!=65536&&kb!=131072)throw new IllegalArgumentException("RAM size");installedRamBytes=kb*1024;}
+    private int installedRamBytes = 32 * 1024 * 1024;
+
+    int getInstalledRamKB() {
+        return installedRamBytes / 1024;
+    }
+
+    void setInstalledRamKB(int kb) {
+        if (kb != 1024
+                && kb != 2048
+                && kb != 4096
+                && kb != 8192
+                && kb != 16384
+                && kb != 32768
+                && kb != 65536
+                && kb != 131072) throw new IllegalArgumentException("RAM size");
+        installedRamBytes = kb * 1024;
+    }
+
     private final byte[] ram = new byte[RAM_SIZE];
     private final byte[] bios;
     private final byte[] biosShadow;
@@ -22,7 +47,11 @@ final class PC486Memory extends Memory {
     private final PC486VGA vga;
     private final PC486PIC pic;
     private final PC486Parallel parallel;
-    PC486Parallel getParallel(){return parallel;}
+
+    PC486Parallel getParallel() {
+        return parallel;
+    }
+
     private final PC486PIT pit;
     private final PC486CMOS cmos;
     private final PC486Keyboard keyboard;
@@ -67,7 +96,6 @@ final class PC486Memory extends Memory {
         }
     }
 
-    
     private I486 cpu;
     private int port92;
     private int lastPostCode;
@@ -89,10 +117,10 @@ final class PC486Memory extends Memory {
     }
 
     /**
-     * A20-Gate Zustand wird hier NUR getrackt fuer Port 0x92 Read-Back.
-     * Die tatsaechliche Adress-Maskierung erfolgt AUSSCHLIESSLICH in der CPU.
-     * Die Memory-Klasse darf KEINE A20-Maskierung machen, sonst werden
-     * Adressen doppelt maskiert und Daten landen am falschen Ort.
+     * A20-Gate Zustand wird hier NUR getrackt fuer Port 0x92 Read-Back. Die tatsaechliche
+     * Adress-Maskierung erfolgt AUSSCHLIESSLICH in der CPU. Die Memory-Klasse darf KEINE
+     * A20-Maskierung machen, sonst werden Adressen doppelt maskiert und Daten landen am falschen
+     * Ort.
      */
     /** Fast A20 source controlled through system-control port 92h. */
     private boolean a20Enabled = true;
@@ -100,17 +128,27 @@ final class PC486Memory extends Memory {
     /** Keyboard-controller A20 source (8042 output-port bit 1). */
     private boolean keyboardA20Enabled = true;
 
-    protected final static boolean DEBUG = false;
+    protected static final boolean DEBUG = false;
 
     private boolean soundBlasterEnabled = true;
     private boolean adlibEnabled = true;
     private boolean mpuEnabled = true;
     private boolean serialMouseEnabled = true;
 
-    PC486Memory(byte[] bios, byte[] videoBios, PC486VGA vga, PC486PIC pic,
-            PC486PIT pit, PC486CMOS cmos, PC486Keyboard keyboard,
-            PC486Mouse mouse, PC486PCI pci, PC486DMA dma, PC486Floppy floppy,
-            PC486IDEChannel primaryIde, PC486IDEChannel secondaryIde,
+    PC486Memory(
+            byte[] bios,
+            byte[] videoBios,
+            PC486VGA vga,
+            PC486PIC pic,
+            PC486PIT pit,
+            PC486CMOS cmos,
+            PC486Keyboard keyboard,
+            PC486Mouse mouse,
+            PC486PCI pci,
+            PC486DMA dma,
+            PC486Floppy floppy,
+            PC486IDEChannel primaryIde,
+            PC486IDEChannel secondaryIde,
             PC486SoundBlaster soundBlaster) {
         super("PC486 Memory", RAM_SIZE);
         this.bios = bios != null ? bios : new byte[0x20000];
@@ -132,8 +170,11 @@ final class PC486Memory extends Memory {
         this.soundBlaster = soundBlaster;
     }
 
-    void configureHardwareOptions(boolean soundBlasterEnabled,
-            boolean adlibEnabled, boolean mpuEnabled, boolean serialMouseEnabled) {
+    void configureHardwareOptions(
+            boolean soundBlasterEnabled,
+            boolean adlibEnabled,
+            boolean mpuEnabled,
+            boolean serialMouseEnabled) {
         this.soundBlasterEnabled = soundBlasterEnabled;
         this.adlibEnabled = adlibEnabled && soundBlasterEnabled;
         this.mpuEnabled = mpuEnabled && soundBlasterEnabled;
@@ -176,26 +217,24 @@ final class PC486Memory extends Memory {
         return channel.hasHardDiskImage(index & 1);
     }
 
-    boolean readInt13HardDiskSectors(int drive, long lba, int count,
-            byte[] destination, int destinationOffset) {
+    boolean readInt13HardDiskSectors(
+            int drive, long lba, int count, byte[] destination, int destinationOffset) {
         int index = int13HardDiskSlot(drive);
         if (index < 0 || index > 3) {
             return false;
         }
         PC486IDEChannel channel = index < 2 ? primaryIde : secondaryIde;
-        return channel.readHardDiskSectors(index & 1, lba, count,
-                destination, destinationOffset);
+        return channel.readHardDiskSectors(index & 1, lba, count, destination, destinationOffset);
     }
 
-    boolean writeInt13HardDiskSectors(int drive, long lba, int count,
-            byte[] source, int sourceOffset) {
+    boolean writeInt13HardDiskSectors(
+            int drive, long lba, int count, byte[] source, int sourceOffset) {
         int index = int13HardDiskSlot(drive);
         if (index < 0 || index > 3) {
             return false;
         }
         PC486IDEChannel channel = index < 2 ? primaryIde : secondaryIde;
-        return channel.writeHardDiskSectors(index & 1, lba, count,
-                source, sourceOffset);
+        return channel.writeHardDiskSectors(index & 1, lba, count, source, sourceOffset);
     }
 
     int getInt13HardDiskSectorCount(int drive) {
@@ -268,62 +307,79 @@ final class PC486Memory extends Memory {
     // ║                    Memory Read / Write                        ║
     // ╚════════════════════════════════════════════════════════════════╝
 
-    private boolean isPlainRam(int address,int length){
-        return address>=0 && address<=installedRamBytes-length
-                && (address>=0x100000 || address+length<=0xa0000)
+    private boolean isPlainRam(int address, int length) {
+        return address >= 0
+                && address <= installedRamBytes - length
+                && (address >= 0x100000 || address + length <= 0xa0000)
                 && !vga.handlesLinearMemory(address)
-                && !vga.handlesLinearMemory(address+length-1);
+                && !vga.handlesLinearMemory(address + length - 1);
     }
 
     boolean isTimingCacheable(int address) {
         if (isPlainRam(address, 1)) return true;
-        return address >= 0xc0000 && address < 0x100000
-                && pci.shadowReadInternal(address);
+        return address >= 0xc0000 && address < 0x100000 && pci.shadowReadInternal(address);
     }
+
     @Override
-    public int readMemoryWord(int address){
-        if(!isPlainRam(address,2))return super.readMemoryWord(address);
-        return (ram[address]&255)|((ram[address+1]&255)<<8);
+    public int readMemoryWord(int address) {
+        if (!isPlainRam(address, 2)) return super.readMemoryWord(address);
+        return (ram[address] & 255) | ((ram[address + 1] & 255) << 8);
     }
+
     @Override
-    public int readMemoryDword(int address){
-        if(!isPlainRam(address,4))return super.readMemoryDword(address);
-        return (ram[address]&255)|((ram[address+1]&255)<<8)
-                |((ram[address+2]&255)<<16)|(ram[address+3]<<24);
+    public int readMemoryDword(int address) {
+        if (!isPlainRam(address, 4)) return super.readMemoryDword(address);
+        return (ram[address] & 255)
+                | ((ram[address + 1] & 255) << 8)
+                | ((ram[address + 2] & 255) << 16)
+                | (ram[address + 3] << 24);
     }
-    private boolean isPlainRamWrite(int address,int length){
-        return WATCH_PHYSICAL==-1 && (address>0x449 || address+length<=0x449)
-                && isPlainRam(address,length);
+
+    private boolean isPlainRamWrite(int address, int length) {
+        return WATCH_PHYSICAL == -1
+                && (address > 0x449 || address + length <= 0x449)
+                && isPlainRam(address, length);
     }
+
     @Override
-    public int writeMemoryWord(int address,int value){
+    public int writeMemoryWord(int address, int value) {
         if (!isPlainRamWrite(address, 2)) {
-            if (WATCH_PHYSICAL == -1 && address >= 0xa0000 && address <= 0xaffff - 1
+            if (WATCH_PHYSICAL == -1
+                    && address >= 0xa0000
+                    && address <= 0xaffff - 1
                     && vga.tryWriteChain4Word(address, value, 2)) {
                 return value & 0xffff;
             }
             return super.writeMemoryWord(address, value);
         }
-        ram[address]=(byte)value;ram[address+1]=(byte)(value>>>8);
-        return value&65535;
+        ram[address] = (byte) value;
+        ram[address + 1] = (byte) (value >>> 8);
+        return value & 65535;
     }
+
     @Override
-    public int writeMemoryDword(int address,int value){
+    public int writeMemoryDword(int address, int value) {
         if (!isPlainRamWrite(address, 4)) {
-            if (WATCH_PHYSICAL == -1 && address >= 0xa0000 && address <= 0xaffff - 3
+            if (WATCH_PHYSICAL == -1
+                    && address >= 0xa0000
+                    && address <= 0xaffff - 3
                     && vga.tryWriteChain4Word(address, value, 4)) {
                 return value;
             }
             return super.writeMemoryDword(address, value);
         }
-        ram[address]=(byte)value;ram[address+1]=(byte)(value>>>8);
-        ram[address+2]=(byte)(value>>>16);ram[address+3]=(byte)(value>>>24);
+        ram[address] = (byte) value;
+        ram[address + 1] = (byte) (value >>> 8);
+        ram[address + 2] = (byte) (value >>> 16);
+        ram[address + 3] = (byte) (value >>> 24);
         return value;
     }
+
     @Override
     public int readByte(int address) {
-        if(vga.handlesLinearMemory(address))return vga.readLinearMemory(address);
-        if (address >= 0 && address < installedRamBytes
+        if (vga.handlesLinearMemory(address)) return vga.readLinearMemory(address);
+        if (address >= 0
+                && address < installedRamBytes
                 && (address < 0xa0000 || address >= 0x100000)) return ram[address] & 255;
         return readMappedByte(address);
     }
@@ -347,8 +403,8 @@ final class PC486Memory extends Memory {
 
         if (isOptionArea(a)) {
             int offset = (int) (a - 0xC0000L);
-            if(vga.isEgaEnabled())return vga.readEgaRom(offset);
-            if(!vga.hasCgaVideoBios()&&offset<videoBios.length)return 0xff;
+            if (vga.isEgaEnabled()) return vga.readEgaRom(offset);
+            if (!vga.hasCgaVideoBios() && offset < videoBios.length) return 0xff;
             if (pci.shadowReadInternal(a)) {
                 return ram[(int) a] & 0xFF;
             }
@@ -375,11 +431,16 @@ final class PC486Memory extends Memory {
 
     @Override
     public int writeByte(int address, int value) {
-        if(vga.handlesLinearMemory(address)){vga.writeLinearMemory(address,value);return value;}
+        if (vga.handlesLinearMemory(address)) {
+            vga.writeLinearMemory(address, value);
+            return value;
+        }
         value &= 0xFF;
         // Ordinary RAM writes need no ROM/shadow/device decoding. Keep the
         // BDA video mode notification and physical-write tracing on the slow path.
-        if (WATCH_PHYSICAL == -1 && address >= 0 && address < installedRamBytes
+        if (WATCH_PHYSICAL == -1
+                && address >= 0
+                && address < installedRamBytes
                 && address != 0x449
                 && (address < 0xa0000 || address >= 0x100000)) {
             ram[address] = (byte) value;
@@ -391,11 +452,14 @@ final class PC486Memory extends Memory {
     private int writeMappedByte(int address, int value) {
         long a = address & 0xFFFFFFFFL;
 
-        if (WATCH_PHYSICAL != -1 && cpu != null && cpu.isPagingEnabled()
+        if (WATCH_PHYSICAL != -1
+                && cpu != null
+                && cpu.isPagingEnabled()
                 && Math.abs(a - (WATCH_PHYSICAL & 0xFFFFFFFFL)) <= 32L
                 && watchedPhysicalWrites < 128) {
             watchedPhysicalWrites++;
-            System.err.printf("[PC486/PHYS-WRITE] n=%d address=%08X value=%02X shadow=%s%n",
+            System.err.printf(
+                    "[PC486/PHYS-WRITE] n=%d address=%08X value=%02X shadow=%s%n",
                     watchedPhysicalWrites, address, value, pci.getShadowStateForDebug());
         }
 
@@ -439,7 +503,8 @@ final class PC486Memory extends Memory {
             if (a == 0x449L) {
                 if (Boolean.getBoolean("jemu.i486.traceVideoFailure")
                         && vga.getBiosVideoMode() == 0x12
-                        && (value & 0xFF) != 0x12 && cpu != null) {
+                        && (value & 0xFF) != 0x12
+                        && cpu != null) {
                     cpu.traceInstructionHistory("VIDEO-MODE-EXIT");
                 }
                 vga.notifyBdaVideoModeWrite(value);
@@ -501,8 +566,14 @@ final class PC486Memory extends Memory {
         }
 
         // ─── DMA Page Register ───
-        if (port == 0x81 || port == 0x82 || port == 0x83 || port == 0x87
-                || port == 0x89 || port == 0x8A || port == 0x8B || port == 0x8F) {
+        if (port == 0x81
+                || port == 0x82
+                || port == 0x83
+                || port == 0x87
+                || port == 0x89
+                || port == 0x8A
+                || port == 0x8B
+                || port == 0x8F) {
             return dma.readPort(port);
         }
 
@@ -608,7 +679,8 @@ final class PC486Memory extends Memory {
         // ─── System Control Port A (A20 / Reset) ───
         if (port == 0x92) {
             if (DEBUG) {
-                System.out.printf("[Mem] Port 0x92 write: %02X (A20=%s)%n",
+                System.out.printf(
+                        "[Mem] Port 0x92 write: %02X (A20=%s)%n",
                         value, (value & 0x02) != 0 ? "ON" : "OFF");
             }
             int old = port92;
@@ -618,8 +690,7 @@ final class PC486Memory extends Memory {
                 a20Enabled = newA20;
                 updateCpuA20();
                 if (DEBUG) {
-                    System.out.printf("[A20] Port 92h: %s%n",
-                            a20Enabled ? "ENABLED" : "DISABLED");
+                    System.out.printf("[A20] Port 92h: %s%n", a20Enabled ? "ENABLED" : "DISABLED");
                 }
             }
             if ((value & 0x01) != 0 && (old & 0x01) == 0) {
@@ -668,8 +739,14 @@ final class PC486Memory extends Memory {
         }
 
         // ─── DMA Page Register ───
-        if (port == 0x81 || port == 0x82 || port == 0x83 || port == 0x87
-                || port == 0x89 || port == 0x8A || port == 0x8B || port == 0x8F) {
+        if (port == 0x81
+                || port == 0x82
+                || port == 0x83
+                || port == 0x87
+                || port == 0x89
+                || port == 0x8A
+                || port == 0x8B
+                || port == 0x8F) {
             dma.writePort(port, value);
             return;
         }
@@ -745,7 +822,10 @@ final class PC486Memory extends Memory {
             return;
         }
 
-        if(port>=0x378&&port<=0x37f){parallel.writePort(port,value);return;}
+        if (port >= 0x378 && port <= 0x37f) {
+            parallel.writePort(port, value);
+            return;
+        }
 
         // ─── SiS-496 CPU-Level-Konfiguration (Index 0x22 / Daten 0x23) ───
         if (port == 0x22 || port == 0x23 || port == 0x24) {
@@ -838,40 +918,38 @@ final class PC486Memory extends Memory {
     }
 
     private boolean isOptionArea(long a) {
-        return a >= 0xC0000L && a < 0xE0000L
-                && (a - 0xC0000L) < optionShadow.length;
+        return a >= 0xC0000L && a < 0xE0000L && (a - 0xC0000L) < optionShadow.length;
     }
 
     private boolean isVgaPort(int port) {
-        return (port>=0x8000&&(port&0x3fc)==0x2e8)
+        return (port >= 0x8000 && (port & 0x3fc) == 0x2e8)
                 || (port >= 0x3B0 && port <= 0x3BF)
                 || (port >= 0x3C0 && port <= 0x3DF)
-                || port == 0x4148 || port == 0x4149
-                || port == 0x42E8 || port == 0x42E9
-                || port == 0x45E8 || port == 0x45E9
-                || port == 0x46E8 || port == 0x46E9
-                || port == 0x4948 || port == 0x4949
-                || port == 0x4AE8 || port == 0x4AE9;
+                || port == 0x4148
+                || port == 0x4149
+                || port == 0x42E8
+                || port == 0x42E9
+                || port == 0x45E8
+                || port == 0x45E9
+                || port == 0x46E8
+                || port == 0x46E9
+                || port == 0x4948
+                || port == 0x4949
+                || port == 0x4AE8
+                || port == 0x4AE9;
     }
 
-    /**
-     * Sound Blaster DSP/Mixer (0x220–0x22F).
-     */
+    /** Sound Blaster DSP/Mixer (0x220–0x22F). */
     private boolean isSoundBlasterDspPort(int port) {
-        return port >= PC486SoundBlaster.BASE_PORT
-                && port <= PC486SoundBlaster.BASE_PORT + 0x0F;
+        return port >= PC486SoundBlaster.BASE_PORT && port <= PC486SoundBlaster.BASE_PORT + 0x0F;
     }
 
-    /**
-     * AdLib / OPL2/OPL3 compatibility ports (0x388–0x38B).
-     */
+    /** AdLib / OPL2/OPL3 compatibility ports (0x388–0x38B). */
     private boolean isAdlibPort(int port) {
         return port >= 0x388 && port <= 0x38B;
     }
 
-    /**
-     * MPU-401 MIDI Interface (0x330–0x331).
-     */
+    /** MPU-401 MIDI Interface (0x330–0x331). */
     private boolean isMpuPort(int port) {
         return port == 0x330 || port == 0x331;
     }

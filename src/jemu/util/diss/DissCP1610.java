@@ -1,3 +1,12 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides Diss CP1610 support for emulator tools and utilities.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
 
 package jemu.util.diss;
 
@@ -5,7 +14,7 @@ import jemu.core.Util;
 import jemu.core.device.memory.Memory;
 
 public class DissCP1610 extends Disassembler {
-    private static final String[] REGS = { "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7" };
+    private static final String[] REGS = {"R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7"};
     private static final String[] BRANCHES = {
         "B", "BC", "BOV", "BPL", "BEQ", "BLT", "BLE", "BUSC",
         "NOPP", "BNC", "BNOV", "BMI", "BNEQ", "BGE", "BGT", "BESC"
@@ -44,27 +53,42 @@ public class DissCP1610 extends Disassembler {
         switch (op >>> 3) {
             case 0:
                 switch (d) {
-                    case 0: return "HLT";
-                    case 1: {
-                        int nextPc = nextAddress(address);
-                        int nextOp = memory.readByte(nextPc, config) & 0xffff;
-                        return decode(memory, address, nextPc, nextOp, true);
-                    }
-                    case 2: return "EIS";
-                    case 3: return "DIS";
-                    case 4: return decodeJump(memory, address);
-                    case 5: return "TCI";
-                    case 6: return "CLRC";
-                    case 7: return "SETC";
+                    case 0:
+                        return "HLT";
+                    case 1:
+                        {
+                            int nextPc = nextAddress(address);
+                            int nextOp = memory.readByte(nextPc, config) & 0xffff;
+                            return decode(memory, address, nextPc, nextOp, true);
+                        }
+                    case 2:
+                        return "EIS";
+                    case 3:
+                        return "DIS";
+                    case 4:
+                        return decodeJump(memory, address);
+                    case 5:
+                        return "TCI";
+                    case 6:
+                        return "CLRC";
+                    case 7:
+                        return "SETC";
                 }
                 break;
-            case 1: return "INCR " + REGS[d];
-            case 2: return "DECR " + REGS[d];
-            case 3: return "COMR " + REGS[d];
-            case 4: return "NEGR " + REGS[d];
-            case 5: return "ADCR " + REGS[d];
-            case 6: return d < 4 ? "GSWD " + REGS[d] : "NOP";
-            case 7: return "RSWD " + REGS[d];
+            case 1:
+                return "INCR " + REGS[d];
+            case 2:
+                return "DECR " + REGS[d];
+            case 3:
+                return "COMR " + REGS[d];
+            case 4:
+                return "NEGR " + REGS[d];
+            case 5:
+                return "ADCR " + REGS[d];
+            case 6:
+                return d < 4 ? "GSWD " + REGS[d] : "NOP";
+            case 7:
+                return "RSWD " + REGS[d];
         }
         return "WORD $" + Util.hex((short) op);
     }
@@ -92,14 +116,22 @@ public class DissCP1610 extends Disassembler {
         int count = (op & 4) != 0 ? 2 : 1;
         String r = REGS[reg];
         switch (kind) {
-            case 0: return count == 1 ? "SWAP " + r : "DSWAP " + r;
-            case 1: return "SLL " + r + ", " + count;
-            case 2: return "RLC " + r + ", " + count;
-            case 3: return "SLLC " + r + ", " + count;
-            case 4: return "SLR " + r + ", " + count;
-            case 5: return "SAR " + r + ", " + count;
-            case 6: return "RRC " + r + ", " + count;
-            case 7: return "SARC " + r + ", " + count;
+            case 0:
+                return count == 1 ? "SWAP " + r : "DSWAP " + r;
+            case 1:
+                return "SLL " + r + ", " + count;
+            case 2:
+                return "RLC " + r + ", " + count;
+            case 3:
+                return "SLLC " + r + ", " + count;
+            case 4:
+                return "SLR " + r + ", " + count;
+            case 5:
+                return "SAR " + r + ", " + count;
+            case 6:
+                return "RRC " + r + ", " + count;
+            case 7:
+                return "SARC " + r + ", " + count;
         }
         return "WORD $" + Util.hex((short) op);
     }
@@ -109,12 +141,18 @@ public class DissCP1610 extends Disassembler {
         int src = (op >>> 3) & 7;
         int dst = op & 7;
         switch (group) {
-            case 2: return src == dst ? "TSTR " + REGS[dst] : "MOVR " + REGS[src] + ", " + REGS[dst];
-            case 3: return "ADDR " + REGS[src] + ", " + REGS[dst];
-            case 4: return "SUBR " + REGS[src] + ", " + REGS[dst];
-            case 5: return "CMPR " + REGS[src] + ", " + REGS[dst];
-            case 6: return "ANDR " + REGS[src] + ", " + REGS[dst];
-            case 7: return src == dst ? "CLRR " + REGS[dst] : "XORR " + REGS[src] + ", " + REGS[dst];
+            case 2:
+                return src == dst ? "TSTR " + REGS[dst] : "MOVR " + REGS[src] + ", " + REGS[dst];
+            case 3:
+                return "ADDR " + REGS[src] + ", " + REGS[dst];
+            case 4:
+                return "SUBR " + REGS[src] + ", " + REGS[dst];
+            case 5:
+                return "CMPR " + REGS[src] + ", " + REGS[dst];
+            case 6:
+                return "ANDR " + REGS[src] + ", " + REGS[dst];
+            case 7:
+                return src == dst ? "CLRR " + REGS[dst] : "XORR " + REGS[src] + ", " + REGS[dst];
         }
         return "WORD $" + Util.hex((short) op);
     }
@@ -157,13 +195,26 @@ public class DissCP1610 extends Disassembler {
 
         String opName;
         switch (operation) {
-            case 2: opName = "MVI"; break;
-            case 3: opName = "ADD"; break;
-            case 4: opName = "SUB"; break;
-            case 5: opName = "CMP"; break;
-            case 6: opName = "AND"; break;
-            case 7: opName = "XOR"; break;
-            default: return "WORD $" + Util.hex((short) op);
+            case 2:
+                opName = "MVI";
+                break;
+            case 3:
+                opName = "ADD";
+                break;
+            case 4:
+                opName = "SUB";
+                break;
+            case 5:
+                opName = "CMP";
+                break;
+            case 6:
+                opName = "AND";
+                break;
+            case 7:
+                opName = "XOR";
+                break;
+            default:
+                return "WORD $" + Util.hex((short) op);
         }
 
         if (mode == 0) {
@@ -188,7 +239,8 @@ public class DissCP1610 extends Disassembler {
         if (dataPos != 0) {
             int wordsConsumed = (address[0] - start) & addrMask;
             if (wordsConsumed == 0 || wordsConsumed > MAX_INSTRUCTION_LENGTH) {
-                wordsConsumed = Math.min(wordsConsumed == 0 ? 1 : wordsConsumed, MAX_INSTRUCTION_LENGTH);
+                wordsConsumed =
+                        Math.min(wordsConsumed == 0 ? 1 : wordsConsumed, MAX_INSTRUCTION_LENGTH);
             }
             StringBuilder sb = new StringBuilder(result);
             while (sb.length() < dataPos) {

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Disassembler for the Texas Instruments TMS9900.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.util.diss;
 
 import jemu.core.Util;
@@ -6,10 +16,10 @@ import jemu.core.device.memory.Memory;
 /**
  * Disassembler for the Texas Instruments TMS9900.
  *
- * The TMS9900 fetches aligned 16-bit, big-endian words from its byte-addressed
- * bus.  Consequently this disassembler advances the supplied address by two
- * for the opcode and for every word-sized extension, while still allowing the
- * common {@link Disassembler} wrapper to print the consumed bytes.
+ * <p>The TMS9900 fetches aligned 16-bit, big-endian words from its byte-addressed bus. Consequently
+ * this disassembler advances the supplied address by two for the opcode and for every word-sized
+ * extension, while still allowing the common {@link Disassembler} wrapper to print the consumed
+ * bytes.
  */
 public class DissTMS9900 extends Disassembler {
     private static final String[] BRANCHES = {
@@ -17,9 +27,7 @@ public class DissTMS9900 extends Disassembler {
         "JOC", "JNO", "JL", "JH", "JOP", "SBO", "SBZ", "TB"
     };
 
-    private static final String[] TWO_WORD = {
-        "SZC", "S", "C", "A", "MOV", "SOC"
-    };
+    private static final String[] TWO_WORD = {"SZC", "S", "C", "A", "MOV", "SOC"};
 
     public DissTMS9900() {
         addrMask = 0xffff;
@@ -47,13 +55,17 @@ public class DissTMS9900 extends Disassembler {
             case 0x03:
                 return decodeSpecial(memory, address, opcode);
             case 0x04:
-                return decodeSingle(memory, address, opcode, new String[] { "BLWP", "B", "X", "CLR" });
+                return decodeSingle(
+                        memory, address, opcode, new String[] {"BLWP", "B", "X", "CLR"});
             case 0x05:
-                return decodeSingle(memory, address, opcode, new String[] { "NEG", "INV", "INC", "INCT" });
+                return decodeSingle(
+                        memory, address, opcode, new String[] {"NEG", "INV", "INC", "INCT"});
             case 0x06:
-                return decodeSingle(memory, address, opcode, new String[] { "DEC", "DECT", "BL", "SWPB" });
+                return decodeSingle(
+                        memory, address, opcode, new String[] {"DEC", "DECT", "BL", "SWPB"});
             case 0x07:
-                return decodeSingle(memory, address, opcode, new String[] { "SETO", "ABS", null, null });
+                return decodeSingle(
+                        memory, address, opcode, new String[] {"SETO", "ABS", null, null});
             case 0x08:
                 return decodeShift(opcode, "SRA");
             case 0x09:
@@ -71,29 +83,46 @@ public class DissTMS9900 extends Disassembler {
         int sub = (opcode >>> 5) & 7;
         int reg = opcode & 15;
         switch (sub) {
-            case 0: return "LI R" + reg + "," + word(memory, address);
-            case 1: return "AI " + word(memory, address) + ",R" + reg;
-            case 2: return "ANDI " + word(memory, address) + ",R" + reg;
-            case 3: return "ORI " + word(memory, address) + ",R" + reg;
-            case 4: return "CI " + word(memory, address) + ",R" + reg;
-            case 5: return "STWP R" + reg;
-            case 6: return "STST R" + reg;
-            case 7: return "LWPI " + word(memory, address);
-            default: return data(opcode);
+            case 0:
+                return "LI R" + reg + "," + word(memory, address);
+            case 1:
+                return "AI " + word(memory, address) + ",R" + reg;
+            case 2:
+                return "ANDI " + word(memory, address) + ",R" + reg;
+            case 3:
+                return "ORI " + word(memory, address) + ",R" + reg;
+            case 4:
+                return "CI " + word(memory, address) + ",R" + reg;
+            case 5:
+                return "STWP R" + reg;
+            case 6:
+                return "STST R" + reg;
+            case 7:
+                return "LWPI " + word(memory, address);
+            default:
+                return data(opcode);
         }
     }
 
     private String decodeSpecial(Memory memory, int[] address, int opcode) {
         int sub = (opcode >>> 5) & 7;
         switch (sub) {
-            case 0: return "LIMI " + word(memory, address);
-            case 2: return "IDLE";
-            case 3: return "RSET";
-            case 4: return "RTWP";
-            case 5: return "CKON";
-            case 6: return "CKOF";
-            case 7: return "LREX";
-            default: return data(opcode);
+            case 0:
+                return "LIMI " + word(memory, address);
+            case 2:
+                return "IDLE";
+            case 3:
+                return "RSET";
+            case 4:
+                return "RTWP";
+            case 5:
+                return "CKON";
+            case 6:
+                return "CKOF";
+            case 7:
+                return "LREX";
+            default:
+                return data(opcode);
         }
     }
 
@@ -128,11 +157,16 @@ public class DissTMS9900 extends Disassembler {
         int group = (opcode >>> 10) & 3;
         String source = operand(memory, address, opcode & 0x3f, false);
         switch (group) {
-            case 0: return "COC " + source + ",R" + ((opcode >>> 6) & 15);
-            case 1: return "CZC " + source + ",R" + ((opcode >>> 6) & 15);
-            case 2: return "XOR " + source + ",R" + ((opcode >>> 6) & 15);
-            case 3: return "XOP " + source + "," + ((opcode >>> 6) & 15);
-            default: return data(opcode);
+            case 0:
+                return "COC " + source + ",R" + ((opcode >>> 6) & 15);
+            case 1:
+                return "CZC " + source + ",R" + ((opcode >>> 6) & 15);
+            case 2:
+                return "XOR " + source + ",R" + ((opcode >>> 6) & 15);
+            case 3:
+                return "XOP " + source + "," + ((opcode >>> 6) & 15);
+            default:
+                return data(opcode);
         }
     }
 
@@ -144,11 +178,16 @@ public class DissTMS9900 extends Disassembler {
         boolean byteOperation = group < 2 && count < 9;
         String source = operand(memory, address, opcode & 0x3f, byteOperation);
         switch (group) {
-            case 0: return "LDCR " + source + "," + count;
-            case 1: return "STCR " + source + "," + count;
-            case 2: return "MPY " + source + ",R" + countOrRegister;
-            case 3: return "DIV " + source + ",R" + countOrRegister;
-            default: return data(opcode);
+            case 0:
+                return "LDCR " + source + "," + count;
+            case 1:
+                return "STCR " + source + "," + count;
+            case 2:
+                return "MPY " + source + ",R" + countOrRegister;
+            case 3:
+                return "DIV " + source + ",R" + countOrRegister;
+            default:
+                return data(opcode);
         }
     }
 
@@ -168,9 +207,9 @@ public class DissTMS9900 extends Disassembler {
     }
 
     /**
-     * Decodes one source/destination operand.  The six-bit field is encoded as
-     * mode in bits 5-4 and register in bits 3-0; destination fields use the
-     * same layout after being shifted into the low six bits.
+     * Decodes one source/destination operand. The six-bit field is encoded as mode in bits 5-4 and
+     * register in bits 3-0; destination fields use the same layout after being shifted into the low
+     * six bits.
      */
     private String operand(Memory memory, int[] address, int encoded, boolean byteOperation) {
         int mode = (encoded >>> 4) & 3;

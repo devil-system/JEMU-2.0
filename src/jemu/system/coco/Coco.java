@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      TRS-80 Color Computer 1/2/3 (Radio Shack / Tandy, 1980/1983/1986).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.coco;
 
 import java.awt.Dimension;
@@ -25,10 +35,9 @@ import jemu.util.diss.Diss6809;
  *   Disk:   WD1773 FDC, 4 x 5.25" drives, JVC/DSK images (256 byte sectors)
  * </pre>
  *
- * CoCo 1/2: 32K RAM; CoCo 3: 128K RAM + 32K Super BASIC ROM.
- * Disk Basic (8K DISK11.ROM) is automatically mapped at $C000-$DFFF when a
- * .dsk image is inserted so that {@code DIR}, {@code LOADM}, {@code RUN} etc.
- * work without extra hardware.
+ * CoCo 1/2: 32K RAM; CoCo 3: 128K RAM + 32K Super BASIC ROM. Disk Basic (8K DISK11.ROM) is
+ * automatically mapped at $C000-$DFFF when a .dsk image is inserted so that {@code DIR}, {@code
+ * LOADM}, {@code RUN} etc. work without extra hardware.
  */
 public class Coco extends Computer {
 
@@ -56,26 +65,26 @@ public class Coco extends Computer {
     /**
      * True while a direct CAS/BIN load cold-boots BASIC internally.
      *
-     * <p>The media loader runs on JEMU's UI thread while the normal emulation
-     * thread is stopped.  The CPU still has to see the real machine cycles,
-     * interrupts and PIA signals during that boot, but presenting every frame,
-     * feeding real-time audio and calling {@link #syncProcessor()} here would
-     * throttle this private bootstrap to wall-clock speed and freeze the UI.
+     * <p>The media loader runs on JEMU's UI thread while the normal emulation thread is stopped.
+     * The CPU still has to see the real machine cycles, interrupts and PIA signals during that
+     * boot, but presenting every frame, feeding real-time audio and calling {@link
+     * #syncProcessor()} here would throttle this private bootstrap to wall-clock speed and freeze
+     * the UI.
      */
     protected boolean basicBootstrap = false;
 
     protected int dac = 0;
     protected boolean sbs = false;
 
-    protected static final int GIME_TIMER_CYCLES = 57;   // ~63.5us
+    protected static final int GIME_TIMER_CYCLES = 57; // ~63.5us
     protected int gimeTimerCycles = 0;
 
     public Coco(String name) {
         super(name);
 
-        if (name.toUpperCase().contains("COCO3"))      model = CocoMemory.MODEL_3;
+        if (name.toUpperCase().contains("COCO3")) model = CocoMemory.MODEL_3;
         else if (name.toUpperCase().contains("COCO2")) model = CocoMemory.MODEL_2;
-        else                                           model = CocoMemory.MODEL_1;
+        else model = CocoMemory.MODEL_1;
 
         cpu = new MC6809(CYCLES_PER_SECOND);
         cpu.setVectorTraps(true);
@@ -105,23 +114,42 @@ public class Coco extends Computer {
 
     /** PIA1 side A: 6-bit DAC; side B bit 1 is SBS (cassette motor / single-bit sound). */
     protected void wireSound() {
-        memory.pia1.onADataWrite = new Runnable() {
-            public void run() { dac = (memory.pia1.aData >> 2) & 0x3F; }
-        };
-        memory.pia1.onBDataWrite = new Runnable() {
-            public void run() { sbs = (memory.pia1.bData & 0x02) != 0; }
-        };
+        memory.pia1.onADataWrite =
+                new Runnable() {
+                    public void run() {
+                        dac = (memory.pia1.aData >> 2) & 0x3F;
+                    }
+                };
+        memory.pia1.onBDataWrite =
+                new Runnable() {
+                    public void run() {
+                        sbs = (memory.pia1.bData & 0x02) != 0;
+                    }
+                };
     }
 
-    public MC6809 getCpu()            { return cpu; }
-    public CocoMemory getCocoMemory() { return memory; }
+    public MC6809 getCpu() {
+        return cpu;
+    }
+
+    public CocoMemory getCocoMemory() {
+        return memory;
+    }
 
     @Override
-    public Processor getProcessor()  { return cpu; }
+    public Processor getProcessor() {
+        return cpu;
+    }
+
     @Override
-    public CocoMemory getMemory()    { return memory; }
+    public CocoMemory getMemory() {
+        return memory;
+    }
+
     @Override
-    public Disassembler getDisassembler() { return disassembler; }
+    public Disassembler getDisassembler() {
+        return disassembler;
+    }
 
     @Override
     public void initialise() {
@@ -137,7 +165,7 @@ public class Coco extends Computer {
                 System.out.println("CoCo 3 ROM loaded (32K Super BASIC)");
             } else {
                 String extbas = (model == CocoMemory.MODEL_2) ? "EXTBAS11.ROM" : "EXTBAS10.ROM";
-                String bas    = (model == CocoMemory.MODEL_2) ? "BAS11.ROM"     : "BAS10.ROM";
+                String bas = (model == CocoMemory.MODEL_2) ? "BAS11.ROM" : "BAS10.ROM";
                 memory.setRom(0x8000, getRom(romPath + extbas));
                 memory.setRom(0xA000, getRom(romPath + bas));
                 System.out.println("CoCo " + model + " ROMs loaded: " + extbas + " + " + bas);
@@ -156,15 +184,14 @@ public class Coco extends Computer {
     }
 
     /**
-     * Execute enough steps to get BASIC to its "OK" prompt so that all the
-     * zero-page variables (stack top $0074, device vectors, DP/CC) are set up
-     * the way machine-language programs expect.  Without this, programs that
-     * use LDS $0074 (the BASIC end-of-memory pointer) load S=0 and corrupt
-     * the zero page on their first JSR.
+     * Execute enough steps to get BASIC to its "OK" prompt so that all the zero-page variables
+     * (stack top $0074, device vectors, DP/CC) are set up the way machine-language programs expect.
+     * Without this, programs that use LDS $0074 (the BASIC end-of-memory pointer) load S=0 and
+     * corrupt the zero page on their first JSR.
      *
-     * <p>We detect "at the OK prompt" by watching BASIC's main command loop:
-     * after a cold boot the ROM spins at $A1D3-$A1D5 (Extended BASIC's
-     * "INCH" wait-for-key loop) once the "OK" prompt is displayed.
+     * <p>We detect "at the OK prompt" by watching BASIC's main command loop: after a cold boot the
+     * ROM spins at $A1D3-$A1D5 (Extended BASIC's "INCH" wait-for-key loop) once the "OK" prompt is
+     * displayed.
      */
     protected void bootBASIC() {
         // Pre-set SAM into a 32K configuration so BASIC's RAM-size test at
@@ -190,11 +217,14 @@ public class Coco extends Computer {
             while (steps < 20_000_000) {
                 cpu.step();
                 steps++;
-                int topmem = ((memory.readByte(0x74) & 0xFF) << 8)
-                           |  (memory.readByte(0x75) & 0xFF);
+                int topmem = ((memory.readByte(0x74) & 0xFF) << 8) | (memory.readByte(0x75) & 0xFF);
                 int pc = cpu.getProgramCounter();
-                boolean inIdle = pc == 0xA1D3 || pc == 0xA1D4 || pc == 0xA1D5
-                               || pc == 0xA7D3 || pc == 0xA7D5;
+                boolean inIdle =
+                        pc == 0xA1D3
+                                || pc == 0xA1D4
+                                || pc == 0xA1D5
+                                || pc == 0xA7D3
+                                || pc == 0xA7D5;
                 if (topmem >= 0x7000 && inIdle) break;
             }
         } finally {
@@ -219,11 +249,11 @@ public class Coco extends Computer {
         // environment they expect.
         if (model != CocoMemory.MODEL_3) {
             int top = 0x7FFE;
-            memory.writeByte(0x23, top >> 8);  // HIMEM
+            memory.writeByte(0x23, top >> 8); // HIMEM
             memory.writeByte(0x24, top & 0xFF);
-            memory.writeByte(0x27, top >> 8);  // start of string storage
+            memory.writeByte(0x27, top >> 8); // start of string storage
             memory.writeByte(0x28, top & 0xFF);
-            memory.writeByte(0x74, top >> 8);  // TOPMEM / stack bottom
+            memory.writeByte(0x74, top >> 8); // TOPMEM / stack bottom
             memory.writeByte(0x75, top & 0xFF);
         } else {
             int top = 0x7FFF;
@@ -239,7 +269,7 @@ public class Coco extends Computer {
     @Override
     public void cycle() {
         frameCycles += FRAMES_PER_SECOND;
-        lineCycles  += LINES_PER_SECOND;
+        lineCycles += LINES_PER_SECOND;
 
         if (!basicBootstrap && player != null) {
             audioCount += audioAdd;
@@ -291,13 +321,16 @@ public class Coco extends Computer {
             cpu.FIRQ();
             cc = cpu.getCCReg();
         }
-        if ((cc & 0x10) == 0 && memory.irqLine())  { irqCount++;  cpu.IRQ(); }
+        if ((cc & 0x10) == 0 && memory.irqLine()) {
+            irqCount++;
+            cpu.IRQ();
+        }
     }
 
     protected int soundSample() {
         int v = dac - 32;
         v += sbs ? 20 : -20;
-        if (v >  48) v =  48;
+        if (v > 48) v = 48;
         if (v < -48) v = -48;
         return 128 + v;
     }
@@ -316,13 +349,23 @@ public class Coco extends Computer {
     // ===================================================================
 
     @Override
-    public Dimension getDisplaySize(boolean large) { return video.getDisplaySize(large); }
+    public Dimension getDisplaySize(boolean large) {
+        return video.getDisplaySize(large);
+    }
+
     @Override
-    public Dimension getDisplayScale(boolean large) { return large ? Display.SCALE_2 : Display.SCALE_1; }
+    public Dimension getDisplayScale(boolean large) {
+        return large ? Display.SCALE_2 : Display.SCALE_1;
+    }
+
     @Override
-    public void setDisplay(Display value) { super.setDisplay(value); video.setDisplay(value); }
+    public void setDisplay(Display value) {
+        super.setDisplay(value);
+        video.setDisplay(value);
+    }
+
     @Override
-    public void setPalette(int index) { }
+    public void setPalette(int index) {}
 
     @Override
     public int getBorderColor() {
@@ -358,10 +401,16 @@ public class Coco extends Computer {
         keyboard.keyPressed(e.getKeyCode());
         memory.keyboardStateChanged(true);
     }
+
     @Override
-    public void keyReleased(KeyEvent e) { keyboard.keyReleased(e.getKeyCode()); }
+    public void keyReleased(KeyEvent e) {
+        keyboard.keyReleased(e.getKeyCode());
+    }
+
     @Override
-    public void displayLostFocus()    { keyboard.reset(); }
+    public void displayLostFocus() {
+        keyboard.reset();
+    }
 
     // ===================================================================
     // File loading
@@ -419,6 +468,7 @@ public class Coco extends Computer {
      * Load a Tandy Color Computer Disk Basic ".BIN" file (DECB LOADM format).
      *
      * <p>Structure (repeating chunks):
+     *
      * <pre>
      *   0x00                 marker
      *   length-hi length-lo  16-bit chunk length (big-endian)
@@ -430,9 +480,8 @@ public class Coco extends Computer {
      *   entry-hi entry-lo    execution address (big-endian)
      * </pre>
      *
-     * After loading, S is set to the top of RAM and PC is set to the
-     * transfer address so the program runs directly after the emulator
-     * un-pauses.
+     * After loading, S is set to the top of RAM and PC is set to the transfer address so the
+     * program runs directly after the emulator un-pauses.
      */
     protected void loadBin(byte[] data) throws Exception {
         // Boot BASIC to its "OK" prompt first.  On a real CoCo that's what
@@ -473,8 +522,8 @@ public class Coco extends Computer {
 
             if (m == 0x00) {
                 if (pos + len > data.length) {
-                    throw new Exception("Truncated BIN chunk at offset " + pos
-                            + " (need " + len + " bytes)");
+                    throw new Exception(
+                            "Truncated BIN chunk at offset " + pos + " (need " + len + " bytes)");
                 }
                 if (firstAddr < 0) firstAddr = addr;
                 for (int i = 0; i < len; i++) {
@@ -490,8 +539,11 @@ public class Coco extends Computer {
                 entry = addr;
                 break;
             } else {
-                throw new Exception("Bad BIN chunk marker $" + Integer.toHexString(m)
-                        + " at offset " + (pos - 5));
+                throw new Exception(
+                        "Bad BIN chunk marker $"
+                                + Integer.toHexString(m)
+                                + " at offset "
+                                + (pos - 5));
             }
         }
 
@@ -501,14 +553,20 @@ public class Coco extends Computer {
         cpu.setS(top);
         cpu.setPC(entry >= 0 ? entry : firstAddr);
 
-        System.out.println("CoCo BIN loaded: " + chunks + " chunk(s), "
-                + total + " bytes, start=$"
-                + Integer.toHexString(firstAddr)
-                + (entry >= 0 ? " exec=$" + Integer.toHexString(entry) : ""));
+        System.out.println(
+                "CoCo BIN loaded: "
+                        + chunks
+                        + " chunk(s), "
+                        + total
+                        + " bytes, start=$"
+                        + Integer.toHexString(firstAddr)
+                        + (entry >= 0 ? " exec=$" + Integer.toHexString(entry) : ""));
     }
 
     @Override
-    public Drive[] getFloppyDrives() { return memory.floppies; }
+    public Drive[] getFloppyDrives() {
+        return memory.floppies;
+    }
 
     // ===================================================================
     // Reset / dispose
@@ -549,7 +607,8 @@ public class Coco extends Computer {
         video.setRendering(value == 0);
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return jemu.core.device.tape.TapeDeck.directLoader(this,"cas");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return jemu.core.device.tape.TapeDeck.directLoader(this, "cas");
     }
 }

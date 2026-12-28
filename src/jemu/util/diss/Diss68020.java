@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Disassembler for the Motorola 68020 CPU.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.util.diss;
 
 import jemu.core.device.memory.Memory;
@@ -6,14 +16,12 @@ import jemu.core.Util;
 /**
  * Disassembler for the Motorola 68020 CPU.
  *
- * This builds on {@link Diss68000} (which correctly decodes every 68000
- * instruction and addressing mode) and extends it for the 68020:
- *   - full 32-bit address space
- *   - MOVEC, EXT.B, RTD, 32-bit MULS/DIVS .L, Bcc.L/BRA.L/BSR.L
- *   - CAS / CAS2, CHK2 / CMP2, MOVES, TRAPcc
- *   - the 68020 bit-field family BFxxx, and PACK / UNPK
+ * <p>This builds on {@link Diss68000} (which correctly decodes every 68000 instruction and
+ * addressing mode) and extends it for the 68020: - full 32-bit address space - MOVEC, EXT.B, RTD,
+ * 32-bit MULS/DIVS .L, Bcc.L/BRA.L/BSR.L - CAS / CAS2, CHK2 / CMP2, MOVES, TRAPcc - the 68020
+ * bit-field family BFxxx, and PACK / UNPK
  *
- * Each pretty-printer is kept in step with its MC68020 core implementation.
+ * <p>Each pretty-printer is kept in step with its MC68020 core implementation.
  *
  * @author JEMU
  */
@@ -21,11 +29,12 @@ public class Diss68020 extends Diss68000 {
 
     public Diss68020() {
         super();
-        addrMask = 0xFFFFFFFF;      // full 32-bit address space
+        addrMask = 0xFFFFFFFF; // full 32-bit address space
     }
 
     // Control register names for MOVEC (values match jemu.core.cpu.MC68020).
     private static final String[] CR_NAME = new String[0x805];
+
     static {
         CR_NAME[0x000] = "SFC";
         CR_NAME[0x001] = "DFC";
@@ -68,8 +77,10 @@ public class Diss68020 extends Diss68000 {
             int reg = (w2 >> 12) & 7;
             int creg = w2 & 0x0FFF;
             String rn = (da ? "A" : "D") + reg;
-            String cn = (creg < CR_NAME.length && CR_NAME[creg] != null)
-                        ? CR_NAME[creg] : ("$" + Integer.toHexString(creg));
+            String cn =
+                    (creg < CR_NAME.length && CR_NAME[creg] != null)
+                            ? CR_NAME[creg]
+                            : ("$" + Integer.toHexString(creg));
             if (op == 0x4E7B) {
                 return pad("MOVEC") + " " + rn + "," + cn;
             } else {
@@ -82,8 +93,8 @@ public class Diss68020 extends Diss68000 {
         // signed extension word, then any source-<ea> extension words.
         if ((op & 0xFFC0) == 0x4C00 || (op & 0xFFC0) == 0x4C40) {
             boolean isMul = (op & 0xFFC0) == 0x4C00;
-            readWord(memory, address);                 // opcode word
-            int w2 = readWord(memory, address);        // Dh:Dl / signed word
+            readWord(memory, address); // opcode word
+            int w2 = readWord(memory, address); // Dh:Dl / signed word
             char sg = (w2 & 0x0800) != 0 ? 'S' : 'U';
             boolean is64 = (w2 & 0x0400) != 0;
             int dl = (w2 >> 12) & 7;
@@ -93,7 +104,7 @@ public class Diss68020 extends Diss68000 {
             String ea = formatEA(memory, address, eaMode, eaReg, SIZE_LONG, pcBase);
             String dst;
             if (isMul) dst = is64 ? ("D" + dl + ":D" + dh) : ("D" + dl);
-            else       dst = (is64 || dl != dh) ? ("D" + dl + ":D" + dh) : ("D" + dl);
+            else dst = (is64 || dl != dh) ? ("D" + dl + ":D" + dh) : ("D" + dl);
             return pad((isMul ? "MUL" : "DIV") + sg + ".L") + " " + ea + "," + dst;
         }
 
@@ -104,20 +115,26 @@ public class Diss68020 extends Diss68000 {
             int disp = readLong(memory, address);
             int cond = (opcode >>> 8) & 15;
             String name = cond == 0 ? "BRA.L" : cond == 1 ? "BSR.L" : "B" + BCC[cond] + ".L";
-            return pad(name) + " " + hex32(((long)base + 2 + disp) & 0xffffffffL);
+            return pad(name) + " " + hex32(((long) base + 2 + disp) & 0xffffffffL);
         }
 
         // ---- CAS (compare & swap) ---------------------------------------
         // byte/word/long first words $0AC0/$0CC0/$0EC0; extension = Dc,Du.
         String sizeName;
         int size = SIZE_WORD;
-        if ((op & 0xFFC0) == 0x0AC0) { sizeName = ".b"; size = SIZE_BYTE; }
-        else if ((op & 0xFFC0) == 0x0CC0) { sizeName = ".w"; size = SIZE_WORD; }
-        else if ((op & 0xFFC0) == 0x0EC0) { sizeName = ".l"; size = SIZE_LONG; }
-        else sizeName = null;
+        if ((op & 0xFFC0) == 0x0AC0) {
+            sizeName = ".b";
+            size = SIZE_BYTE;
+        } else if ((op & 0xFFC0) == 0x0CC0) {
+            sizeName = ".w";
+            size = SIZE_WORD;
+        } else if ((op & 0xFFC0) == 0x0EC0) {
+            sizeName = ".l";
+            size = SIZE_LONG;
+        } else sizeName = null;
         if (sizeName != null) {
-            readWord(memory, address);                       // opcode word
-            int ext = readWord(memory, address);             // Dc:Du extension
+            readWord(memory, address); // opcode word
+            int ext = readWord(memory, address); // Dc:Du extension
             int dc = ext & 7;
             int du = (ext >> 6) & 7;
             String ea = formatEA(memory, address, op, size);
@@ -125,31 +142,47 @@ public class Diss68020 extends Diss68000 {
         }
 
         // ---- CHK2 / CMP2 ------------------------------------------------
-        if ((op & 0xFFC0) == 0x00C0) { sizeName = ".b"; size = SIZE_BYTE; }
-        else if ((op & 0xFFC0) == 0x02C0) { sizeName = ".w"; size = SIZE_WORD; }
-        else if ((op & 0xFFC0) == 0x04C0) { sizeName = ".l"; size = SIZE_LONG; }
-        else sizeName = null;
+        if ((op & 0xFFC0) == 0x00C0) {
+            sizeName = ".b";
+            size = SIZE_BYTE;
+        } else if ((op & 0xFFC0) == 0x02C0) {
+            sizeName = ".w";
+            size = SIZE_WORD;
+        } else if ((op & 0xFFC0) == 0x04C0) {
+            sizeName = ".l";
+            size = SIZE_LONG;
+        } else sizeName = null;
         if (sizeName != null) {
             readWord(memory, address);
             int ext = readWord(memory, address);
-            boolean chk2 = (ext & 0x0800) != 0;              // bit11
-            boolean aReg = (ext & 0x8000) != 0;              // bit15
+            boolean chk2 = (ext & 0x0800) != 0; // bit11
+            boolean aReg = (ext & 0x8000) != 0; // bit15
             int reg = (ext >> 12) & 7;
             String ea = formatEA(memory, address, op, size);
             return pad((chk2 ? "CHK2" : "CMP2") + sizeName)
-                    + " " + ea + ", " + (aReg ? "A" : "D") + reg;
+                    + " "
+                    + ea
+                    + ", "
+                    + (aReg ? "A" : "D")
+                    + reg;
         }
 
         // ---- MOVES (supervisor, register <-> memory) --------------------
-        if ((op & 0xFFC0) == 0x0E00) { sizeName = ".b"; size = SIZE_BYTE; }
-        else if ((op & 0xFFC0) == 0x0E40) { sizeName = ".w"; size = SIZE_WORD; }
-        else if ((op & 0xFFC0) == 0x0E80) { sizeName = ".l"; size = SIZE_LONG; }
-        else sizeName = null;
+        if ((op & 0xFFC0) == 0x0E00) {
+            sizeName = ".b";
+            size = SIZE_BYTE;
+        } else if ((op & 0xFFC0) == 0x0E40) {
+            sizeName = ".w";
+            size = SIZE_WORD;
+        } else if ((op & 0xFFC0) == 0x0E80) {
+            sizeName = ".l";
+            size = SIZE_LONG;
+        } else sizeName = null;
         if (sizeName != null) {
             readWord(memory, address);
             int ext = readWord(memory, address);
-            boolean toMem = (ext & 0x0800) != 0;             // bit11
-            boolean aReg = (ext & 0x8000) != 0;              // bit15
+            boolean toMem = (ext & 0x0800) != 0; // bit11
+            boolean aReg = (ext & 0x8000) != 0; // bit15
             int reg = (ext >> 12) & 7;
             String ea = formatEA(memory, address, op, size);
             String rn = (aReg ? "A" : "D") + reg;
@@ -177,36 +210,49 @@ public class Diss68020 extends Diss68000 {
             char da2 = ((ext & 0x8000L) != 0) ? 'A' : 'D';
             int rn2 = (int) (ext >> 12) & 7;
             return pad("CAS2." + (cas2w ? 'w' : 'l'))
-                    + " D" + dc1 + ":D" + dc2
-                    + ", D" + du1 + ":D" + du2
-                    + ", (" + da1 + rn1 + "):(" + da2 + rn2 + ")";
+                    + " D"
+                    + dc1
+                    + ":D"
+                    + dc2
+                    + ", D"
+                    + du1
+                    + ":D"
+                    + du2
+                    + ", ("
+                    + da1
+                    + rn1
+                    + "):("
+                    + da2
+                    + rn2
+                    + ")";
         }
 
         // ---- TRAPcc (68020) ---------------------------------------------
-        if ((op & 0xF0FF) == 0x50FA || (op & 0xF0FF) == 0x50FB
-                || (op & 0xF0FF) == 0x50FC) {
+        if ((op & 0xF0FF) == 0x50FA || (op & 0xF0FF) == 0x50FB || (op & 0xF0FF) == 0x50FC) {
             readWord(memory, address);
             int cond = (op >> 8) & 0xF;
             String mn = "TRAP" + BCC[cond];
-            if ((op & 0xF0FF) == 0x50FB) {                   // 32-bit operand
+            if ((op & 0xF0FF) == 0x50FB) { // 32-bit operand
                 int imm = readLong(memory, address);
                 return pad(mn) + " #$" + String.format("%08X", imm);
-            } else if ((op & 0xF0FF) == 0x50FA) {            // 16-bit operand
+            } else if ((op & 0xF0FF) == 0x50FA) { // 16-bit operand
                 int imm = readWord(memory, address);
                 return pad(mn) + " #$" + String.format("%04X", imm);
-            } else {                                         // no operand
+            } else { // no operand
                 return pad(mn);
             }
         }
 
         // ---- PACK / UNPK ------------------------------------------------
-        if ((op & 0xF1F8) == 0x8140 || (op & 0xF1F8) == 0x8148
-                || (op & 0xF1F8) == 0x8180 || (op & 0xF1F8) == 0x8188) {
+        if ((op & 0xF1F8) == 0x8140
+                || (op & 0xF1F8) == 0x8148
+                || (op & 0xF1F8) == 0x8180
+                || (op & 0xF1F8) == 0x8188) {
             readWord(memory, address);
             boolean unpack = (op & 0x0180) == 0x0180;
             boolean mm = (op & 0x0008) != 0;
-            int src = op & 7;               // Dy / Ay
-            int dst = (op >> 9) & 7;         // Dx / Ax
+            int src = op & 7; // Dy / Ay
+            int dst = (op >> 9) & 7; // Dx / Ax
             int adj = readWord(memory, address);
             String name = (unpack ? "UNPK" : "PACK") + (mm ? "" : "");
             String lhs, rhs;
@@ -217,8 +263,7 @@ public class Diss68020 extends Diss68000 {
                 lhs = "D" + src;
                 rhs = "D" + dst;
             }
-            return pad(name) + " " + lhs + ", " + rhs
-                    + ", #$" + String.format("%04X", adj);
+            return pad(name) + " " + lhs + ", " + rhs + ", #$" + String.format("%04X", adj);
         }
 
         // ---- Bit-field instructions (68020) -----------------------------
@@ -235,11 +280,13 @@ public class Diss68020 extends Diss68000 {
     // result register in bits 12-14.
     private String decodeBF(Memory memory, int[] address, int op) {
         int kind = (op >> 8) & 7;
-        final String[] BFNAME = { "BFTST", "BFEXTU", "BFCHG", "BFEXTS",
-                                  "BFCLR", "BFFFO", "BFSET", "BFINS" };
+        final String[] BFNAME = {
+            "BFTST", "BFEXTU", "BFCHG", "BFEXTS",
+            "BFCLR", "BFFFO", "BFSET", "BFINS"
+        };
         String mn = BFNAME[kind];
-        readWord(memory, address);                       // opcode word
-        int w2 = readWord(memory, address);              // offset/width word
+        readWord(memory, address); // opcode word
+        int w2 = readWord(memory, address); // offset/width word
         int resReg = (w2 >> 12) & 7;
         boolean dynOff = (w2 & 0x0800) != 0;
         boolean dynWid = (w2 & 0x0020) != 0;
@@ -256,11 +303,11 @@ public class Diss68020 extends Diss68000 {
             ea = formatEA(memory, address, mode, reg, SIZE_BYTE, pcBase);
         }
         String fld = " {" + offS + ":" + widS + "}";
-        if (kind == 7) {                                 // BFINS Dn,<ea>{o:w}
+        if (kind == 7) { // BFINS Dn,<ea>{o:w}
             return pad("BFINS") + " D" + resReg + ", " + ea + fld;
         } else if (kind == 1 || kind == 3 || kind == 5) {
             return pad(mn) + " " + ea + fld + ", D" + resReg;
-        } else {                                         // BFTST/BFCHG/BFCLR/BFSET
+        } else { // BFTST/BFCHG/BFCLR/BFSET
             return pad(mn) + " " + ea + fld;
         }
     }

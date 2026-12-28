@@ -1,12 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Retro-styled Memory Viewer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui_retro;
 
 import java.awt.*;
 import javax.swing.*;
 import jemu.ui.EMemory;
 
-/**
- * Retro-styled Memory Viewer
- */
+/** Retro-styled Memory Viewer */
 public class RetroMemoryView extends EMemory {
 
     private final Color BG = DebuggerPalette.color(0x1E1E1E);

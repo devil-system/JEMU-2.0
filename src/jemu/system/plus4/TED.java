@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the TED hardware component for Commodore Plus/4.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.plus4;
 
 import jemu.core.renderer.*;
@@ -5,14 +15,14 @@ import java.awt.*;
 import jemu.system.c64.VICII;
 
 /**
- * TED 7360/8360 - Text Edit Device Combined Video/Sound/Timer chip for
- * Commodore Plus/4 and C16/C116
+ * TED 7360/8360 - Text Edit Device Combined Video/Sound/Timer chip for Commodore Plus/4 and
+ * C16/C116
  *
- * Combines improved timer/IRQ/audio from refactored version with proven display
- * logic from original working version.
+ * <p>Combines improved timer/IRQ/audio from refactored version with proven display logic from
+ * original working version.
  *
- * For C16 (16KB RAM), video fetches use mirrored RAM addresses via
- * memory.readVideoRAM() which applies the RAM mask.
+ * <p>For C16 (16KB RAM), video fetches use mirrored RAM addresses via memory.readVideoRAM() which
+ * applies the RAM mask.
  */
 public class TED extends Renderer {
 
@@ -24,49 +34,77 @@ public class TED extends Renderer {
     public static final int BORDER_V = 28;
     protected static final Dimension DISPLAY_SIZE = new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT);
 
-
     // ==================== Palette ====================
     protected static final short[] PAL_RGB = {
         0, 0, 0, 40, 40, 40, 99, 15, 16, 0, 66, 64, 84, 7, 95, 0, 73, 0, 30, 31, 117, 46, 53, 0,
         85, 28, 0, 68, 40, 0, 24, 63, 0, 99, 6, 63, 0, 73, 34, 3, 47, 103, 48, 21, 118, 7, 70, 0,
         0, 0, 0, 55, 55, 55, 113, 29, 31, 0, 80, 79, 98, 22, 110, 11, 88, 0, 44, 45, 131, 60, 67, 0,
-        100, 42, 1, 83, 54, 0, 39, 77, 0, 113, 20, 77, 0, 87, 48, 18, 61, 117, 62, 36, 132, 21, 84, 0,
-        0, 0, 0, 64, 64, 64, 123, 39, 40, 6, 89, 88, 108, 31, 119, 21, 97, 9, 54, 55, 141, 70, 77, 0,
-        109, 52, 11, 92, 63, 0, 48, 87, 0, 123, 30, 87, 3, 97, 57, 27, 71, 126, 72, 45, 142, 31, 94, 0,
-        0, 0, 0, 83, 83, 83, 142, 58, 59, 25, 109, 108, 127, 51, 139, 40, 116, 28, 73, 74, 160, 89, 96, 6,
-        128, 71, 30, 111, 83, 14, 68, 106, 8, 142, 49, 106, 22, 116, 77, 46, 90, 146, 91, 65, 161, 50, 113, 18,
-        0, 0, 0, 125, 125, 125, 183, 100, 101, 66, 150, 149, 168, 92, 180, 81, 158, 70, 114, 116, 202, 130, 137, 47,
-        170, 112, 72, 153, 124, 56, 109, 148, 50, 184, 91, 148, 64, 158, 118, 88, 132, 187, 132, 106, 202, 91, 155, 60,
-        0, 0, 0, 170, 170, 170, 228, 144, 146, 111, 195, 194, 213, 137, 225, 126, 203, 115, 159, 160, 246, 175, 182, 92,
-        215, 157, 117, 198, 169, 100, 154, 192, 94, 228, 135, 192, 108, 202, 163, 133, 176, 232, 177, 151, 247, 136, 199, 104,
-        0, 0, 0, 192, 192, 192, 251, 167, 168, 134, 217, 216, 236, 159, 247, 149, 225, 137, 182, 183, 255, 198, 205, 115,
-        237, 180, 139, 220, 191, 123, 176, 215, 117, 251, 158, 215, 131, 225, 185, 155, 199, 255, 200, 173, 255, 159, 222, 127,
-        0, 0, 0, 255, 255, 255, 255, 229, 230, 196, 255, 255, 255, 222, 255, 211, 255, 199, 244, 245, 255, 255, 255, 177,
-        255, 242, 201, 255, 254, 185, 239, 255, 179, 255, 220, 255, 193, 255, 248, 217, 255, 255, 255, 236, 255, 221, 255, 189,
+        100, 42, 1, 83, 54, 0, 39, 77, 0, 113, 20, 77, 0, 87, 48, 18, 61, 117, 62, 36, 132, 21, 84,
+                0,
+        0, 0, 0, 64, 64, 64, 123, 39, 40, 6, 89, 88, 108, 31, 119, 21, 97, 9, 54, 55, 141, 70, 77,
+                0,
+        109, 52, 11, 92, 63, 0, 48, 87, 0, 123, 30, 87, 3, 97, 57, 27, 71, 126, 72, 45, 142, 31, 94,
+                0,
+        0, 0, 0, 83, 83, 83, 142, 58, 59, 25, 109, 108, 127, 51, 139, 40, 116, 28, 73, 74, 160, 89,
+                96, 6,
+        128, 71, 30, 111, 83, 14, 68, 106, 8, 142, 49, 106, 22, 116, 77, 46, 90, 146, 91, 65, 161,
+                50, 113, 18,
+        0, 0, 0, 125, 125, 125, 183, 100, 101, 66, 150, 149, 168, 92, 180, 81, 158, 70, 114, 116,
+                202, 130, 137, 47,
+        170, 112, 72, 153, 124, 56, 109, 148, 50, 184, 91, 148, 64, 158, 118, 88, 132, 187, 132,
+                106, 202, 91, 155, 60,
+        0, 0, 0, 170, 170, 170, 228, 144, 146, 111, 195, 194, 213, 137, 225, 126, 203, 115, 159,
+                160, 246, 175, 182, 92,
+        215, 157, 117, 198, 169, 100, 154, 192, 94, 228, 135, 192, 108, 202, 163, 133, 176, 232,
+                177, 151, 247, 136, 199, 104,
+        0, 0, 0, 192, 192, 192, 251, 167, 168, 134, 217, 216, 236, 159, 247, 149, 225, 137, 182,
+                183, 255, 198, 205, 115,
+        237, 180, 139, 220, 191, 123, 176, 215, 117, 251, 158, 215, 131, 225, 185, 155, 199, 255,
+                200, 173, 255, 159, 222, 127,
+        0, 0, 0, 255, 255, 255, 255, 229, 230, 196, 255, 255, 255, 222, 255, 211, 255, 199, 244,
+                245, 255, 255, 255, 177,
+        255, 242, 201, 255, 254, 185, 239, 255, 179, 255, 220, 255, 193, 255, 248, 217, 255, 255,
+                255, 236, 255, 221, 255, 189,
         0, 0, 0, 40, 40, 40, 99, 15, 16, 0, 66, 64, 84, 7, 95, 0, 73, 0, 30, 31, 117, 46, 53, 0,
         85, 28, 0, 68, 40, 0, 24, 63, 0, 99, 6, 63, 0, 73, 34, 3, 47, 103, 48, 21, 118, 7, 70, 0,
         0, 0, 0, 55, 55, 55, 113, 29, 31, 0, 80, 79, 98, 22, 110, 11, 88, 0, 44, 45, 131, 60, 67, 0,
-        100, 42, 1, 83, 54, 0, 39, 77, 0, 113, 20, 77, 0, 87, 48, 18, 61, 117, 62, 36, 132, 21, 84, 0,
-        0, 0, 0, 64, 64, 64, 123, 39, 40, 6, 89, 88, 108, 31, 119, 21, 97, 9, 54, 55, 141, 70, 77, 0,
-        109, 52, 11, 92, 63, 0, 48, 87, 0, 123, 30, 87, 3, 97, 57, 27, 71, 126, 72, 45, 142, 31, 94, 0,
-        0, 0, 0, 83, 83, 83, 142, 58, 59, 25, 109, 108, 127, 51, 139, 40, 116, 28, 73, 74, 160, 89, 96, 6,
-        128, 71, 30, 111, 83, 14, 68, 106, 8, 142, 49, 106, 22, 116, 77, 46, 90, 146, 91, 65, 161, 50, 113, 18,
-        0, 0, 0, 125, 125, 125, 183, 100, 101, 66, 150, 149, 168, 92, 180, 81, 158, 70, 114, 116, 202, 130, 137, 47,
-        170, 112, 72, 153, 124, 56, 109, 148, 50, 184, 91, 148, 64, 158, 118, 88, 132, 187, 132, 106, 202, 91, 155, 60,
-        0, 0, 0, 170, 170, 170, 228, 144, 146, 111, 195, 194, 213, 137, 225, 126, 203, 115, 159, 160, 246, 175, 182, 92,
-        215, 157, 117, 198, 169, 100, 154, 192, 94, 228, 135, 192, 108, 202, 163, 133, 176, 232, 177, 151, 247, 136, 199, 104,
-        0, 0, 0, 192, 192, 192, 251, 167, 168, 134, 217, 216, 236, 159, 247, 149, 225, 137, 182, 183, 255, 198, 205, 115,
-        237, 180, 139, 220, 191, 123, 176, 215, 117, 251, 158, 215, 131, 225, 185, 155, 199, 255, 200, 173, 255, 159, 222, 127,
-        0, 0, 0, 255, 255, 255, 255, 229, 230, 196, 255, 255, 255, 222, 255, 211, 255, 199, 244, 245, 255, 255, 255, 177,
-        255, 242, 201, 255, 254, 185, 239, 255, 179, 255, 220, 255, 193, 255, 248, 217, 255, 255, 255, 236, 255, 221, 255, 189
+        100, 42, 1, 83, 54, 0, 39, 77, 0, 113, 20, 77, 0, 87, 48, 18, 61, 117, 62, 36, 132, 21, 84,
+                0,
+        0, 0, 0, 64, 64, 64, 123, 39, 40, 6, 89, 88, 108, 31, 119, 21, 97, 9, 54, 55, 141, 70, 77,
+                0,
+        109, 52, 11, 92, 63, 0, 48, 87, 0, 123, 30, 87, 3, 97, 57, 27, 71, 126, 72, 45, 142, 31, 94,
+                0,
+        0, 0, 0, 83, 83, 83, 142, 58, 59, 25, 109, 108, 127, 51, 139, 40, 116, 28, 73, 74, 160, 89,
+                96, 6,
+        128, 71, 30, 111, 83, 14, 68, 106, 8, 142, 49, 106, 22, 116, 77, 46, 90, 146, 91, 65, 161,
+                50, 113, 18,
+        0, 0, 0, 125, 125, 125, 183, 100, 101, 66, 150, 149, 168, 92, 180, 81, 158, 70, 114, 116,
+                202, 130, 137, 47,
+        170, 112, 72, 153, 124, 56, 109, 148, 50, 184, 91, 148, 64, 158, 118, 88, 132, 187, 132,
+                106, 202, 91, 155, 60,
+        0, 0, 0, 170, 170, 170, 228, 144, 146, 111, 195, 194, 213, 137, 225, 126, 203, 115, 159,
+                160, 246, 175, 182, 92,
+        215, 157, 117, 198, 169, 100, 154, 192, 94, 228, 135, 192, 108, 202, 163, 133, 176, 232,
+                177, 151, 247, 136, 199, 104,
+        0, 0, 0, 192, 192, 192, 251, 167, 168, 134, 217, 216, 236, 159, 247, 149, 225, 137, 182,
+                183, 255, 198, 205, 115,
+        237, 180, 139, 220, 191, 123, 176, 215, 117, 251, 158, 215, 131, 225, 185, 155, 199, 255,
+                200, 173, 255, 159, 222, 127,
+        0, 0, 0, 255, 255, 255, 255, 229, 230, 196, 255, 255, 255, 222, 255, 211, 255, 199, 244,
+                245, 255, 255, 255, 177,
+        255, 242, 201, 255, 254, 185, 239, 255, 179, 255, 220, 255, 193, 255, 248, 217, 255, 255,
+                255, 236, 255, 221, 255, 189
     };
     protected static final int[] PALETTE = new int[256];
 
     static {
         for (int i = 0; i < 256; i++) {
             int x = i * 3;
-            PALETTE[i] = 0xFF000000 | ((PAL_RGB[x] & 0xFF) << 16)
-                    | ((PAL_RGB[x + 1] & 0xFF) << 8) | (PAL_RGB[x + 2] & 0xFF);
+            PALETTE[i] =
+                    0xFF000000
+                            | ((PAL_RGB[x] & 0xFF) << 16)
+                            | ((PAL_RGB[x + 1] & 0xFF) << 8)
+                            | (PAL_RGB[x + 2] & 0xFF);
         }
     }
 
@@ -75,12 +113,18 @@ public class TED extends Renderer {
     }
 
     // ==================== Timing Patterns ====================
-    protected static final String TP_BO = "pppp-p-p-p-SFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFpRpRpRpRpRppppppppppppp";
-    protected static final String TP_BE = "-p-p-p-p-p-SFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFpRpRpRpRpRp-p-p-p-p-p-p";
-    protected static final String TP_NO = "pppp-p-p-p-pFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpRpRpRpRpRppppppppppppp";
-    protected static final String TP_NE = "-p-p-p-p-p-pFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpRpRpRpRpRp-p-p-p-p-p-p";
-    protected static final String TP_FO = "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppRpRpRpRpRppppppppppppp";
-    protected static final String TP_FE = "-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-pRpRpRpRpRp-p-p-p-p-p-p";
+    protected static final String TP_BO =
+            "pppp-p-p-p-SFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFpRpRpRpRpRppppppppppppp";
+    protected static final String TP_BE =
+            "-p-p-p-p-p-SFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFSFpRpRpRpRpRp-p-p-p-p-p-p";
+    protected static final String TP_NO =
+            "pppp-p-p-p-pFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpRpRpRpRpRppppppppppppp";
+    protected static final String TP_NE =
+            "-p-p-p-p-p-pFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpFpRpRpRpRpRp-p-p-p-p-p-p";
+    protected static final String TP_FO =
+            "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppRpRpRpRpRppppppppppppp";
+    protected static final String TP_FE =
+            "-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-p-pRpRpRpRpRp-p-p-p-p-p-p";
 
     protected int[] tBO = new int[114], tBE = new int[114], tNO = new int[114];
     protected int[] tNE = new int[114], tFO = new int[114], tFE = new int[114];
@@ -144,9 +188,6 @@ public class TED extends Renderer {
     protected boolean rendering = true;
     int frameEvent = 0;
 
-
-
-
     // ==================== Constructor ====================
     public TED(Plus4 plus4, int frameEvent) {
         super("TED 7360/8360");
@@ -180,9 +221,6 @@ public class TED extends Renderer {
         return audio;
     }
 
-
-
-
     // ==================== Reset ====================
     @Override
     public void reset() {
@@ -211,7 +249,6 @@ public class TED extends Renderer {
 
         cyclesPerScanline = cNO;
         curTiming = tNO;
-
 
         audio.reset();
 
@@ -291,13 +328,14 @@ public class TED extends Renderer {
                 ram[0xFF08] = (byte) kd;
                 memory.getROM()[0x7F08] = (byte) kd;
                 return kd;
-            case 0x09: {
-                int irqState = (ram[0xFF09] & 0x7F) | 0x25;
-                if (((irqState & (ram[0xFF0A] & 0xFF)) & 0x5E) != 0) {
-                    irqState |= 0x80;
+            case 0x09:
+                {
+                    int irqState = (ram[0xFF09] & 0x7F) | 0x25;
+                    if (((irqState & (ram[0xFF0A] & 0xFF)) & 0x5E) != 0) {
+                        irqState |= 0x80;
+                    }
+                    return irqState;
                 }
-                return irqState;
-            }
             case 0x0A:
                 return (ram[0xFF0A] & 0xFF) | 0xA0;
             case 0x0C:
@@ -476,10 +514,10 @@ public class TED extends Renderer {
         if (!halfCyclePhase) {
             updateTimers();
             soundCycleCounter++;
-        if (soundCycleCounter >= 4) {
-            soundCycleCounter = 0;
-            audio.calculateSoundOutput(ram);
-        }
+            if (soundCycleCounter >= 4) {
+                soundCycleCounter = 0;
+                audio.calculateSoundOutput(ram);
+            }
         }
 
         halfCyclePhase = !halfCyclePhase;
@@ -543,7 +581,8 @@ public class TED extends Renderer {
 
         rom[0x7F1D] = ram[0xFF1D] = (byte) (currentScanline & 0xFF);
         rom[0x7F1C] = ram[0xFF1C] = (byte) ((currentScanline >> 8) | 0xFE);
-        rom[0x7F1F] = ram[0xFF1F] = (byte) (verticalScrollCounter | ((flashCounter & 15) << 3) | 128);
+        rom[0x7F1F] =
+                ram[0xFF1F] = (byte) (verticalScrollCounter | ((flashCounter & 15) << 3) | 128);
 
         checkRasterIRQ();
         selectTimingPattern();
@@ -632,8 +671,10 @@ public class TED extends Renderer {
             }
         }
 
-        if (currentScanline >= 4 && currentScanline < 204
-                && screenPixelOffset >= 0 && screenPixelOffset < SCREEN_HEIGHT * SCREEN_WIDTH) {
+        if (currentScanline >= 4
+                && currentScanline < 204
+                && screenPixelOffset >= 0
+                && screenPixelOffset < SCREEN_HEIGHT * SCREEN_WIDTH) {
 
             if (((ram[0xFF06] & 0xFF) & 8) == 0 && (currentScanline < 7 || currentScanline > 200)) {
                 fillBorder(px, ram);
@@ -736,7 +777,13 @@ public class TED extends Renderer {
 
             if (pp >= 0 && pp + 7 < pL) {
                 if (d == 0) {
-                    px[pp] = px[pp + 1] = px[pp + 2] = px[pp + 3] = px[pp + 4] = px[pp + 5] = px[pp + 6] = px[pp + 7] = bk;
+                    px[pp] =
+                            px[pp + 1] =
+                                    px[pp + 2] =
+                                            px[pp + 3] =
+                                                    px[pp + 4] =
+                                                            px[pp + 5] =
+                                                                    px[pp + 6] = px[pp + 7] = bk;
                 } else {
                     px[pp] = (d & 128) != 0 ? fg : bk;
                     px[pp + 1] = (d & 64) != 0 ? fg : bk;
@@ -771,7 +818,13 @@ public class TED extends Renderer {
 
             if (pp >= 0 && pp + 7 < pL) {
                 if (d == 0) {
-                    px[pp] = px[pp + 1] = px[pp + 2] = px[pp + 3] = px[pp + 4] = px[pp + 5] = px[pp + 6] = px[pp + 7] = bg;
+                    px[pp] =
+                            px[pp + 1] =
+                                    px[pp + 2] =
+                                            px[pp + 3] =
+                                                    px[pp + 4] =
+                                                            px[pp + 5] =
+                                                                    px[pp + 6] = px[pp + 7] = bg;
                 } else {
                     px[pp] = (d & 128) != 0 ? fg : bg;
                     px[pp + 1] = (d & 64) != 0 ? fg : bg;
@@ -804,7 +857,13 @@ public class TED extends Renderer {
 
             if (pp >= 0 && pp + 7 < pL) {
                 if (d == 0) {
-                    px[pp] = px[pp + 1] = px[pp + 2] = px[pp + 3] = px[pp + 4] = px[pp + 5] = px[pp + 6] = px[pp + 7] = bg;
+                    px[pp] =
+                            px[pp + 1] =
+                                    px[pp + 2] =
+                                            px[pp + 3] =
+                                                    px[pp + 4] =
+                                                            px[pp + 5] =
+                                                                    px[pp + 6] = px[pp + 7] = bg;
                 } else {
                     int cc = colorLineBuffer[c];
                     if ((cc & 8) == 0) {
@@ -876,9 +935,23 @@ public class TED extends Renderer {
 
                 if (pp >= 0 && pp + 7 < pL) {
                     if (b == 0) {
-                        px[pp] = px[pp + 1] = px[pp + 2] = px[pp + 3] = px[pp + 4] = px[pp + 5] = px[pp + 6] = px[pp + 7] = fg;
+                        px[pp] =
+                                px[pp + 1] =
+                                        px[pp + 2] =
+                                                px[pp + 3] =
+                                                        px[pp + 4] =
+                                                                px[pp + 5] =
+                                                                        px[pp + 6] =
+                                                                                px[pp + 7] = fg;
                     } else if (b == 255) {
-                        px[pp] = px[pp + 1] = px[pp + 2] = px[pp + 3] = px[pp + 4] = px[pp + 5] = px[pp + 6] = px[pp + 7] = bg;
+                        px[pp] =
+                                px[pp + 1] =
+                                        px[pp + 2] =
+                                                px[pp + 3] =
+                                                        px[pp + 4] =
+                                                                px[pp + 5] =
+                                                                        px[pp + 6] =
+                                                                                px[pp + 7] = bg;
                     } else {
                         px[pp] = (b & 128) == 0 ? fg : bg;
                         px[pp + 1] = (b & 64) == 0 ? fg : bg;
@@ -902,7 +975,14 @@ public class TED extends Renderer {
                 if (pp >= 0 && pp + 7 < pL) {
                     if (b == 0) {
                         cb++;
-                        px[pp] = px[pp + 1] = px[pp + 2] = px[pp + 3] = px[pp + 4] = px[pp + 5] = px[pp + 6] = px[pp + 7] = bg0;
+                        px[pp] =
+                                px[pp + 1] =
+                                        px[pp + 2] =
+                                                px[pp + 3] =
+                                                        px[pp + 4] =
+                                                                px[pp + 5] =
+                                                                        px[pp + 6] =
+                                                                                px[pp + 7] = bg0;
                     } else {
                         int c1v = memory.readVideoRAM(cb);
                         int c2v = memory.readVideoRAM(cb + 1024);
@@ -968,14 +1048,14 @@ public class TED extends Renderer {
         }
     }
 
-    public int getBorderColor(){ 
+    public int getBorderColor() {
         if (memory == null) {
             return 0;
         }
         byte[] ram = memory.getRAM();
         return col(ram[0xFF19] & 0xFF);
     }
-    
+
     protected void fillBorder(int[] px, byte[] ram) {
         if (screenPixelOffset < 0 || screenPixelOffset >= px.length) {
             return;
@@ -994,8 +1074,14 @@ public class TED extends Renderer {
 
     // ==================== Debug ====================
     public String getState() {
-        return String.format("TED: line=%d t1=%04X t2=%04X t3=%04X flash=%d dispEn=%d ram=%dKB",
-                currentScanline, timer1State, timer2State, timer3State, flashCounter, displayEnabled,
+        return String.format(
+                "TED: line=%d t1=%04X t2=%04X t3=%04X flash=%d dispEn=%d ram=%dKB",
+                currentScanline,
+                timer1State,
+                timer2State,
+                timer3State,
+                flashCounter,
+                displayEnabled,
                 memory != null ? memory.getRAMSize() / 1024 : 0);
     }
 }

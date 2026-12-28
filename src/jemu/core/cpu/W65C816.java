@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements W65 C816 CPU execution and machine integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.cpu;
 
 import jemu.core.device.*;
@@ -95,14 +105,14 @@ public class W65C816 extends Processor {
     @Override
     public int readByte(int address) {
         if (memory == null) return 0;
-        boardMemoryAccess(address & 0xFFFFFF,false);
+        boardMemoryAccess(address & 0xFFFFFF, false);
         return memory.readByte(address & 0xFFFFFF) & 0xFF;
     }
 
     @Override
     public int writeByte(int address, int value) {
         if (memory == null) return value;
-        boardMemoryAccess(address & 0xFFFFFF,true);
+        boardMemoryAccess(address & 0xFFFFFF, true);
         return memory.writeByte(address & 0xFFFFFF, value & 0xFF);
     }
 
@@ -463,340 +473,863 @@ public class W65C816 extends Processor {
 
     protected void executeOpcode(int opcode) {
         switch (opcode) {
-            // ADC
-            case 0x69: opADC_imm(); break;
-            case 0x6D: opADC(addrAbsolute()); break;
-            case 0x6F: opADC(addrAbsoluteLong()); break;
-            case 0x65: opADC(addrDirect()); break;
-            case 0x72: opADC(addrDirectIndirect()); break;
-            case 0x67: opADC(addrDirectIndirectLong()); break;
-            // FIX: was is8bitA(), now is8bitXY() for page-crossing check
-            case 0x7D: opADC(addrAbsoluteX_read(is8bitXY())); break;
-            case 0x7F: opADC(addrAbsoluteLongX()); break;
-            case 0x79: opADC(addrAbsoluteY_read(is8bitXY())); break;
-            case 0x75: opADC(addrDirectX()); break;
-            case 0x61: opADC(addrDirectXIndirect()); break;
-            case 0x71: opADC(addrDirectIndirectY_read(is8bitXY())); break;
-            case 0x77: opADC(addrDirectIndirectLongY()); break;
-            case 0x63: opADC(addrStackRelative()); break;
-            case 0x73: opADC(addrStackRelativeIndirectY()); break;
+                // ADC
+            case 0x69:
+                opADC_imm();
+                break;
+            case 0x6D:
+                opADC(addrAbsolute());
+                break;
+            case 0x6F:
+                opADC(addrAbsoluteLong());
+                break;
+            case 0x65:
+                opADC(addrDirect());
+                break;
+            case 0x72:
+                opADC(addrDirectIndirect());
+                break;
+            case 0x67:
+                opADC(addrDirectIndirectLong());
+                break;
+                // FIX: was is8bitA(), now is8bitXY() for page-crossing check
+            case 0x7D:
+                opADC(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0x7F:
+                opADC(addrAbsoluteLongX());
+                break;
+            case 0x79:
+                opADC(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0x75:
+                opADC(addrDirectX());
+                break;
+            case 0x61:
+                opADC(addrDirectXIndirect());
+                break;
+            case 0x71:
+                opADC(addrDirectIndirectY_read(is8bitXY()));
+                break;
+            case 0x77:
+                opADC(addrDirectIndirectLongY());
+                break;
+            case 0x63:
+                opADC(addrStackRelative());
+                break;
+            case 0x73:
+                opADC(addrStackRelativeIndirectY());
+                break;
 
-            // AND
-            case 0x29: opAND_imm(); break;
-            case 0x2D: opAND(addrAbsolute()); break;
-            case 0x2F: opAND(addrAbsoluteLong()); break;
-            case 0x25: opAND(addrDirect()); break;
-            case 0x32: opAND(addrDirectIndirect()); break;
-            case 0x27: opAND(addrDirectIndirectLong()); break;
-            case 0x3D: opAND(addrAbsoluteX_read(is8bitXY())); break;
-            case 0x3F: opAND(addrAbsoluteLongX()); break;
-            case 0x39: opAND(addrAbsoluteY_read(is8bitXY())); break;
-            case 0x35: opAND(addrDirectX()); break;
-            case 0x21: opAND(addrDirectXIndirect()); break;
-            case 0x31: opAND(addrDirectIndirectY_read(is8bitXY())); break;
-            case 0x37: opAND(addrDirectIndirectLongY()); break;
-            case 0x23: opAND(addrStackRelative()); break;
-            case 0x33: opAND(addrStackRelativeIndirectY()); break;
+                // AND
+            case 0x29:
+                opAND_imm();
+                break;
+            case 0x2D:
+                opAND(addrAbsolute());
+                break;
+            case 0x2F:
+                opAND(addrAbsoluteLong());
+                break;
+            case 0x25:
+                opAND(addrDirect());
+                break;
+            case 0x32:
+                opAND(addrDirectIndirect());
+                break;
+            case 0x27:
+                opAND(addrDirectIndirectLong());
+                break;
+            case 0x3D:
+                opAND(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0x3F:
+                opAND(addrAbsoluteLongX());
+                break;
+            case 0x39:
+                opAND(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0x35:
+                opAND(addrDirectX());
+                break;
+            case 0x21:
+                opAND(addrDirectXIndirect());
+                break;
+            case 0x31:
+                opAND(addrDirectIndirectY_read(is8bitXY()));
+                break;
+            case 0x37:
+                opAND(addrDirectIndirectLongY());
+                break;
+            case 0x23:
+                opAND(addrStackRelative());
+                break;
+            case 0x33:
+                opAND(addrStackRelativeIndirectY());
+                break;
 
-            // ASL
-            case 0x0A: opASL_A(); break;
-            case 0x0E: opASL(addrAbsolute()); break;
-            case 0x06: opASL(addrDirect()); break;
-            case 0x1E: opASL(addrAbsoluteX_write()); break;
-            case 0x16: opASL(addrDirectX()); break;
+                // ASL
+            case 0x0A:
+                opASL_A();
+                break;
+            case 0x0E:
+                opASL(addrAbsolute());
+                break;
+            case 0x06:
+                opASL(addrDirect());
+                break;
+            case 0x1E:
+                opASL(addrAbsoluteX_write());
+                break;
+            case 0x16:
+                opASL(addrDirectX());
+                break;
 
-            // Branches
-            case 0x90: opBranch(!getFlag(FLAG_C)); break;
-            case 0xB0: opBranch(getFlag(FLAG_C)); break;
-            case 0xF0: opBranch(getFlag(FLAG_Z)); break;
-            case 0x30: opBranch(getFlag(FLAG_N)); break;
-            case 0xD0: opBranch(!getFlag(FLAG_Z)); break;
-            case 0x10: opBranch(!getFlag(FLAG_N)); break;
-            case 0x80: opBranch(true); break;
-            case 0x50: opBranch(!getFlag(FLAG_V)); break;
-            case 0x70: opBranch(getFlag(FLAG_V)); break;
-            case 0x82: opBRL(); break;
+                // Branches
+            case 0x90:
+                opBranch(!getFlag(FLAG_C));
+                break;
+            case 0xB0:
+                opBranch(getFlag(FLAG_C));
+                break;
+            case 0xF0:
+                opBranch(getFlag(FLAG_Z));
+                break;
+            case 0x30:
+                opBranch(getFlag(FLAG_N));
+                break;
+            case 0xD0:
+                opBranch(!getFlag(FLAG_Z));
+                break;
+            case 0x10:
+                opBranch(!getFlag(FLAG_N));
+                break;
+            case 0x80:
+                opBranch(true);
+                break;
+            case 0x50:
+                opBranch(!getFlag(FLAG_V));
+                break;
+            case 0x70:
+                opBranch(getFlag(FLAG_V));
+                break;
+            case 0x82:
+                opBRL();
+                break;
 
-            // BIT
-            case 0x89: opBIT_imm(); break;
-            case 0x2C: opBIT(addrAbsolute()); break;
-            case 0x24: opBIT(addrDirect()); break;
-            case 0x3C: opBIT(addrAbsoluteX_read(is8bitXY())); break;
-            case 0x34: opBIT(addrDirectX()); break;
+                // BIT
+            case 0x89:
+                opBIT_imm();
+                break;
+            case 0x2C:
+                opBIT(addrAbsolute());
+                break;
+            case 0x24:
+                opBIT(addrDirect());
+                break;
+            case 0x3C:
+                opBIT(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0x34:
+                opBIT(addrDirectX());
+                break;
 
-            // BRK / COP
-            case 0x00: opBRK(); break;
-            case 0x02: opCOP(); break;
+                // BRK / COP
+            case 0x00:
+                opBRK();
+                break;
+            case 0x02:
+                opCOP();
+                break;
 
-            // Flag instructions
-            case 0x18: setFlag(FLAG_C, false); cycle(); break;
-            case 0xD8: setFlag(FLAG_D, false); cycle(); break;
-            case 0x58: setFlag(FLAG_I, false); cycle(); break;
-            case 0xB8: setFlag(FLAG_V, false); cycle(); break;
-            case 0x38: setFlag(FLAG_C, true); cycle(); break;
-            case 0xF8: setFlag(FLAG_D, true); cycle(); break;
-            case 0x78: setFlag(FLAG_I, true); cycle(); break;
+                // Flag instructions
+            case 0x18:
+                setFlag(FLAG_C, false);
+                cycle();
+                break;
+            case 0xD8:
+                setFlag(FLAG_D, false);
+                cycle();
+                break;
+            case 0x58:
+                setFlag(FLAG_I, false);
+                cycle();
+                break;
+            case 0xB8:
+                setFlag(FLAG_V, false);
+                cycle();
+                break;
+            case 0x38:
+                setFlag(FLAG_C, true);
+                cycle();
+                break;
+            case 0xF8:
+                setFlag(FLAG_D, true);
+                cycle();
+                break;
+            case 0x78:
+                setFlag(FLAG_I, true);
+                cycle();
+                break;
 
-            // CMP
-            case 0xC9: opCMP_imm(); break;
-            case 0xCD: opCMP(addrAbsolute()); break;
-            case 0xCF: opCMP(addrAbsoluteLong()); break;
-            case 0xC5: opCMP(addrDirect()); break;
-            case 0xD2: opCMP(addrDirectIndirect()); break;
-            case 0xC7: opCMP(addrDirectIndirectLong()); break;
-            case 0xDD: opCMP(addrAbsoluteX_read(is8bitXY())); break;
-            case 0xDF: opCMP(addrAbsoluteLongX()); break;
-            case 0xD9: opCMP(addrAbsoluteY_read(is8bitXY())); break;
-            case 0xD5: opCMP(addrDirectX()); break;
-            case 0xC1: opCMP(addrDirectXIndirect()); break;
-            case 0xD1: opCMP(addrDirectIndirectY_read(is8bitXY())); break;
-            case 0xD7: opCMP(addrDirectIndirectLongY()); break;
-            case 0xC3: opCMP(addrStackRelative()); break;
-            case 0xD3: opCMP(addrStackRelativeIndirectY()); break;
+                // CMP
+            case 0xC9:
+                opCMP_imm();
+                break;
+            case 0xCD:
+                opCMP(addrAbsolute());
+                break;
+            case 0xCF:
+                opCMP(addrAbsoluteLong());
+                break;
+            case 0xC5:
+                opCMP(addrDirect());
+                break;
+            case 0xD2:
+                opCMP(addrDirectIndirect());
+                break;
+            case 0xC7:
+                opCMP(addrDirectIndirectLong());
+                break;
+            case 0xDD:
+                opCMP(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0xDF:
+                opCMP(addrAbsoluteLongX());
+                break;
+            case 0xD9:
+                opCMP(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0xD5:
+                opCMP(addrDirectX());
+                break;
+            case 0xC1:
+                opCMP(addrDirectXIndirect());
+                break;
+            case 0xD1:
+                opCMP(addrDirectIndirectY_read(is8bitXY()));
+                break;
+            case 0xD7:
+                opCMP(addrDirectIndirectLongY());
+                break;
+            case 0xC3:
+                opCMP(addrStackRelative());
+                break;
+            case 0xD3:
+                opCMP(addrStackRelativeIndirectY());
+                break;
 
-            // CPX
-            case 0xE0: opCPX_imm(); break;
-            case 0xEC: opCPX(addrAbsolute()); break;
-            case 0xE4: opCPX(addrDirect()); break;
+                // CPX
+            case 0xE0:
+                opCPX_imm();
+                break;
+            case 0xEC:
+                opCPX(addrAbsolute());
+                break;
+            case 0xE4:
+                opCPX(addrDirect());
+                break;
 
-            // CPY
-            case 0xC0: opCPY_imm(); break;
-            case 0xCC: opCPY(addrAbsolute()); break;
-            case 0xC4: opCPY(addrDirect()); break;
+                // CPY
+            case 0xC0:
+                opCPY_imm();
+                break;
+            case 0xCC:
+                opCPY(addrAbsolute());
+                break;
+            case 0xC4:
+                opCPY(addrDirect());
+                break;
 
-            // DEC
-            case 0x3A: opDEC_A(); break;
-            case 0xCE: opDEC(addrAbsolute()); break;
-            case 0xC6: opDEC(addrDirect()); break;
-            case 0xDE: opDEC(addrAbsoluteX_write()); break;
-            case 0xD6: opDEC(addrDirectX()); break;
-            case 0xCA: opDEX(); break;
-            case 0x88: opDEY(); break;
+                // DEC
+            case 0x3A:
+                opDEC_A();
+                break;
+            case 0xCE:
+                opDEC(addrAbsolute());
+                break;
+            case 0xC6:
+                opDEC(addrDirect());
+                break;
+            case 0xDE:
+                opDEC(addrAbsoluteX_write());
+                break;
+            case 0xD6:
+                opDEC(addrDirectX());
+                break;
+            case 0xCA:
+                opDEX();
+                break;
+            case 0x88:
+                opDEY();
+                break;
 
-            // EOR
-            case 0x49: opEOR_imm(); break;
-            case 0x4D: opEOR(addrAbsolute()); break;
-            case 0x4F: opEOR(addrAbsoluteLong()); break;
-            case 0x45: opEOR(addrDirect()); break;
-            case 0x52: opEOR(addrDirectIndirect()); break;
-            case 0x47: opEOR(addrDirectIndirectLong()); break;
-            case 0x5D: opEOR(addrAbsoluteX_read(is8bitXY())); break;
-            case 0x5F: opEOR(addrAbsoluteLongX()); break;
-            case 0x59: opEOR(addrAbsoluteY_read(is8bitXY())); break;
-            case 0x55: opEOR(addrDirectX()); break;
-            case 0x41: opEOR(addrDirectXIndirect()); break;
-            case 0x51: opEOR(addrDirectIndirectY_read(is8bitXY())); break;
-            case 0x57: opEOR(addrDirectIndirectLongY()); break;
-            case 0x43: opEOR(addrStackRelative()); break;
-            case 0x53: opEOR(addrStackRelativeIndirectY()); break;
+                // EOR
+            case 0x49:
+                opEOR_imm();
+                break;
+            case 0x4D:
+                opEOR(addrAbsolute());
+                break;
+            case 0x4F:
+                opEOR(addrAbsoluteLong());
+                break;
+            case 0x45:
+                opEOR(addrDirect());
+                break;
+            case 0x52:
+                opEOR(addrDirectIndirect());
+                break;
+            case 0x47:
+                opEOR(addrDirectIndirectLong());
+                break;
+            case 0x5D:
+                opEOR(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0x5F:
+                opEOR(addrAbsoluteLongX());
+                break;
+            case 0x59:
+                opEOR(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0x55:
+                opEOR(addrDirectX());
+                break;
+            case 0x41:
+                opEOR(addrDirectXIndirect());
+                break;
+            case 0x51:
+                opEOR(addrDirectIndirectY_read(is8bitXY()));
+                break;
+            case 0x57:
+                opEOR(addrDirectIndirectLongY());
+                break;
+            case 0x43:
+                opEOR(addrStackRelative());
+                break;
+            case 0x53:
+                opEOR(addrStackRelativeIndirectY());
+                break;
 
-            // INC
-            case 0x1A: opINC_A(); break;
-            case 0xEE: opINC(addrAbsolute()); break;
-            case 0xE6: opINC(addrDirect()); break;
-            case 0xFE: opINC(addrAbsoluteX_write()); break;
-            case 0xF6: opINC(addrDirectX()); break;
-            case 0xE8: opINX(); break;
-            case 0xC8: opINY(); break;
+                // INC
+            case 0x1A:
+                opINC_A();
+                break;
+            case 0xEE:
+                opINC(addrAbsolute());
+                break;
+            case 0xE6:
+                opINC(addrDirect());
+                break;
+            case 0xFE:
+                opINC(addrAbsoluteX_write());
+                break;
+            case 0xF6:
+                opINC(addrDirectX());
+                break;
+            case 0xE8:
+                opINX();
+                break;
+            case 0xC8:
+                opINY();
+                break;
 
-            // JMP
-            case 0x4C: regPC = fetchWord(); break;
-            case 0x6C: opJMP_ind(); break;
-            case 0x7C: opJMP_indX(); break;
-            case 0x5C: opJML(); break;
-            case 0xDC: opJML_ind(); break;
+                // JMP
+            case 0x4C:
+                regPC = fetchWord();
+                break;
+            case 0x6C:
+                opJMP_ind();
+                break;
+            case 0x7C:
+                opJMP_indX();
+                break;
+            case 0x5C:
+                opJML();
+                break;
+            case 0xDC:
+                opJML_ind();
+                break;
 
-            // JSR / JSL
-            case 0x20: opJSR(); break;
-            case 0xFC: opJSR_indX(); break;
-            case 0x22: opJSL(); break;
+                // JSR / JSL
+            case 0x20:
+                opJSR();
+                break;
+            case 0xFC:
+                opJSR_indX();
+                break;
+            case 0x22:
+                opJSL();
+                break;
 
-            // LDA
-            case 0xA9: opLDA_imm(); break;
-            case 0xAD: opLDA(addrAbsolute()); break;
-            case 0xAF: opLDA(addrAbsoluteLong()); break;
-            case 0xA5: opLDA(addrDirect()); break;
-            case 0xB2: opLDA(addrDirectIndirect()); break;
-            case 0xA7: opLDA(addrDirectIndirectLong()); break;
-            case 0xBD: opLDA(addrAbsoluteX_read(is8bitXY())); break;
-            case 0xBF: opLDA(addrAbsoluteLongX()); break;
-            case 0xB9: opLDA(addrAbsoluteY_read(is8bitXY())); break;
-            case 0xB5: opLDA(addrDirectX()); break;
-            case 0xA1: opLDA(addrDirectXIndirect()); break;
-            case 0xB1: opLDA(addrDirectIndirectY_read(is8bitXY())); break;
-            case 0xB7: opLDA(addrDirectIndirectLongY()); break;
-            case 0xA3: opLDA(addrStackRelative()); break;
-            case 0xB3: opLDA(addrStackRelativeIndirectY()); break;
+                // LDA
+            case 0xA9:
+                opLDA_imm();
+                break;
+            case 0xAD:
+                opLDA(addrAbsolute());
+                break;
+            case 0xAF:
+                opLDA(addrAbsoluteLong());
+                break;
+            case 0xA5:
+                opLDA(addrDirect());
+                break;
+            case 0xB2:
+                opLDA(addrDirectIndirect());
+                break;
+            case 0xA7:
+                opLDA(addrDirectIndirectLong());
+                break;
+            case 0xBD:
+                opLDA(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0xBF:
+                opLDA(addrAbsoluteLongX());
+                break;
+            case 0xB9:
+                opLDA(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0xB5:
+                opLDA(addrDirectX());
+                break;
+            case 0xA1:
+                opLDA(addrDirectXIndirect());
+                break;
+            case 0xB1:
+                opLDA(addrDirectIndirectY_read(is8bitXY()));
+                break;
+            case 0xB7:
+                opLDA(addrDirectIndirectLongY());
+                break;
+            case 0xA3:
+                opLDA(addrStackRelative());
+                break;
+            case 0xB3:
+                opLDA(addrStackRelativeIndirectY());
+                break;
 
-            // LDX
-            case 0xA2: opLDX_imm(); break;
-            case 0xAE: opLDX(addrAbsolute()); break;
-            case 0xA6: opLDX(addrDirect()); break;
-            case 0xBE: opLDX(addrAbsoluteY_read(is8bitXY())); break;
-            case 0xB6: opLDX(addrDirectY()); break;
+                // LDX
+            case 0xA2:
+                opLDX_imm();
+                break;
+            case 0xAE:
+                opLDX(addrAbsolute());
+                break;
+            case 0xA6:
+                opLDX(addrDirect());
+                break;
+            case 0xBE:
+                opLDX(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0xB6:
+                opLDX(addrDirectY());
+                break;
 
-            // LDY
-            case 0xA0: opLDY_imm(); break;
-            case 0xAC: opLDY(addrAbsolute()); break;
-            case 0xA4: opLDY(addrDirect()); break;
-            case 0xBC: opLDY(addrAbsoluteX_read(is8bitXY())); break;
-            case 0xB4: opLDY(addrDirectX()); break;
+                // LDY
+            case 0xA0:
+                opLDY_imm();
+                break;
+            case 0xAC:
+                opLDY(addrAbsolute());
+                break;
+            case 0xA4:
+                opLDY(addrDirect());
+                break;
+            case 0xBC:
+                opLDY(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0xB4:
+                opLDY(addrDirectX());
+                break;
 
-            // LSR
-            case 0x4A: opLSR_A(); break;
-            case 0x4E: opLSR(addrAbsolute()); break;
-            case 0x46: opLSR(addrDirect()); break;
-            case 0x5E: opLSR(addrAbsoluteX_write()); break;
-            case 0x56: opLSR(addrDirectX()); break;
+                // LSR
+            case 0x4A:
+                opLSR_A();
+                break;
+            case 0x4E:
+                opLSR(addrAbsolute());
+                break;
+            case 0x46:
+                opLSR(addrDirect());
+                break;
+            case 0x5E:
+                opLSR(addrAbsoluteX_write());
+                break;
+            case 0x56:
+                opLSR(addrDirectX());
+                break;
 
-            // Block Move
-            case 0x54: opMVN(); break;
-            case 0x44: opMVP(); break;
+                // Block Move
+            case 0x54:
+                opMVN();
+                break;
+            case 0x44:
+                opMVP();
+                break;
 
-            // NOP / WDM
-            case 0xEA: cycle(); break;
-            case 0x42: fetch(); cycle(); break;
+                // NOP / WDM
+            case 0xEA:
+                cycle();
+                break;
+            case 0x42:
+                fetch();
+                cycle();
+                break;
 
-            // ORA
-            case 0x09: opORA_imm(); break;
-            case 0x0D: opORA(addrAbsolute()); break;
-            case 0x0F: opORA(addrAbsoluteLong()); break;
-            case 0x05: opORA(addrDirect()); break;
-            case 0x12: opORA(addrDirectIndirect()); break;
-            case 0x07: opORA(addrDirectIndirectLong()); break;
-            case 0x1D: opORA(addrAbsoluteX_read(is8bitXY())); break;
-            case 0x1F: opORA(addrAbsoluteLongX()); break;
-            case 0x19: opORA(addrAbsoluteY_read(is8bitXY())); break;
-            case 0x15: opORA(addrDirectX()); break;
-            case 0x01: opORA(addrDirectXIndirect()); break;
-            case 0x11: opORA(addrDirectIndirectY_read(is8bitXY())); break;
-            case 0x17: opORA(addrDirectIndirectLongY()); break;
-            case 0x03: opORA(addrStackRelative()); break;
-            case 0x13: opORA(addrStackRelativeIndirectY()); break;
+                // ORA
+            case 0x09:
+                opORA_imm();
+                break;
+            case 0x0D:
+                opORA(addrAbsolute());
+                break;
+            case 0x0F:
+                opORA(addrAbsoluteLong());
+                break;
+            case 0x05:
+                opORA(addrDirect());
+                break;
+            case 0x12:
+                opORA(addrDirectIndirect());
+                break;
+            case 0x07:
+                opORA(addrDirectIndirectLong());
+                break;
+            case 0x1D:
+                opORA(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0x1F:
+                opORA(addrAbsoluteLongX());
+                break;
+            case 0x19:
+                opORA(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0x15:
+                opORA(addrDirectX());
+                break;
+            case 0x01:
+                opORA(addrDirectXIndirect());
+                break;
+            case 0x11:
+                opORA(addrDirectIndirectY_read(is8bitXY()));
+                break;
+            case 0x17:
+                opORA(addrDirectIndirectLongY());
+                break;
+            case 0x03:
+                opORA(addrStackRelative());
+                break;
+            case 0x13:
+                opORA(addrStackRelativeIndirectY());
+                break;
 
-            // PEA / PEI / PER
-            case 0xF4: opPEA(); break;
-            case 0xD4: opPEI(); break;
-            case 0x62: opPER(); break;
+                // PEA / PEI / PER
+            case 0xF4:
+                opPEA();
+                break;
+            case 0xD4:
+                opPEI();
+                break;
+            case 0x62:
+                opPER();
+                break;
 
-            // Push
-            case 0x48: opPHA(); break;
-            case 0x8B: opPHB(); break;
-            case 0x0B: opPHD(); break;
-            case 0x4B: opPHK(); break;
-            case 0x08: opPHP(); break;
-            case 0xDA: opPHX(); break;
-            case 0x5A: opPHY(); break;
+                // Push
+            case 0x48:
+                opPHA();
+                break;
+            case 0x8B:
+                opPHB();
+                break;
+            case 0x0B:
+                opPHD();
+                break;
+            case 0x4B:
+                opPHK();
+                break;
+            case 0x08:
+                opPHP();
+                break;
+            case 0xDA:
+                opPHX();
+                break;
+            case 0x5A:
+                opPHY();
+                break;
 
-            // Pull
-            case 0x68: opPLA(); break;
-            case 0xAB: opPLB(); break;
-            case 0x2B: opPLD(); break;
-            case 0x28: opPLP(); break;
-            case 0xFA: opPLX(); break;
-            case 0x7A: opPLY(); break;
+                // Pull
+            case 0x68:
+                opPLA();
+                break;
+            case 0xAB:
+                opPLB();
+                break;
+            case 0x2B:
+                opPLD();
+                break;
+            case 0x28:
+                opPLP();
+                break;
+            case 0xFA:
+                opPLX();
+                break;
+            case 0x7A:
+                opPLY();
+                break;
 
-            // REP / SEP
-            case 0xC2: opREP(); break;
-            case 0xE2: opSEP(); break;
+                // REP / SEP
+            case 0xC2:
+                opREP();
+                break;
+            case 0xE2:
+                opSEP();
+                break;
 
-            // ROL
-            case 0x2A: opROL_A(); break;
-            case 0x2E: opROL(addrAbsolute()); break;
-            case 0x26: opROL(addrDirect()); break;
-            case 0x3E: opROL(addrAbsoluteX_write()); break;
-            case 0x36: opROL(addrDirectX()); break;
+                // ROL
+            case 0x2A:
+                opROL_A();
+                break;
+            case 0x2E:
+                opROL(addrAbsolute());
+                break;
+            case 0x26:
+                opROL(addrDirect());
+                break;
+            case 0x3E:
+                opROL(addrAbsoluteX_write());
+                break;
+            case 0x36:
+                opROL(addrDirectX());
+                break;
 
-            // ROR
-            case 0x6A: opROR_A(); break;
-            case 0x6E: opROR(addrAbsolute()); break;
-            case 0x66: opROR(addrDirect()); break;
-            case 0x7E: opROR(addrAbsoluteX_write()); break;
-            case 0x76: opROR(addrDirectX()); break;
+                // ROR
+            case 0x6A:
+                opROR_A();
+                break;
+            case 0x6E:
+                opROR(addrAbsolute());
+                break;
+            case 0x66:
+                opROR(addrDirect());
+                break;
+            case 0x7E:
+                opROR(addrAbsoluteX_write());
+                break;
+            case 0x76:
+                opROR(addrDirectX());
+                break;
 
-            // Returns
-            case 0x40: opRTI(); break;
-            case 0x6B: opRTL(); break;
-            case 0x60: opRTS(); break;
+                // Returns
+            case 0x40:
+                opRTI();
+                break;
+            case 0x6B:
+                opRTL();
+                break;
+            case 0x60:
+                opRTS();
+                break;
 
-            // SBC
-            case 0xE9: opSBC_imm(); break;
-            case 0xED: opSBC(addrAbsolute()); break;
-            case 0xEF: opSBC(addrAbsoluteLong()); break;
-            case 0xE5: opSBC(addrDirect()); break;
-            case 0xF2: opSBC(addrDirectIndirect()); break;
-            case 0xE7: opSBC(addrDirectIndirectLong()); break;
-            case 0xFD: opSBC(addrAbsoluteX_read(is8bitXY())); break;
-            case 0xFF: opSBC(addrAbsoluteLongX()); break;
-            case 0xF9: opSBC(addrAbsoluteY_read(is8bitXY())); break;
-            case 0xF5: opSBC(addrDirectX()); break;
-            case 0xE1: opSBC(addrDirectXIndirect()); break;
-            case 0xF1: opSBC(addrDirectIndirectY_read(is8bitXY())); break;
-            case 0xF7: opSBC(addrDirectIndirectLongY()); break;
-            case 0xE3: opSBC(addrStackRelative()); break;
-            case 0xF3: opSBC(addrStackRelativeIndirectY()); break;
+                // SBC
+            case 0xE9:
+                opSBC_imm();
+                break;
+            case 0xED:
+                opSBC(addrAbsolute());
+                break;
+            case 0xEF:
+                opSBC(addrAbsoluteLong());
+                break;
+            case 0xE5:
+                opSBC(addrDirect());
+                break;
+            case 0xF2:
+                opSBC(addrDirectIndirect());
+                break;
+            case 0xE7:
+                opSBC(addrDirectIndirectLong());
+                break;
+            case 0xFD:
+                opSBC(addrAbsoluteX_read(is8bitXY()));
+                break;
+            case 0xFF:
+                opSBC(addrAbsoluteLongX());
+                break;
+            case 0xF9:
+                opSBC(addrAbsoluteY_read(is8bitXY()));
+                break;
+            case 0xF5:
+                opSBC(addrDirectX());
+                break;
+            case 0xE1:
+                opSBC(addrDirectXIndirect());
+                break;
+            case 0xF1:
+                opSBC(addrDirectIndirectY_read(is8bitXY()));
+                break;
+            case 0xF7:
+                opSBC(addrDirectIndirectLongY());
+                break;
+            case 0xE3:
+                opSBC(addrStackRelative());
+                break;
+            case 0xF3:
+                opSBC(addrStackRelativeIndirectY());
+                break;
 
-            // STA
-            case 0x8D: opSTA(addrAbsolute()); break;
-            case 0x8F: opSTA(addrAbsoluteLong()); break;
-            case 0x85: opSTA(addrDirect()); break;
-            case 0x92: opSTA(addrDirectIndirect()); break;
-            case 0x87: opSTA(addrDirectIndirectLong()); break;
-            case 0x9D: opSTA(addrAbsoluteX_write()); break;
-            case 0x9F: opSTA(addrAbsoluteLongX()); break;
-            case 0x99: opSTA(addrAbsoluteY_write()); break;
-            case 0x95: opSTA(addrDirectX()); break;
-            case 0x81: opSTA(addrDirectXIndirect()); break;
-            case 0x91: opSTA(addrDirectIndirectY_write()); break;
-            case 0x97: opSTA(addrDirectIndirectLongY()); break;
-            case 0x83: opSTA(addrStackRelative()); break;
-            case 0x93: opSTA(addrStackRelativeIndirectY()); break;
+                // STA
+            case 0x8D:
+                opSTA(addrAbsolute());
+                break;
+            case 0x8F:
+                opSTA(addrAbsoluteLong());
+                break;
+            case 0x85:
+                opSTA(addrDirect());
+                break;
+            case 0x92:
+                opSTA(addrDirectIndirect());
+                break;
+            case 0x87:
+                opSTA(addrDirectIndirectLong());
+                break;
+            case 0x9D:
+                opSTA(addrAbsoluteX_write());
+                break;
+            case 0x9F:
+                opSTA(addrAbsoluteLongX());
+                break;
+            case 0x99:
+                opSTA(addrAbsoluteY_write());
+                break;
+            case 0x95:
+                opSTA(addrDirectX());
+                break;
+            case 0x81:
+                opSTA(addrDirectXIndirect());
+                break;
+            case 0x91:
+                opSTA(addrDirectIndirectY_write());
+                break;
+            case 0x97:
+                opSTA(addrDirectIndirectLongY());
+                break;
+            case 0x83:
+                opSTA(addrStackRelative());
+                break;
+            case 0x93:
+                opSTA(addrStackRelativeIndirectY());
+                break;
 
-            // STP / WAI
-            case 0xDB: stpState = true; cycle(); break;
-            case 0xCB: waiState = true; cycle(); break;
+                // STP / WAI
+            case 0xDB:
+                stpState = true;
+                cycle();
+                break;
+            case 0xCB:
+                waiState = true;
+                cycle();
+                break;
 
-            // STX
-            case 0x8E: opSTX(addrAbsolute()); break;
-            case 0x86: opSTX(addrDirect()); break;
-            case 0x96: opSTX(addrDirectY()); break;
+                // STX
+            case 0x8E:
+                opSTX(addrAbsolute());
+                break;
+            case 0x86:
+                opSTX(addrDirect());
+                break;
+            case 0x96:
+                opSTX(addrDirectY());
+                break;
 
-            // STY
-            case 0x8C: opSTY(addrAbsolute()); break;
-            case 0x84: opSTY(addrDirect()); break;
-            case 0x94: opSTY(addrDirectX()); break;
+                // STY
+            case 0x8C:
+                opSTY(addrAbsolute());
+                break;
+            case 0x84:
+                opSTY(addrDirect());
+                break;
+            case 0x94:
+                opSTY(addrDirectX());
+                break;
 
-            // STZ
-            case 0x9C: opSTZ(addrAbsolute()); break;
-            case 0x64: opSTZ(addrDirect()); break;
-            case 0x9E: opSTZ(addrAbsoluteX_write()); break;
-            case 0x74: opSTZ(addrDirectX()); break;
+                // STZ
+            case 0x9C:
+                opSTZ(addrAbsolute());
+                break;
+            case 0x64:
+                opSTZ(addrDirect());
+                break;
+            case 0x9E:
+                opSTZ(addrAbsoluteX_write());
+                break;
+            case 0x74:
+                opSTZ(addrDirectX());
+                break;
 
-            // Transfers
-            case 0xAA: opTAX(); break;
-            case 0xA8: opTAY(); break;
-            case 0x5B: opTCD(); break;
-            case 0x1B: opTCS(); break;
-            case 0x7B: opTDC(); break;
-            case 0x3B: opTSC(); break;
-            case 0xBA: opTSX(); break;
-            case 0x8A: opTXA(); break;
-            case 0x9A: opTXS(); break;
-            case 0x9B: opTXY(); break;
-            case 0x98: opTYA(); break;
-            case 0xBB: opTYX(); break;
+                // Transfers
+            case 0xAA:
+                opTAX();
+                break;
+            case 0xA8:
+                opTAY();
+                break;
+            case 0x5B:
+                opTCD();
+                break;
+            case 0x1B:
+                opTCS();
+                break;
+            case 0x7B:
+                opTDC();
+                break;
+            case 0x3B:
+                opTSC();
+                break;
+            case 0xBA:
+                opTSX();
+                break;
+            case 0x8A:
+                opTXA();
+                break;
+            case 0x9A:
+                opTXS();
+                break;
+            case 0x9B:
+                opTXY();
+                break;
+            case 0x98:
+                opTYA();
+                break;
+            case 0xBB:
+                opTYX();
+                break;
 
-            // TRB / TSB
-            case 0x1C: opTRB(addrAbsolute()); break;
-            case 0x14: opTRB(addrDirect()); break;
-            case 0x0C: opTSB(addrAbsolute()); break;
-            case 0x04: opTSB(addrDirect()); break;
+                // TRB / TSB
+            case 0x1C:
+                opTRB(addrAbsolute());
+                break;
+            case 0x14:
+                opTRB(addrDirect());
+                break;
+            case 0x0C:
+                opTSB(addrAbsolute());
+                break;
+            case 0x04:
+                opTSB(addrDirect());
+                break;
 
-            // XBA / XCE
-            case 0xEB: opXBA(); break;
-            case 0xFB: opXCE(); break;
+                // XBA / XCE
+            case 0xEB:
+                opXBA();
+                break;
+            case 0xFB:
+                opXCE();
+                break;
 
-            default: break;
+            default:
+                break;
         }
     }
 
@@ -2175,23 +2708,70 @@ public class W65C816 extends Processor {
 
     // ==================== Getters / Setters ====================
 
-    public int getA() { return regA; }
-    public int getX() { return regX; }
-    public int getY() { return regY; }
-    public int getS() { return regS; }
-    public int getD() { return regD; }
-    public int getDBR() { return regDBR; }
-    public int getPBR() { return regPBR; }
-    public int getP() { return regP; }
-    public boolean isEmulationMode() { return emulationMode; }
+    public int getA() {
+        return regA;
+    }
 
-    public void setA(int v) { regA = v & 0xFFFF; }
-    public void setX(int v) { regX = v & (is8bitXY() ? 0xFF : 0xFFFF); }
-    public void setY(int v) { regY = v & (is8bitXY() ? 0xFF : 0xFFFF); }
-    public void setS(int v) { regS = v & 0xFFFF; }
-    public void setD(int v) { regD = v & 0xFFFF; }
-    public void setDBR(int v) { regDBR = v & 0xFF; }
-    public void setPBR(int v) { regPBR = v & 0xFF; }
+    public int getX() {
+        return regX;
+    }
+
+    public int getY() {
+        return regY;
+    }
+
+    public int getS() {
+        return regS;
+    }
+
+    public int getD() {
+        return regD;
+    }
+
+    public int getDBR() {
+        return regDBR;
+    }
+
+    public int getPBR() {
+        return regPBR;
+    }
+
+    public int getP() {
+        return regP;
+    }
+
+    public boolean isEmulationMode() {
+        return emulationMode;
+    }
+
+    public void setA(int v) {
+        regA = v & 0xFFFF;
+    }
+
+    public void setX(int v) {
+        regX = v & (is8bitXY() ? 0xFF : 0xFFFF);
+    }
+
+    public void setY(int v) {
+        regY = v & (is8bitXY() ? 0xFF : 0xFFFF);
+    }
+
+    public void setS(int v) {
+        regS = v & 0xFFFF;
+    }
+
+    public void setD(int v) {
+        regD = v & 0xFFFF;
+    }
+
+    public void setDBR(int v) {
+        regDBR = v & 0xFF;
+    }
+
+    public void setPBR(int v) {
+        regPBR = v & 0xFF;
+    }
+
     public void setP(int v) {
         regP = v & 0xFF;
         if (emulationMode) regP |= FLAG_M | FLAG_X;
@@ -2204,48 +2784,74 @@ public class W65C816 extends Processor {
     @Override
     public String getState() {
         return String.format(
-            "A=%04X X=%04X Y=%04X S=%04X D=%04X PC=%02X:%04X DB=%02X P=%02X" +
-            "[%s%s%s%s%s%s%s%s]%s",
-            regA, regX, regY, regS, regD, regPBR, regPC, regDBR, regP,
-            getFlag(FLAG_N) ? "N" : "n",
-            getFlag(FLAG_V) ? "V" : "v",
-            is8bitA() ? "M" : "m",
-            is8bitXY() ? "X" : "x",
-            getFlag(FLAG_D) ? "D" : "d",
-            getFlag(FLAG_I) ? "I" : "i",
-            getFlag(FLAG_Z) ? "Z" : "z",
-            getFlag(FLAG_C) ? "C" : "c",
-            emulationMode ? " EMU" : " NAT"
-        );
+                "A=%04X X=%04X Y=%04X S=%04X D=%04X PC=%02X:%04X DB=%02X P=%02X"
+                        + "[%s%s%s%s%s%s%s%s]%s",
+                regA,
+                regX,
+                regY,
+                regS,
+                regD,
+                regPBR,
+                regPC,
+                regDBR,
+                regP,
+                getFlag(FLAG_N) ? "N" : "n",
+                getFlag(FLAG_V) ? "V" : "v",
+                is8bitA() ? "M" : "m",
+                is8bitXY() ? "X" : "x",
+                getFlag(FLAG_D) ? "D" : "d",
+                getFlag(FLAG_I) ? "I" : "i",
+                getFlag(FLAG_Z) ? "Z" : "z",
+                getFlag(FLAG_C) ? "C" : "c",
+                emulationMode ? " EMU" : " NAT");
     }
 
     protected static final Register[] REGISTERS = {
         new Register("Flags", 8, "NVMXdIZC"),
-        new Register("A", 16), new Register("DBR", 8, 1),
-        new Register("X", 16), new Register("PBR", 8, 1),
-        new Register("Y", 16), new Register("D", 16, 1),
-        new Register("S", 16), new Register("P", 8, 1),
-        new Register("PC", 16), new Register("Mode", 8, 1)
+        new Register("A", 16),
+        new Register("DBR", 8, 1),
+        new Register("X", 16),
+        new Register("PBR", 8, 1),
+        new Register("Y", 16),
+        new Register("D", 16, 1),
+        new Register("S", 16),
+        new Register("P", 8, 1),
+        new Register("PC", 16),
+        new Register("Mode", 8, 1)
     };
 
     @Override
-    public Register[] getRegisters() { return REGISTERS; }
+    public Register[] getRegisters() {
+        return REGISTERS;
+    }
 
     @Override
     public int getRegisterValue(int index) {
         switch (index) {
-            case 0: return regP;
-            case 1: return regA;
-            case 2: return regDBR;
-            case 3: return regX;
-            case 4: return regPBR;
-            case 5: return regY;
-            case 6: return regD;
-            case 7: return regS;
-            case 8: return regP;
-            case 9: return regPC;
-            case 10: return emulationMode ? 1 : 0;
-            default: return 0;
+            case 0:
+                return regP;
+            case 1:
+                return regA;
+            case 2:
+                return regDBR;
+            case 3:
+                return regX;
+            case 4:
+                return regPBR;
+            case 5:
+                return regY;
+            case 6:
+                return regD;
+            case 7:
+                return regS;
+            case 8:
+                return regP;
+            case 9:
+                return regPC;
+            case 10:
+                return emulationMode ? 1 : 0;
+            default:
+                return 0;
         }
     }
 }

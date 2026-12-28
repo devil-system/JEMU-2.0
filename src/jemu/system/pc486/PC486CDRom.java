@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the PC486 CD Rom hardware component for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.io.BufferedReader;
@@ -14,44 +24,23 @@ import jemu.core.device.storage.floppy.Drive;
 /**
  * ATAPI CD-ROM Emulation (SFF-8020i / MMC-1) fuer den PC486 IDE-Controller.
  *
- * Unterstuetzt:
- *   - ISO-9660 Images (.iso)
- *   - BIN/CUE Images (.cue Datei laden, verweist auf .bin)
- *   - Dual-Mode CDs (Daten + Audio Tracks, Mixed-Mode)
- *   - OAKCDROM.SYS und alle gaengigen DOS CD-ROM Treiber (MSCDEX kompatibel)
+ * <p>Unterstuetzt: - ISO-9660 Images (.iso) - BIN/CUE Images (.cue Datei laden, verweist auf .bin)
+ * - Dual-Mode CDs (Daten + Audio Tracks, Mixed-Mode) - OAKCDROM.SYS und alle gaengigen DOS CD-ROM
+ * Treiber (MSCDEX kompatibel)
  *
- * ATAPI-Kommandos (SCSI/MMC Subset):
- *   - TEST UNIT READY (0x00)
- *   - REQUEST SENSE (0x03)
- *   - INQUIRY (0x12)
- *   - MODE SENSE (6) (0x1A)
- *   - MODE SENSE (10) (0x5A)
- *   - START/STOP UNIT (0x1B)
- *   - PREVENT/ALLOW MEDIUM REMOVAL (0x1E)
- *   - READ CAPACITY (0x25)
- *   - READ (10) (0x28)
- *   - READ (12) (0xA8)
- *   - READ SUB-CHANNEL (0x42)
- *   - READ TOC (0x43)
- *   - GET CONFIGURATION (0x46)
- *   - GET EVENT/STATUS NOTIFICATION (0x4A)
- *   - READ DISC INFORMATION (0x51)
- *   - MODE SELECT (6) (0x15)
- *   - MODE SELECT (10) (0x55)
- *   - MECHANISM STATUS (0xBD)
- *   - READ CD (0xBE)
+ * <p>ATAPI-Kommandos (SCSI/MMC Subset): - TEST UNIT READY (0x00) - REQUEST SENSE (0x03) - INQUIRY
+ * (0x12) - MODE SENSE (6) (0x1A) - MODE SENSE (10) (0x5A) - START/STOP UNIT (0x1B) - PREVENT/ALLOW
+ * MEDIUM REMOVAL (0x1E) - READ CAPACITY (0x25) - READ (10) (0x28) - READ (12) (0xA8) - READ
+ * SUB-CHANNEL (0x42) - READ TOC (0x43) - GET CONFIGURATION (0x46) - GET EVENT/STATUS NOTIFICATION
+ * (0x4A) - READ DISC INFORMATION (0x51) - MODE SELECT (6) (0x15) - MODE SELECT (10) (0x55) -
+ * MECHANISM STATUS (0xBD) - READ CD (0xBE)
  *
- * IDE-Protokoll:
- *   Der Controller sendet ATA-Befehle. Kommando 0xA0 = ATAPI PACKET
- *   leitet eine 12-Byte CDB-Phase ein. 0xA1 = IDENTIFY PACKET DEVICE.
- *   Die Registerbelegung folgt SFF-8020i (Cylinder = Byte Count,
- *   Sector Count = Interrupt Reason, etc.)
+ * <p>IDE-Protokoll: Der Controller sendet ATA-Befehle. Kommando 0xA0 = ATAPI PACKET leitet eine
+ * 12-Byte CDB-Phase ein. 0xA1 = IDENTIFY PACKET DEVICE. Die Registerbelegung folgt SFF-8020i
+ * (Cylinder = Byte Count, Sector Count = Interrupt Reason, etc.)
  *
- * Kompatibilitaet:
- *   - OAKCDROM.SYS (Oak Technology)
- *   - VIDE-CDD.SYS (Oak-kompatibel)
- *   - MSCDEX.EXE (Microsoft CD-ROM Extensions)
- *   - Beliebige ATAPI-konforme DOS-Treiber
+ * <p>Kompatibilitaet: - OAKCDROM.SYS (Oak Technology) - VIDE-CDD.SYS (Oak-kompatibel) - MSCDEX.EXE
+ * (Microsoft CD-ROM Extensions) - Beliebige ATAPI-konforme DOS-Treiber
  */
 final class PC486CDRom extends Device {
 
@@ -71,39 +60,39 @@ final class PC486CDRom extends Device {
 
     // ── ATA Status/Error Bits ───────────────────────────────────────────
 
-    private static final int STATUS_ERR  = 0x01;
-    private static final int STATUS_DRQ  = 0x08;
-    private static final int STATUS_DSC  = 0x10;  // "Service" for ATAPI
-    private static final int STATUS_DF   = 0x20;
+    private static final int STATUS_ERR = 0x01;
+    private static final int STATUS_DRQ = 0x08;
+    private static final int STATUS_DSC = 0x10; // "Service" for ATAPI
+    private static final int STATUS_DF = 0x20;
     private static final int STATUS_DRDY = 0x40;
-    private static final int STATUS_BSY  = 0x80;
+    private static final int STATUS_BSY = 0x80;
 
     // ATAPI Interrupt Reason (Sector Count register)
-    private static final int IR_CD   = 0x01;  // 1 = Command/Status, 0 = Data
-    private static final int IR_IO   = 0x02;  // 1 = Transfer to Host, 0 = to Device
-    private static final int IR_REL  = 0x04;  // Release (not used)
+    private static final int IR_CD = 0x01; // 1 = Command/Status, 0 = Data
+    private static final int IR_IO = 0x02; // 1 = Transfer to Host, 0 = to Device
+    private static final int IR_REL = 0x04; // Release (not used)
 
     // ATAPI Sense Keys
-    private static final int SENSE_NONE            = 0x00;
-    private static final int SENSE_NOT_READY       = 0x02;
-    private static final int SENSE_MEDIUM_ERROR    = 0x03;
+    private static final int SENSE_NONE = 0x00;
+    private static final int SENSE_NOT_READY = 0x02;
+    private static final int SENSE_MEDIUM_ERROR = 0x03;
     private static final int SENSE_ILLEGAL_REQUEST = 0x05;
-    private static final int SENSE_UNIT_ATTENTION  = 0x06;
+    private static final int SENSE_UNIT_ATTENTION = 0x06;
 
     // ASC/ASCQ codes
-    private static final int ASC_NO_ADDITIONAL_SENSE           = 0x00;
-    private static final int ASC_MEDIUM_NOT_PRESENT            = 0x3A;
-    private static final int ASC_NOT_READY_BECOMING_READY      = 0x04;
-    private static final int ASCQ_NOT_READY_BECOMING_READY     = 0x01;
-    private static final int ASC_MEDIUM_CHANGED                = 0x28;
-    private static final int ASC_INVALID_COMMAND               = 0x20;
-    private static final int ASC_INVALID_FIELD_IN_CDB          = 0x24;
-    private static final int ASC_ILLEGAL_MODE_FOR_TRACK        = 0x64;
+    private static final int ASC_NO_ADDITIONAL_SENSE = 0x00;
+    private static final int ASC_MEDIUM_NOT_PRESENT = 0x3A;
+    private static final int ASC_NOT_READY_BECOMING_READY = 0x04;
+    private static final int ASCQ_NOT_READY_BECOMING_READY = 0x01;
+    private static final int ASC_MEDIUM_CHANGED = 0x28;
+    private static final int ASC_INVALID_COMMAND = 0x20;
+    private static final int ASC_INVALID_FIELD_IN_CDB = 0x24;
+    private static final int ASC_ILLEGAL_MODE_FOR_TRACK = 0x64;
 
     // ── Track-Typen ─────────────────────────────────────────────────────
 
     /** Track-Typ: Daten (Mode 1 oder Mode 2 Form 1) */
-    static final int TRACK_TYPE_DATA  = 0;
+    static final int TRACK_TYPE_DATA = 0;
     /** Track-Typ: Audio (CD-DA) */
     static final int TRACK_TYPE_AUDIO = 1;
 
@@ -136,34 +125,39 @@ final class PC486CDRom extends Device {
     // ── ATAPI-Zustand ───────────────────────────────────────────────────
 
     /** ATA Task-File Register */
-    private int features;       // 0x1F1 (Feature Register)
-    private int error;          // 0x1F1 (Error Register)
-    private int sectorCount;    // 0x1F2 (Interrupt Reason)
-    private int sectorNumber;   // 0x1F3 (reserved for ATAPI)
-    private int cylinderLow;    // 0x1F4 (Byte Count Low)
-    private int cylinderHigh;   // 0x1F5 (Byte Count High)
-    private int driveHead;      // 0x1F6
-    private int status;         // 0x1F7
-    private int deviceControl;  // 0x3F6
+    private int features; // 0x1F1 (Feature Register)
+
+    private int error; // 0x1F1 (Error Register)
+    private int sectorCount; // 0x1F2 (Interrupt Reason)
+    private int sectorNumber; // 0x1F3 (reserved for ATAPI)
+    private int cylinderLow; // 0x1F4 (Byte Count Low)
+    private int cylinderHigh; // 0x1F5 (Byte Count High)
+    private int driveHead; // 0x1F6
+    private int status; // 0x1F7
+    private int deviceControl; // 0x3F6
     private boolean irqPending;
 
     /** ATAPI Packet Command Buffer (12 Byte CDB) */
     private final byte[] packetBuffer = new byte[12];
+
     private int packetIndex;
     private boolean expectingPacket;
 
     /** Daten-Transfer Puffer */
     private byte[] dataBuffer;
+
     private int dataIndex;
     private int dataLength;
-    private boolean dataToHost;   // true = read from device, false = write to device
+    private boolean dataToHost; // true = read from device, false = write to device
 
     /** DRQ-Block Verwaltung fuer grosse Transfers */
     private int transferBytesRemaining;
+
     private int currentBlockOffset;
 
     /** Sense-Daten (fuer REQUEST SENSE) */
     private int senseKey;
+
     private int senseAsc;
     private int senseAscq;
 
@@ -183,20 +177,25 @@ final class PC486CDRom extends Device {
     // ║                        Track-Info                               ║
     // ╚══════════════════════════════════════════════════════════════════╝
 
-    /**
-     * Beschreibt einen Track auf der CD.
-     */
+    /** Beschreibt einen Track auf der CD. */
     static final class TrackInfo {
-        final int number;         // Track-Nummer (1..99)
-        final int type;           // TRACK_TYPE_DATA oder TRACK_TYPE_AUDIO
-        final int startLba;       // Start-LBA
-        int endLba;               // End-LBA (exklusiv, = Start des naechsten Tracks)
-        final long fileOffset;    // Byte-Offset in der Image-Datei
-        final int sectorSize;     // Sektor-Groesse in der Datei (2048 oder 2352)
-        final int dataOffset;     // Offset der User-Data innerhalb des Raw-Sektors (0 fuer 2048, 16 fuer 2352-Mode1)
+        final int number; // Track-Nummer (1..99)
+        final int type; // TRACK_TYPE_DATA oder TRACK_TYPE_AUDIO
+        final int startLba; // Start-LBA
+        int endLba; // End-LBA (exklusiv, = Start des naechsten Tracks)
+        final long fileOffset; // Byte-Offset in der Image-Datei
+        final int sectorSize; // Sektor-Groesse in der Datei (2048 oder 2352)
+        final int
+                dataOffset; // Offset der User-Data innerhalb des Raw-Sektors (0 fuer 2048, 16 fuer
+        // 2352-Mode1)
 
-        TrackInfo(int number, int type, int startLba, long fileOffset,
-                  int sectorSize, int dataOffset) {
+        TrackInfo(
+                int number,
+                int type,
+                int startLba,
+                long fileOffset,
+                int sectorSize,
+                int dataOffset) {
             this.number = number;
             this.type = type;
             this.startLba = startLba;
@@ -238,9 +237,7 @@ final class PC486CDRom extends Device {
     // ║                    Image-Management                             ║
     // ╚══════════════════════════════════════════════════════════════════╝
 
-    /**
-     * Laedt ein ISO-Image.
-     */
+    /** Laedt ein ISO-Image. */
     void loadIso(File file, String name) throws IOException {
         closeImage();
         if (file == null || !file.isFile()) {
@@ -258,8 +255,7 @@ final class PC486CDRom extends Device {
 
         // Ein einzelner Daten-Track
         tracks.clear();
-        TrackInfo dataTrack = new TrackInfo(1, TRACK_TYPE_DATA, 0, 0,
-                SECTOR_SIZE_DATA, 0);
+        TrackInfo dataTrack = new TrackInfo(1, TRACK_TYPE_DATA, 0, 0, SECTOR_SIZE_DATA, 0);
         dataTrack.endLba = totalSectors;
         tracks.add(dataTrack);
 
@@ -270,14 +266,13 @@ final class PC486CDRom extends Device {
         senseAscq = 0x00;
         cdAudio.setImageFile(imageFile);
 
-        System.out.println("[CDROM] ISO loaded: " + name
-                + " size=" + fileSize
-                + " sectors=" + totalSectors);
+        System.out.println(
+                "[CDROM] ISO loaded: " + name + " size=" + fileSize + " sectors=" + totalSectors);
     }
 
     /**
-     * Laedt ein CUE/BIN Image. Die .cue Datei wird geparsed und
-     * verweist auf die zugehoerige .bin Datei.
+     * Laedt ein CUE/BIN Image. Die .cue Datei wird geparsed und verweist auf die zugehoerige .bin
+     * Datei.
      */
     void loadCue(File cueFile, String name) throws IOException {
         closeImage();
@@ -332,15 +327,27 @@ final class PC486CDRom extends Device {
         senseAscq = 0x00;
         cdAudio.setImageFile(imageFile);
 
-        System.out.println("[CDROM] CUE/BIN loaded: " + name
-                + " binSize=" + fileSize
-                + " tracks=" + tracks.size()
-                + " totalSectors=" + totalSectors);
+        System.out.println(
+                "[CDROM] CUE/BIN loaded: "
+                        + name
+                        + " binSize="
+                        + fileSize
+                        + " tracks="
+                        + tracks.size()
+                        + " totalSectors="
+                        + totalSectors);
         for (TrackInfo t : tracks) {
-            System.out.println("[CDROM]   Track " + t.number
-                    + " type=" + (t.type == TRACK_TYPE_AUDIO ? "AUDIO" : "DATA")
-                    + " LBA=" + t.startLba + "-" + t.endLba
-                    + " sectorSize=" + t.sectorSize);
+            System.out.println(
+                    "[CDROM]   Track "
+                            + t.number
+                            + " type="
+                            + (t.type == TRACK_TYPE_AUDIO ? "AUDIO" : "DATA")
+                            + " LBA="
+                            + t.startLba
+                            + "-"
+                            + t.endLba
+                            + " sectorSize="
+                            + t.sectorSize);
         }
     }
 
@@ -350,7 +357,8 @@ final class PC486CDRom extends Device {
         if (imageFile != null) {
             try {
                 imageFile.close();
-            } catch (IOException ignored) {}
+            } catch (IOException ignored) {
+            }
         }
         imageFile = null;
         imageFilePath = null;
@@ -434,11 +442,13 @@ final class PC486CDRom extends Device {
                             currentTrackType = TRACK_TYPE_AUDIO;
                             currentSectorSize = SECTOR_SIZE_RAW;
                             currentDataOffset = 0;
-                        } else if (typeStr.startsWith("MODE1/2352") || typeStr.startsWith("MODE2/2352")) {
+                        } else if (typeStr.startsWith("MODE1/2352")
+                                || typeStr.startsWith("MODE2/2352")) {
                             currentTrackType = TRACK_TYPE_DATA;
                             currentSectorSize = SECTOR_SIZE_RAW;
                             currentDataOffset = 16; // Sync(12) + Header(4)
-                        } else if (typeStr.startsWith("MODE1/2048") || typeStr.startsWith("MODE2/2048")) {
+                        } else if (typeStr.startsWith("MODE1/2048")
+                                || typeStr.startsWith("MODE2/2048")) {
                             currentTrackType = TRACK_TYPE_DATA;
                             currentSectorSize = SECTOR_SIZE_DATA;
                             currentDataOffset = 0;
@@ -465,14 +475,14 @@ final class PC486CDRom extends Device {
                             // relativ zum Beginn der FILE-Direktive
                             long fileOffset = (long) msfLba * currentSectorSize;
 
-                            TrackInfo track = new TrackInfo(
-                                    currentTrackNumber,
-                                    currentTrackType,
-                                    msfLba,
-                                    fileOffset,
-                                    currentSectorSize,
-                                    currentDataOffset
-                            );
+                            TrackInfo track =
+                                    new TrackInfo(
+                                            currentTrackNumber,
+                                            currentTrackType,
+                                            msfLba,
+                                            fileOffset,
+                                            currentSectorSize,
+                                            currentDataOffset);
                             cue.tracks.add(track);
                         }
                     }
@@ -506,8 +516,7 @@ final class PC486CDRom extends Device {
     }
 
     /**
-     * Parsed MM:SS:FF (MSF-Format) und gibt den LBA-Wert zurueck.
-     * LBA = (MM * 60 + SS) * 75 + FF
+     * Parsed MM:SS:FF (MSF-Format) und gibt den LBA-Wert zurueck. LBA = (MM * 60 + SS) * 75 + FF
      */
     private static int parseMSF(String msf) {
         String[] parts = msf.split(":");
@@ -518,17 +527,14 @@ final class PC486CDRom extends Device {
         return (mm * 60 + ss) * 75 + ff;
     }
 
-    /**
-     * Konvertiert LBA zu MSF.
-     * MSF hat 2-Sekunden Offset (LBA 0 = 00:02:00).
-     */
+    /** Konvertiert LBA zu MSF. MSF hat 2-Sekunden Offset (LBA 0 = 00:02:00). */
     private static int[] lbaToMsf(int lba) {
         int adjusted = lba + 150; // 2 Sekunden = 150 Frames
         int f = adjusted % 75;
         adjusted /= 75;
         int s = adjusted % 60;
         int m = adjusted / 60;
-        return new int[]{m, s, f};
+        return new int[] {m, s, f};
     }
 
     // ╔══════════════════════════════════════════════════════════════════╗
@@ -564,9 +570,7 @@ final class PC486CDRom extends Device {
         }
     }
 
-    /**
-     * Gibt alle Audio-Ressourcen frei. Wird beim Herunterfahren aufgerufen.
-     */
+    /** Gibt alle Audio-Ressourcen frei. Wird beim Herunterfahren aufgerufen. */
     void dispose() {
         cdAudio.dispose();
     }
@@ -866,9 +870,14 @@ final class PC486CDRom extends Device {
                 raiseIRQ();
                 break;
 
-            // NOP / Power Management - akzeptieren
-            case 0x00: case 0xE0: case 0xE1: case 0xE2:
-            case 0xE3: case 0xE5: case 0xE6:
+                // NOP / Power Management - akzeptieren
+            case 0x00:
+            case 0xE0:
+            case 0xE1:
+            case 0xE2:
+            case 0xE3:
+            case 0xE5:
+            case 0xE6:
                 status = STATUS_DRDY;
                 raiseIRQ();
                 break;
@@ -894,8 +903,7 @@ final class PC486CDRom extends Device {
     }
 
     /**
-     * IDENTIFY DEVICE (0xEC) auf ATAPI-Geraet:
-     * Laut ATAPI-Spec ABRT setzen und Signatur setzen,
+     * IDENTIFY DEVICE (0xEC) auf ATAPI-Geraet: Laut ATAPI-Spec ABRT setzen und Signatur setzen,
      * damit der Host erkennt dass es ein ATAPI-Geraet ist.
      */
     private void atapiAbortWithSignature() {
@@ -947,32 +955,84 @@ final class PC486CDRom extends Device {
         setActive(true);
 
         switch (opcode) {
-            case 0x00: scsiTestUnitReady(); break;
-            case 0x03: scsiRequestSense(); break;
-            case 0x12: scsiInquiry(); break;
-            case 0x15: scsiModeSelect6(); break;
-            case 0x1A: scsiModeSense6(); break;
-            case 0x1B: scsiStartStopUnit(); break;
-            case 0x1E: scsiPreventAllowRemoval(); break;
-            case 0x25: scsiReadCapacity(); break;
-            case 0x28: scsiRead10(); break;
-            case 0x2B: scsiSeek(); break;
-            case 0x42: scsiReadSubChannel(); break;
-            case 0x45: scsiPlayAudio10(); break;
-            case 0x47: scsiPlayAudioMsf(); break;
-            case 0x4B: scsiPauseResume(); break;
-            case 0x43: scsiReadToc(); break;
-            case 0x44: scsiReadHeader(); break;
-            case 0x46: scsiGetConfiguration(); break;
-            case 0x4A: scsiGetEventStatusNotification(); break;
-            case 0x51: scsiReadDiscInformation(); break;
-            case 0x55: scsiModeSelect10(); break;
-            case 0x5A: scsiModeSense10(); break;
-            case 0xA5: scsiPlayAudio12(); break;
-            case 0xA8: scsiRead12(); break;
-            case 0xBD: scsiMechanismStatus(); break;
-            case 0xBE: scsiReadCD(); break;
-            case 0xBB: commandComplete(); break; // SET CD SPEED; transfers are not mechanically throttled
+            case 0x00:
+                scsiTestUnitReady();
+                break;
+            case 0x03:
+                scsiRequestSense();
+                break;
+            case 0x12:
+                scsiInquiry();
+                break;
+            case 0x15:
+                scsiModeSelect6();
+                break;
+            case 0x1A:
+                scsiModeSense6();
+                break;
+            case 0x1B:
+                scsiStartStopUnit();
+                break;
+            case 0x1E:
+                scsiPreventAllowRemoval();
+                break;
+            case 0x25:
+                scsiReadCapacity();
+                break;
+            case 0x28:
+                scsiRead10();
+                break;
+            case 0x2B:
+                scsiSeek();
+                break;
+            case 0x42:
+                scsiReadSubChannel();
+                break;
+            case 0x45:
+                scsiPlayAudio10();
+                break;
+            case 0x47:
+                scsiPlayAudioMsf();
+                break;
+            case 0x4B:
+                scsiPauseResume();
+                break;
+            case 0x43:
+                scsiReadToc();
+                break;
+            case 0x44:
+                scsiReadHeader();
+                break;
+            case 0x46:
+                scsiGetConfiguration();
+                break;
+            case 0x4A:
+                scsiGetEventStatusNotification();
+                break;
+            case 0x51:
+                scsiReadDiscInformation();
+                break;
+            case 0x55:
+                scsiModeSelect10();
+                break;
+            case 0x5A:
+                scsiModeSense10();
+                break;
+            case 0xA5:
+                scsiPlayAudio12();
+                break;
+            case 0xA8:
+                scsiRead12();
+                break;
+            case 0xBD:
+                scsiMechanismStatus();
+                break;
+            case 0xBE:
+                scsiReadCD();
+                break;
+            case 0xBB:
+                commandComplete();
+                break; // SET CD SPEED; transfers are not mechanically throttled
             default:
                 scsiError(SENSE_ILLEGAL_REQUEST, ASC_INVALID_COMMAND, 0x00);
                 break;
@@ -997,9 +1057,9 @@ final class PC486CDRom extends Device {
         if (allocLen == 0) allocLen = 18;
 
         byte[] sense = new byte[18];
-        sense[0] = (byte) 0xF0;  // Valid + Current errors
+        sense[0] = (byte) 0xF0; // Valid + Current errors
         sense[2] = (byte) (senseKey & 0x0F);
-        sense[7] = 10;           // Additional sense length
+        sense[7] = 10; // Additional sense length
         sense[12] = (byte) senseAsc;
         sense[13] = (byte) senseAscq;
 
@@ -1019,11 +1079,11 @@ final class PC486CDRom extends Device {
         if (allocLen == 0) allocLen = 36;
 
         byte[] inq = new byte[36];
-        inq[0] = 0x05;          // Peripheral device type: CD-ROM
-        inq[1] = (byte) 0x80;   // Removable media
-        inq[2] = 0x02;          // ATAPI Version (SPC-1)
-        inq[3] = 0x02;          // Response data format (SPC)
-        inq[4] = 31;            // Additional length
+        inq[0] = 0x05; // Peripheral device type: CD-ROM
+        inq[1] = (byte) 0x80; // Removable media
+        inq[2] = 0x02; // ATAPI Version (SPC-1)
+        inq[3] = 0x02; // Response data format (SPC)
+        inq[4] = 31; // Additional length
 
         // Vendor (8 Bytes)
         fillAscii(inq, 8, 8, "JEMU    ");
@@ -1048,7 +1108,9 @@ final class PC486CDRom extends Device {
             case 0x01: // Error Recovery
                 response = modeSenseErrorRecovery(false);
                 break;
-            case 0x0D: response=buildModeSenseResponse(4,new byte[]{0x0d,6,0,5,0,60,0,75}); break;
+            case 0x0D:
+                response = buildModeSenseResponse(4, new byte[] {0x0d, 6, 0, 5, 0, 60, 0, 75});
+                break;
             case 0x0E: // CD-ROM Audio Control
                 response = modeSenseAudioControl(false);
                 break;
@@ -1079,7 +1141,9 @@ final class PC486CDRom extends Device {
             case 0x01:
                 response = modeSenseErrorRecovery(true);
                 break;
-            case 0x0D: response=buildModeSenseResponse(8,new byte[]{0x0d,6,0,5,0,60,0,75}); break;
+            case 0x0D:
+                response = buildModeSenseResponse(8, new byte[] {0x0d, 6, 0, 5, 0, 60, 0, 75});
+                break;
             case 0x0E:
                 response = modeSenseAudioControl(true);
                 break;
@@ -1136,14 +1200,34 @@ final class PC486CDRom extends Device {
 
     private void scsiReadHeader() {
         if (!checkMedium()) return;
-        int lba=((packetBuffer[2]&255)<<24)|((packetBuffer[3]&255)<<16)|((packetBuffer[4]&255)<<8)|(packetBuffer[5]&255);
-        int length=((packetBuffer[7]&255)<<8)|(packetBuffer[8]&255);
-        if(lba<0||lba>=totalSectors){scsiError(SENSE_ILLEGAL_REQUEST,0x21,0);return;}
-        if(length==0){commandComplete();return;}
-        byte[] header=new byte[8];header[0]=1; // Mode 1 data track
-        if((packetBuffer[1]&2)!=0){int msf=lba+150;header[5]=(byte)(msf/4500);header[6]=(byte)(msf/75%60);header[7]=(byte)(msf%75);}
-        else {header[4]=(byte)(lba>>>24);header[5]=(byte)(lba>>>16);header[6]=(byte)(lba>>>8);header[7]=(byte)lba;}
-        sendDataToHost(header,0,Math.min(length,header.length));
+        int lba =
+                ((packetBuffer[2] & 255) << 24)
+                        | ((packetBuffer[3] & 255) << 16)
+                        | ((packetBuffer[4] & 255) << 8)
+                        | (packetBuffer[5] & 255);
+        int length = ((packetBuffer[7] & 255) << 8) | (packetBuffer[8] & 255);
+        if (lba < 0 || lba >= totalSectors) {
+            scsiError(SENSE_ILLEGAL_REQUEST, 0x21, 0);
+            return;
+        }
+        if (length == 0) {
+            commandComplete();
+            return;
+        }
+        byte[] header = new byte[8];
+        header[0] = 1; // Mode 1 data track
+        if ((packetBuffer[1] & 2) != 0) {
+            int msf = lba + 150;
+            header[5] = (byte) (msf / 4500);
+            header[6] = (byte) (msf / 75 % 60);
+            header[7] = (byte) (msf % 75);
+        } else {
+            header[4] = (byte) (lba >>> 24);
+            header[5] = (byte) (lba >>> 16);
+            header[6] = (byte) (lba >>> 8);
+            header[7] = (byte) lba;
+        }
+        sendDataToHost(header, 0, Math.min(length, header.length));
     }
 
     private void scsiReadCapacity() {
@@ -1172,13 +1256,13 @@ final class PC486CDRom extends Device {
     private void scsiRead10() {
         if (!checkMedium()) return;
 
-        int lba = ((packetBuffer[2] & 0xFF) << 24)
-                | ((packetBuffer[3] & 0xFF) << 16)
-                | ((packetBuffer[4] & 0xFF) << 8)
-                |  (packetBuffer[5] & 0xFF);
+        int lba =
+                ((packetBuffer[2] & 0xFF) << 24)
+                        | ((packetBuffer[3] & 0xFF) << 16)
+                        | ((packetBuffer[4] & 0xFF) << 8)
+                        | (packetBuffer[5] & 0xFF);
 
-        int count = ((packetBuffer[7] & 0xFF) << 8)
-                |   (packetBuffer[8] & 0xFF);
+        int count = ((packetBuffer[7] & 0xFF) << 8) | (packetBuffer[8] & 0xFF);
 
         if (count == 0) {
             commandComplete();
@@ -1193,15 +1277,17 @@ final class PC486CDRom extends Device {
     private void scsiRead12() {
         if (!checkMedium()) return;
 
-        int lba = ((packetBuffer[2] & 0xFF) << 24)
-                | ((packetBuffer[3] & 0xFF) << 16)
-                | ((packetBuffer[4] & 0xFF) << 8)
-                |  (packetBuffer[5] & 0xFF);
+        int lba =
+                ((packetBuffer[2] & 0xFF) << 24)
+                        | ((packetBuffer[3] & 0xFF) << 16)
+                        | ((packetBuffer[4] & 0xFF) << 8)
+                        | (packetBuffer[5] & 0xFF);
 
-        int count = ((packetBuffer[6] & 0xFF) << 24)
-                |   ((packetBuffer[7] & 0xFF) << 16)
-                |   ((packetBuffer[8] & 0xFF) << 8)
-                |    (packetBuffer[9] & 0xFF);
+        int count =
+                ((packetBuffer[6] & 0xFF) << 24)
+                        | ((packetBuffer[7] & 0xFF) << 16)
+                        | ((packetBuffer[8] & 0xFF) << 8)
+                        | (packetBuffer[9] & 0xFF);
 
         if (count == 0) {
             commandComplete();
@@ -1241,11 +1327,11 @@ final class PC486CDRom extends Device {
         if (subQ != 0 && dataFormat == 0x01) {
             // Current Position
             data = new byte[16];
-            data[0] = 0x00;                  // Reserved
-            data[1] = (byte) audioStat;       // Audio status (from CDAudio engine)
-            data[2] = 0x00;                   // Sub-channel data length MSB
-            data[3] = 0x0C;                   // Sub-channel data length LSB (12)
-            data[4] = 0x01;                   // Sub-channel data format code
+            data[0] = 0x00; // Reserved
+            data[1] = (byte) audioStat; // Audio status (from CDAudio engine)
+            data[2] = 0x00; // Sub-channel data length MSB
+            data[3] = 0x0C; // Sub-channel data length LSB (12)
+            data[4] = 0x01; // Sub-channel data format code
 
             // Find current track for position info
             TrackInfo curTrack = findTrack(curLba);
@@ -1255,8 +1341,8 @@ final class PC486CDRom extends Device {
 
             // ADR/Control: ADR=1 (Sub-Q current pos), Control=0x00(Audio)/0x04(Data)
             data[5] = (byte) (isAudio ? 0x10 : 0x14);
-            data[6] = (byte) trackNum;       // Track number
-            data[7] = 0x01;                   // Index number
+            data[6] = (byte) trackNum; // Track number
+            data[7] = 0x01; // Index number
 
             if (msf != 0) {
                 // Absolute address in MSF
@@ -1273,8 +1359,8 @@ final class PC486CDRom extends Device {
                 data[15] = (byte) relM[2];
             } else {
                 // Absolute address in LBA
-                data[8]  = (byte) ((curLba >>> 24) & 0xFF);
-                data[9]  = (byte) ((curLba >>> 16) & 0xFF);
+                data[8] = (byte) ((curLba >>> 24) & 0xFF);
+                data[9] = (byte) ((curLba >>> 16) & 0xFF);
                 data[10] = (byte) ((curLba >>> 8) & 0xFF);
                 data[11] = (byte) (curLba & 0xFF);
                 // Track-relative in LBA
@@ -1301,13 +1387,13 @@ final class PC486CDRom extends Device {
     private void scsiPlayAudio10() {
         if (!checkMedium()) return;
 
-        int startLba = ((packetBuffer[2] & 0xFF) << 24)
-                     | ((packetBuffer[3] & 0xFF) << 16)
-                     | ((packetBuffer[4] & 0xFF) << 8)
-                     |  (packetBuffer[5] & 0xFF);
+        int startLba =
+                ((packetBuffer[2] & 0xFF) << 24)
+                        | ((packetBuffer[3] & 0xFF) << 16)
+                        | ((packetBuffer[4] & 0xFF) << 8)
+                        | (packetBuffer[5] & 0xFF);
 
-        int transferLen = ((packetBuffer[7] & 0xFF) << 8)
-                        |  (packetBuffer[8] & 0xFF);
+        int transferLen = ((packetBuffer[7] & 0xFF) << 8) | (packetBuffer[8] & 0xFF);
 
         if (transferLen == 0) {
             cdAudio.stop();
@@ -1330,13 +1416,13 @@ final class PC486CDRom extends Device {
         int startM = packetBuffer[3] & 0xFF;
         int startS = packetBuffer[4] & 0xFF;
         int startF = packetBuffer[5] & 0xFF;
-        int endM   = packetBuffer[6] & 0xFF;
-        int endS   = packetBuffer[7] & 0xFF;
-        int endF   = packetBuffer[8] & 0xFF;
+        int endM = packetBuffer[6] & 0xFF;
+        int endS = packetBuffer[7] & 0xFF;
+        int endF = packetBuffer[8] & 0xFF;
 
         // MSF to LBA: LBA = (M * 60 + S) * 75 + F - 150
         int startLba = (startM * 60 + startS) * 75 + startF - 150;
-        int endLba   = (endM * 60 + endS) * 75 + endF - 150;
+        int endLba = (endM * 60 + endS) * 75 + endF - 150;
 
         if (startLba < 0) startLba = 0;
         if (endLba < startLba) endLba = startLba;
@@ -1357,15 +1443,17 @@ final class PC486CDRom extends Device {
     private void scsiPlayAudio12() {
         if (!checkMedium()) return;
 
-        int startLba = ((packetBuffer[2] & 0xFF) << 24)
-                     | ((packetBuffer[3] & 0xFF) << 16)
-                     | ((packetBuffer[4] & 0xFF) << 8)
-                     |  (packetBuffer[5] & 0xFF);
+        int startLba =
+                ((packetBuffer[2] & 0xFF) << 24)
+                        | ((packetBuffer[3] & 0xFF) << 16)
+                        | ((packetBuffer[4] & 0xFF) << 8)
+                        | (packetBuffer[5] & 0xFF);
 
-        int transferLen = ((packetBuffer[6] & 0xFF) << 24)
+        int transferLen =
+                ((packetBuffer[6] & 0xFF) << 24)
                         | ((packetBuffer[7] & 0xFF) << 16)
                         | ((packetBuffer[8] & 0xFF) << 8)
-                        |  (packetBuffer[9] & 0xFF);
+                        | (packetBuffer[9] & 0xFF);
 
         if (transferLen == 0) {
             cdAudio.stop();
@@ -1470,18 +1558,18 @@ final class PC486CDRom extends Device {
 
         // Event Header + Media event
         byte[] data = new byte[8];
-        data[0] = 0x00;  // Event Descriptor Length MSB
-        data[1] = 0x06;  // Event Descriptor Length LSB
-        data[2] = 0x04;  // Notification Class: Media
-        data[3] = 0x10;  // Supported Events: Media
+        data[0] = 0x00; // Event Descriptor Length MSB
+        data[1] = 0x06; // Event Descriptor Length LSB
+        data[2] = 0x04; // Notification Class: Media
+        data[3] = 0x10; // Supported Events: Media
 
         if (mediumChanged) {
-            data[4] = 0x02;  // Media Event: New Media
+            data[4] = 0x02; // Media Event: New Media
             mediumChanged = false;
         } else if (mediumPresent) {
-            data[4] = 0x00;  // Media Event: No Change
+            data[4] = 0x00; // Media Event: No Change
         } else {
-            data[4] = 0x03;  // Media Event: Media Removal
+            data[4] = 0x03; // Media Event: Media Removal
         }
         data[5] = (byte) (mediumPresent ? 0x02 : 0x00); // Media Status: door closed, media present
         data[6] = 0x00;
@@ -1499,12 +1587,12 @@ final class PC486CDRom extends Device {
         int allocLen = ((packetBuffer[7] & 0xFF) << 8) | (packetBuffer[8] & 0xFF);
 
         byte[] data = new byte[34];
-        data[0] = 0x00;  // Disc Information Length MSB
-        data[1] = 0x20;  // Disc Information Length LSB (32)
-        data[2] = 0x0E;  // Disc Status: Complete, Last Session Complete
-        data[3] = 0x01;  // First track number
-        data[4] = 0x01;  // Number of sessions LSB
-        data[5] = 0x01;  // First track in last session LSB
+        data[0] = 0x00; // Disc Information Length MSB
+        data[1] = 0x20; // Disc Information Length LSB (32)
+        data[2] = 0x0E; // Disc Status: Complete, Last Session Complete
+        data[3] = 0x01; // First track number
+        data[4] = 0x01; // Number of sessions LSB
+        data[5] = 0x01; // First track in last session LSB
         data[6] = (byte) (tracks.isEmpty() ? 1 : tracks.get(tracks.size() - 1).number);
 
         int len = Math.min(allocLen, data.length);
@@ -1517,14 +1605,17 @@ final class PC486CDRom extends Device {
         int allocLen = ((packetBuffer[8] & 0xFF) << 8) | (packetBuffer[9] & 0xFF);
 
         byte[] data = new byte[8];
-        data[0] = 0x00;  // Fault=0, Changer State=0, Current Slot=0
-        data[1] = 0x00;  // Mechanism State: Idle (Bits 7-5 = 000)
+        data[0] = 0x00; // Fault=0, Changer State=0, Current Slot=0
+        data[1] = 0x00; // Mechanism State: Idle (Bits 7-5 = 000)
         // Current LBA = 0
-        data[2] = 0x00; data[3] = 0x00; data[4] = 0x00;
+        data[2] = 0x00;
+        data[3] = 0x00;
+        data[4] = 0x00;
         // Number of slots available
         data[5] = 0x01;
         // Slot table length
-        data[6] = 0x00; data[7] = 0x00;
+        data[6] = 0x00;
+        data[7] = 0x00;
 
         int len = Math.min(allocLen, data.length);
         sendDataToHost(data, 0, len);
@@ -1535,14 +1626,16 @@ final class PC486CDRom extends Device {
     private void scsiReadCD() {
         if (!checkMedium()) return;
 
-        int lba = ((packetBuffer[2] & 0xFF) << 24)
-                | ((packetBuffer[3] & 0xFF) << 16)
-                | ((packetBuffer[4] & 0xFF) << 8)
-                |  (packetBuffer[5] & 0xFF);
+        int lba =
+                ((packetBuffer[2] & 0xFF) << 24)
+                        | ((packetBuffer[3] & 0xFF) << 16)
+                        | ((packetBuffer[4] & 0xFF) << 8)
+                        | (packetBuffer[5] & 0xFF);
 
-        int count = ((packetBuffer[6] & 0xFF) << 16)
-                |   ((packetBuffer[7] & 0xFF) << 8)
-                |    (packetBuffer[8] & 0xFF);
+        int count =
+                ((packetBuffer[6] & 0xFF) << 16)
+                        | ((packetBuffer[7] & 0xFF) << 8)
+                        | (packetBuffer[8] & 0xFF);
 
         int flags = packetBuffer[9] & 0xFF;
         // Bits 7-5: Expected sector type (0=all, 1=CD-DA, 2=Mode1, 3=Mode2...)
@@ -1589,9 +1682,7 @@ final class PC486CDRom extends Device {
         sendLargeDataToHost(allData, totalBytes);
     }
 
-    /**
-     * Liest die User-Data (2048 Bytes) eines Sektors an der gegebenen LBA-Position.
-     */
+    /** Liest die User-Data (2048 Bytes) eines Sektors an der gegebenen LBA-Position. */
     private boolean readSectorData(int lba, byte[] dest, int destOffset) {
         if (imageFile == null || lba < 0 || lba >= totalSectors) {
             return false;
@@ -1614,12 +1705,14 @@ final class PC486CDRom extends Device {
         }
 
         int sectorInTrack = lba - track.startLba;
-        long fileOffset = track.fileOffset + (long) sectorInTrack * track.sectorSize + track.dataOffset;
+        long fileOffset =
+                track.fileOffset + (long) sectorInTrack * track.sectorSize + track.dataOffset;
 
         try {
             synchronized (imageFile) {
                 imageFile.seek(fileOffset);
-                int bytesToRead = Math.min(SECTOR_SIZE_DATA, (int)(imageFile.length() - fileOffset));
+                int bytesToRead =
+                        Math.min(SECTOR_SIZE_DATA, (int) (imageFile.length() - fileOffset));
                 if (bytesToRead < SECTOR_SIZE_DATA) {
                     Arrays.fill(dest, destOffset, destOffset + SECTOR_SIZE_DATA, (byte) 0);
                     if (bytesToRead > 0) {
@@ -1636,18 +1729,12 @@ final class PC486CDRom extends Device {
         }
     }
 
-    /**
-     * Findet den Track fuer Audio-Wiedergabe.
-     * Package-sichtbar fuer PC486CDAudio.
-     */
+    /** Findet den Track fuer Audio-Wiedergabe. Package-sichtbar fuer PC486CDAudio. */
     TrackInfo findTrackForAudio(int lba) {
         return findTrack(lba);
     }
 
-    /**
-     * Findet den Track, der den gegebenen LBA enthaelt.
-     * Package-sichtbar fuer PC486CDAudio.
-     */
+    /** Findet den Track, der den gegebenen LBA enthaelt. Package-sichtbar fuer PC486CDAudio. */
     TrackInfo findTrack(int lba) {
         for (int i = tracks.size() - 1; i >= 0; i--) {
             TrackInfo t = tracks.get(i);
@@ -1662,9 +1749,7 @@ final class PC486CDRom extends Device {
     // ║                    TOC Building                                 ║
     // ╚══════════════════════════════════════════════════════════════════╝
 
-    /**
-     * Format 0: Standard TOC - Track-Eintraege + Lead-Out
-     */
+    /** Format 0: Standard TOC - Track-Eintraege + Lead-Out */
     private byte[] buildTocFormat0(int msf, int startTrack) {
         // Sammle relevante Tracks
         List<TrackInfo> relevantTracks = new ArrayList<TrackInfo>();
@@ -1735,9 +1820,7 @@ final class PC486CDRom extends Device {
         return toc;
     }
 
-    /**
-     * Format 1: Session Info
-     */
+    /** Format 1: Session Info */
     private byte[] buildTocFormat1(int msf) {
         byte[] toc = new byte[12];
         int dataLen = 10;
@@ -1771,9 +1854,7 @@ final class PC486CDRom extends Device {
         return toc;
     }
 
-    /**
-     * Format 2: Full/Raw TOC
-     */
+    /** Format 2: Full/Raw TOC */
     private byte[] buildTocFormat2(int msf) {
         // Vereinfachte Antwort mit A0, A1, A2 Eintraegen + Track-Eintraege
         int firstTrack = tracks.isEmpty() ? 1 : tracks.get(0).number;
@@ -1796,7 +1877,9 @@ final class PC486CDRom extends Device {
         toc[offset + 1] = 0x14; // ADR/Control
         toc[offset + 2] = 0x00; // TNO
         toc[offset + 3] = (byte) 0xA0; // POINT
-        toc[offset + 4] = 0; toc[offset + 5] = 0; toc[offset + 6] = 0; // PMSF (Min/Sec/Frame of POINT)
+        toc[offset + 4] = 0;
+        toc[offset + 5] = 0;
+        toc[offset + 6] = 0; // PMSF (Min/Sec/Frame of POINT)
         toc[offset + 7] = 0; // Zero
         toc[offset + 8] = (byte) firstTrack; // PMIN = First Track
         toc[offset + 9] = 0x00; // PSEC = Disc Type (0=CD-DA/Data)
@@ -1808,10 +1891,13 @@ final class PC486CDRom extends Device {
         toc[offset + 1] = 0x14;
         toc[offset + 2] = 0x00;
         toc[offset + 3] = (byte) 0xA1;
-        toc[offset + 4] = 0; toc[offset + 5] = 0; toc[offset + 6] = 0;
+        toc[offset + 4] = 0;
+        toc[offset + 5] = 0;
+        toc[offset + 6] = 0;
         toc[offset + 7] = 0;
         toc[offset + 8] = (byte) lastTrack;
-        toc[offset + 9] = 0; toc[offset + 10] = 0;
+        toc[offset + 9] = 0;
+        toc[offset + 10] = 0;
         offset += 11;
 
         // A2: Lead-Out
@@ -1820,7 +1906,9 @@ final class PC486CDRom extends Device {
         toc[offset + 1] = 0x14;
         toc[offset + 2] = 0x00;
         toc[offset + 3] = (byte) 0xA2;
-        toc[offset + 4] = 0; toc[offset + 5] = 0; toc[offset + 6] = 0;
+        toc[offset + 4] = 0;
+        toc[offset + 5] = 0;
+        toc[offset + 6] = 0;
         toc[offset + 7] = 0;
         toc[offset + 8] = (byte) leadOutMsf[0];
         toc[offset + 9] = (byte) leadOutMsf[1];
@@ -1834,7 +1922,9 @@ final class PC486CDRom extends Device {
             toc[offset + 1] = (byte) ((t.type == TRACK_TYPE_DATA) ? 0x14 : 0x10);
             toc[offset + 2] = 0x00;
             toc[offset + 3] = (byte) t.number;
-            toc[offset + 4] = 0; toc[offset + 5] = 0; toc[offset + 6] = 0;
+            toc[offset + 4] = 0;
+            toc[offset + 5] = 0;
+            toc[offset + 6] = 0;
             toc[offset + 7] = 0;
             toc[offset + 8] = (byte) tmf[0];
             toc[offset + 9] = (byte) tmf[1];
@@ -1851,79 +1941,130 @@ final class PC486CDRom extends Device {
 
     private byte[] modeSenseErrorRecovery(boolean is10Byte) {
         int headerLen = is10Byte ? 8 : 4;
-        byte[] page = new byte[]{
-            0x01,       // Page code
-            0x06,       // Page length
-            (byte) 0xC0, // AWRE + ARRE
-            0x01,       // Read retry count
-            0x00, 0x00, 0x00, 0x00
-        };
+        byte[] page =
+                new byte[] {
+                    0x01, // Page code
+                    0x06, // Page length
+                    (byte) 0xC0, // AWRE + ARRE
+                    0x01, // Read retry count
+                    0x00,
+                    0x00,
+                    0x00,
+                    0x00
+                };
         return buildModeSenseResponse(headerLen, page);
     }
 
     private byte[] modeSenseAudioControl(boolean is10Byte) {
         int headerLen = is10Byte ? 8 : 4;
-        byte[] page = new byte[]{
-            0x0E,       // Page code
-            0x0E,       // Page length
-            0x04,       // IMMED | SOTC
-            0x00,       // Reserved
-            0x00, 0x00, // Obsolete
-            0x00, 0x00, // Obsolete
-            0x01,       // Port 0 channel selection (L)
-            (byte) 0xFF, // Port 0 volume
-            0x02,       // Port 1 channel selection (R)
-            (byte) 0xFF, // Port 1 volume
-            0x00, 0x00, // Port 2 (disabled)
-            0x00, 0x00  // Port 3 (disabled)
-        };
+        byte[] page =
+                new byte[] {
+                    0x0E, // Page code
+                    0x0E, // Page length
+                    0x04, // IMMED | SOTC
+                    0x00, // Reserved
+                    0x00,
+                    0x00, // Obsolete
+                    0x00,
+                    0x00, // Obsolete
+                    0x01, // Port 0 channel selection (L)
+                    (byte) 0xFF, // Port 0 volume
+                    0x02, // Port 1 channel selection (R)
+                    (byte) 0xFF, // Port 1 volume
+                    0x00,
+                    0x00, // Port 2 (disabled)
+                    0x00,
+                    0x00 // Port 3 (disabled)
+                };
         return buildModeSenseResponse(headerLen, page);
     }
 
     private byte[] modeSenseCapabilities(boolean is10Byte) {
         int headerLen = is10Byte ? 8 : 4;
-        byte[] page = new byte[]{
-            0x2A,       // Page code
-            0x14,       // Page length (20 bytes)
-            0x03,       // CD-R read + CD-RW read  (read capabilities)
-            0x00,       // No write capabilities
-            0x71,       // Audio play, Composite, Digital port 1, Mode 2 Form 1, Multi-Session
-            0x00,       // No CD-RW
-            0x29,       // Lock, Eject, Tray type
-            0x00,       // Reserved
-            0x02, (byte) 0xC2, // Obsolete (max speed = 706 KB/s = ~4x)
-            0x00, 0x02, // Number of volume levels
-            0x00, 0x00, // Buffer size
-            0x02, (byte) 0xC2, // Current speed
-            0x00, 0x00, // Reserved
-            0x00, 0x00, // Reserved
-            0x00, 0x00  // Reserved
-        };
+        byte[] page =
+                new byte[] {
+                    0x2A, // Page code
+                    0x14, // Page length (20 bytes)
+                    0x03, // CD-R read + CD-RW read  (read capabilities)
+                    0x00, // No write capabilities
+                    0x71, // Audio play, Composite, Digital port 1, Mode 2 Form 1, Multi-Session
+                    0x00, // No CD-RW
+                    0x29, // Lock, Eject, Tray type
+                    0x00, // Reserved
+                    0x02,
+                    (byte) 0xC2, // Obsolete (max speed = 706 KB/s = ~4x)
+                    0x00,
+                    0x02, // Number of volume levels
+                    0x00,
+                    0x00, // Buffer size
+                    0x02,
+                    (byte) 0xC2, // Current speed
+                    0x00,
+                    0x00, // Reserved
+                    0x00,
+                    0x00, // Reserved
+                    0x00,
+                    0x00 // Reserved
+                };
         return buildModeSenseResponse(headerLen, page);
     }
 
     private byte[] modeSenseAllPages(boolean is10Byte) {
         int headerLen = is10Byte ? 8 : 4;
-        byte[] errPage = {
-            0x01, 0x06, (byte) 0xC0, 0x01, 0x00, 0x00, 0x00, 0x00
-        };
+        byte[] errPage = {0x01, 0x06, (byte) 0xC0, 0x01, 0x00, 0x00, 0x00, 0x00};
         byte[] audioPage = {
-            0x0E, 0x0E, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x01, (byte) 0xFF, 0x02, (byte) 0xFF, 0x00, 0x00, 0x00, 0x00
+            0x0E,
+            0x0E,
+            0x04,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0x01,
+            (byte) 0xFF,
+            0x02,
+            (byte) 0xFF,
+            0x00,
+            0x00,
+            0x00,
+            0x00
         };
         byte[] capPage = {
-            0x2A, 0x14, 0x03, 0x00, 0x71, 0x00, 0x29, 0x00,
-            0x02, (byte) 0xC2, 0x00, 0x02, 0x00, 0x00, 0x02, (byte) 0xC2,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+            0x2A,
+            0x14,
+            0x03,
+            0x00,
+            0x71,
+            0x00,
+            0x29,
+            0x00,
+            0x02,
+            (byte) 0xC2,
+            0x00,
+            0x02,
+            0x00,
+            0x00,
+            0x02,
+            (byte) 0xC2,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0x00
         };
 
-        byte[] cdPage={0x0d,6,0,5,0,60,0,75};
+        byte[] cdPage = {0x0d, 6, 0, 5, 0, 60, 0, 75};
         int totalPages = errPage.length + cdPage.length + audioPage.length + capPage.length;
         byte[] allPages = new byte[totalPages];
         int off = 0;
-        System.arraycopy(errPage, 0, allPages, off, errPage.length); off += errPage.length;
-        System.arraycopy(cdPage, 0, allPages, off, cdPage.length); off += cdPage.length;
-        System.arraycopy(audioPage, 0, allPages, off, audioPage.length); off += audioPage.length;
+        System.arraycopy(errPage, 0, allPages, off, errPage.length);
+        off += errPage.length;
+        System.arraycopy(cdPage, 0, allPages, off, cdPage.length);
+        off += cdPage.length;
+        System.arraycopy(audioPage, 0, allPages, off, audioPage.length);
+        off += audioPage.length;
         System.arraycopy(capPage, 0, allPages, off, capPage.length);
 
         return buildModeSenseResponse(headerLen, allPages);
@@ -2025,7 +2166,7 @@ final class PC486CDRom extends Device {
         dataToHost = true;
         transferBytesRemaining = 0;
 
-        sectorCount = IR_IO;  // Data phase, to host
+        sectorCount = IR_IO; // Data phase, to host
         cylinderLow = (byte) (512 & 0xFF);
         cylinderHigh = (byte) ((512 >>> 8) & 0xFF);
         status = STATUS_DRQ | STATUS_DRDY;
@@ -2036,9 +2177,7 @@ final class PC486CDRom extends Device {
     // ║              Data Transfer / Command Completion                  ║
     // ╚══════════════════════════════════════════════════════════════════╝
 
-    /**
-     * Sendet eine kleine Datenmenge (< MAX_TRANSFER_SIZE) an den Host.
-     */
+    /** Sendet eine kleine Datenmenge (< MAX_TRANSFER_SIZE) an den Host. */
     private void sendDataToHost(byte[] data, int offset, int length) {
         if (length <= 0) {
             commandComplete();
@@ -2069,9 +2208,7 @@ final class PC486CDRom extends Device {
         raiseIRQ();
     }
 
-    /**
-     * Sendet groessere Datenmengen in Bloecken an den Host.
-     */
+    /** Sendet groessere Datenmengen in Bloecken an den Host. */
     private void sendLargeDataToHost(byte[] allData, int totalLength) {
         if (totalLength <= 0) {
             commandComplete();
@@ -2101,10 +2238,7 @@ final class PC486CDRom extends Device {
         raiseIRQ();
     }
 
-    /**
-     * Wird aufgerufen wenn ein DRQ-Block komplett gelesen wurde
-     * und es noch mehr Daten gibt.
-     */
+    /** Wird aufgerufen wenn ein DRQ-Block komplett gelesen wurde und es noch mehr Daten gibt. */
     private void loadNextDataBlock() {
         if (dataBuffer == null || transferBytesRemaining <= 0) {
             commandComplete();
@@ -2126,9 +2260,7 @@ final class PC486CDRom extends Device {
         raiseIRQ();
     }
 
-    /**
-     * Beendet einen ATAPI-Befehl erfolgreich.
-     */
+    /** Beendet einen ATAPI-Befehl erfolgreich. */
     private void commandComplete() {
         dataBuffer = null;
         dataIndex = 0;
@@ -2143,9 +2275,7 @@ final class PC486CDRom extends Device {
         raiseIRQ();
     }
 
-    /**
-     * Meldet einen SCSI-Fehler.
-     */
+    /** Meldet einen SCSI-Fehler. */
     private void scsiError(int key, int asc, int ascq) {
         senseKey = key;
         senseAsc = asc;
@@ -2164,10 +2294,7 @@ final class PC486CDRom extends Device {
         raiseIRQ();
     }
 
-    /**
-     * Prueft ob ein Medium eingelegt ist und ob ein UNIT ATTENTION
-     * (Medium Changed) ansteht.
-     */
+    /** Prueft ob ein Medium eingelegt ist und ob ein UNIT ATTENTION (Medium Changed) ansteht. */
     private boolean checkMedium() {
         if (!mediumPresent) {
             scsiError(SENSE_NOT_READY, ASC_MEDIUM_NOT_PRESENT, 0x00);

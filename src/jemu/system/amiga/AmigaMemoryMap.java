@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Amiga Memory Map hardware component for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.util.Arrays;
@@ -5,11 +15,11 @@ import java.util.Arrays;
 final class AmigaMemoryMap {
 
     private static final int BANK_SHIFT = 16;
-    private static final int BANK_SIZE  = 1 << BANK_SHIFT;
+    private static final int BANK_SIZE = 1 << BANK_SHIFT;
     private static final int BANK_COUNT = 256;
 
-    private final AmigaMemoryBank   unmapped = new UnmappedBank();
-    private final AmigaMemoryBank[] banks    = new AmigaMemoryBank[BANK_COUNT];
+    private final AmigaMemoryBank unmapped = new UnmappedBank();
+    private final AmigaMemoryBank[] banks = new AmigaMemoryBank[BANK_COUNT];
 
     // OCS/ECS hardware max is 2MB chip; emulator supports up to 8MB for testing.
     private final byte[] chipRam = new byte[0x800000];
@@ -18,13 +28,13 @@ final class AmigaMemoryMap {
     // 1KB boot ROM at 0xF00000 for the hardfile device driver resident structure.
     private final byte[] bootRom = new byte[0x400];
 
-    private int     chipSize = 0x200000;  // default 2MB; setChipSize() overrides per config
-    private int     slowSize = 0;
-    private int     kickMask = 0x7FFFF;
-    private boolean overlay  = true;
+    private int chipSize = 0x200000; // default 2MB; setChipSize() overrides per config
+    private int slowSize = 0;
+    private int kickMask = 0x7FFFF;
+    private boolean overlay = true;
 
     private final ChipRamBank chipBank = new ChipRamBank();
-    private final OverlayBank ovlBank  = new OverlayBank();
+    private final OverlayBank ovlBank = new OverlayBank();
     private final KickRomBank kickBank = new KickRomBank();
     private final BootRomBank bootBank = new BootRomBank();
 
@@ -33,10 +43,21 @@ final class AmigaMemoryMap {
         rebuildBanks();
     }
 
-    byte[] chipRam()  { return chipRam; }
-    byte[] bootRom()  { return bootRom; }
-    int chipSize()    { return chipSize; }
-    int slowSize()    { return slowSize; }
+    byte[] chipRam() {
+        return chipRam;
+    }
+
+    byte[] bootRom() {
+        return bootRom;
+    }
+
+    int chipSize() {
+        return chipSize;
+    }
+
+    int slowSize() {
+        return slowSize;
+    }
 
     void setChipSize(int bytes) {
         // Round down to nearest power of 2 so the bank mask (chipSize-1) stays valid.
@@ -55,7 +76,7 @@ final class AmigaMemoryMap {
         if (rom == null || rom.length == 0) return;
         if (rom.length <= 0x40000) {
             kickMask = 0x3FFFF;
-            System.arraycopy(rom, 0, kickRom, 0,       Math.min(rom.length, 0x40000));
+            System.arraycopy(rom, 0, kickRom, 0, Math.min(rom.length, 0x40000));
             System.arraycopy(rom, 0, kickRom, 0x40000, Math.min(rom.length, 0x40000));
         } else {
             kickMask = 0x7FFFF;
@@ -214,8 +235,7 @@ final class AmigaMemoryMap {
         }
 
         @Override
-        public void writeByte(int addr, int val) {
-        }
+        public void writeByte(int addr, int val) {}
     }
 
     private final class SlowRamBank implements AmigaMemoryBank {
@@ -239,8 +259,7 @@ final class AmigaMemoryMap {
         }
 
         @Override
-        public void writeByte(int addr, int val) {
-        }
+        public void writeByte(int addr, int val) {}
     }
 
     private static final class UnmappedBank implements AmigaMemoryBank {
@@ -250,7 +269,6 @@ final class AmigaMemoryMap {
         }
 
         @Override
-        public void writeByte(int addr, int val) {
-        }
+        public void writeByte(int addr, int val) {}
     }
 }

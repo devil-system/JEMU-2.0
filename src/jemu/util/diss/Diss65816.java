@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Disassembler for the WDC 65C816 CPU.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.util.diss;
 
 import jemu.core.*;
@@ -5,7 +15,7 @@ import jemu.core.device.memory.*;
 
 /**
  * Disassembler for the WDC 65C816 CPU.
- * 
+ *
  * @author Markus
  */
 public class Diss65816 extends Disassembler {
@@ -39,7 +49,7 @@ public class Diss65816 extends Disassembler {
     protected static final int PER = 25;
     protected static final int PEI = 26;
     protected static final int PEA = 27;
-    
+
     protected static final String[] MNEMONICS = {
         "BRK", "ORA", "COP", "ORA", "TSB", "ORA", "ASL", "ORA",
         "PHP", "ORA", "ASL", "PHD", "TSB", "ORA", "ASL", "ORA",
@@ -74,7 +84,7 @@ public class Diss65816 extends Disassembler {
         "BEQ", "SBC", "SBC", "SBC", "PEA", "SBC", "INC", "SBC",
         "SED", "SBC", "PLX", "XCE", "JSR", "SBC", "INC", "SBC"
     };
-    
+
     protected static final int[] MODES = {
         IMP, IDX, IMP, STK, DIR, DIR, DIR, IDL,
         IMP, IMM, ACC, IMP, ABS, ABS, ABS, ABL,
@@ -109,17 +119,17 @@ public class Diss65816 extends Disassembler {
         REL, IDY, IND, SKY, PEA, DIX, DIX, ILY,
         IMP, ABY, IMP, IMP, IAX, ABX, ABX, ALX
     };
-    
+
     protected boolean mFlag = true;
     protected boolean xFlag = true;
     protected boolean eFlag = true;
     protected int currentBank = 0;
-    
+
     public Diss65816() {
         super();
-        addrMask = 0xFFFFFF;  // 24-bit address space!
+        addrMask = 0xFFFFFF; // 24-bit address space!
     }
-    
+
     public void setFlags(boolean m, boolean x, boolean e) {
         this.mFlag = m;
         this.xFlag = x;
@@ -129,226 +139,225 @@ public class Diss65816 extends Disassembler {
             this.xFlag = true;
         }
     }
-    
+
     public void setCurrentBank(int bank) {
         this.currentBank = bank & 0xFF;
     }
-    
+
     @Override
     protected int nextAddress(int[] address) {
         int result = address[0];
-        address[0] = (result + 1) & addrMask;  // Use 24-bit mask
+        address[0] = (result + 1) & addrMask; // Use 24-bit mask
         return result;
     }
-    
+
     @Override
     public String disassemble(Memory memory, int[] address) {
         int startAddr = address[0];
         int opcode = memory.readByte(nextAddress(address), config) & 0xFF;
         String mnemonic = MNEMONICS[opcode];
         int mode = MODES[opcode];
-        
+
         String operand = formatOperand(memory, address, startAddr, opcode, mode);
-        
+
         if (operand.length() > 0) {
             return mnemonic + " " + operand;
         } else {
             return mnemonic;
         }
     }
-    
-    /**
-     * Disassemble with full 24-bit address display
-     */
+
+    /** Disassemble with full 24-bit address display */
     @Override
     public String disassemble(Memory memory, int[] address, boolean showAddr, int dataPos) {
         int start = address[0];
         String result = "";
-        
+
         if (showAddr) {
             // Show full 24-bit address as BB:AAAA
             int bank = (start >> 16) & 0xFF;
             int offset = start & 0xFFFF;
             result = String.format("%02X:%04X ", bank, offset);
         }
-        
+
         result += disassemble(memory, address);
-        
+
         if (dataPos != 0) {
-            while (result.length() < dataPos)
-                result += " ";
+            while (result.length() < dataPos) result += " ";
             for (int i = start; i != address[0]; i = (i + 1) & addrMask) {
-                if (i != start)
-                    result += " ";
-                result += Util.hex((byte)memory.readByte(i, config));
+                if (i != start) result += " ";
+                result += Util.hex((byte) memory.readByte(i, config));
             }
         }
         return result;
     }
-    
-    protected String formatOperand(Memory memory, int[] address, int startAddr, 
-                                   int opcode, int mode) {
+
+    protected String formatOperand(
+            Memory memory, int[] address, int startAddr, int opcode, int mode) {
         int op1, op2, op3;
         int word, longAddr;
         int target;
-        
+
         switch (mode) {
             case IMP:
                 return "";
-                
+
             case ACC:
                 return "A";
-                
+
             case IMM:
                 if (mFlag) {
                     op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                    return "#$" + Util.hex((byte)op1);
+                    return "#$" + Util.hex((byte) op1);
                 } else {
                     op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                     op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                     word = op1 | (op2 << 8);
-                    return "#$" + Util.hex((short)word);
+                    return "#$" + Util.hex((short) word);
                 }
-                
+
             case IMX:
                 if (xFlag) {
                     op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                    return "#$" + Util.hex((byte)op1);
+                    return "#$" + Util.hex((byte) op1);
                 } else {
                     op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                     op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                     word = op1 | (op2 << 8);
-                    return "#$" + Util.hex((short)word);
+                    return "#$" + Util.hex((short) word);
                 }
-                
+
             case REL:
                 op1 = memory.readByte(nextAddress(address), config);
-                target = (address[0] + (byte)op1) & 0xFFFF;
-                return "$" + Util.hex((short)target);
-                
+                target = (address[0] + (byte) op1) & 0xFFFF;
+                return "$" + Util.hex((short) target);
+
             case RLL:
             case PER:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                target = (address[0] + (short)word) & 0xFFFF;
-                return "$" + Util.hex((short)target);
-                
+                target = (address[0] + (short) word) & 0xFFFF;
+                return "$" + Util.hex((short) target);
+
             case DIR:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "$" + Util.hex((byte)op1);
-                
+                return "$" + Util.hex((byte) op1);
+
             case DIX:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "$" + Util.hex((byte)op1) + ",X";
-                
+                return "$" + Util.hex((byte) op1) + ",X";
+
             case DIY:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "$" + Util.hex((byte)op1) + ",Y";
-                
+                return "$" + Util.hex((byte) op1) + ",Y";
+
             case IND:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "($" + Util.hex((byte)op1) + ")";
-                
+                return "($" + Util.hex((byte) op1) + ")";
+
             case IDX:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "($" + Util.hex((byte)op1) + ",X)";
-                
+                return "($" + Util.hex((byte) op1) + ",X)";
+
             case IDY:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "($" + Util.hex((byte)op1) + "),Y";
-                
+                return "($" + Util.hex((byte) op1) + "),Y";
+
             case IDL:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "[$" + Util.hex((byte)op1) + "]";
-                
+                return "[$" + Util.hex((byte) op1) + "]";
+
             case ILY:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "[$" + Util.hex((byte)op1) + "],Y";
-                
+                return "[$" + Util.hex((byte) op1) + "],Y";
+
             case ABS:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                return "$" + Util.hex((short)word);
-                
+                return "$" + Util.hex((short) word);
+
             case ABX:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                return "$" + Util.hex((short)word) + ",X";
-                
+                return "$" + Util.hex((short) word) + ",X";
+
             case ABY:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                return "$" + Util.hex((short)word) + ",Y";
-                
+                return "$" + Util.hex((short) word) + ",Y";
+
             case ABL:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op3 = memory.readByte(nextAddress(address), config) & 0xFF;
                 longAddr = op1 | (op2 << 8) | (op3 << 16);
-                return "$" + String.format("%02X", op3) + Util.hex((short)(longAddr & 0xFFFF));
-                
+                return "$" + String.format("%02X", op3) + Util.hex((short) (longAddr & 0xFFFF));
+
             case ALX:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op3 = memory.readByte(nextAddress(address), config) & 0xFF;
                 longAddr = op1 | (op2 << 8) | (op3 << 16);
-                return "$" + String.format("%02X", op3) + Util.hex((short)(longAddr & 0xFFFF)) + ",X";
-                
+                return "$"
+                        + String.format("%02X", op3)
+                        + Util.hex((short) (longAddr & 0xFFFF))
+                        + ",X";
+
             case IAB:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                return "($" + Util.hex((short)word) + ")";
-                
+                return "($" + Util.hex((short) word) + ")";
+
             case IAX:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                return "($" + Util.hex((short)word) + ",X)";
-                
+                return "($" + Util.hex((short) word) + ",X)";
+
             case IAL:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                return "[$" + Util.hex((short)word) + "]";
-                
+                return "[$" + Util.hex((short) word) + "]";
+
             case STK:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "$" + Util.hex((byte)op1) + ",S";
-                
+                return "$" + Util.hex((byte) op1) + ",S";
+
             case SKY:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "($" + Util.hex((byte)op1) + ",S),Y";
-                
+                return "($" + Util.hex((byte) op1) + ",S),Y";
+
             case BLK:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "$" + Util.hex((byte)op2) + ",$" + Util.hex((byte)op1);
-                
+                return "$" + Util.hex((byte) op2) + ",$" + Util.hex((byte) op1);
+
             case PEI:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
-                return "($" + Util.hex((byte)op1) + ")";
-                
+                return "($" + Util.hex((byte) op1) + ")";
+
             case PEA:
                 op1 = memory.readByte(nextAddress(address), config) & 0xFF;
                 op2 = memory.readByte(nextAddress(address), config) & 0xFF;
                 word = op1 | (op2 << 8);
-                return "$" + Util.hex((short)word);
-                
+                return "$" + Util.hex((short) word);
+
             default:
                 return "???";
         }
     }
-    
+
     public int getInstructionLength(int opcode) {
         int mode = MODES[opcode & 0xFF];
         return getInstructionLengthForMode(mode);
     }
-    
+
     protected int getInstructionLengthForMode(int mode) {
         switch (mode) {
             case IMP:
@@ -389,7 +398,7 @@ public class Diss65816 extends Disassembler {
                 return 1;
         }
     }
-    
+
     public String getMnemonic(int opcode) {
         return MNEMONICS[opcode & 0xFF];
     }

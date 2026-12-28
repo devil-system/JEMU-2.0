@@ -1,10 +1,18 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Models MOS 6526 CIA ports, timer state machines and interrupt logic.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.io;
 
 import jemu.core.device.*;
 
-/**
- * MOS 6526 CIA - Complete implementation with proper timer state machine.
- */
+/** MOS 6526 CIA - Complete implementation with proper timer state machine. */
 public class M6526 extends Device {
 
     // Port constants
@@ -47,10 +55,7 @@ public class M6526 extends Device {
     protected static final int T_COUNT_STOP = 6;
 
     // I/O Ports
-    protected IOPort[] ports = new IOPort[]{
-        new IOPort(IOPort.READ),
-        new IOPort(IOPort.READ)
-    };
+    protected IOPort[] ports = new IOPort[] {new IOPort(IOPort.READ), new IOPort(IOPort.READ)};
 
     // Timer A
     protected int timerA;
@@ -87,9 +92,9 @@ public class M6526 extends Device {
     protected int serialBitsRemaining;
 
     // Interrupt Control
-    protected int icrData;      // Interrupt status flags
-    protected int icrMask;      // Interrupt enable mask
-    protected boolean irqNext;  // Trigger IRQ on next cycle
+    protected int icrData; // Interrupt status flags
+    protected int icrMask; // Interrupt enable mask
+    protected boolean irqNext; // Trigger IRQ on next cycle
 
     // Interrupt device
     protected Device interruptDevice;
@@ -171,58 +176,58 @@ public class M6526 extends Device {
     // ========================================================================
     public int readPort(int port) {
         switch (port & 0x0F) {
-            case 0x00:  // PRA - Port A Data
+            case 0x00: // PRA - Port A Data
                 return ports[PORT_A].read();
 
-            case 0x01:  // PRB - Port B Data (with timer output overlay)
+            case 0x01: // PRB - Port B Data (with timer output overlay)
                 return readPRB();
 
-            case 0x02:  // DDRA - Data Direction Register A
+            case 0x02: // DDRA - Data Direction Register A
                 return ports[PORT_A].getPortMode();
 
-            case 0x03:  // DDRB - Data Direction Register B
+            case 0x03: // DDRB - Data Direction Register B
                 return ports[PORT_B].getPortMode();
 
-            case 0x04:  // TIMALO - Timer A Low
+            case 0x04: // TIMALO - Timer A Low
                 return timerA & 0xFF;
 
-            case 0x05:  // TIMAHI - Timer A High
+            case 0x05: // TIMAHI - Timer A High
                 return (timerA >> 8) & 0xFF;
 
-            case 0x06:  // TIMBLO - Timer B Low
+            case 0x06: // TIMBLO - Timer B Low
                 return timerB & 0xFF;
 
-            case 0x07:  // TIMBHI - Timer B High
+            case 0x07: // TIMBHI - Timer B High
                 return (timerB >> 8) & 0xFF;
 
-            case 0x08:  // TOD 10ths
+            case 0x08: // TOD 10ths
                 int result = getTODValue() & 0x0F;
-                todLatched = false;  // Release latch
+                todLatched = false; // Release latch
                 return result;
 
-            case 0x09:  // TOD Seconds
+            case 0x09: // TOD Seconds
                 return (getTODValue() >> 8) & 0x7F;
 
-            case 0x0A:  // TOD Minutes
+            case 0x0A: // TOD Minutes
                 return (getTODValue() >> 16) & 0x7F;
 
-            case 0x0B:  // TOD Hours (latches TOD)
+            case 0x0B: // TOD Hours (latches TOD)
                 if (!todLatched) {
                     todLatch = tod;
                     todLatched = true;
                 }
                 return (todLatch >> 24) & 0x9F;
 
-            case 0x0C:  // SDR - Serial Data Register
+            case 0x0C: // SDR - Serial Data Register
                 return sdr;
 
-            case 0x0D:  // ICR - Interrupt Control Register (read clears)
+            case 0x0D: // ICR - Interrupt Control Register (read clears)
                 return readICR();
 
-            case 0x0E:  // CRA - Control Register A
+            case 0x0E: // CRA - Control Register A
                 return cra;
 
-            case 0x0F:  // CRB - Control Register B
+            case 0x0F: // CRB - Control Register B
                 return crb;
 
             default:
@@ -230,15 +235,13 @@ public class M6526 extends Device {
         }
     }
 
-    /**
-     * Read Port B with timer output overlay on PB6/PB7.
-     */
+    /** Read Port B with timer output overlay on PB6/PB7. */
     protected int readPRB() {
         int data = ports[PORT_B].read();
 
         // Timer A output on PB6
         if ((cra & CR_PBON) != 0) {
-            data &= 0xBF;  // Clear bit 6
+            data &= 0xBF; // Clear bit 6
             if ((cra & CR_OUTMODE) != 0) {
                 // Toggle mode
                 if (flipflopA) {
@@ -254,7 +257,7 @@ public class M6526 extends Device {
 
         // Timer B output on PB7
         if ((crb & CR_PBON) != 0) {
-            data &= 0x7F;  // Clear bit 7
+            data &= 0x7F; // Clear bit 7
             if ((crb & CR_OUTMODE) != 0) {
                 // Toggle mode
                 if (flipflopB) {
@@ -271,16 +274,12 @@ public class M6526 extends Device {
         return data;
     }
 
-    /**
-     * Get TOD value (latched or current).
-     */
+    /** Get TOD value (latched or current). */
     protected int getTODValue() {
         return todLatched ? todLatch : tod;
     }
 
-    /**
-     * Read ICR and clear interrupt flags.
-     */
+    /** Read ICR and clear interrupt flags. */
     protected int readICR() {
         int result = icrData;
         icrData = 0;
@@ -292,8 +291,7 @@ public class M6526 extends Device {
         }
 
         if (debugEnabled) {
-            System.out.println("CIA: ICR read, returning $"
-                    + String.format("%02X", result));
+            System.out.println("CIA: ICR read, returning $" + String.format("%02X", result));
         }
 
         return result;
@@ -306,27 +304,27 @@ public class M6526 extends Device {
         value &= 0xFF;
 
         switch (port & 0x0F) {
-            case 0x00:  // PRA - Port A Data
+            case 0x00: // PRA - Port A Data
                 ports[PORT_A].write(value);
                 break;
 
-            case 0x01:  // PRB - Port B Data
+            case 0x01: // PRB - Port B Data
                 ports[PORT_B].write(value);
                 break;
 
-            case 0x02:  // DDRA - Data Direction Register A
+            case 0x02: // DDRA - Data Direction Register A
                 ports[PORT_A].setPortMode(value);
                 break;
 
-            case 0x03:  // DDRB - Data Direction Register B
+            case 0x03: // DDRB - Data Direction Register B
                 ports[PORT_B].setPortMode(value);
                 break;
 
-            case 0x04:  // TIMALO - Timer A Latch Low
+            case 0x04: // TIMALO - Timer A Latch Low
                 latchA = (latchA & 0xFF00) | value;
                 break;
 
-            case 0x05:  // TIMAHI - Timer A Latch High
+            case 0x05: // TIMAHI - Timer A Latch High
                 latchA = (latchA & 0x00FF) | (value << 8);
                 // If timer stopped, load immediately
                 if (stateA == T_STOP) {
@@ -334,11 +332,11 @@ public class M6526 extends Device {
                 }
                 break;
 
-            case 0x06:  // TIMBLO - Timer B Latch Low
+            case 0x06: // TIMBLO - Timer B Latch Low
                 latchB = (latchB & 0xFF00) | value;
                 break;
 
-            case 0x07:  // TIMBHI - Timer B Latch High
+            case 0x07: // TIMBHI - Timer B Latch High
                 latchB = (latchB & 0x00FF) | (value << 8);
                 // If timer stopped, load immediately
                 if (stateB == T_STOP) {
@@ -346,37 +344,37 @@ public class M6526 extends Device {
                 }
                 break;
 
-            case 0x08:  // TOD 10ths / Alarm 10ths
+            case 0x08: // TOD 10ths / Alarm 10ths
                 writeTOD10ths(value);
                 break;
 
-            case 0x09:  // TOD Seconds / Alarm Seconds
+            case 0x09: // TOD Seconds / Alarm Seconds
                 writeTODSeconds(value);
                 break;
 
-            case 0x0A:  // TOD Minutes / Alarm Minutes
+            case 0x0A: // TOD Minutes / Alarm Minutes
                 writeTODMinutes(value);
                 break;
 
-            case 0x0B:  // TOD Hours / Alarm Hours
+            case 0x0B: // TOD Hours / Alarm Hours
                 writeTODHours(value);
                 break;
 
-            case 0x0C:  // SDR - Serial Data Register
+            case 0x0C: // SDR - Serial Data Register
                 sdr = value;
                 serialBitsRemaining = 8;
                 onSerialDataWrite(value);
                 break;
 
-            case 0x0D:  // ICR - Interrupt Control Register
+            case 0x0D: // ICR - Interrupt Control Register
                 writeICR(value);
                 break;
 
-            case 0x0E:  // CRA - Control Register A
+            case 0x0E: // CRA - Control Register A
                 pendingCRA = value;
                 break;
 
-            case 0x0F:  // CRB - Control Register B
+            case 0x0F: // CRB - Control Register B
                 pendingCRB = value;
                 break;
         }
@@ -429,7 +427,7 @@ public class M6526 extends Device {
             alarm = (alarm & 0x00FFFFFF) | ((hours | pm) << 24);
         } else {
             tod = (tod & 0x00FFFFFF) | ((hours | pm) << 24);
-            todStopped = true;  // Stop counting until 10ths written
+            todStopped = true; // Stop counting until 10ths written
         }
         checkAlarm();
     }
@@ -443,8 +441,10 @@ public class M6526 extends Device {
             icrMask |= (value & 0x1F);
 
             if (flagDebug && (value & INT_FLAG) != 0) {
-                System.out.println("CIA: FLAG interrupt ENABLED (mask=$"
-                        + String.format("%02X", icrMask) + ")");
+                System.out.println(
+                        "CIA: FLAG interrupt ENABLED (mask=$"
+                                + String.format("%02X", icrMask)
+                                + ")");
             }
 
             // Check for pending interrupts
@@ -456,8 +456,10 @@ public class M6526 extends Device {
             icrMask &= ~value;
 
             if (flagDebug && (value & INT_FLAG) != 0) {
-                System.out.println("CIA: FLAG interrupt DISABLED (mask=$"
-                        + String.format("%02X", icrMask) + ")");
+                System.out.println(
+                        "CIA: FLAG interrupt DISABLED (mask=$"
+                                + String.format("%02X", icrMask)
+                                + ")");
             }
         }
     }
@@ -465,18 +467,20 @@ public class M6526 extends Device {
     // ========================================================================
     // Interrupt Handling
     // ========================================================================
-    /**
-     * Set interrupt flag and trigger IRQ if enabled.
-     */
+    /** Set interrupt flag and trigger IRQ if enabled. */
     public void setInterrupt(int flag) {
         icrData |= flag;
 
         if (flagDebug && (flag & INT_FLAG) != 0) {
             flagInterruptCount++;
             if (flagInterruptCount <= 50 || flagInterruptCount % 1000 == 0) {
-                System.out.println("CIA FLAG #" + flagInterruptCount
-                        + ": icr=$" + String.format("%02X", icrData)
-                        + " mask=$" + String.format("%02X", icrMask));
+                System.out.println(
+                        "CIA FLAG #"
+                                + flagInterruptCount
+                                + ": icr=$"
+                                + String.format("%02X", icrData)
+                                + " mask=$"
+                                + String.format("%02X", icrMask));
             }
         }
 
@@ -485,9 +489,7 @@ public class M6526 extends Device {
         }
     }
 
-    /**
-     * Trigger the actual interrupt.
-     */
+    /** Trigger the actual interrupt. */
     protected void triggerInterrupt() {
         icrData |= INT_ANY;
         if (interruptDevice != null) {
@@ -495,9 +497,7 @@ public class M6526 extends Device {
         }
     }
 
-    /**
-     * Check and trigger alarm interrupt.
-     */
+    /** Check and trigger alarm interrupt. */
     protected void checkAlarm() {
         if (!todStopped && tod == alarm) {
             setInterrupt(INT_ALARM);
@@ -507,9 +507,7 @@ public class M6526 extends Device {
     // ========================================================================
     // Main Cycle - Timer State Machine
     // ========================================================================
-    /**
-     * Execute one CIA cycle. Call this every PHI2 clock.
-     */
+    /** Execute one CIA cycle. Call this every PHI2 clock. */
     public void cycle() {
         cycles++;
 
@@ -830,8 +828,7 @@ public class M6526 extends Device {
     // TOD Clock
     // ========================================================================
     /**
-     * Call this at 60Hz (NTSC) or 50Hz (PAL) rate. Or use todCycle() for
-     * cycle-accurate counting.
+     * Call this at 60Hz (NTSC) or 50Hz (PAL) rate. Or use todCycle() for cycle-accurate counting.
      */
     public void todTick() {
         if (todStopped) {
@@ -847,8 +844,8 @@ public class M6526 extends Device {
     }
 
     /**
-     * Cycle-accurate TOD update. Call every PHI2 cycle. Divides by 6 (50Hz
-     * mode) or 5 (60Hz mode) to get 10ths of seconds.
+     * Cycle-accurate TOD update. Call every PHI2 cycle. Divides by 6 (50Hz mode) or 5 (60Hz mode)
+     * to get 10ths of seconds.
      */
     public void todCycle() {
         if (todStopped) {
@@ -858,7 +855,7 @@ public class M6526 extends Device {
         int divisor = (cra & CRA_TODIN) != 0 ? 5 : 6;
 
         if (todCounter == 0) {
-            todCounter = (1000000 / 10) / divisor;  // Approx cycles per 0.1s
+            todCounter = (1000000 / 10) / divisor; // Approx cycles per 0.1s
             incrementTOD();
             checkAlarm();
         } else {
@@ -866,9 +863,7 @@ public class M6526 extends Device {
         }
     }
 
-    /**
-     * Increment TOD by one tenth of a second.
-     */
+    /** Increment TOD by one tenth of a second. */
     protected void incrementTOD() {
         // 10ths (0-9)
         int tenths = (tod & 0x0F) + 1;
@@ -903,17 +898,15 @@ public class M6526 extends Device {
 
         hours = incrementBCD(hours);
         if (hours == 0x12) {
-            pm ^= 0x80;  // Toggle AM/PM at 12
+            pm ^= 0x80; // Toggle AM/PM at 12
         } else if (hours == 0x13) {
-            hours = 0x01;  // Wrap from 12 to 1
+            hours = 0x01; // Wrap from 12 to 1
         }
 
         tod = (tod & 0x00FFFFFF) | ((hours | pm) << 24);
     }
 
-    /**
-     * Increment a BCD value.
-     */
+    /** Increment a BCD value. */
     protected int incrementBCD(int value) {
         value++;
         if ((value & 0x0F) > 0x09) {
@@ -925,9 +918,7 @@ public class M6526 extends Device {
     // ========================================================================
     // FLAG Pin (directly triggers INT_FLAG)
     // ========================================================================
-    /**
-     * Trigger FLAG interrupt (active low edge on FLAG pin).
-     */
+    /** Trigger FLAG interrupt (active low edge on FLAG pin). */
     public void triggerFlag() {
         setInterrupt(INT_FLAG);
     }
@@ -935,22 +926,17 @@ public class M6526 extends Device {
     // ========================================================================
     // CNT Pin for external counting
     // ========================================================================
-    /**
-     * External CNT pin pulse (for Timer A in CNT mode).
-     */
+    /** External CNT pin pulse (for Timer A in CNT mode). */
     public void pulseCountA() {
         if (!countCyclesA && stateA == T_COUNT) {
             countTimerA();
         }
     }
 
-    /**
-     * External CNT pin pulse (for Timer B in CNT mode).
-     */
+    /** External CNT pin pulse (for Timer B in CNT mode). */
     public void pulseCountB() {
         int inmode = crb & CRB_INMODE_MASK;
-        if ((inmode == CRB_INMODE_CNT || inmode == CRB_INMODE_TACNT)
-                && stateB == T_COUNT) {
+        if ((inmode == CRB_INMODE_CNT || inmode == CRB_INMODE_TACNT) && stateB == T_COUNT) {
             countTimerB();
         }
     }
@@ -1077,13 +1063,19 @@ public class M6526 extends Device {
     }
 
     public void setTimeOfDay(byte hours, byte minutes, byte seconds, byte tenths) {
-        tod = ((hours & 0x9F) << 24) | ((minutes & 0x7F) << 16)
-                | ((seconds & 0x7F) << 8) | (tenths & 0x0F);
+        tod =
+                ((hours & 0x9F) << 24)
+                        | ((minutes & 0x7F) << 16)
+                        | ((seconds & 0x7F) << 8)
+                        | (tenths & 0x0F);
     }
 
     public void setAlarm(byte hours, byte minutes, byte seconds, byte tenths) {
-        alarm = ((hours & 0x9F) << 24) | ((minutes & 0x7F) << 16)
-                | ((seconds & 0x7F) << 8) | (tenths & 0x0F);
+        alarm =
+                ((hours & 0x9F) << 24)
+                        | ((minutes & 0x7F) << 16)
+                        | ((seconds & 0x7F) << 8)
+                        | (tenths & 0x0F);
     }
 
     public void setEnabledInterrupts(int value) {
@@ -1136,37 +1128,27 @@ public class M6526 extends Device {
         return getStateString(stateB);
     }
 
-    /**
-     * Get flipflop A state (for PB6 output)
-     */
+    /** Get flipflop A state (for PB6 output) */
     public boolean getFlipflopA() {
         return flipflopA;
     }
 
-    /**
-     * Get flipflop B state (for PB7 output)
-     */
+    /** Get flipflop B state (for PB7 output) */
     public boolean getFlipflopB() {
         return flipflopB;
     }
 
-    /**
-     * Get underflow A state (for PB6 pulse output)
-     */
+    /** Get underflow A state (for PB6 pulse output) */
     public boolean getUnderflowA() {
         return underflowA;
     }
 
-    /**
-     * Get underflow B state (for PB7 pulse output)
-     */
+    /** Get underflow B state (for PB7 pulse output) */
     public boolean getUnderflowB() {
         return underflowB;
     }
 
-    /**
-     * Get Port A output register value
-     */
+    /** Get Port A output register value */
     public int getPortAOutput() {
         return ports[PORT_A].getOutput();
     }
@@ -1181,12 +1163,9 @@ public class M6526 extends Device {
         setInterrupt(INT_SERIAL);
     }
 
-    protected void onSerialDataWrite(int value) {
-    }
+    protected void onSerialDataWrite(int value) {}
 
-    /**
-     * Get Port A DDR
-     */
+    /** Get Port A DDR */
     public int getPortADDR() {
         return ports[PORT_A].getPortMode();
     }

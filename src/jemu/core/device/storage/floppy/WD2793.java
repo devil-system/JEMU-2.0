@@ -1,10 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      WD2793 Floppy Disk Controller emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.storage.floppy;
 
 import jemu.core.device.Device;
 
 /**
- * WD2793 Floppy Disk Controller emulation.
- * Provides direct FDC register access AND high-level sector API.
+ * WD2793 Floppy Disk Controller emulation. Provides direct FDC register access AND high-level
+ * sector API.
  */
 public class WD2793 extends Device {
 
@@ -18,18 +28,18 @@ public class WD2793 extends Device {
     protected static final int STEP_RATE_30MS = 30 * TICKS_PER_MS;
     protected static final int HEAD_SETTLE = 10 * TICKS_PER_MS;
 
-    protected static final int STATUS_NOT_READY    = 0x80;
+    protected static final int STATUS_NOT_READY = 0x80;
     protected static final int STATUS_WRITE_PROTECT = 0x40;
-    protected static final int STATUS_HEAD_LOADED  = 0x20;
-    protected static final int STATUS_RNF          = 0x10;
-    protected static final int STATUS_CRC_ERROR    = 0x08;
-    protected static final int STATUS_TRACK_00     = 0x04;
-    protected static final int STATUS_LOST_DATA    = 0x04;
-    protected static final int STATUS_INDEX        = 0x02;
-    protected static final int STATUS_DRQ          = 0x02;
-    protected static final int STATUS_BUSY         = 0x01;
+    protected static final int STATUS_HEAD_LOADED = 0x20;
+    protected static final int STATUS_RNF = 0x10;
+    protected static final int STATUS_CRC_ERROR = 0x08;
+    protected static final int STATUS_TRACK_00 = 0x04;
+    protected static final int STATUS_LOST_DATA = 0x04;
+    protected static final int STATUS_INDEX = 0x02;
+    protected static final int STATUS_DRQ = 0x02;
+    protected static final int STATUS_BUSY = 0x01;
 
-    protected static final int STATE_IDLE    = 0;
+    protected static final int STATE_IDLE = 0;
     protected static final int STATE_SEEKING = 1;
     protected static final int STATE_READING = 2;
     protected static final int STATE_WRITING = 3;
@@ -97,10 +107,21 @@ public class WD2793 extends Device {
         if (drive != null) drive.setHead(selectedSide);
     }
 
-    public int getDriveControl() { return driveControlReg; }
-    public boolean isBusy() { return (statusReg & STATUS_BUSY) != 0; }
-    public boolean isDataRequestActive() { return drqActive; }
-    public void setDebug(boolean debug) { this.debug = debug; }
+    public int getDriveControl() {
+        return driveControlReg;
+    }
+
+    public boolean isBusy() {
+        return (statusReg & STATUS_BUSY) != 0;
+    }
+
+    public boolean isDataRequestActive() {
+        return drqActive;
+    }
+
+    public void setDebug(boolean debug) {
+        this.debug = debug;
+    }
 
     // ========================================================================
     // Port I/O
@@ -108,23 +129,39 @@ public class WD2793 extends Device {
 
     public int readPort(int port) {
         switch (port & 7) {
-            case 0: return readStatus();
-            case 1: return trackReg & 0xFF;
-            case 2: return sectorReg & 0xFF;
-            case 3: return readData();
-            case 4: return driveControlReg & 0xFF;
-            default: return 0xFF;
+            case 0:
+                return readStatus();
+            case 1:
+                return trackReg & 0xFF;
+            case 2:
+                return sectorReg & 0xFF;
+            case 3:
+                return readData();
+            case 4:
+                return driveControlReg & 0xFF;
+            default:
+                return 0xFF;
         }
     }
 
     public void writePort(int port, int value) {
         value &= 0xFF;
         switch (port & 7) {
-            case 0: writeCommand(value); break;
-            case 1: if ((statusReg & STATUS_BUSY) == 0) trackReg = value; break;
-            case 2: if ((statusReg & STATUS_BUSY) == 0) sectorReg = value; break;
-            case 3: writeData(value); break;
-            case 4: setDriveControl(value); break;
+            case 0:
+                writeCommand(value);
+                break;
+            case 1:
+                if ((statusReg & STATUS_BUSY) == 0) trackReg = value;
+                break;
+            case 2:
+                if ((statusReg & STATUS_BUSY) == 0) sectorReg = value;
+                break;
+            case 3:
+                writeData(value);
+                break;
+            case 4:
+                setDriveControl(value);
+                break;
         }
     }
 
@@ -153,7 +190,10 @@ public class WD2793 extends Device {
 
     protected void writeCommand(int cmd) {
         commandReg = cmd;
-        if ((cmd & 0xF0) == 0xD0) { forceInterrupt(cmd); return; }
+        if ((cmd & 0xF0) == 0xD0) {
+            forceInterrupt(cmd);
+            return;
+        }
         if ((statusReg & STATUS_BUSY) != 0) return;
 
         statusReg = STATUS_BUSY;
@@ -170,11 +210,28 @@ public class WD2793 extends Device {
         stepRate = stepRates[cmd & 0x03];
         int targetTrack = currentTrack;
         switch (cmd & 0xF0) {
-            case 0x00: targetTrack = 0; trackReg = 0; currentTrack = 0; break;
-            case 0x10: targetTrack = dataReg; break;
-            case 0x20: case 0x30: targetTrack = currentTrack + stepDirection; break;
-            case 0x40: case 0x50: stepDirection = 1; targetTrack = currentTrack + 1; break;
-            case 0x60: case 0x70: stepDirection = -1; targetTrack = currentTrack - 1; break;
+            case 0x00:
+                targetTrack = 0;
+                trackReg = 0;
+                currentTrack = 0;
+                break;
+            case 0x10:
+                targetTrack = dataReg;
+                break;
+            case 0x20:
+            case 0x30:
+                targetTrack = currentTrack + stepDirection;
+                break;
+            case 0x40:
+            case 0x50:
+                stepDirection = 1;
+                targetTrack = currentTrack + 1;
+                break;
+            case 0x60:
+            case 0x70:
+                stepDirection = -1;
+                targetTrack = currentTrack - 1;
+                break;
         }
         if (targetTrack < 0) targetTrack = 0;
         if (targetTrack > 85) targetTrack = 85;
@@ -189,7 +246,10 @@ public class WD2793 extends Device {
             trackReg = currentTrack;
 
         Drive drive = getSelectedDrive();
-        if (drive != null) { drive.setCylinder(currentTrack); drive.setActive(true); }
+        if (drive != null) {
+            drive.setCylinder(currentTrack);
+            drive.setActive(true);
+        }
         state = STATE_SEEKING;
         tickCount = seekTime;
     }
@@ -211,16 +271,26 @@ public class WD2793 extends Device {
 
     protected void startSectorTransfer() {
         Drive drive = getSelectedDrive();
-        if (drive == null) { statusReg |= STATUS_RNF; finishCommand(); return; }
+        if (drive == null) {
+            statusReg |= STATUS_RNF;
+            finishCommand();
+            return;
+        }
         if (isWriteOperation) {
             sectorBuffer = new byte[512];
-            bufferIndex = 0; bufferSize = 512;
+            bufferIndex = 0;
+            bufferSize = 512;
             state = STATE_WRITING;
             drqActive = true;
         } else {
             sectorBuffer = drive.getSector(trackReg, selectedSide, sectorReg, 2);
-            if (sectorBuffer == null) { statusReg |= STATUS_RNF; finishCommand(); return; }
-            bufferIndex = 0; bufferSize = sectorBuffer.length;
+            if (sectorBuffer == null) {
+                statusReg |= STATUS_RNF;
+                finishCommand();
+                return;
+            }
+            bufferIndex = 0;
+            bufferSize = sectorBuffer.length;
             state = STATE_READING;
             dataReg = sectorBuffer[bufferIndex++] & 0xFF;
             drqActive = true;
@@ -246,9 +316,8 @@ public class WD2793 extends Device {
                     return;
                 }
                 // C, H, R, N and two CRC bytes. The BIOS relies on CHRN.
-                sectorBuffer = new byte[] {
-                    (byte) id[0], (byte) id[1], (byte) id[2], (byte) id[3], 0, 0
-                };
+                sectorBuffer =
+                        new byte[] {(byte) id[0], (byte) id[1], (byte) id[2], (byte) id[3], 0, 0};
                 sectorReg = id[0] & 0xFF;
                 bufferIndex = 0;
                 bufferSize = sectorBuffer.length;
@@ -263,9 +332,13 @@ public class WD2793 extends Device {
                 break;
         }
     }
+
     protected void forceInterrupt(int cmd) {
-        state = STATE_IDLE; statusReg &= ~STATUS_BUSY;
-        drqActive = false; drqDelayCount = 0; tickCount = 0;
+        state = STATE_IDLE;
+        statusReg &= ~STATUS_BUSY;
+        drqActive = false;
+        drqDelayCount = 0;
+        tickCount = 0;
     }
 
     protected int readData() {
@@ -276,8 +349,10 @@ public class WD2793 extends Device {
                 dataReg = sectorBuffer[bufferIndex++] & 0xFF;
                 drqDelayCount = DRQ_DELAY_TICKS;
             } else {
-                if (multiSector) { sectorReg++; startSectorTransfer(); }
-                else finishCommand();
+                if (multiSector) {
+                    sectorReg++;
+                    startSectorTransfer();
+                } else finishCommand();
             }
         }
         return result & 0xFF;
@@ -291,8 +366,10 @@ public class WD2793 extends Device {
                 sectorBuffer[bufferIndex++] = (byte) value;
                 if (bufferIndex >= bufferSize) {
                     writeSectorToDisk();
-                    if (multiSector) { sectorReg++; startSectorTransfer(); }
-                    else finishCommand();
+                    if (multiSector) {
+                        sectorReg++;
+                        startSectorTransfer();
+                    } else finishCommand();
                 } else {
                     drqDelayCount = DRQ_DELAY_TICKS;
                 }
@@ -308,8 +385,10 @@ public class WD2793 extends Device {
 
     protected void finishCommand() {
         statusReg &= ~STATUS_BUSY;
-        drqActive = false; drqDelayCount = 0;
-        state = STATE_IDLE; tickCount = 0;
+        drqActive = false;
+        drqDelayCount = 0;
+        state = STATE_IDLE;
+        tickCount = 0;
     }
 
     @Override
@@ -328,12 +407,25 @@ public class WD2793 extends Device {
 
     @Override
     public void reset() {
-        statusReg = 0; commandReg = 0; trackReg = 0; sectorReg = 1; dataReg = 0;
-        state = STATE_IDLE; tickCount = 0; cycleCounter = 0;
-        currentTrack = 0; stepDirection = 1;
-        bufferIndex = 0; bufferSize = 0; sectorBuffer = null;
-        drqActive = false; drqDelayCount = 0;
-        motorOn = false; selectedDrive = 0; selectedSide = 0; driveControlReg = 0;
+        statusReg = 0;
+        commandReg = 0;
+        trackReg = 0;
+        sectorReg = 1;
+        dataReg = 0;
+        state = STATE_IDLE;
+        tickCount = 0;
+        cycleCounter = 0;
+        currentTrack = 0;
+        stepDirection = 1;
+        bufferIndex = 0;
+        bufferSize = 0;
+        sectorBuffer = null;
+        drqActive = false;
+        drqDelayCount = 0;
+        motorOn = false;
+        selectedDrive = 0;
+        selectedSide = 0;
+        driveControlReg = 0;
         for (int i = 0; i < 4; i++) {
             if (drives[i] != null) {
                 drives[i].setActive(false);
@@ -361,9 +453,7 @@ public class WD2793 extends Device {
         return drives[driveNum].getDisc(0);
     }
 
-    /**
-     * Convert LBA to CHS using actual disk geometry.
-     */
+    /** Convert LBA to CHS using actual disk geometry. */
     protected int[] lbaToCHS(int driveNum, int logicalSector) {
         DiscImage disc = getDiscImage(driveNum);
         if (disc == null) return null;
@@ -378,7 +468,7 @@ public class WD2793 extends Device {
         int head = rem / spt;
         int sector = (rem % spt) + 1;
 
-        return new int[]{track, head, sector};
+        return new int[] {track, head, sector};
     }
 
     public byte[] readSectorsLBA(int driveNum, int logicalSector, int count) {
@@ -396,8 +486,7 @@ public class WD2793 extends Device {
 
             // The high-level Disk-BIOS path addresses logical sectors and must
             // not depend on the WD2793's current mechanical head position.
-            byte[] data = disc.readSector(chs[0], chs[1],
-                    chs[0], chs[1], chs[2], 2);
+            byte[] data = disc.readSector(chs[0], chs[1], chs[0], chs[1], chs[2], 2);
             if (data == null) return null;
 
             int len = Math.min(data.length, 512);
@@ -423,8 +512,7 @@ public class WD2793 extends Device {
             int copyLen = Math.min(512, data.length - srcOff);
             if (copyLen > 0) System.arraycopy(data, srcOff, sectorData, 0, copyLen);
 
-            disc.writeSector(chs[0], chs[1], chs[0], chs[1],
-                    chs[2], 2, sectorData);
+            disc.writeSector(chs[0], chs[1], chs[0], chs[1], chs[2], 2, sectorData);
         }
         return true;
     }

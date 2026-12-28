@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates MSX2 hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx2;
 
 import java.awt.*;
@@ -36,7 +46,6 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     protected boolean hasDiskROM = false;
     protected byte[] kanjiRom = null;
     protected int kanjiAddress1 = 0, kanjiAddress2 = 0x20000;
-
     protected int audioAdd, audioCount = 0, cycleCount = 0;
     protected int vdpCycleAccum = 0;
     protected static final int VDP_CYCLES_PER_CPU = 3;
@@ -56,12 +65,13 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     public static final int EXT_GETDPB = 0xE6;
     public static final int EXT_CHOICE = 0xE0;
     public static final int EXT_DSKFMT = 0xE8;
-    public static final int EXT_MTOFF  = 0xEA;
+    public static final int EXT_MTOFF = 0xEA;
 
     // DPB tables indexed by media descriptor 0xF8-0xFF
     protected static final int[][] MEDIA_TYPE_DPB = {
-        // Each entry: media, sectorSize, dirMask, groupShift, groupMask, 
-        //             firstDirGroup, dirEntries, FATstart, totalGroups(lo,hi), firstGroupSector, ...
+        // Each entry: media, sectorSize, dirMask, groupShift, groupMask,
+        //             firstDirGroup, dirEntries, FATstart, totalGroups(lo,hi), firstGroupSector,
+        // ...
         // F8: SS 80 9sec
         {0xF8, 0x02, 0x0F, 0x04, 0x01, 0x02, 0x01, 0x02, 0x70, 0x00, 0xC2, 0x00, 0x02, 0x00, 0x00},
         // F9: DS 80 9sec (720KB)
@@ -119,8 +129,13 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         setBasePath("msx2");
     }
 
-    public Z80 getZ80() { return z80; }
-    public boolean isPAL() { return vdp != null && vdp.isPAL(); }
+    public Z80 getZ80() {
+        return z80;
+    }
+
+    public boolean isPAL() {
+        return vdp != null && vdp.isPAL();
+    }
 
     public void setPAL(boolean pal) {
         if (vdp != null) vdp.setPAL(pal);
@@ -135,9 +150,27 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         memory.setSize(sizeKB);
     }
 
-    public int getDriveCount(){return hasDiskROM?floppies.length:0;}
-    public boolean hasFloppyController(){return hasDiskROM&&fdc!=null;}
-    public void setDriveCount(int count){if(!hasFloppyController()||count<0||count>2)throw new IllegalArgumentException("MSX supports 0..2 drives");Drive[] next=new Drive[count];for(int i=0;i<2;i++){Drive d=i<count?(i<floppies.length?floppies[i]:new Drive(2)):null;fdc.setDrive(i,d);if(i<count)next[i]=d;}floppies=next;reset();}
+    public int getDriveCount() {
+        return hasDiskROM ? floppies.length : 0;
+    }
+
+    public boolean hasFloppyController() {
+        return hasDiskROM && fdc != null;
+    }
+
+    public void setDriveCount(int count) {
+        if (!hasFloppyController() || count < 0 || count > 2)
+            throw new IllegalArgumentException("MSX supports 0..2 drives");
+        Drive[] next = new Drive[count];
+        for (int i = 0; i < 2; i++) {
+            Drive d = i < count ? (i < floppies.length ? floppies[i] : new Drive(2)) : null;
+            fdc.setDrive(i, d);
+            if (i < count) next[i] = d;
+        }
+        floppies = next;
+        reset();
+    }
+
     public int getRAMSizeKB() {
         return memory.getRAMSizeKB();
     }
@@ -146,34 +179,51 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     public void initialise() {
         memory.setSize(configuredRAMSizeKB);
 
-        byte[] bios = loadROMFile(msx2Plus ? new String[]{
-            "MSX2P_PAL.bios", "MSX2P.ROM", "MSX2P_NTSC.bios"
-        } : new String[]{
-            "MSX2.ROM", "SpanishMsx2Bios.rom",
-            "MSX System v2.1 + MSX BASIC (1986)(Microsoft)(US)[MSX2.ROM].rom"
-        }, 0x8000, "MSX2 BIOS");
+        byte[] bios =
+                loadROMFile(
+                        msx2Plus
+                                ? new String[] {"MSX2P_PAL.bios", "MSX2P.ROM", "MSX2P_NTSC.bios"}
+                                : new String[] {
+                                    "MSX2.ROM",
+                                    "SpanishMsx2Bios.rom",
+                                    "MSX System v2.1 + MSX BASIC (1986)(Microsoft)(US)[MSX2.ROM].rom"
+                                },
+                        0x8000,
+                        "MSX2 BIOS");
         if (bios != null) memory.setBIOS(bios);
 
-        byte[] extRom = loadROMFile(msx2Plus ? new String[]{
-            "MSX2PEXT_PAL.bios", "MSX2PEXT.ROM", "MSX2PEXT_NTSC.bios"
-        } : new String[]{
-            "MSX2EXT_PAL.bios", "MSX2EXT.ROM", "SpanishMsx2ExtendedBios.rom",
-            "MSX2 System Extension v2.1 (19xx)(-)[MSX2EXT.ROM].rom"
-        }, 0x4000, "MSX2 ExtROM");
+        byte[] extRom =
+                loadROMFile(
+                        msx2Plus
+                                ? new String[] {
+                                    "MSX2PEXT_PAL.bios", "MSX2PEXT.ROM", "MSX2PEXT_NTSC.bios"
+                                }
+                                : new String[] {
+                                    "MSX2EXT_PAL.bios",
+                                    "MSX2EXT.ROM",
+                                    "SpanishMsx2ExtendedBios.rom",
+                                    "MSX2 System Extension v2.1 (19xx)(-)[MSX2EXT.ROM].rom"
+                                },
+                        0x4000,
+                        "MSX2 ExtROM");
         if (extRom != null) memory.setExtROM(extRom);
 
-        if(msx2Plus){
-            byte[] logoRom=loadROMFile(new String[]{
-                "KanjiBasic2PLogo_PAL.bios", "MSX2PLOGO.ROM",
-                "KanjiBasic2PLogo_NTSC.bios"
-            },0x8000,"MSX2+ Logo ROM");
-            if(logoRom!=null)memory.setMSX2PlusLogoROM(logoRom);
+        if (msx2Plus) {
+            byte[] logoRom =
+                    loadROMFile(
+                            new String[] {
+                                "KanjiBasic2PLogo_PAL.bios",
+                                "MSX2PLOGO.ROM",
+                                "KanjiBasic2PLogo_NTSC.bios"
+                            },
+                            0x8000,
+                            "MSX2+ Logo ROM");
+            if (logoRom != null) memory.setMSX2PlusLogoROM(logoRom);
             memory.setDiskSubslot(3);
-        }else memory.setDiskSubslot(1);
+        } else memory.setDiskSubslot(1);
 
-        byte[] diskRom = loadROMFile(new String[]{
-            "DISK.ROM", "disk.rom", "FDD.ROM"
-        }, 0x4000, "Disk ROM");
+        byte[] diskRom =
+                loadROMFile(new String[] {"DISK.ROM", "disk.rom", "FDD.ROM"}, 0x4000, "Disk ROM");
         if (diskRom != null) {
             initializeFDC();
             memory.setDiskROM(diskRom);
@@ -181,9 +231,11 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
             patchDiskROM(diskRom);
         }
 
-        kanjiRom = loadROMFile(new String[]{
-            "KANJI.ROM", "KANJI1.ROM", "KANJI12.ROM", "kanji.rom"
-        }, 0x20000, "Kanji ROM");
+        kanjiRom =
+                loadROMFile(
+                        new String[] {"KANJI.ROM", "KANJI1.ROM", "KANJI12.ROM", "kanji.rom"},
+                        0x20000,
+                        "Kanji ROM");
         if (kanjiRom != null && v9990 != null) {
             v9990.setKanjiROM(kanjiRom);
         }
@@ -199,7 +251,8 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
             try {
                 byte[] d = getRom(romPath + name);
                 if (d != null && d.length >= minSize) {
-                    System.out.println("Loaded " + desc + ": " + name + " (" + d.length + " bytes)");
+                    System.out.println(
+                            "Loaded " + desc + ": " + name + " (" + d.length + " bytes)");
                     return d;
                 }
             } catch (Throwable ignored) {
@@ -246,9 +299,13 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
             patchAddressInSlot(targetAddr);
             diskPatchMap.put(targetAddr, extNum);
 
-            System.out.println("DiskROM: Patched 0x" + Integer.toHexString(jumpAddr) +
-                " -> 0x" + Integer.toHexString(targetAddr) +
-                " EXT=0x" + Integer.toHexString(extNum));
+            System.out.println(
+                    "DiskROM: Patched 0x"
+                            + Integer.toHexString(jumpAddr)
+                            + " -> 0x"
+                            + Integer.toHexString(targetAddr)
+                            + " EXT=0x"
+                            + Integer.toHexString(extNum));
         }
     }
 
@@ -288,39 +345,44 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         if (extNum == null) return false;
 
         switch (extNum) {
-            case EXT_DISKIO: handleDSKIO(); return true;
-            case EXT_DSKCHG: handleDSKCHG(); return true;
-            case EXT_GETDPB: handleGETDPB(); return true;
-            case EXT_CHOICE: handleCHOICE(); return true;
-            case EXT_DSKFMT: handleDSKFMT(); return true;
-            case EXT_MTOFF:  handleMTOFF(); return true;
-            default: return false;
+            case EXT_DISKIO:
+                handleDSKIO();
+                return true;
+            case EXT_DSKCHG:
+                handleDSKCHG();
+                return true;
+            case EXT_GETDPB:
+                handleGETDPB();
+                return true;
+            case EXT_CHOICE:
+                handleCHOICE();
+                return true;
+            case EXT_DSKFMT:
+                handleDSKFMT();
+                return true;
+            case EXT_MTOFF:
+                handleMTOFF();
+                return true;
+            default:
+                return false;
         }
     }
 
     /**
      * DSKIO: Read/write sectors
-     * 
-     * Input:
-     *   F.C = set for write, clear for read
-     *   A = drive number (0-based)
-     *   B = number of sectors to transfer
-     *   C = media descriptor byte
-     *   DE = logical sector number (0-based)
-     *   HL = transfer address
      *
-     * Output:
-     *   F.C = clear on success, set on error
-     *   A = error code (if error): 0=write protected, 2=not ready,
-     *       4=data error, 6=seek error, 8=record not found,
-     *       10=write fault, 12=other error
-     *   B = number of sectors remaining (0 on success)
+     * <p>Input: F.C = set for write, clear for read A = drive number (0-based) B = number of
+     * sectors to transfer C = media descriptor byte DE = logical sector number (0-based) HL =
+     * transfer address
      *
-     * CRITICAL: The transfer address (HL) refers to memory in the CALLER's
-     * slot context. During the BIOS call, the disk ROM is mapped in page 1.
-     * But the transfer buffer is typically in RAM. Since we're doing this
-     * at a high level, we need to write directly to RAM, bypassing the
-     * slot system for the data transfer.
+     * <p>Output: F.C = clear on success, set on error A = error code (if error): 0=write protected,
+     * 2=not ready, 4=data error, 6=seek error, 8=record not found, 10=write fault, 12=other error B
+     * = number of sectors remaining (0 on success)
+     *
+     * <p>CRITICAL: The transfer address (HL) refers to memory in the CALLER's slot context. During
+     * the BIOS call, the disk ROM is mapped in page 1. But the transfer buffer is typically in RAM.
+     * Since we're doing this at a high level, we need to write directly to RAM, bypassing the slot
+     * system for the data transfer.
      */
     protected void handleDSKIO() {
         int flags = z80.getF();
@@ -374,10 +436,9 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     }
 
     /**
-     * Read a byte for disk transfer - goes directly to the RAM mapper,
-     * using the current RAM mapper page configuration.
-     * This bypasses the slot system to avoid conflicts with the disk ROM
-     * being mapped in page 1 during the BIOS call.
+     * Read a byte for disk transfer - goes directly to the RAM mapper, using the current RAM mapper
+     * page configuration. This bypasses the slot system to avoid conflicts with the disk ROM being
+     * mapped in page 1 during the BIOS call.
      */
     protected int readTransferByte(int address) {
         // Determine which 16KB page this address falls in
@@ -389,9 +450,7 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         return memory.ramPages8k[ramPage * 2 + page8kIndex][byteOffset] & 0xFF;
     }
 
-    /**
-     * Write a byte for disk transfer - goes directly to the RAM mapper.
-     */
+    /** Write a byte for disk transfer - goes directly to the RAM mapper. */
     protected void writeTransferByte(int address, int value) {
         int page16k = (address >> 14) & 3;
         int ramPage = memory.ramMapper[page16k] & memory.getRAMMask();
@@ -401,9 +460,7 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         memory.ramPages8k[ramPage * 2 + page8kIndex][byteOffset] = (byte) value;
     }
 
-    /**
-     * DSKCHG: Check if disk has changed
-     */
+    /** DSKCHG: Check if disk has changed */
     protected void handleDSKCHG() {
         int flags = z80.getF();
         int driveNum = z80.getA();
@@ -432,9 +489,7 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         z80.setF(flags & ~Z80.FC); // Clear carry = success
     }
 
-    /**
-     * GETDPB: Get Disk Parameter Block
-     */
+    /** GETDPB: Get Disk Parameter Block */
     protected void handleGETDPB() {
         int flags = z80.getF();
         int driveNum = z80.getA();
@@ -461,8 +516,8 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     }
 
     /**
-     * Fill DPB (Disk Parameter Block) in memory.
-     * Writes directly to RAM via the transfer byte mechanism.
+     * Fill DPB (Disk Parameter Block) in memory. Writes directly to RAM via the transfer byte
+     * mechanism.
      */
     protected void fillDPB(int addr, int driveNum, int mediaDesc) {
         int[] dpb = MSXDiskParameterBlock.build(fdc, driveNum, mediaDesc);
@@ -575,7 +630,8 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
                 int[] vdpPix = vdp.getPixels();
                 int[] v9990Pix = v9990.getPixels();
                 if (vdpPix != null && v9990Pix != null) {
-                    System.arraycopy(v9990Pix, 0, vdpPix, 0, Math.min(vdpPix.length, v9990Pix.length));
+                    System.arraycopy(
+                            v9990Pix, 0, vdpPix, 0, Math.min(vdpPix.length, v9990Pix.length));
                 }
             } else {
                 display.setBorderColor(vdp.getBackdropColor());
@@ -613,38 +669,64 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         }
 
         switch (p) {
-            case 0x98: return vdp.readVRAM();
-            case 0x99: return vdp.readStatus();
-            case 0x9A: case 0x9B: return 0xFF;
+            case 0x98:
+                return vdp.readVRAM();
+            case 0x99:
+                return vdp.readStatus();
+            case 0x9A:
+            case 0x9B:
+                return 0xFF;
 
-            case 0xA0: case 0xA1: return 0xFF;
-            case 0xA2: return readPSGData();
-            case 0xA3: return 0xFF;
+            case 0xA0:
+            case 0xA1:
+                return 0xFF;
+            case 0xA2:
+                return readPSGData();
+            case 0xA3:
+                return 0xFF;
 
-            case 0xA8: return memory.pslReg & 0xFF;
-            case 0xA9: return keyboard.readRow(ppiPortC & 0x0F);
-            case 0xAA: return ppiPortC;
-            case 0xAB: return 0xFF;
+            case 0xA8:
+                return memory.pslReg & 0xFF;
+            case 0xA9:
+                return keyboard.readRow(ppiPortC & 0x0F);
+            case 0xAA:
+                return ppiPortC;
+            case 0xAB:
+                return 0xFF;
 
-            case 0x90: return 0xFD;
+            case 0x90:
+                return 0xFD;
 
-            case 0xB5: return rtc.readRegister();
+            case 0xB5:
+                return rtc.readRegister();
 
-            case 0xD9: {
-                int res = (kanjiRom != null && kanjiAddress1 < kanjiRom.length) ? (kanjiRom[kanjiAddress1] & 0xFF) : 0xFF;
-                kanjiAddress1 = (kanjiAddress1 & 0x1FFE0) | ((kanjiAddress1 + 1) & 0x1F);
-                return res;
-            }
-            case 0xDB: {
-                int res = (kanjiRom != null && kanjiAddress2 < kanjiRom.length) ? (kanjiRom[kanjiAddress2] & 0xFF) : 0xFF;
-                kanjiAddress2 = (kanjiAddress2 & 0x3FFE0) | ((kanjiAddress2 + 1) & 0x1F);
-                return res;
-            }
+            case 0xD9:
+                {
+                    int res =
+                            (kanjiRom != null && kanjiAddress1 < kanjiRom.length)
+                                    ? (kanjiRom[kanjiAddress1] & 0xFF)
+                                    : 0xFF;
+                    kanjiAddress1 = (kanjiAddress1 & 0x1FFE0) | ((kanjiAddress1 + 1) & 0x1F);
+                    return res;
+                }
+            case 0xDB:
+                {
+                    int res =
+                            (kanjiRom != null && kanjiAddress2 < kanjiRom.length)
+                                    ? (kanjiRom[kanjiAddress2] & 0xFF)
+                                    : 0xFF;
+                    kanjiAddress2 = (kanjiAddress2 & 0x3FFE0) | ((kanjiAddress2 + 1) & 0x1F);
+                    return res;
+                }
 
-            case 0xFC: case 0xFD: case 0xFE: case 0xFF: {
-                int slot = p - 0xFC;
-                return memory.getRAMMapperPage(slot) | memory.getRAMUnusedBits();
-            }
+            case 0xFC:
+            case 0xFD:
+            case 0xFE:
+            case 0xFF:
+                {
+                    int slot = p - 0xFC;
+                    return memory.getRAMMapperPage(slot) | memory.getRAMUnusedBits();
+                }
         }
         return 0xFF;
     }
@@ -660,30 +742,65 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         }
 
         switch (p) {
-            case 0x98: vdp.writeVRAM(value); return;
-            case 0x99: vdp.writeControl(value); return;
-            case 0x9A: vdp.writePalette(value); return;
-            case 0x9B: vdp.writeIndirect(value); return;
+            case 0x98:
+                vdp.writeVRAM(value);
+                return;
+            case 0x99:
+                vdp.writeControl(value);
+                return;
+            case 0x9A:
+                vdp.writePalette(value);
+                return;
+            case 0x9B:
+                vdp.writeIndirect(value);
+                return;
 
-            case 0xA0: psg.setSelectedRegister(value); return;
-            case 0xA1: psg.writeRegister(value); return;
+            case 0xA0:
+                psg.setSelectedRegister(value);
+                return;
+            case 0xA1:
+                psg.writeRegister(value);
+                return;
 
-            case 0xA8: memory.setPrimarySlots(value); return;
-            case 0xA9: return;
-            case 0xAA: writePPIPortC(value); return;
-            case 0xAB: writePPIControl(value); return;
+            case 0xA8:
+                memory.setPrimarySlots(value);
+                return;
+            case 0xA9:
+                return;
+            case 0xAA:
+                writePPIPortC(value);
+                return;
+            case 0xAB:
+                writePPIControl(value);
+                return;
 
-            case 0x91: return;
+            case 0x91:
+                return;
 
-            case 0xB4: rtc.selectRegister(value & 0x0F); return;
-            case 0xB5: rtc.writeRegister(value); return;
+            case 0xB4:
+                rtc.selectRegister(value & 0x0F);
+                return;
+            case 0xB5:
+                rtc.writeRegister(value);
+                return;
 
-            case 0xD8: kanjiAddress1 = (kanjiAddress1 & 0x1F800) | ((value & 0x3F) << 5); return;
-            case 0xD9: kanjiAddress1 = ((value & 0x3F) << 11) | (kanjiAddress1 & 0x007E0); return;
-            case 0xDA: kanjiAddress2 = (kanjiAddress2 & 0x3F800) | ((value & 0x3F) << 5); return;
-            case 0xDB: kanjiAddress2 = 0x20000 | ((value & 0x3F) << 11) | (kanjiAddress2 & 0x007E0); return;
+            case 0xD8:
+                kanjiAddress1 = (kanjiAddress1 & 0x1F800) | ((value & 0x3F) << 5);
+                return;
+            case 0xD9:
+                kanjiAddress1 = ((value & 0x3F) << 11) | (kanjiAddress1 & 0x007E0);
+                return;
+            case 0xDA:
+                kanjiAddress2 = (kanjiAddress2 & 0x3F800) | ((value & 0x3F) << 5);
+                return;
+            case 0xDB:
+                kanjiAddress2 = 0x20000 | ((value & 0x3F) << 11) | (kanjiAddress2 & 0x007E0);
+                return;
 
-            case 0xFC: case 0xFD: case 0xFE: case 0xFF:
+            case 0xFC:
+            case 0xFD:
+            case 0xFE:
+            case 0xFF:
                 memory.setRAMMapperPage(p - 0xFC, value);
                 return;
         }
@@ -701,7 +818,9 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         return ((r15 & 0x40) == 0) ? keyboard.readJoystick1() : keyboard.readJoystick2();
     }
 
-    protected void writePPIPortC(int value) { ppiPortC = value; }
+    protected void writePPIPortC(int value) {
+        ppiPortC = value;
+    }
 
     protected void writePPIControl(int value) {
         if ((value & 0x80) != 0) return;
@@ -714,7 +833,8 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
     // Display / Input
     // ========================================================================
 
-    @Override public void setPalette(int index) {}
+    @Override
+    public void setPalette(int index) {}
 
     @Override
     public void setDisplay(Display v) {
@@ -728,23 +848,53 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         if (vdp != null) vdp.setRendering(v == 0);
     }
 
-    @Override public Memory getMemory() { return memory; }
-    @Override public Processor getProcessor() { return z80; }
-    @Override public Dimension getDisplaySize(boolean l) { return vdp.getDisplaySize(l); }
-    @Override public Dimension getDisplayScale(boolean l) {
+    @Override
+    public Memory getMemory() {
+        return memory;
+    }
+
+    @Override
+    public Processor getProcessor() {
+        return z80;
+    }
+
+    @Override
+    public Dimension getDisplaySize(boolean l) {
+        return vdp.getDisplaySize(l);
+    }
+
+    @Override
+    public Dimension getDisplayScale(boolean l) {
         return l ? Display.SCALE_2 : Display.SCALE_1;
     }
-    @Override public Disassembler getDisassembler() { return disassembler; }
-    @Override public void keyPressed(KeyEvent e) { keyboard.keyPressed(e.getKeyCode()); }
-    @Override public void keyReleased(KeyEvent e) { keyboard.keyReleased(e.getKeyCode()); }
-    @Override public void displayLostFocus() { keyboard.reset(); }
+
+    @Override
+    public Disassembler getDisassembler() {
+        return disassembler;
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+        keyboard.keyPressed(e.getKeyCode());
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        keyboard.keyReleased(e.getKeyCode());
+    }
+
+    @Override
+    public void displayLostFocus() {
+        keyboard.reset();
+    }
 
     // ========================================================================
     // File loading
     // ========================================================================
 
-    public void mountFloppy(int slot,String path) throws java.io.IOException {
-        if(!loadDiskImage(path,getFile(path),slot))throw new java.io.IOException("Could not insert disk in MSX drive "+slot);
+    public void mountFloppy(int slot, String path) throws java.io.IOException {
+        if (!loadDiskImage(path, getFile(path), slot))
+            throw new java.io.IOException("Could not insert disk in MSX drive " + slot);
     }
 
     @Override
@@ -770,11 +920,22 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         try {
             jemu.system.msx.MSXDiscImage disc = new jemu.system.msx.MSXDiscImage(name, data);
             floppies[drive].setDisc(Drive.BOTH_HEADS, disc);
-            System.out.println("Disk loaded in drive " + drive + ": " + name +
-                " (" + data.length + " bytes, " +
-                disc.getTracks() + "T " + disc.getSides() + "S " +
-                disc.getSectorsPerTrack() + "SPT, " +
-                disc.getTotalSectors() + " total sectors)");
+            System.out.println(
+                    "Disk loaded in drive "
+                            + drive
+                            + ": "
+                            + name
+                            + " ("
+                            + data.length
+                            + " bytes, "
+                            + disc.getTracks()
+                            + "T "
+                            + disc.getSides()
+                            + "S "
+                            + disc.getSectorsPerTrack()
+                            + "SPT, "
+                            + disc.getTotalSectors()
+                            + " total sectors)");
             return true;
         } catch (Exception e) {
             System.out.println("Disk error: " + e.getMessage());
@@ -796,5 +957,7 @@ public class MSX2 extends Computer implements Z80.CpuExtensionHandler {
         return v9990;
     }
 
-    public int getBorderColor() { return vdp.getBackdropColor(); }
+    public int getBorderColor() {
+        return vdp.getBackdropColor();
+    }
 }

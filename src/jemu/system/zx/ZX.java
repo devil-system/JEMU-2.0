@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Sinclair ZX80/ZX81 hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.zx;
 
 import java.awt.*;
@@ -10,8 +20,7 @@ import jemu.ui.*;
 import jemu.util.diss.*;
 
 /**
- * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c)
- * 2002 Company:
+ * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c) 2002 Company:
  *
  * @author
  * @version 1.0
@@ -34,13 +43,13 @@ public class ZX extends Computer {
         setBasePath(name);
     }
 
-  public int getBorderColor(){
-      display.setBorderColor(renderer.col);
-      return renderer.col;
-  }
-    @Override
-    public void setPalette(int index) {
+    public int getBorderColor() {
+        display.setBorderColor(renderer.col);
+        return renderer.col;
     }
+
+    @Override
+    public void setPalette(int index) {}
 
     @Override
     public void initialise() {
@@ -49,9 +58,9 @@ public class ZX extends Computer {
         z80.setRenderer(renderer);
         z80.setCycleDevice(renderer);
         z80.setInterruptDevice(renderer);
-        z80.addInputDeviceMapping(new DeviceMapping(renderer, 0x01, 0x00));  // Read with A0 low
+        z80.addInputDeviceMapping(new DeviceMapping(renderer, 0x01, 0x00)); // Read with A0 low
         z80.addOutputDeviceMapping(new DeviceMapping(renderer, 0x00, 0x00)); // All writes
-        z80.addInputDeviceMapping(new DeviceMapping(keyboard, 0x01, 0x00));  // Same as VSYNC
+        z80.addInputDeviceMapping(new DeviceMapping(keyboard, 0x01, 0x00)); // Same as VSYNC
         memory.setMemory(0, getRom(romPath + name + ".ROM", zx81 ? 8192 : 4096));
         super.initialise();
     }
@@ -142,5 +151,4 @@ public class ZX extends Computer {
     public void displayLostFocus() {
         keyboard.reset();
     }
-
 }

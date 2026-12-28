@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Defines common processor execution, cycle accounting and debugger integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.tools.sid2cpc.emulation.core.cpu;
 
 import jemu.tools.sid2cpc.emulation.core.*;
@@ -107,9 +117,7 @@ public abstract class Processor extends Device {
         } while (!stopped && getProgramCounter() != address);
     }
 
-    /**
-     * Bereitet das Weiterlaufen von einem Breakpoint vor
-     */
+    /** Bereitet das Weiterlaufen von einem Breakpoint vor */
     protected void prepareRunFromBreakpoint() {
         int pc = getProgramCounter();
         if (lastBreakpointAddress == pc && hasBreakpointAt(pc)) {
@@ -117,9 +125,7 @@ public abstract class Processor extends Device {
         }
     }
 
-    /**
-     * Einzelschritt - berücksichtigt Breakpoint-Situation
-     */
+    /** Einzelschritt - berücksichtigt Breakpoint-Situation */
     public void singleStep() {
         // Wenn wir auf dem letzten Breakpoint stehen, einmal überspringen
         int pcBefore = getProgramCounter();
@@ -154,13 +160,12 @@ public abstract class Processor extends Device {
         return this.getProgramCounter();
     }
 
-
     protected int readWord(int address) {
         int lo = readByte(address);
         int hi = readByte((address + 1) & 0xFFFFFF);
         return lo | (hi << 8);
     }
-    
+
     protected void writeWord(int address, int value) {
         writeByte(address, value & 0xFF);
         writeByte((address + 1) & 0xFFFFFF, (value >> 8) & 0xFF);
@@ -235,7 +240,8 @@ public abstract class Processor extends Device {
     }
 
     public final void addOutputDeviceMapping(DeviceMapping value) {
-        outputDevice = (DeviceMapping[]) Util.arrayInsert(outputDevice, outputDevice.length, 1, value);
+        outputDevice =
+                (DeviceMapping[]) Util.arrayInsert(outputDevice, outputDevice.length, 1, value);
     }
 
     public final void removeOutputDeviceMapping(DeviceMapping value) {
@@ -275,9 +281,7 @@ public abstract class Processor extends Device {
     // =====================================================
     // Breakpoint-Management
     // =====================================================
-    /**
-     * Fügt einen Breakpoint hinzu
-     */
+    /** Fügt einen Breakpoint hinzu */
     public void addBreakpoint(Breakpoint bp) {
         Breakpoint[] newArray = new Breakpoint[breakPoints.length + 1];
         System.arraycopy(breakPoints, 0, newArray, 0, breakPoints.length);
@@ -288,9 +292,7 @@ public abstract class Processor extends Device {
         breakMap[index] = (byte) (breakMap[index] + 1);
     }
 
-    /**
-     * Entfernt einen Breakpoint
-     */
+    /** Entfernt einen Breakpoint */
     public void removeBreakpoint(Breakpoint bp) {
         int index = -1;
         for (int i = 0; i < breakPoints.length; i++) {
@@ -308,8 +310,8 @@ public abstract class Processor extends Device {
             }
 
             if (index < breakPoints.length - 1) {
-                System.arraycopy(breakPoints, index + 1, newArray, index,
-                        breakPoints.length - index - 1);
+                System.arraycopy(
+                        breakPoints, index + 1, newArray, index, breakPoints.length - index - 1);
             }
 
             breakPoints = newArray;
@@ -326,9 +328,7 @@ public abstract class Processor extends Device {
         }
     }
 
-    /**
-     * Entfernt alle Breakpoints
-     */
+    /** Entfernt alle Breakpoints */
     public void removeAllBreakpoints() {
         breakPoints = new Breakpoint[0];
         for (int i = 0; i < breakMap.length; i++) {
@@ -337,24 +337,19 @@ public abstract class Processor extends Device {
         lastBreakpointAddress = -1;
     }
 
-    /**
-     * Gibt alle Breakpoints zurück
-     */
+    /** Gibt alle Breakpoints zurück */
     public Breakpoint[] getBreakpoints() {
         return breakPoints;
     }
 
-    /**
-     * Prüft ob an einer Adresse ein User-Breakpoint existiert
-     */
+    /** Prüft ob an einer Adresse ein User-Breakpoint existiert */
     public boolean hasBreakpointAt(int address) {
         if (breakMap[address & BREAK_MAP_MASK] == 0) {
             return false;
         }
 
         for (int i = 0; i < breakPoints.length; i++) {
-            if (breakPoints[i].address == address
-                    && (breakPoints[i].type & Breakpoint.USER) != 0) {
+            if (breakPoints[i].address == address && (breakPoints[i].type & Breakpoint.USER) != 0) {
                 return true;
             }
         }
@@ -362,8 +357,8 @@ public abstract class Processor extends Device {
     }
 
     /**
-     * Prüft ob an der Adresse ein Breakpoint ist und stoppt ggf. Gibt true
-     * zurück wenn gestoppt wurde.
+     * Prüft ob an der Adresse ein Breakpoint ist und stoppt ggf. Gibt true zurück wenn gestoppt
+     * wurde.
      */
     protected boolean checkBreakpoint(int address) {
         // Schneller Check über breakMap

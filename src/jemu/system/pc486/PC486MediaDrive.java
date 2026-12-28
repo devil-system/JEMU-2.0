@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      UI-visible drive slot for block devices which do not use JEMU's floppy sector
+ *               interface.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.io.File;
@@ -5,8 +16,8 @@ import jemu.core.device.storage.floppy.DiscImage;
 import jemu.core.device.storage.floppy.Drive;
 
 /**
- * UI-visible drive slot for block devices which do not use JEMU's floppy
- * sector interface. The raw image remains owned by the PC controller.
+ * UI-visible drive slot for block devices which do not use JEMU's floppy sector interface. The raw
+ * image remains owned by the PC controller.
  */
 final class PC486MediaDrive extends Drive {
 
@@ -31,7 +42,9 @@ final class PC486MediaDrive extends Drive {
     }
 
     @Override
-    public boolean isHardDisk() { return hardDisk; }
+    public boolean isHardDisk() {
+        return hardDisk;
+    }
 
     void setRawMedia(byte[] data, String name) {
         updating = true;
@@ -109,8 +122,7 @@ final class PC486MediaDrive extends Drive {
         }
 
         @Override
-        public void writeSector(int cylinder, int head, int c, int h, int r, int n,
-                byte[] sectorData) {
-        }
+        public void writeSector(
+                int cylinder, int head, int c, int h, int r, int n, byte[] sectorData) {}
     }
 }

@@ -1,12 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides the Retro Small Button component for the retro user interface.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui_retro;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 
-/**
- * Kleiner Retro-Button für Panels
- */
+/** Kleiner Retro-Button für Panels */
 public class RetroSmallButton extends JComponent {
 
     private String text;
@@ -30,51 +38,60 @@ public class RetroSmallButton extends JComponent {
         setFocusable(false);
         setDoubleBuffered(true);
 
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) { 
-                if (enabled) {
-                    hovered = true; 
-                    repaint(); 
-                }
-            }
-            @Override
-            public void mouseExited(MouseEvent e) { 
-                hovered = false; 
-                pressed = false; 
-                repaint(); 
-            }
-            @Override
-            public void mousePressed(MouseEvent e) { 
-                if (enabled) {
-                    pressed = true; 
-                    repaint(); 
-                }
-            }
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                if (pressed && hovered && enabled && actionListener != null) {
-                    actionListener.actionPerformed(
-                        new ActionEvent(RetroSmallButton.this, ActionEvent.ACTION_PERFORMED, text));
-                }
-                pressed = false;
-                repaint();
-            }
-        });
+        addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        if (enabled) {
+                            hovered = true;
+                            repaint();
+                        }
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        hovered = false;
+                        pressed = false;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mousePressed(MouseEvent e) {
+                        if (enabled) {
+                            pressed = true;
+                            repaint();
+                        }
+                    }
+
+                    @Override
+                    public void mouseReleased(MouseEvent e) {
+                        if (pressed && hovered && enabled && actionListener != null) {
+                            actionListener.actionPerformed(
+                                    new ActionEvent(
+                                            RetroSmallButton.this,
+                                            ActionEvent.ACTION_PERFORMED,
+                                            text));
+                        }
+                        pressed = false;
+                        repaint();
+                    }
+                });
     }
 
     public void addActionListener(ActionListener l) {
         this.actionListener = l;
     }
-    
+
     @Override
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
-        setCursor(enabled ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : 
-                           Cursor.getDefaultCursor());
+        setCursor(
+                enabled
+                        ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+                        : Cursor.getDefaultCursor());
         repaint();
     }
-    
+
     @Override
     public boolean isEnabled() {
         return enabled;
@@ -84,7 +101,8 @@ public class RetroSmallButton extends JComponent {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
+        g2.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
 
         int w = getWidth();
         int h = getHeight();
@@ -117,7 +135,8 @@ public class RetroSmallButton extends JComponent {
 
         // Text
         g2.setFont(new Font("Segoe UI", Font.PLAIN, 10));
-        g2.setColor(enabled ? (hovered ? Color.WHITE : RetroPalette.color(0xCCCCCC)) : TEXT_DISABLED);
+        g2.setColor(
+                enabled ? (hovered ? Color.WHITE : RetroPalette.color(0xCCCCCC)) : TEXT_DISABLED);
         FontMetrics fm = g2.getFontMetrics();
         int textX = 8;
         int textY = (h + fm.getAscent() - fm.getDescent()) / 2 + offset;

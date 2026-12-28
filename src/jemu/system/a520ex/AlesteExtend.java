@@ -1,17 +1,22 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Aleste 520EX Extend Register (write-only at port 0xFABF).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // a520ex/AlesteExtend.java
 package jemu.system.a520ex;
 
 /**
  * Aleste 520EX Extend Register (write-only at port 0xFABF).
- * 
- * Bit 0: HIGHTY  - High-Y (vertical extension)
- * Bit 1: HIGHTX  - High-X (640 horizontal resolution)
- * Bit 2: MAPMOD  - Memory Mapping Mode (flat mapper)
- * Bit 3: BLACKS  - Black Screen
- * Bit 4: CS53    - 8253 Timer chip select
- * Bit 5: CSAY    - RTC Access Enable (via PPI 8255)
- * Bit 6: SPARE1
- * Bit 7: SPARE2
+ *
+ * <p>Bit 0: HIGHTY - High-Y (vertical extension) Bit 1: HIGHTX - High-X (640 horizontal resolution)
+ * Bit 2: MAPMOD - Memory Mapping Mode (flat mapper) Bit 3: BLACKS - Black Screen Bit 4: CS53 - 8253
+ * Timer chip select Bit 5: CSAY - RTC Access Enable (via PPI 8255) Bit 6: SPARE1 Bit 7: SPARE2
  */
 public class AlesteExtend {
 

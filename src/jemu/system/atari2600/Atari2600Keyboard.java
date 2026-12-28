@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Maps keyboard events to emulated key states for Atari 2600.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari2600;
 
 import java.awt.event.KeyEvent;
@@ -5,22 +15,14 @@ import java.awt.event.KeyEvent;
 /**
  * Atari 2600 Input Handler
  *
- * Maps PC keyboard to Atari 2600 controls:
+ * <p>Maps PC keyboard to Atari 2600 controls:
  *
- * Player 0 (Joystick):
- *   Arrow Keys    - Directions
- *   Space / Z     - Fire Button
+ * <p>Player 0 (Joystick): Arrow Keys - Directions Space / Z - Fire Button
  *
- * Player 1 (Joystick):
- *   Numpad 8/2/4/6 - Directions
- *   Numpad 0       - Fire Button
+ * <p>Player 1 (Joystick): Numpad 8/2/4/6 - Directions Numpad 0 - Fire Button
  *
- * Console Switches:
- *   F1            - Select
- *   F2            - Reset (Game Reset, not CPU reset)
- *   F3            - Color/BW toggle
- *   F5            - P0 Difficulty A/B toggle
- *   F6            - P1 Difficulty A/B toggle
+ * <p>Console Switches: F1 - Select F2 - Reset (Game Reset, not CPU reset) F3 - Color/BW toggle F5 -
+ * P0 Difficulty A/B toggle F6 - P1 Difficulty A/B toggle
  *
  * @author Markus
  */
@@ -43,8 +45,8 @@ public class Atari2600Keyboard {
     // === CONSOLE SWITCHES ===
     protected boolean selectSwitch = false;
     protected boolean resetSwitch = false;
-    protected boolean colorMode = true;         // true = Color, false = BW
-    protected boolean p0DifficultyA = false;     // false = B (Novice), true = A (Expert)
+    protected boolean colorMode = true; // true = Color, false = BW
+    protected boolean p0DifficultyA = false; // false = B (Novice), true = A (Expert)
     protected boolean p1DifficultyA = false;
 
     public Atari2600Keyboard() {
@@ -63,61 +65,139 @@ public class Atari2600Keyboard {
     // === KEY EVENTS ===
     public void keyPressed(int keyCode) {
         switch (keyCode) {
-            // Player 0 - Arrow keys
-            case KeyEvent.VK_UP:       p0Up = true; break;
-            case KeyEvent.VK_DOWN:     p0Down = true; break;
-            case KeyEvent.VK_LEFT:     p0Left = true; break;
-            case KeyEvent.VK_RIGHT:    p0Right = true; break;
+                // Player 0 - Arrow keys
+            case KeyEvent.VK_UP:
+                p0Up = true;
+                break;
+            case KeyEvent.VK_DOWN:
+                p0Down = true;
+                break;
+            case KeyEvent.VK_LEFT:
+                p0Left = true;
+                break;
+            case KeyEvent.VK_RIGHT:
+                p0Right = true;
+                break;
             case KeyEvent.VK_SPACE:
-            case KeyEvent.VK_Z:        p0Fire = true; break;
+            case KeyEvent.VK_Z:
+                p0Fire = true;
+                break;
 
-            // Player 1 - Numpad
-            case KeyEvent.VK_NUMPAD8:  p1Up = true; break;
-            case KeyEvent.VK_NUMPAD2:  p1Down = true; break;
-            case KeyEvent.VK_NUMPAD4:  p1Left = true; break;
-            case KeyEvent.VK_NUMPAD6:  p1Right = true; break;
-            case KeyEvent.VK_NUMPAD0:  p1Fire = true; break;
+                // Player 1 - Numpad
+            case KeyEvent.VK_NUMPAD8:
+                p1Up = true;
+                break;
+            case KeyEvent.VK_NUMPAD2:
+                p1Down = true;
+                break;
+            case KeyEvent.VK_NUMPAD4:
+                p1Left = true;
+                break;
+            case KeyEvent.VK_NUMPAD6:
+                p1Right = true;
+                break;
+            case KeyEvent.VK_NUMPAD0:
+                p1Fire = true;
+                break;
 
-            // Numpad diagonals
-            case KeyEvent.VK_NUMPAD7:  p1Up = true; p1Left = true; break;
-            case KeyEvent.VK_NUMPAD9:  p1Up = true; p1Right = true; break;
-            case KeyEvent.VK_NUMPAD1:  p1Down = true; p1Left = true; break;
-            case KeyEvent.VK_NUMPAD3:  p1Down = true; p1Right = true; break;
+                // Numpad diagonals
+            case KeyEvent.VK_NUMPAD7:
+                p1Up = true;
+                p1Left = true;
+                break;
+            case KeyEvent.VK_NUMPAD9:
+                p1Up = true;
+                p1Right = true;
+                break;
+            case KeyEvent.VK_NUMPAD1:
+                p1Down = true;
+                p1Left = true;
+                break;
+            case KeyEvent.VK_NUMPAD3:
+                p1Down = true;
+                p1Right = true;
+                break;
 
-            // Console switches
-            case KeyEvent.VK_F1:       selectSwitch = true; break;
-            case KeyEvent.VK_F2:       resetSwitch = true; break;
-            case KeyEvent.VK_F3:       colorMode = !colorMode; break;
-            case KeyEvent.VK_F5:       p0DifficultyA = !p0DifficultyA; break;
-            case KeyEvent.VK_F6:       p1DifficultyA = !p1DifficultyA; break;
+                // Console switches
+            case KeyEvent.VK_F1:
+                selectSwitch = true;
+                break;
+            case KeyEvent.VK_F2:
+                resetSwitch = true;
+                break;
+            case KeyEvent.VK_F3:
+                colorMode = !colorMode;
+                break;
+            case KeyEvent.VK_F5:
+                p0DifficultyA = !p0DifficultyA;
+                break;
+            case KeyEvent.VK_F6:
+                p1DifficultyA = !p1DifficultyA;
+                break;
         }
     }
 
     public void keyReleased(int keyCode) {
         switch (keyCode) {
-            // Player 0
-            case KeyEvent.VK_UP:       p0Up = false; break;
-            case KeyEvent.VK_DOWN:     p0Down = false; break;
-            case KeyEvent.VK_LEFT:     p0Left = false; break;
-            case KeyEvent.VK_RIGHT:    p0Right = false; break;
+                // Player 0
+            case KeyEvent.VK_UP:
+                p0Up = false;
+                break;
+            case KeyEvent.VK_DOWN:
+                p0Down = false;
+                break;
+            case KeyEvent.VK_LEFT:
+                p0Left = false;
+                break;
+            case KeyEvent.VK_RIGHT:
+                p0Right = false;
+                break;
             case KeyEvent.VK_SPACE:
-            case KeyEvent.VK_Z:        p0Fire = false; break;
+            case KeyEvent.VK_Z:
+                p0Fire = false;
+                break;
 
-            // Player 1
-            case KeyEvent.VK_NUMPAD8:  p1Up = false; break;
-            case KeyEvent.VK_NUMPAD2:  p1Down = false; break;
-            case KeyEvent.VK_NUMPAD4:  p1Left = false; break;
-            case KeyEvent.VK_NUMPAD6:  p1Right = false; break;
-            case KeyEvent.VK_NUMPAD0:  p1Fire = false; break;
+                // Player 1
+            case KeyEvent.VK_NUMPAD8:
+                p1Up = false;
+                break;
+            case KeyEvent.VK_NUMPAD2:
+                p1Down = false;
+                break;
+            case KeyEvent.VK_NUMPAD4:
+                p1Left = false;
+                break;
+            case KeyEvent.VK_NUMPAD6:
+                p1Right = false;
+                break;
+            case KeyEvent.VK_NUMPAD0:
+                p1Fire = false;
+                break;
 
-            case KeyEvent.VK_NUMPAD7:  p1Up = false; p1Left = false; break;
-            case KeyEvent.VK_NUMPAD9:  p1Up = false; p1Right = false; break;
-            case KeyEvent.VK_NUMPAD1:  p1Down = false; p1Left = false; break;
-            case KeyEvent.VK_NUMPAD3:  p1Down = false; p1Right = false; break;
+            case KeyEvent.VK_NUMPAD7:
+                p1Up = false;
+                p1Left = false;
+                break;
+            case KeyEvent.VK_NUMPAD9:
+                p1Up = false;
+                p1Right = false;
+                break;
+            case KeyEvent.VK_NUMPAD1:
+                p1Down = false;
+                p1Left = false;
+                break;
+            case KeyEvent.VK_NUMPAD3:
+                p1Down = false;
+                p1Right = false;
+                break;
 
-            // Console switches (momentary)
-            case KeyEvent.VK_F1:       selectSwitch = false; break;
-            case KeyEvent.VK_F2:       resetSwitch = false; break;
+                // Console switches (momentary)
+            case KeyEvent.VK_F1:
+                selectSwitch = false;
+                break;
+            case KeyEvent.VK_F2:
+                resetSwitch = false;
+                break;
         }
     }
 

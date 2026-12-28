@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Small PCW9512 daisywheel controller model.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import java.awt.GraphicsEnvironment;
@@ -10,16 +20,14 @@ import javax.swing.SwingUtilities;
 /**
  * Small PCW9512 daisywheel controller model.
  *
- * The 9512 decodes nine address bits.  01FCh is the command/status register,
- * 00FCh is the command data register and 00FDh is the controller status.  The
- * 01FDh location is kept as an explicit interrupt-acknowledge register; it is
- * useful for software which probes the complete 9512 register quartet and
- * prevents the address from being accidentally folded onto 00FDh.
+ * <p>The 9512 decodes nine address bits. 01FCh is the command/status register, 00FCh is the command
+ * data register and 00FDh is the controller status. The 01FDh location is kept as an explicit
+ * interrupt-acknowledge register; it is useful for software which probes the complete 9512 register
+ * quartet and prevents the address from being accidentally folded onto 00FDh.
  *
- * This is deliberately a controller model rather than a mechanical printer
- * simulation. Commands complete immediately, without adding a global delay to
- * the PCW clock. The text window is only a host-side view of accepted print
- * commands.
+ * <p>This is deliberately a controller model rather than a mechanical printer simulation. Commands
+ * complete immediately, without adding a global delay to the PCW clock. The text window is only a
+ * host-side view of accepted print commands.
  */
 public final class PCWDaisyController {
     public static final int PORT_DATA = 0x0fc;
@@ -69,22 +77,22 @@ public final class PCWDaisyController {
         statusFifo.clear();
         printedText.setLength(0);
         if (textArea != null) {
-            SwingUtilities.invokeLater(new Runnable() {
-                @Override
-                public void run() {
-                    if (textArea != null) {
-                        textArea.setText("");
-                    }
-                }
-            });
+            SwingUtilities.invokeLater(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            if (textArea != null) {
+                                textArea.setText("");
+                            }
+                        }
+                    });
         }
     }
 
     /**
-     * Selects the 8256 dot-matrix compatibility view used when an old
-     * single-sided CP/M disk is booted in the 9512. The disk's boot checksum
-     * determines this mode; the actual 9512 Daisy protocol remains unchanged
-     * for 9512 media.
+     * Selects the 8256 dot-matrix compatibility view used when an old single-sided CP/M disk is
+     * booted in the 9512. The disk's boot checksum determines this mode; the actual 9512 Daisy
+     * protocol remains unchanged for 9512 media.
      */
     public synchronized void setLegacyDotMatrixMode(boolean value) {
         legacyDotMatrixMode = value;
@@ -95,8 +103,8 @@ public final class PCWDaisyController {
     }
 
     /**
-     * Handles one of the four fully-decoded PCW9512 printer ports.
-     * Unknown addresses are intentionally not consumed by this device.
+     * Handles one of the four fully-decoded PCW9512 printer ports. Unknown addresses are
+     * intentionally not consumed by this device.
      */
     public synchronized int readPort(int port) {
         switch (port & 0x1ff) {
@@ -179,28 +187,28 @@ public final class PCWDaisyController {
             queueData(0x00);
         } else {
             switch (low) {
-                case 0x02:       // read parallel-port status
+                case 0x02: // read parallel-port status
                     queueData(0x81); // ACK, selected and ready
                     break;
-                case 0x04:       // write one byte to the parallel port
+                case 0x04: // write one byte to the parallel port
                     appendParallelByte(value);
                     break;
-                case 0x06:       // paper-sensor query
+                case 0x06: // paper-sensor query
                     queueData(0x01);
                     break;
-                case 0x07:       // enable daisywheel interrupts
+                case 0x07: // enable daisywheel interrupts
                     interruptEnabled = true;
                     generatesCompletionInterrupt = false;
                     break;
-                case 0x08:       // disable daisywheel interrupts
+                case 0x08: // disable daisywheel interrupts
                     interruptEnabled = false;
                     generatesCompletionInterrupt = false;
                     break;
-                case 0x09:       // reset the controller interrupt flag
+                case 0x09: // reset the controller interrupt flag
                     acknowledgeInterrupt();
                     generatesCompletionInterrupt = false;
                     break;
-                case 0x0a:       // controller-specific status query
+                case 0x0a: // controller-specific status query
                 case 0x0b:
                     queueData(0x00);
                     break;
@@ -228,8 +236,8 @@ public final class PCWDaisyController {
     private int readStatusFifo() {
         /* The BIOS reads 01FCh twice and retries until both samples match. */
         if (!statusSampleSecondRead) {
-            statusSample = statusFifo.isEmpty()
-                    ? PRINTER_STATUS_READY : statusFifo.peekFirst().intValue();
+            statusSample =
+                    statusFifo.isEmpty() ? PRINTER_STATUS_READY : statusFifo.peekFirst().intValue();
             statusSampleSecondRead = true;
             return statusSample;
         }
@@ -241,15 +249,15 @@ public final class PCWDaisyController {
     }
 
     private int controllerStatus() {
-        int status = 0x90;       // bit 7 ready, bit 4 always high
+        int status = 0x90; // bit 7 ready, bit 4 always high
         if (idle) {
-            status |= 0x20;      // command engine idle
+            status |= 0x20; // command engine idle
         }
         if (!dataFifo.isEmpty()) {
-            status |= 0x01;       // result byte available at 00FCh
+            status |= 0x01; // result byte available at 00FCh
         }
         if (interruptPending) {
-            status |= 0x04;       // controller caused an interrupt
+            status |= 0x04; // controller caused an interrupt
         }
         /* Bit 1 remains zero: a command may be sent immediately. */
         return status;
@@ -295,14 +303,15 @@ public final class PCWDaisyController {
         if (GraphicsEnvironment.isHeadless()) {
             return;
         }
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                ensureWindow();
-                textArea.append(text);
-                textArea.setCaretPosition(textArea.getDocument().getLength());
-            }
-        });
+        SwingUtilities.invokeLater(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        ensureWindow();
+                        textArea.append(text);
+                        textArea.setCaretPosition(textArea.getDocument().getLength());
+                    }
+                });
     }
 
     private void ensureWindow() {

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the GB Noise Channel hardware component for Game Boy/Game Boy Color.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gbc;
 
 public class GBNoiseChannel {
@@ -29,10 +39,20 @@ public class GBNoiseChannel {
     protected int regCtrl = 0;
 
     public void reset() {
-        enabled = false; dacEnabled = false;
-        envInitial = 0; envAdd = false; envPeriod = 0; envTimer = 0; volume = 0;
-        lengthLoad = 0; lengthCounter = 0; lengthEnabled = false;
-        clockShift = 0; narrowMode = false; divisorCode = 0; timer = 0;
+        enabled = false;
+        dacEnabled = false;
+        envInitial = 0;
+        envAdd = false;
+        envPeriod = 0;
+        envTimer = 0;
+        volume = 0;
+        lengthLoad = 0;
+        lengthCounter = 0;
+        lengthEnabled = false;
+        clockShift = 0;
+        narrowMode = false;
+        divisorCode = 0;
+        timer = 0;
         lfsr = 0x7FFF;
     }
 
@@ -74,10 +94,7 @@ public class GBNoiseChannel {
         envTimer = envPeriod;
     }
 
-    /**
-     * Called every T-cycle.
-     * Timer period is DIVISORS[divisorCode] << clockShift T-cycles.
-     */
+    /** Called every T-cycle. Timer period is DIVISORS[divisorCode] << clockShift T-cycles. */
     public void clockTimer() {
         if (timer > 0) timer--;
         if (timer == 0) {
@@ -115,8 +132,19 @@ public class GBNoiseChannel {
         return ((~lfsr) & 0x01) * volume;
     }
 
-    public boolean isEnabled() { return enabled && dacEnabled; }
-    public int getEnvReg() { return regEnv; }
-    public int getPolyReg() { return regPoly; }
-    public int getCtrlReg() { return regCtrl; }
+    public boolean isEnabled() {
+        return enabled && dacEnabled;
+    }
+
+    public int getEnvReg() {
+        return regEnv;
+    }
+
+    public int getPolyReg() {
+        return regPoly;
+    }
+
+    public int getCtrlReg() {
+        return regCtrl;
+    }
 }

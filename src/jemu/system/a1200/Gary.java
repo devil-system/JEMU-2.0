@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Gary hardware component for Amiga 1200.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a1200;
 
 import jemu.core.device.memory.Memory;
@@ -12,16 +22,16 @@ public final class Gary extends Memory {
     public static final int ADDRESS_SPACE = 0x1000000;
     private static final int FAST_AUTOCONFIG_BANK = 0xE80000;
     private static final int FAST_AUTOCONFIG_MASK = 0xFF0000;
-    
+
     public static final int MAX_CHIP_RAM = 7;
     public static final int MAX_SLOW_RAM = 7;
     public static final int MAX_FAST_RAM = 4;
-    
+
     public static final int MIN_CHIP_RAM = 0;
     public static final int DEFAULT_CHIP_RAM = 1;
     public static final int DEFAULT_SLOW_RAM = 0;
     public static final int DEFAULT_FAST_RAM = 0;
-    
+
     public static final int[] CHIP_RAM = {
         256 * 1024,
         512 * 1024,
@@ -30,27 +40,14 @@ public final class Gary extends Memory {
         1280 * 1024,
         1536 * 1024,
         1792 * 1024,
-        2048 * 1024        
+        2048 * 1024
     };
-    
+
     public static final int[] SLOW_RAM = {
-        0,
-        256 * 1024,
-        512 * 1024,
-        768 * 1024,
-        1024 * 1024,
-        1280 * 1024,
-        1536 * 1024,
-        1792 * 1024     
+        0, 256 * 1024, 512 * 1024, 768 * 1024, 1024 * 1024, 1280 * 1024, 1536 * 1024, 1792 * 1024
     };
-    
-    public static final int[] FAST_RAM = {
-        0,
-        1024 * 1024,
-        2048 * 1024,
-        4096 * 1024,
-        8192 * 1024        
-    };
+
+    public static final int[] FAST_RAM = {0, 1024 * 1024, 2048 * 1024, 4096 * 1024, 8192 * 1024};
 
     private static final int MAX_HARDFILES = 2;
 
@@ -66,13 +63,28 @@ public final class Gary extends Memory {
     private final HardDriveActivity[] hardDriveActivity = {
         new HardDriveActivity(0), new HardDriveActivity(1)
     };
-    HardDriveActivity getHardDriveActivity(int unit) { return hardfiles[unit] == null ? null : hardDriveActivity[unit]; }
-    void pulseHardDrive(int unit) { if (hardfiles[unit] != null) hardDriveActivity[unit].pulse(); }
-    void finishHardDriveFrame() { for (HardDriveActivity drive : hardDriveActivity) drive.frame(); }
+
+    HardDriveActivity getHardDriveActivity(int unit) {
+        return hardfiles[unit] == null ? null : hardDriveActivity[unit];
+    }
+
+    void pulseHardDrive(int unit) {
+        if (hardfiles[unit] != null) hardDriveActivity[unit].pulse();
+    }
+
+    void finishHardDriveFrame() {
+        for (HardDriveActivity drive : hardDriveActivity) drive.frame();
+    }
+
     private final GayleIde ide = new GayleIde(this);
 
-    void ideInterrupt() { amiga.getChipset().requestInterrupt(Agnus.INT_PORTS); }
-    void tickIde() { ide.tick(); }
+    void ideInterrupt() {
+        amiga.getChipset().requestInterrupt(Agnus.INT_PORTS);
+    }
+
+    void tickIde() {
+        ide.tick();
+    }
 
     public Gary(Amiga1200 amiga) {
         super("Amiga 500 Gary", ADDRESS_SPACE);
@@ -96,9 +108,12 @@ public final class Gary extends Memory {
     }
 
     public void mountHardfile(int slot, HardfileImage img) {
-        if (slot < 0 || slot >= MAX_HARDFILES) throw new IllegalArgumentException("Invalid IDE unit");
+        if (slot < 0 || slot >= MAX_HARDFILES)
+            throw new IllegalArgumentException("Invalid IDE unit");
         for (int i = 0; i < hardfiles.length; i++) {
-            if (i != slot && hardfiles[i] != null && hardfiles[i].getPath().equalsIgnoreCase(img.getPath())) {
+            if (i != slot
+                    && hardfiles[i] != null
+                    && hardfiles[i].getPath().equalsIgnoreCase(img.getPath())) {
                 img.close();
                 throw new IllegalArgumentException("This HDF is already mounted");
             }
@@ -147,9 +162,8 @@ public final class Gary extends Memory {
     }
 
     /**
-     * Custom-chip DMA bypasses Gary's CPU-visible overlay and always targets
-     * physical chip RAM.  The mask intentionally mirrors the configured
-     * chip-RAM bank size, as Agnus does in hardware.
+     * Custom-chip DMA bypasses Gary's CPU-visible overlay and always targets physical chip RAM. The
+     * mask intentionally mirrors the configured chip-RAM bank size, as Agnus does in hardware.
      */
     int readChipDmaWord(int addr) {
         int mask = mem.chipSize() - 1;
@@ -161,7 +175,8 @@ public final class Gary extends Memory {
     void writeChipDmaWord(int addr, int value) {
         int mask = mem.chipSize() - 1;
         int index = (addr & 0x001FFFFE) & mask;
-        if (DEBUG_DMA_WRITE_WATCH_START >= 0 && DEBUG_DMA_WRITE_WATCH_END >= 0
+        if (DEBUG_DMA_WRITE_WATCH_START >= 0
+                && DEBUG_DMA_WRITE_WATCH_END >= 0
                 && index >= DEBUG_DMA_WRITE_WATCH_START
                 && index <= DEBUG_DMA_WRITE_WATCH_END) {
             System.out.printf("[DMA-W] dst=$%06x value=$%04x%n", index, value & 0xFFFF);
@@ -197,7 +212,7 @@ public final class Gary extends Memory {
         diagDone = false;
         resetFastAutoconfig();
         mem.setOverlay(true);
-        rtc.reset(); 
+        rtc.reset();
         ide.reset();
         for (HardDriveActivity drive : hardDriveActivity) drive.clear();
     }
@@ -211,7 +226,6 @@ public final class Gary extends Memory {
         return (addr & 0xFFF000) == 0xDFF000;
     }
 
-
     private static boolean isFastAutoconfig(int addr) {
         return (addr & FAST_AUTOCONFIG_MASK) == FAST_AUTOCONFIG_BANK;
     }
@@ -221,7 +235,7 @@ public final class Gary extends Memory {
     }
 
     private static int alignFastRam(int bytes) {
-        int aligned = align64K(Math.min(Math.max(0, bytes), FAST_RAM[FAST_RAM.length-1]));
+        int aligned = align64K(Math.min(Math.max(0, bytes), FAST_RAM[FAST_RAM.length - 1]));
         if (aligned == 0) {
             return 0;
         }
@@ -242,8 +256,11 @@ public final class Gary extends Memory {
     }
 
     private boolean isFastRam(int addr) {
-        return fastConfigured && fastBase != 0 && fastRam.length > 0
-                && addr >= fastBase && addr < fastBase + fastRam.length
+        return fastConfigured
+                && fastBase != 0
+                && fastRam.length > 0
+                && addr >= fastBase
+                && addr < fastBase + fastRam.length
                 && addr < 0xA00000;
     }
 
@@ -284,10 +301,11 @@ public final class Gary extends Memory {
         }
         switch (off) {
             case 0x00:
-            case 0x02: {
-                int res = 0xE0 | fastSizeBits();
-                return off == 0 ? (res & 0xF0) : ((res << 4) & 0xF0);
-            }
+            case 0x02:
+                {
+                    int res = 0xE0 | fastSizeBits();
+                    return off == 0 ? (res & 0xF0) : ((res << 4) & 0xF0);
+                }
             case 0x04:
                 return encNibble(5);
             case 0x06:
@@ -389,14 +407,16 @@ public final class Gary extends Memory {
         if (AmigaRTC.isRtcAddress(addr)) {
             return rtc.readWord(addr);
         }
-        return ((mem.readByte(addr) & 0xFF) << 8)
-                | (mem.readByte((addr + 1) & 0xFFFFFF) & 0xFF);
+        return ((mem.readByte(addr) & 0xFF) << 8) | (mem.readByte((addr + 1) & 0xFFFFFF) & 0xFF);
     }
 
     public void writeWord(int addr, int val) {
         addr &= 0xFFFFFE;
         val &= 0xFFFF;
-        if (GayleIde.mapped(addr)) { ide.writeWord(addr, val); return; }
+        if (GayleIde.mapped(addr)) {
+            ide.writeWord(addr, val);
+            return;
+        }
         if (isFastAutoconfig(addr)) {
             writeFastAutoconfigWord(addr, val);
             return;
@@ -488,7 +508,10 @@ public final class Gary extends Memory {
     public int writeByte(int addr, int val) {
         addr &= 0xFFFFFF;
         val &= 0xFF;
-        if (GayleIde.mapped(addr)) { ide.writeByte(addr, val); return val; }
+        if (GayleIde.mapped(addr)) {
+            ide.writeByte(addr, val);
+            return val;
+        }
         if (isFastAutoconfig(addr)) {
             writeFastAutoconfigByte(addr, val);
             return val;

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Builds the 18 bytes written by the MSX Disk-ROM GETDPB routine at HL+1.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx;
 
 import jemu.core.device.storage.floppy.WD2793;
@@ -31,8 +41,14 @@ public final class MSXDiskParameterBlock {
         int fatSectors = word(boot, 22, 0);
         int rootSectors = (rootEntries * 32 + bytesPerSector - 1) / bytesPerSector;
         if (fatSectors <= 0) {
-            fatSectors = calculateFatSectors(totalSectors, reserved, fatCount,
-                    rootSectors, sectorsPerCluster, bytesPerSector);
+            fatSectors =
+                    calculateFatSectors(
+                            totalSectors,
+                            reserved,
+                            fatCount,
+                            rootSectors,
+                            sectorsPerCluster,
+                            bytesPerSector);
         }
 
         int firstFat = reserved;
@@ -47,14 +63,23 @@ public final class MSXDiskParameterBlock {
 
         return new int[] {
             media,
-            bytesPerSector & 0xFF, (bytesPerSector >> 8) & 0xFF,
-            dirMask, dirShift, clusterMask, clusterShift,
-            firstFat & 0xFF, (firstFat >> 8) & 0xFF,
-            fatCount, rootEntries,
-            firstData & 0xFF, (firstData >> 8) & 0xFF,
-            maxClusterPlusOne & 0xFF, (maxClusterPlusOne >> 8) & 0xFF,
+            bytesPerSector & 0xFF,
+            (bytesPerSector >> 8) & 0xFF,
+            dirMask,
+            dirShift,
+            clusterMask,
+            clusterShift,
+            firstFat & 0xFF,
+            (firstFat >> 8) & 0xFF,
+            fatCount,
+            rootEntries,
+            firstData & 0xFF,
+            (firstData >> 8) & 0xFF,
+            maxClusterPlusOne & 0xFF,
+            (maxClusterPlusOne >> 8) & 0xFF,
             fatSectors,
-            firstDir & 0xFF, (firstDir >> 8) & 0xFF
+            firstDir & 0xFF,
+            (firstDir >> 8) & 0xFF
         };
     }
 
@@ -79,12 +104,17 @@ public final class MSXDiskParameterBlock {
         return tracks * sectorsPerTrack * sides;
     }
 
-    private static int calculateFatSectors(int totalSectors, int reserved, int fatCount,
-            int rootSectors, int sectorsPerCluster, int bytesPerSector) {
+    private static int calculateFatSectors(
+            int totalSectors,
+            int reserved,
+            int fatCount,
+            int rootSectors,
+            int sectorsPerCluster,
+            int bytesPerSector) {
         int fatSectors = 1;
         for (int i = 0; i < 8; i++) {
-            int dataSectors = Math.max(0,
-                    totalSectors - reserved - rootSectors - fatCount * fatSectors);
+            int dataSectors =
+                    Math.max(0, totalSectors - reserved - rootSectors - fatCount * fatSectors);
             int clusters = dataSectors / sectorsPerCluster;
             int fatBytes = ((clusters + 2) * 3 + 1) / 2;
             int needed = Math.max(1, (fatBytes + bytesPerSector - 1) / bytesPerSector);

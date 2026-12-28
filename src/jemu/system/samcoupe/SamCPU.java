@@ -1,11 +1,21 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      SAM's 6 MHz Z80B with machine-specific bus timing.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.samcoupe;
 
 import jemu.core.cpu.Z80;
 
 /**
- * SAM's 6 MHz Z80B with machine-specific bus timing.
- * The B speed grade uses the Z80 instruction set; the SAM ASIC supplies
- * the memory and I/O wait states. Paging and raster state stay in SamCoupe.
+ * SAM's 6 MHz Z80B with machine-specific bus timing. The B speed grade uses the Z80 instruction
+ * set; the SAM ASIC supplies the memory and I/O wait states. Paging and raster state stay in
+ * SamCoupe.
  */
 final class SamCPU extends Z80 {
     private final SamCoupe machine;

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements ARM7 TDMI CPU execution and machine integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // ARM7TDMI.java - Korrigiert
 package jemu.core.cpu;
 
@@ -127,7 +137,7 @@ public class ARM7TDMI extends Processor {
     protected int read32(int address) {
         address &= 0xFFFFFFFC;
         if (gbaMemory != null) {
-            boardMemoryAccess(address,false);
+            boardMemoryAccess(address, false);
             return gbaMemory.readInt(address);
         }
         int b0 = readByte(address) & 0xFF;
@@ -140,7 +150,7 @@ public class ARM7TDMI extends Processor {
     protected void write32(int address, int value) {
         address &= 0xFFFFFFFC;
         if (gbaMemory != null) {
-            boardMemoryAccess(address,true);
+            boardMemoryAccess(address, true);
             gbaMemory.writeInt(address, value);
             return;
         }
@@ -154,7 +164,7 @@ public class ARM7TDMI extends Processor {
         int aligned = address & 0xFFFFFFFE;
         int data;
         if (gbaMemory != null) {
-            boardMemoryAccess(aligned,false);
+            boardMemoryAccess(aligned, false);
             data = gbaMemory.readShort(aligned);
         } else {
             int b0 = readByte(aligned) & 0xFF;
@@ -170,7 +180,7 @@ public class ARM7TDMI extends Processor {
     protected void write16(int address, int value) {
         address &= 0xFFFFFFFE;
         if (gbaMemory != null) {
-            boardMemoryAccess(address,true);
+            boardMemoryAccess(address, true);
             gbaMemory.writeShort(address, value);
             return;
         }
@@ -194,7 +204,7 @@ public class ARM7TDMI extends Processor {
         int aligned = address & 0xFFFFFFFE;
         int data;
         if (gbaMemory != null) {
-            boardMemoryAccess(aligned,false);
+            boardMemoryAccess(aligned, false);
             data = gbaMemory.readShort(aligned);
         } else {
             int b0 = readByte(aligned) & 0xFF;
@@ -353,37 +363,37 @@ public class ARM7TDMI extends Processor {
     protected boolean evaluateCondition(int cond) {
         switch (cond & 0xF) {
             case 0x0:
-                return flagZ();                    // EQ
+                return flagZ(); // EQ
             case 0x1:
-                return !flagZ();                   // NE
+                return !flagZ(); // NE
             case 0x2:
-                return flagC();                    // CS/HS
+                return flagC(); // CS/HS
             case 0x3:
-                return !flagC();                   // CC/LO
+                return !flagC(); // CC/LO
             case 0x4:
-                return flagN();                    // MI
+                return flagN(); // MI
             case 0x5:
-                return !flagN();                   // PL
+                return !flagN(); // PL
             case 0x6:
-                return flagV();                    // VS
+                return flagV(); // VS
             case 0x7:
-                return !flagV();                   // VC
+                return !flagV(); // VC
             case 0x8:
-                return flagC() && !flagZ();          // HI
+                return flagC() && !flagZ(); // HI
             case 0x9:
-                return !flagC() || flagZ();          // LS
+                return !flagC() || flagZ(); // LS
             case 0xA:
-                return flagN() == flagV();           // GE
+                return flagN() == flagV(); // GE
             case 0xB:
-                return flagN() != flagV();           // LT
+                return flagN() != flagV(); // LT
             case 0xC:
                 return !flagZ() && flagN() == flagV(); // GT
             case 0xD:
-                return flagZ() || flagN() != flagV();  // LE
+                return flagZ() || flagN() != flagV(); // LE
             case 0xE:
-                return true;                       // AL
+                return true; // AL
             default:
-                return false;                       // NV
+                return false; // NV
         }
     }
 
@@ -403,90 +413,90 @@ public class ARM7TDMI extends Processor {
         clearInterrupt(INT_FIQ);
     }
 
-protected void handleIRQ() {
-    if (flagI()) {
-        return;
+    protected void handleIRQ() {
+        if (flagI()) {
+            return;
+        }
+
+        int oldCPSR = cpsr;
+        int lr = (executionMode == EXEC_THUMB) ? gprs[ARM_PC] : (gprs[ARM_PC] - WORD_SIZE_ARM);
+
+        setPrivilegeMode(MODE_IRQ);
+        cpsr = (cpsr & ~0x1F) | MODE_IRQ;
+        spsr = oldCPSR;
+
+        gprs[ARM_LR] = lr;
+        gprs[ARM_PC] = BASE_IRQ;
+
+        setCPSRFlag(CPSR_I, true);
+        setCPSRFlag(CPSR_T, false);
+        executionMode = EXEC_ARM;
+        halted = false;
+
+        tick(armWritePC());
     }
 
-    int oldCPSR = cpsr;
-    int lr = (executionMode == EXEC_THUMB) ? gprs[ARM_PC] : (gprs[ARM_PC] - WORD_SIZE_ARM);
+    protected void handleFIQ() {
+        if (flagF()) {
+            return;
+        }
 
-    setPrivilegeMode(MODE_IRQ);
-    cpsr = (cpsr & ~0x1F) | MODE_IRQ;
-    spsr = oldCPSR;
+        int oldCPSR = cpsr;
+        int lr = (executionMode == EXEC_THUMB) ? gprs[ARM_PC] : (gprs[ARM_PC] - WORD_SIZE_ARM);
 
-    gprs[ARM_LR] = lr;
-    gprs[ARM_PC] = BASE_IRQ;
+        setPrivilegeMode(MODE_FIQ);
+        cpsr = (cpsr & ~0x1F) | MODE_FIQ;
+        spsr = oldCPSR;
 
-    setCPSRFlag(CPSR_I, true);
-    setCPSRFlag(CPSR_T, false);
-    executionMode = EXEC_ARM;
-    halted = false;
+        gprs[ARM_LR] = lr;
+        gprs[ARM_PC] = BASE_FIQ;
 
-    tick(armWritePC());
-}
+        setCPSRFlag(CPSR_I, true);
+        setCPSRFlag(CPSR_F, true);
+        setCPSRFlag(CPSR_T, false);
+        executionMode = EXEC_ARM;
+        halted = false;
 
-protected void handleFIQ() {
-    if (flagF()) {
-        return;
+        tick(armWritePC());
     }
 
-    int oldCPSR = cpsr;
-    int lr = (executionMode == EXEC_THUMB) ? gprs[ARM_PC] : (gprs[ARM_PC] - WORD_SIZE_ARM);
+    protected void raiseSWI() {
+        int oldExec = executionMode;
+        int oldCPSR = cpsr;
+        int lr = gprs[ARM_PC] - (oldExec == EXEC_THUMB ? WORD_SIZE_THUMB : WORD_SIZE_ARM);
 
-    setPrivilegeMode(MODE_FIQ);
-    cpsr = (cpsr & ~0x1F) | MODE_FIQ;
-    spsr = oldCPSR;
+        setPrivilegeMode(MODE_SUPERVISOR);
+        cpsr = (cpsr & ~0x1F) | MODE_SUPERVISOR;
+        spsr = oldCPSR;
 
-    gprs[ARM_LR] = lr;
-    gprs[ARM_PC] = BASE_FIQ;
+        gprs[ARM_LR] = lr;
+        gprs[ARM_PC] = BASE_SWI;
 
-    setCPSRFlag(CPSR_I, true);
-    setCPSRFlag(CPSR_F, true);
-    setCPSRFlag(CPSR_T, false);
-    executionMode = EXEC_ARM;
-    halted = false;
+        setCPSRFlag(CPSR_I, true);
+        setCPSRFlag(CPSR_T, false);
+        executionMode = EXEC_ARM;
 
-    tick(armWritePC());
-}
+        tick(1 + armWritePC());
+    }
 
-protected void raiseSWI() {
-    int oldExec = executionMode;
-    int oldCPSR = cpsr;
-    int lr = gprs[ARM_PC] - (oldExec == EXEC_THUMB ? WORD_SIZE_THUMB : WORD_SIZE_ARM);
+    protected void raiseUndefined() {
+        int oldExec = executionMode;
+        int oldCPSR = cpsr;
+        int lr = gprs[ARM_PC] - (oldExec == EXEC_THUMB ? WORD_SIZE_THUMB : WORD_SIZE_ARM);
 
-    setPrivilegeMode(MODE_SUPERVISOR);
-    cpsr = (cpsr & ~0x1F) | MODE_SUPERVISOR;
-    spsr = oldCPSR;
+        setPrivilegeMode(MODE_UNDEFINED);
+        cpsr = (cpsr & ~0x1F) | MODE_UNDEFINED;
+        spsr = oldCPSR;
 
-    gprs[ARM_LR] = lr;
-    gprs[ARM_PC] = BASE_SWI;
+        gprs[ARM_LR] = lr;
+        gprs[ARM_PC] = BASE_UNDEF;
 
-    setCPSRFlag(CPSR_I, true);
-    setCPSRFlag(CPSR_T, false);
-    executionMode = EXEC_ARM;
+        setCPSRFlag(CPSR_I, true);
+        setCPSRFlag(CPSR_T, false);
+        executionMode = EXEC_ARM;
 
-    tick(1 + armWritePC());
-}
-
-protected void raiseUndefined() {
-    int oldExec = executionMode;
-    int oldCPSR = cpsr;
-    int lr = gprs[ARM_PC] - (oldExec == EXEC_THUMB ? WORD_SIZE_THUMB : WORD_SIZE_ARM);
-
-    setPrivilegeMode(MODE_UNDEFINED);
-    cpsr = (cpsr & ~0x1F) | MODE_UNDEFINED;
-    spsr = oldCPSR;
-
-    gprs[ARM_LR] = lr;
-    gprs[ARM_PC] = BASE_UNDEF;
-
-    setCPSRFlag(CPSR_I, true);
-    setCPSRFlag(CPSR_T, false);
-    executionMode = EXEC_ARM;
-
-    tick(1 + armWritePC());
-}
+        tick(1 + armWritePC());
+    }
 
     protected void setArmMode() {
         setCPSRFlag(CPSR_T, false);
@@ -549,35 +559,35 @@ protected void raiseUndefined() {
         step();
     }
 
-protected void armStep() {
-    pcChanged = false;
+    protected void armStep() {
+        pcChanged = false;
 
-    int opcode = prefetch[0];
-    prefetch[0] = prefetch[1];
+        int opcode = prefetch[0];
+        prefetch[0] = prefetch[1];
 
-    int executePC = gprs[ARM_PC];
-    prefetch[1] = read32(executePC);
+        int executePC = gprs[ARM_PC];
+        prefetch[1] = read32(executePC);
 
-    int condition = opcode >>> 28;
+        int condition = opcode >>> 28;
 
-    // ARM7TDMI / GBA: cond=1111 ist nicht BLX-immediate, sondern reserved/undefined
-    if (condition == 0xF) {
-        raiseUndefined();
-        return;
+        // ARM7TDMI / GBA: cond=1111 ist nicht BLX-immediate, sondern reserved/undefined
+        if (condition == 0xF) {
+            raiseUndefined();
+            return;
+        }
+
+        if (condition != 0xE && !evaluateCondition(condition)) {
+            gprs[ARM_PC] = executePC + WORD_SIZE_ARM;
+            tick(1);
+            return;
+        }
+
+        executeARM(opcode);
+
+        if (!pcChanged && executionMode == EXEC_ARM && gprs[ARM_PC] == executePC) {
+            gprs[ARM_PC] += WORD_SIZE_ARM;
+        }
     }
-
-    if (condition != 0xE && !evaluateCondition(condition)) {
-        gprs[ARM_PC] = executePC + WORD_SIZE_ARM;
-        tick(1);
-        return;
-    }
-
-    executeARM(opcode);
-
-    if (!pcChanged && executionMode == EXEC_ARM && gprs[ARM_PC] == executePC) {
-        gprs[ARM_PC] += WORD_SIZE_ARM;
-    }
-}
 
     protected void thumbStep() {
         pcChanged = false;
@@ -753,7 +763,10 @@ protected void armStep() {
     }
 
     protected static boolean carryFromWithCarry(int m, int n, int carryIn) {
-        return (Integer.toUnsignedLong(m) + Integer.toUnsignedLong(n) + Integer.toUnsignedLong(carryIn)) > 0xFFFFFFFFL;
+        return (Integer.toUnsignedLong(m)
+                        + Integer.toUnsignedLong(n)
+                        + Integer.toUnsignedLong(carryIn))
+                > 0xFFFFFFFFL;
     }
 
     // ARM: Carry bei SUB = NOT Borrow = (m >= n) unsigned
@@ -809,158 +822,158 @@ protected void armStep() {
     }
 
     protected void setNeutralFlags(int d) {
-//        cpsr&=~PSR_USER_MASK;
+        //        cpsr&=~PSR_USER_MASK;
         cpsr &= ~0xE0000000;
         setCPSRFlag(CPSR_N, (d >>> 31) != 0);
         setCPSRFlag(CPSR_Z, d == 0);
         setCPSRFlag(CPSR_C, shifterCarryOut != 0);
     }
 
-protected void executeARM(int opcode) {
-    int currentCycles = 1;
-    int bits27_20 = (opcode >>> 20) & 0xFF;
-    int bits7_4 = (opcode >>> 4) & 0xF;
-    int rd = (opcode >>> 12) & 0xF;
-    int rn = (opcode >>> 16) & 0xF;
+    protected void executeARM(int opcode) {
+        int currentCycles = 1;
+        int bits27_20 = (opcode >>> 20) & 0xFF;
+        int bits7_4 = (opcode >>> 4) & 0xF;
+        int rd = (opcode >>> 12) & 0xF;
+        int rn = (opcode >>> 16) & 0xF;
 
-    // B / BL
-    if ((opcode & 0x0E000000) == 0x0A000000) {
-        int offset = (opcode << 8) >> 6;
-        if ((opcode & 0x01000000) != 0) {
-            gprs[ARM_LR] = gprs[ARM_PC] - WORD_SIZE_ARM;
-        }
-        gprs[ARM_PC] += offset;
-        currentCycles += armWritePC();
-        tick(currentCycles);
-        return;
-    }
-
-    // BX register
-    if ((opcode & 0x0FFFFFF0) == 0x012FFF10) {
-        int rm = opcode & 0xF;
-        setMode(gprs[rm]);
-        gprs[ARM_PC] = alignBranchAddress(gprs[rm]);
-        if (executionMode == EXEC_THUMB) {
-            currentCycles += thumbWritePC();
-        } else {
-            currentCycles += armWritePC();
-        }
-        tick(currentCycles);
-        return;
-    }
-
-    // MRS
-    if ((opcode & 0x0FBF0FFF) == 0x010F0000) {
-        gprs[rd] = ((opcode & 0x00400000) != 0) ? spsr : cpsr;
-        tick(currentCycles);
-        return;
-    }
-
-    // MSR register
-    if ((opcode & 0x0FB0FFF0) == 0x0120F000) {
-        msrWrite(opcode, gprs[opcode & 0xF], (opcode & 0x00400000) != 0);
-        tick(currentCycles);
-        return;
-    }
-
-    // MSR immediate
-    if ((opcode & 0x0FB0F000) == 0x0320F000) {
-        int rotate = ((opcode >> 8) & 0xF) << 1;
-        int operand = ror(opcode & 0xFF, rotate);
-        msrWrite(opcode, operand, (opcode & 0x00400000) != 0);
-        tick(currentCycles);
-        return;
-    }
-
-    // SWP / SWPB
-    if ((opcode & 0x0FB00FF0) == 0x01000090) {
-        int rm = opcode & 0xF;
-        boolean bb = (opcode & 0x00400000) != 0;
-        if (bb) {
-            int tmp = read8(gprs[rn]);
-            write8(gprs[rn], gprs[rm] & 0xFF);
-            gprs[rd] = tmp;
-        } else {
-            int tmp = read32Ror(gprs[rn]);
-            write32(gprs[rn], gprs[rm]);
-            gprs[rd] = tmp;
-        }
-        currentCycles += 2;
-        tick(currentCycles);
-        return;
-    }
-
-    // Multiply / Long-Multiply
-    if ((bits7_4 & 0xF) == 0x9 && (bits27_20 & 0xE0) == 0x00) {
-        executeMultiply(opcode, bits27_20, currentCycles);
-        return;
-    }
-
-    // Load/Store Halfword / Signed
-    if (isLoadStoreHalfMisc(opcode, bits27_20, bits7_4)) {
-        executeLoadStoreHalf(opcode, currentCycles);
-        return;
-    }
-
-    // SWI
-    if ((bits27_20 & 0xF0) == 0xF0) {
-        raiseSWI();
-        return;
-    }
-
-    // Coprocessor: ARM7TDMI hat keine Coprocessor-Unit => Undefined
-    if ((bits27_20 & 0xE0) == 0xC0) {
-        raiseUndefined();
-        return;
-    }
-
-    // Data Processing (ALU)
-    if ((bits27_20 & 0xC0) == 0x00) {
-        int aluOp = (bits27_20 >> 1) & 0xF;
-        boolean setF = (bits27_20 & 1) != 0;
-
-        if ((opcode & 0x02000000) != 0) {
-            immediate(opcode);
-        } else {
-            switch ((opcode >> 5) & 3) {
-                case 0:
-                    shiftLSL(opcode);
-                    break;
-                case 1:
-                    shiftLSR(opcode);
-                    break;
-                case 2:
-                    shiftASR(opcode);
-                    break;
-                case 3:
-                    shiftROR(opcode);
-                    break;
+        // B / BL
+        if ((opcode & 0x0E000000) == 0x0A000000) {
+            int offset = (opcode << 8) >> 6;
+            if ((opcode & 0x01000000) != 0) {
+                gprs[ARM_LR] = gprs[ARM_PC] - WORD_SIZE_ARM;
             }
+            gprs[ARM_PC] += offset;
+            currentCycles += armWritePC();
+            tick(currentCycles);
+            return;
         }
 
-        int n = gprs[rn];
-        if (rn == ARM_PC && (opcode & 0x02000010) == 0x00000010) {
-            n += WORD_SIZE_ARM;
+        // BX register
+        if ((opcode & 0x0FFFFFF0) == 0x012FFF10) {
+            int rm = opcode & 0xF;
+            setMode(gprs[rm]);
+            gprs[ARM_PC] = alignBranchAddress(gprs[rm]);
+            if (executionMode == EXEC_THUMB) {
+                currentCycles += thumbWritePC();
+            } else {
+                currentCycles += armWritePC();
+            }
+            tick(currentCycles);
+            return;
         }
 
-        executeALU(aluOp, setF, rd, n, currentCycles);
-        return;
-    }
+        // MRS
+        if ((opcode & 0x0FBF0FFF) == 0x010F0000) {
+            gprs[rd] = ((opcode & 0x00400000) != 0) ? spsr : cpsr;
+            tick(currentCycles);
+            return;
+        }
 
-    // Load/Store Byte/Word
-    if ((bits27_20 & 0xC0) == 0x40) {
-        executeLoadStore(opcode, currentCycles);
-        return;
-    }
+        // MSR register
+        if ((opcode & 0x0FB0FFF0) == 0x0120F000) {
+            msrWrite(opcode, gprs[opcode & 0xF], (opcode & 0x00400000) != 0);
+            tick(currentCycles);
+            return;
+        }
 
-    // Block Transfer
-    if ((bits27_20 & 0xE0) == 0x80) {
-        executeBlockTransfer(opcode, currentCycles);
-        return;
-    }
+        // MSR immediate
+        if ((opcode & 0x0FB0F000) == 0x0320F000) {
+            int rotate = ((opcode >> 8) & 0xF) << 1;
+            int operand = ror(opcode & 0xFF, rotate);
+            msrWrite(opcode, operand, (opcode & 0x00400000) != 0);
+            tick(currentCycles);
+            return;
+        }
 
-    raiseUndefined();
-}
+        // SWP / SWPB
+        if ((opcode & 0x0FB00FF0) == 0x01000090) {
+            int rm = opcode & 0xF;
+            boolean bb = (opcode & 0x00400000) != 0;
+            if (bb) {
+                int tmp = read8(gprs[rn]);
+                write8(gprs[rn], gprs[rm] & 0xFF);
+                gprs[rd] = tmp;
+            } else {
+                int tmp = read32Ror(gprs[rn]);
+                write32(gprs[rn], gprs[rm]);
+                gprs[rd] = tmp;
+            }
+            currentCycles += 2;
+            tick(currentCycles);
+            return;
+        }
+
+        // Multiply / Long-Multiply
+        if ((bits7_4 & 0xF) == 0x9 && (bits27_20 & 0xE0) == 0x00) {
+            executeMultiply(opcode, bits27_20, currentCycles);
+            return;
+        }
+
+        // Load/Store Halfword / Signed
+        if (isLoadStoreHalfMisc(opcode, bits27_20, bits7_4)) {
+            executeLoadStoreHalf(opcode, currentCycles);
+            return;
+        }
+
+        // SWI
+        if ((bits27_20 & 0xF0) == 0xF0) {
+            raiseSWI();
+            return;
+        }
+
+        // Coprocessor: ARM7TDMI hat keine Coprocessor-Unit => Undefined
+        if ((bits27_20 & 0xE0) == 0xC0) {
+            raiseUndefined();
+            return;
+        }
+
+        // Data Processing (ALU)
+        if ((bits27_20 & 0xC0) == 0x00) {
+            int aluOp = (bits27_20 >> 1) & 0xF;
+            boolean setF = (bits27_20 & 1) != 0;
+
+            if ((opcode & 0x02000000) != 0) {
+                immediate(opcode);
+            } else {
+                switch ((opcode >> 5) & 3) {
+                    case 0:
+                        shiftLSL(opcode);
+                        break;
+                    case 1:
+                        shiftLSR(opcode);
+                        break;
+                    case 2:
+                        shiftASR(opcode);
+                        break;
+                    case 3:
+                        shiftROR(opcode);
+                        break;
+                }
+            }
+
+            int n = gprs[rn];
+            if (rn == ARM_PC && (opcode & 0x02000010) == 0x00000010) {
+                n += WORD_SIZE_ARM;
+            }
+
+            executeALU(aluOp, setF, rd, n, currentCycles);
+            return;
+        }
+
+        // Load/Store Byte/Word
+        if ((bits27_20 & 0xC0) == 0x40) {
+            executeLoadStore(opcode, currentCycles);
+            return;
+        }
+
+        // Block Transfer
+        if ((bits27_20 & 0xE0) == 0x80) {
+            executeBlockTransfer(opcode, currentCycles);
+            return;
+        }
+
+        raiseUndefined();
+    }
 
     private boolean isLoadStoreHalfMisc(int opcode, int bits27_20, int bits7_4) {
         if ((bits27_20 & 0xE0) != 0x00) {
@@ -973,138 +986,145 @@ protected void executeARM(int opcode) {
         return sh != 0;
     }
 
-protected void executeMultiply(int opcode, int bits27_20, int currentCycles) {
-    int mulOp = (bits27_20 >> 1) & 0xF;
-    boolean setFlags = (bits27_20 & 1) != 0;
+    protected void executeMultiply(int opcode, int bits27_20, int currentCycles) {
+        int mulOp = (bits27_20 >> 1) & 0xF;
+        boolean setFlags = (bits27_20 & 1) != 0;
 
-    int rm = opcode & 0xF;
-    int rs = (opcode >> 8) & 0xF;
+        int rm = opcode & 0xF;
+        int rs = (opcode >> 8) & 0xF;
 
-    int opRm = gprs[rm];
-    int opRs = gprs[rs];
+        int opRm = gprs[rm];
+        int opRs = gprs[rs];
 
-    switch (mulOp & 0xF) {
-        case 0: { // MUL
-            int rdMul = (opcode >> 16) & 0xF;
-            int result = opRm * opRs;
-            if (rdMul != ARM_PC) {
-                gprs[rdMul] = result;
-            }
-            if (setFlags) {
-                setCPSRFlag(CPSR_N, (result >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, result == 0);
-            }
-            break;
+        switch (mulOp & 0xF) {
+            case 0:
+                { // MUL
+                    int rdMul = (opcode >> 16) & 0xF;
+                    int result = opRm * opRs;
+                    if (rdMul != ARM_PC) {
+                        gprs[rdMul] = result;
+                    }
+                    if (setFlags) {
+                        setCPSRFlag(CPSR_N, (result >>> 31) != 0);
+                        setCPSRFlag(CPSR_Z, result == 0);
+                    }
+                    break;
+                }
+
+            case 1:
+                { // MLA
+                    int rdMul = (opcode >> 16) & 0xF;
+                    int rnMul = (opcode >> 12) & 0xF;
+                    int opRn = gprs[rnMul];
+                    int result = opRm * opRs + opRn;
+                    if (rdMul != ARM_PC) {
+                        gprs[rdMul] = result;
+                    }
+                    if (setFlags) {
+                        setCPSRFlag(CPSR_N, (result >>> 31) != 0);
+                        setCPSRFlag(CPSR_Z, result == 0);
+                    }
+                    currentCycles += 1;
+                    break;
+                }
+
+            case 4:
+                { // UMULL
+                    int rdLo = (opcode >> 12) & 0xF;
+                    int rdHi = (opcode >> 16) & 0xF;
+                    long result = Integer.toUnsignedLong(opRm) * Integer.toUnsignedLong(opRs);
+                    int lo = (int) result;
+                    int hi = (int) (result >>> 32);
+
+                    if (rdLo != ARM_PC) {
+                        gprs[rdLo] = lo;
+                    }
+                    if (rdHi != ARM_PC) {
+                        gprs[rdHi] = hi;
+                    }
+                    if (setFlags) {
+                        setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
+                        setCPSRFlag(CPSR_Z, (hi | lo) == 0);
+                    }
+                    break;
+                }
+
+            case 5:
+                { // UMLAL
+                    int rdLo = (opcode >> 12) & 0xF;
+                    int rdHi = (opcode >> 16) & 0xF;
+                    long accum = ((long) gprs[rdHi] << 32) | Integer.toUnsignedLong(gprs[rdLo]);
+                    long result =
+                            Integer.toUnsignedLong(opRm) * Integer.toUnsignedLong(opRs) + accum;
+                    int lo = (int) result;
+                    int hi = (int) (result >>> 32);
+
+                    if (rdLo != ARM_PC) {
+                        gprs[rdLo] = lo;
+                    }
+                    if (rdHi != ARM_PC) {
+                        gprs[rdHi] = hi;
+                    }
+                    if (setFlags) {
+                        setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
+                        setCPSRFlag(CPSR_Z, (hi | lo) == 0);
+                    }
+                    currentCycles += 1;
+                    break;
+                }
+
+            case 6:
+                { // SMULL
+                    int rdLo = (opcode >> 12) & 0xF;
+                    int rdHi = (opcode >> 16) & 0xF;
+                    long result = (long) opRm * (long) opRs;
+                    int lo = (int) result;
+                    int hi = (int) (result >> 32);
+
+                    if (rdLo != ARM_PC) {
+                        gprs[rdLo] = lo;
+                    }
+                    if (rdHi != ARM_PC) {
+                        gprs[rdHi] = hi;
+                    }
+                    if (setFlags) {
+                        setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
+                        setCPSRFlag(CPSR_Z, (hi | lo) == 0);
+                    }
+                    break;
+                }
+
+            case 7:
+                { // SMLAL
+                    int rdLo = (opcode >> 12) & 0xF;
+                    int rdHi = (opcode >> 16) & 0xF;
+                    long accum = ((long) gprs[rdHi] << 32) | Integer.toUnsignedLong(gprs[rdLo]);
+                    long result = (long) opRm * (long) opRs + accum;
+                    int lo = (int) result;
+                    int hi = (int) (result >> 32);
+
+                    if (rdLo != ARM_PC) {
+                        gprs[rdLo] = lo;
+                    }
+                    if (rdHi != ARM_PC) {
+                        gprs[rdHi] = hi;
+                    }
+                    if (setFlags) {
+                        setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
+                        setCPSRFlag(CPSR_Z, (hi | lo) == 0);
+                    }
+                    currentCycles += 1;
+                    break;
+                }
+
+            default:
+                raiseUndefined();
+                return;
         }
 
-        case 1: { // MLA
-            int rdMul = (opcode >> 16) & 0xF;
-            int rnMul = (opcode >> 12) & 0xF;
-            int opRn = gprs[rnMul];
-            int result = opRm * opRs + opRn;
-            if (rdMul != ARM_PC) {
-                gprs[rdMul] = result;
-            }
-            if (setFlags) {
-                setCPSRFlag(CPSR_N, (result >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, result == 0);
-            }
-            currentCycles += 1;
-            break;
-        }
-
-        case 4: { // UMULL
-            int rdLo = (opcode >> 12) & 0xF;
-            int rdHi = (opcode >> 16) & 0xF;
-            long result = Integer.toUnsignedLong(opRm) * Integer.toUnsignedLong(opRs);
-            int lo = (int) result;
-            int hi = (int) (result >>> 32);
-
-            if (rdLo != ARM_PC) {
-                gprs[rdLo] = lo;
-            }
-            if (rdHi != ARM_PC) {
-                gprs[rdHi] = hi;
-            }
-            if (setFlags) {
-                setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, (hi | lo) == 0);
-            }
-            break;
-        }
-
-        case 5: { // UMLAL
-            int rdLo = (opcode >> 12) & 0xF;
-            int rdHi = (opcode >> 16) & 0xF;
-            long accum = ((long) gprs[rdHi] << 32) | Integer.toUnsignedLong(gprs[rdLo]);
-            long result = Integer.toUnsignedLong(opRm) * Integer.toUnsignedLong(opRs) + accum;
-            int lo = (int) result;
-            int hi = (int) (result >>> 32);
-
-            if (rdLo != ARM_PC) {
-                gprs[rdLo] = lo;
-            }
-            if (rdHi != ARM_PC) {
-                gprs[rdHi] = hi;
-            }
-            if (setFlags) {
-                setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, (hi | lo) == 0);
-            }
-            currentCycles += 1;
-            break;
-        }
-
-        case 6: { // SMULL
-            int rdLo = (opcode >> 12) & 0xF;
-            int rdHi = (opcode >> 16) & 0xF;
-            long result = (long) opRm * (long) opRs;
-            int lo = (int) result;
-            int hi = (int) (result >> 32);
-
-            if (rdLo != ARM_PC) {
-                gprs[rdLo] = lo;
-            }
-            if (rdHi != ARM_PC) {
-                gprs[rdHi] = hi;
-            }
-            if (setFlags) {
-                setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, (hi | lo) == 0);
-            }
-            break;
-        }
-
-        case 7: { // SMLAL
-            int rdLo = (opcode >> 12) & 0xF;
-            int rdHi = (opcode >> 16) & 0xF;
-            long accum = ((long) gprs[rdHi] << 32) | Integer.toUnsignedLong(gprs[rdLo]);
-            long result = (long) opRm * (long) opRs + accum;
-            int lo = (int) result;
-            int hi = (int) (result >> 32);
-
-            if (rdLo != ARM_PC) {
-                gprs[rdLo] = lo;
-            }
-            if (rdHi != ARM_PC) {
-                gprs[rdHi] = hi;
-            }
-            if (setFlags) {
-                setCPSRFlag(CPSR_N, (hi >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, (hi | lo) == 0);
-            }
-            currentCycles += 1;
-            break;
-        }
-
-        default:
-            raiseUndefined();
-            return;
+        currentCycles += 1;
+        tick(currentCycles);
     }
-
-    currentCycles += 1;
-    tick(currentCycles);
-}
 
     protected void executeALU(int aluOp, boolean setFlags, int rd, int n, int baseCycles) {
         int d;
@@ -1169,48 +1189,51 @@ protected void executeMultiply(int opcode, int bits27_20, int currentCycles) {
                     }
                 }
                 break;
-            case 0x5: {
-                int c = flagC() ? 1 : 0;
-                d = n + shifterOperand + c;
-                gprs[rd] = d;
-                if (setFlags) {
-                    if (rd == ARM_PC && modeHasSPSR(privilegeMode)) {
-                        cpsr = spsr;
-                        readCPSR();
-                    } else {
-                        setAdditionCarryFlags(n, shifterOperand, d, c);
+            case 0x5:
+                {
+                    int c = flagC() ? 1 : 0;
+                    d = n + shifterOperand + c;
+                    gprs[rd] = d;
+                    if (setFlags) {
+                        if (rd == ARM_PC && modeHasSPSR(privilegeMode)) {
+                            cpsr = spsr;
+                            readCPSR();
+                        } else {
+                            setAdditionCarryFlags(n, shifterOperand, d, c);
+                        }
                     }
+                    break;
                 }
-                break;
-            }
-            case 0x6: {
-                int notC = flagC() ? 0 : 1;
-                d = n - shifterOperand - notC;
-                gprs[rd] = d;
-                if (setFlags) {
-                    if (rd == ARM_PC && modeHasSPSR(privilegeMode)) {
-                        cpsr = spsr;
-                        readCPSR();
-                    } else {
-                        setSubtractionCarryFlags(n, shifterOperand, d, notC);
+            case 0x6:
+                {
+                    int notC = flagC() ? 0 : 1;
+                    d = n - shifterOperand - notC;
+                    gprs[rd] = d;
+                    if (setFlags) {
+                        if (rd == ARM_PC && modeHasSPSR(privilegeMode)) {
+                            cpsr = spsr;
+                            readCPSR();
+                        } else {
+                            setSubtractionCarryFlags(n, shifterOperand, d, notC);
+                        }
                     }
+                    break;
                 }
-                break;
-            }
-            case 0x7: {
-                int notC = flagC() ? 0 : 1;
-                d = shifterOperand - n - notC;
-                gprs[rd] = d;
-                if (setFlags) {
-                    if (rd == ARM_PC && modeHasSPSR(privilegeMode)) {
-                        cpsr = spsr;
-                        readCPSR();
-                    } else {
-                        setSubtractionCarryFlags(shifterOperand, n, d, notC);
+            case 0x7:
+                {
+                    int notC = flagC() ? 0 : 1;
+                    d = shifterOperand - n - notC;
+                    gprs[rd] = d;
+                    if (setFlags) {
+                        if (rd == ARM_PC && modeHasSPSR(privilegeMode)) {
+                            cpsr = spsr;
+                            readCPSR();
+                        } else {
+                            setSubtractionCarryFlags(shifterOperand, n, d, notC);
+                        }
                     }
+                    break;
                 }
-                break;
-            }
             case 0x8:
                 d = n & shifterOperand;
                 setNeutralFlags(d);
@@ -1298,47 +1321,48 @@ protected void executeMultiply(int opcode, int bits27_20, int currentCycles) {
         tick(baseCycles);
     }
 
-protected void msrWrite(int opcode, int operand, boolean toSPSR) {
-    int mask = 0;
-    if ((opcode & (1 << 16)) != 0) {
-        mask |= 0x000000FF;
-    }
-    if ((opcode & (1 << 17)) != 0) {
-        mask |= 0x0000FF00;
-    }
-    if ((opcode & (1 << 18)) != 0) {
-        mask |= 0x00FF0000;
-    }
-    if ((opcode & (1 << 19)) != 0) {
-        mask |= 0xFF000000;
-    }
-
-    if (toSPSR) {
-        if (modeHasSPSR(privilegeMode)) {
-            spsr = (spsr & ~mask) | (operand & mask);
+    protected void msrWrite(int opcode, int operand, boolean toSPSR) {
+        int mask = 0;
+        if ((opcode & (1 << 16)) != 0) {
+            mask |= 0x000000FF;
         }
-        return;
+        if ((opcode & (1 << 17)) != 0) {
+            mask |= 0x0000FF00;
+        }
+        if ((opcode & (1 << 18)) != 0) {
+            mask |= 0x00FF0000;
+        }
+        if ((opcode & (1 << 19)) != 0) {
+            mask |= 0xFF000000;
+        }
+
+        if (toSPSR) {
+            if (modeHasSPSR(privilegeMode)) {
+                spsr = (spsr & ~mask) | (operand & mask);
+            }
+            return;
+        }
+
+        if (privilegeMode == MODE_USER) {
+            mask &= PSR_USER_MASK;
+        }
+
+        int oldExec = executionMode;
+        int nextInstructionAddress =
+                (oldExec == EXEC_ARM)
+                        ? (gprs[ARM_PC] - WORD_SIZE_ARM)
+                        : (gprs[ARM_PC] - WORD_SIZE_THUMB);
+
+        int newCpsr = (cpsr & ~mask) | (operand & mask);
+
+        cpsr = newCpsr;
+        readCPSR();
+
+        if (executionMode != oldExec) {
+            gprs[ARM_PC] = nextInstructionAddress;
+            flushPipeline();
+        }
     }
-
-    if (privilegeMode == MODE_USER) {
-        mask &= PSR_USER_MASK;
-    }
-
-    int oldExec = executionMode;
-    int nextInstructionAddress = (oldExec == EXEC_ARM)
-            ? (gprs[ARM_PC] - WORD_SIZE_ARM)
-            : (gprs[ARM_PC] - WORD_SIZE_THUMB);
-
-    int newCpsr = (cpsr & ~mask) | (operand & mask);
-
-    cpsr = newCpsr;
-    readCPSR();
-
-    if (executionMode != oldExec) {
-        gprs[ARM_PC] = nextInstructionAddress;
-        flushPipeline();
-    }
-}
 
     protected void executeLoadStore(int opcode, int currentCycles) {
         int rd = (opcode >> 12) & 0xF;
@@ -1742,39 +1766,44 @@ protected void msrWrite(int opcode, int operand, boolean toSPSR) {
                 setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
                 setCPSRFlag(CPSR_Z, gprs[rd] == 0);
                 break;
-            case 3: {
-                int subOp = (opcode >> 9) & 3;
-                int rnOrImm = (opcode >> 6) & 7;
-                rs = (opcode >> 3) & 7;
-                rd = opcode & 7;
-                switch (subOp) {
-                    case 0: {
-                        int m = gprs[rs], n2 = gprs[rnOrImm];
-                        gprs[rd] = m + n2;
-                        setAdditionFlags(m, n2, gprs[rd]);
-                        break;
+            case 3:
+                {
+                    int subOp = (opcode >> 9) & 3;
+                    int rnOrImm = (opcode >> 6) & 7;
+                    rs = (opcode >> 3) & 7;
+                    rd = opcode & 7;
+                    switch (subOp) {
+                        case 0:
+                            {
+                                int m = gprs[rs], n2 = gprs[rnOrImm];
+                                gprs[rd] = m + n2;
+                                setAdditionFlags(m, n2, gprs[rd]);
+                                break;
+                            }
+                        case 1:
+                            {
+                                int m = gprs[rs], n2 = gprs[rnOrImm];
+                                gprs[rd] = m - n2;
+                                setSubtractionFlags(m, n2, gprs[rd]);
+                                break;
+                            }
+                        case 2:
+                            {
+                                int m = gprs[rs];
+                                gprs[rd] = m + rnOrImm;
+                                setAdditionFlags(m, rnOrImm, gprs[rd]);
+                                break;
+                            }
+                        case 3:
+                            {
+                                int m = gprs[rs];
+                                gprs[rd] = m - rnOrImm;
+                                setSubtractionFlags(m, rnOrImm, gprs[rd]);
+                                break;
+                            }
                     }
-                    case 1: {
-                        int m = gprs[rs], n2 = gprs[rnOrImm];
-                        gprs[rd] = m - n2;
-                        setSubtractionFlags(m, n2, gprs[rd]);
-                        break;
-                    }
-                    case 2: {
-                        int m = gprs[rs];
-                        gprs[rd] = m + rnOrImm;
-                        setAdditionFlags(m, rnOrImm, gprs[rd]);
-                        break;
-                    }
-                    case 3: {
-                        int m = gprs[rs];
-                        gprs[rd] = m - rnOrImm;
-                        setSubtractionFlags(m, rnOrImm, gprs[rd]);
-                        break;
-                    }
+                    break;
                 }
-                break;
-            }
         }
         tick(currentCycles);
     }
@@ -1789,23 +1818,26 @@ protected void msrWrite(int opcode, int operand, boolean toSPSR) {
                 setCPSRFlag(CPSR_N, false);
                 setCPSRFlag(CPSR_Z, gprs[rd] == 0);
                 break;
-            case 1: {
-                int aluOut = gprs[rd] - imm;
-                setSubtractionFlags(gprs[rd], imm, aluOut);
-                break;
-            }
-            case 2: {
-                int m = gprs[rd];
-                gprs[rd] = m + imm;
-                setAdditionFlags(m, imm, gprs[rd]);
-                break;
-            }
-            case 3: {
-                int m = gprs[rd];
-                gprs[rd] = m - imm;
-                setSubtractionFlags(m, imm, gprs[rd]);
-                break;
-            }
+            case 1:
+                {
+                    int aluOut = gprs[rd] - imm;
+                    setSubtractionFlags(gprs[rd], imm, aluOut);
+                    break;
+                }
+            case 2:
+                {
+                    int m = gprs[rd];
+                    gprs[rd] = m + imm;
+                    setAdditionFlags(m, imm, gprs[rd]);
+                    break;
+                }
+            case 3:
+                {
+                    int m = gprs[rd];
+                    gprs[rd] = m - imm;
+                    setSubtractionFlags(m, imm, gprs[rd]);
+                    break;
+                }
         }
         tick(currentCycles);
     }
@@ -1828,122 +1860,132 @@ protected void msrWrite(int opcode, int operand, boolean toSPSR) {
                 setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
                 setCPSRFlag(CPSR_Z, gprs[rd] == 0);
                 break;
-            case 0x2: { // LSL
-                int shift = op2 & 0xFF;
-                if (shift > 0) {
-                    if (shift < 32) {
-                        setCPSRFlag(CPSR_C, ((op1 >>> (32 - shift)) & 1) != 0);
-                        op1 <<= shift;
-                    } else if (shift == 32) {
-                        setCPSRFlag(CPSR_C, (op1 & 1) != 0);
-                        op1 = 0;
-                    } else {
-                        setCPSRFlag(CPSR_C, false);
-                        op1 = 0;
+            case 0x2:
+                { // LSL
+                    int shift = op2 & 0xFF;
+                    if (shift > 0) {
+                        if (shift < 32) {
+                            setCPSRFlag(CPSR_C, ((op1 >>> (32 - shift)) & 1) != 0);
+                            op1 <<= shift;
+                        } else if (shift == 32) {
+                            setCPSRFlag(CPSR_C, (op1 & 1) != 0);
+                            op1 = 0;
+                        } else {
+                            setCPSRFlag(CPSR_C, false);
+                            op1 = 0;
+                        }
                     }
+                    gprs[rd] = op1;
+                    setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
+                    setCPSRFlag(CPSR_Z, gprs[rd] == 0);
+                    currentCycles++;
+                    break;
                 }
-                gprs[rd] = op1;
-                setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, gprs[rd] == 0);
-                currentCycles++;
-                break;
-            }
-            case 0x3: { // LSR
-                int shift = op2 & 0xFF;
-                if (shift > 0) {
-                    if (shift < 32) {
-                        setCPSRFlag(CPSR_C, ((op1 >>> (shift - 1)) & 1) != 0);
-                        op1 = op1 >>> shift;
-                    } else if (shift == 32) {
-                        setCPSRFlag(CPSR_C, (op1 >>> 31) != 0);
-                        op1 = 0;
-                    } else {
-                        setCPSRFlag(CPSR_C, false);
-                        op1 = 0;
+            case 0x3:
+                { // LSR
+                    int shift = op2 & 0xFF;
+                    if (shift > 0) {
+                        if (shift < 32) {
+                            setCPSRFlag(CPSR_C, ((op1 >>> (shift - 1)) & 1) != 0);
+                            op1 = op1 >>> shift;
+                        } else if (shift == 32) {
+                            setCPSRFlag(CPSR_C, (op1 >>> 31) != 0);
+                            op1 = 0;
+                        } else {
+                            setCPSRFlag(CPSR_C, false);
+                            op1 = 0;
+                        }
                     }
+                    gprs[rd] = op1;
+                    setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
+                    setCPSRFlag(CPSR_Z, gprs[rd] == 0);
+                    currentCycles++;
+                    break;
                 }
-                gprs[rd] = op1;
-                setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, gprs[rd] == 0);
-                currentCycles++;
-                break;
-            }
-            case 0x4: { // ASR
-                int shift = op2 & 0xFF;
-                if (shift > 0) {
-                    if (shift < 32) {
-                        setCPSRFlag(CPSR_C, ((op1 >> (shift - 1)) & 1) != 0);
-                        op1 >>= shift;
-                    } else {
-                        setCPSRFlag(CPSR_C, (op1 >>> 31) != 0);
-                        op1 >>= 31;
+            case 0x4:
+                { // ASR
+                    int shift = op2 & 0xFF;
+                    if (shift > 0) {
+                        if (shift < 32) {
+                            setCPSRFlag(CPSR_C, ((op1 >> (shift - 1)) & 1) != 0);
+                            op1 >>= shift;
+                        } else {
+                            setCPSRFlag(CPSR_C, (op1 >>> 31) != 0);
+                            op1 >>= 31;
+                        }
                     }
+                    gprs[rd] = op1;
+                    setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
+                    setCPSRFlag(CPSR_Z, gprs[rd] == 0);
+                    currentCycles++;
+                    break;
                 }
-                gprs[rd] = op1;
-                setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, gprs[rd] == 0);
-                currentCycles++;
-                break;
-            }
-            case 0x5: { // ADC
-                int c = flagC() ? 1 : 0;
-                int res = op1 + op2 + c;
-                gprs[rd] = res;
-                setCPSRFlag(CPSR_N, (res >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, res == 0);
-                setCPSRFlag(CPSR_C, carryFromWithCarry(op1, op2, c));
-                setCPSRFlag(CPSR_V, overflowAdd(op1, op2, res));
-                break;
-            }
-            case 0x6: { // SBC
-                int notC = flagC() ? 0 : 1;
-                int res = op1 - op2 - notC;
-                gprs[rd] = res;
-                setCPSRFlag(CPSR_N, (res >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, res == 0);
-                setCPSRFlag(CPSR_C, borrowFromCarry(op1, op2, res, notC));
-                setCPSRFlag(CPSR_V, overflowSub(op1, op2, res));
-                break;
-            }
-            case 0x7: { // ROR
-                int shift = op2 & 0xFF;
-                int rotate = shift & 0x1F;
-                if (shift > 0) {
-                    if (rotate > 0) {
-                        setCPSRFlag(CPSR_C, ((op1 >>> (rotate - 1)) & 1) != 0);
-                        op1 = ror(op1, rotate);
-                    } else {
-                        setCPSRFlag(CPSR_C, (op1 >>> 31) != 0);
+            case 0x5:
+                { // ADC
+                    int c = flagC() ? 1 : 0;
+                    int res = op1 + op2 + c;
+                    gprs[rd] = res;
+                    setCPSRFlag(CPSR_N, (res >>> 31) != 0);
+                    setCPSRFlag(CPSR_Z, res == 0);
+                    setCPSRFlag(CPSR_C, carryFromWithCarry(op1, op2, c));
+                    setCPSRFlag(CPSR_V, overflowAdd(op1, op2, res));
+                    break;
+                }
+            case 0x6:
+                { // SBC
+                    int notC = flagC() ? 0 : 1;
+                    int res = op1 - op2 - notC;
+                    gprs[rd] = res;
+                    setCPSRFlag(CPSR_N, (res >>> 31) != 0);
+                    setCPSRFlag(CPSR_Z, res == 0);
+                    setCPSRFlag(CPSR_C, borrowFromCarry(op1, op2, res, notC));
+                    setCPSRFlag(CPSR_V, overflowSub(op1, op2, res));
+                    break;
+                }
+            case 0x7:
+                { // ROR
+                    int shift = op2 & 0xFF;
+                    int rotate = shift & 0x1F;
+                    if (shift > 0) {
+                        if (rotate > 0) {
+                            setCPSRFlag(CPSR_C, ((op1 >>> (rotate - 1)) & 1) != 0);
+                            op1 = ror(op1, rotate);
+                        } else {
+                            setCPSRFlag(CPSR_C, (op1 >>> 31) != 0);
+                        }
                     }
+                    gprs[rd] = op1;
+                    setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
+                    setCPSRFlag(CPSR_Z, gprs[rd] == 0);
+                    currentCycles++;
+                    break;
                 }
-                gprs[rd] = op1;
-                setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, gprs[rd] == 0);
-                currentCycles++;
-                break;
-            }
-            case 0x8: { // TST
-                int result = op1 & op2;
-                setCPSRFlag(CPSR_N, (result >>> 31) != 0);
-                setCPSRFlag(CPSR_Z, result == 0);
-                break;
-            }
-            case 0x9: { // NEG (0 - op2)
-                int res = 0 - op2;
-                gprs[rd] = res;
-                setSubtractionFlags(0, op2, res);
-                break;
-            }
-            case 0xA: { // CMP
-                int aluOut = op1 - op2;
-                setSubtractionFlags(op1, op2, aluOut);
-                break;
-            }
-            case 0xB: { // CMN
-                int aluOut = op1 + op2;
-                setAdditionFlags(op1, op2, aluOut);
-                break;
-            }
+            case 0x8:
+                { // TST
+                    int result = op1 & op2;
+                    setCPSRFlag(CPSR_N, (result >>> 31) != 0);
+                    setCPSRFlag(CPSR_Z, result == 0);
+                    break;
+                }
+            case 0x9:
+                { // NEG (0 - op2)
+                    int res = 0 - op2;
+                    gprs[rd] = res;
+                    setSubtractionFlags(0, op2, res);
+                    break;
+                }
+            case 0xA:
+                { // CMP
+                    int aluOut = op1 - op2;
+                    setSubtractionFlags(op1, op2, aluOut);
+                    break;
+                }
+            case 0xB:
+                { // CMN
+                    int aluOut = op1 + op2;
+                    setAdditionFlags(op1, op2, aluOut);
+                    break;
+                }
             case 0xC: // ORR
                 gprs[rd] = op1 | op2;
                 setCPSRFlag(CPSR_N, (gprs[rd] >>> 31) != 0);
@@ -1981,11 +2023,12 @@ protected void msrWrite(int opcode, int operand, boolean toSPSR) {
                     currentCycles += thumbWritePC();
                 }
                 break;
-            case 1: {
-                int aluOut = gprs[rd] - gprs[rm];
-                setSubtractionFlags(gprs[rd], gprs[rm], aluOut);
-                break;
-            }
+            case 1:
+                {
+                    int aluOut = gprs[rd] - gprs[rm];
+                    setSubtractionFlags(gprs[rd], gprs[rm], aluOut);
+                    break;
+                }
             case 2:
                 gprs[rd] = gprs[rm];
                 if (rd == ARM_PC) {
@@ -2138,70 +2181,74 @@ protected void msrWrite(int opcode, int operand, boolean toSPSR) {
     protected void executeThumbMisc(int opcode, int currentCycles) {
         int subOp = (opcode >> 8) & 0xF;
         switch (subOp) {
-            case 0x0: {
-                // ADD/SUB SP
-                int amount = (opcode & 0x7F) << 2;
-                if ((opcode & 0x80) != 0) {
-                    gprs[ARM_SP] -= amount;
-                } else {
-                    gprs[ARM_SP] += amount;
+            case 0x0:
+                {
+                    // ADD/SUB SP
+                    int amount = (opcode & 0x7F) << 2;
+                    if ((opcode & 0x80) != 0) {
+                        gprs[ARM_SP] -= amount;
+                    } else {
+                        gprs[ARM_SP] += amount;
+                    }
+                    break;
                 }
-                break;
-            }
             case 0x4:
-            case 0x5: {
-                // PUSH {Rlist, LR}
-                // ARM7TDMI: SP wird zuerst um Gesamtgröße dekrementiert,
-                // dann werden Register aufsteigend (R0 an niedrigster Adresse) gespeichert.
-                boolean pushLR = (subOp & 1) != 0;
-                int regList = opcode & 0xFF;
-                int count = Integer.bitCount(regList);
-                if (pushLR) {
-                    count++;
-                }
+            case 0x5:
+                {
+                    // PUSH {Rlist, LR}
+                    // ARM7TDMI: SP wird zuerst um Gesamtgröße dekrementiert,
+                    // dann werden Register aufsteigend (R0 an niedrigster Adresse) gespeichert.
+                    boolean pushLR = (subOp & 1) != 0;
+                    int regList = opcode & 0xFF;
+                    int count = Integer.bitCount(regList);
+                    if (pushLR) {
+                        count++;
+                    }
 
-                gprs[ARM_SP] -= count * 4;
-                int address = gprs[ARM_SP];
+                    gprs[ARM_SP] -= count * 4;
+                    int address = gprs[ARM_SP];
 
-                // Register in aufsteigender Reihenfolge speichern
-                for (int i = 0; i <= 7; i++) {
-                    if ((regList & (1 << i)) != 0) {
-                        write32(address, gprs[i]);
+                    // Register in aufsteigender Reihenfolge speichern
+                    for (int i = 0; i <= 7; i++) {
+                        if ((regList & (1 << i)) != 0) {
+                            write32(address, gprs[i]);
+                            address += 4;
+                            currentCycles++;
+                        }
+                    }
+                    if (pushLR) {
+                        write32(address, gprs[ARM_LR]);
                         address += 4;
                         currentCycles++;
                     }
+                    break;
                 }
-                if (pushLR) {
-                    write32(address, gprs[ARM_LR]);
-                    address += 4;
-                    currentCycles++;
-                }
-                break;
-            }
             case 0xC:
-            case 0xD: {
-                // POP {Rlist, PC}
-                boolean loadPC = (subOp & 1) != 0;
-                int regList = opcode & 0xFF;
-                for (int i = 0; i <= 7; i++) {
-                    if ((regList & (1 << i)) != 0) {
-                        gprs[i] = read32(gprs[ARM_SP]);
-                        gprs[ARM_SP] += 4;
-                        currentCycles++;
+            case 0xD:
+                {
+                    // POP {Rlist, PC}
+                    boolean loadPC = (subOp & 1) != 0;
+                    int regList = opcode & 0xFF;
+                    for (int i = 0; i <= 7; i++) {
+                        if ((regList & (1 << i)) != 0) {
+                            gprs[i] = read32(gprs[ARM_SP]);
+                            gprs[ARM_SP] += 4;
+                            currentCycles++;
+                        }
                     }
+                    if (loadPC) {
+                        gprs[ARM_PC] = read32(gprs[ARM_SP]) & 0xFFFFFFFE;
+                        gprs[ARM_SP] += 4;
+                        currentCycles += thumbWritePC();
+                    }
+                    break;
                 }
-                if (loadPC) {
-                    gprs[ARM_PC] = read32(gprs[ARM_SP]) & 0xFFFFFFFE;
-                    gprs[ARM_SP] += 4;
-                    currentCycles += thumbWritePC();
+            case 0xE:
+                {
+                    // BKPT (ARMv5+, aber manche GBA-Spiele nutzen es als Undefined)
+                    raiseUndefined();
+                    return;
                 }
-                break;
-            }
-            case 0xE: {
-                // BKPT (ARMv5+, aber manche GBA-Spiele nutzen es als Undefined)
-                raiseUndefined();
-                return;
-            }
             default:
                 break;
         }
@@ -2338,14 +2385,36 @@ protected void msrWrite(int opcode, int operand, boolean toSPSR) {
     public String getState() {
         return String.format(
                 "R0:%08X R1:%08X R2:%08X R3:%08X R4:%08X R5:%08X R6:%08X R7:%08X\n"
-                + "R8:%08X R9:%08X R10:%08X R11:%08X R12:%08X SP:%08X LR:%08X PC:%08X\n"
-                + "CPSR:%08X SPSR:%08X [%c%c%c%c%c%c%c] %s %s CYC:%d",
-                gprs[0], gprs[1], gprs[2], gprs[3], gprs[4], gprs[5], gprs[6], gprs[7],
-                gprs[8], gprs[9], gprs[10], gprs[11], gprs[12], gprs[ARM_SP], gprs[ARM_LR], getProgramCounter(),
-                cpsr, spsr,
-                flagN() ? 'N' : '-', flagZ() ? 'Z' : '-', flagC() ? 'C' : '-', flagV() ? 'V' : '-',
-                flagI() ? 'I' : '-', flagF() ? 'F' : '-', flagT() ? 'T' : '-',
-                getModeName(), executionMode == EXEC_THUMB ? "THUMB" : "ARM", cycles);
+                        + "R8:%08X R9:%08X R10:%08X R11:%08X R12:%08X SP:%08X LR:%08X PC:%08X\n"
+                        + "CPSR:%08X SPSR:%08X [%c%c%c%c%c%c%c] %s %s CYC:%d",
+                gprs[0],
+                gprs[1],
+                gprs[2],
+                gprs[3],
+                gprs[4],
+                gprs[5],
+                gprs[6],
+                gprs[7],
+                gprs[8],
+                gprs[9],
+                gprs[10],
+                gprs[11],
+                gprs[12],
+                gprs[ARM_SP],
+                gprs[ARM_LR],
+                getProgramCounter(),
+                cpsr,
+                spsr,
+                flagN() ? 'N' : '-',
+                flagZ() ? 'Z' : '-',
+                flagC() ? 'C' : '-',
+                flagV() ? 'V' : '-',
+                flagI() ? 'I' : '-',
+                flagF() ? 'F' : '-',
+                flagT() ? 'T' : '-',
+                getModeName(),
+                executionMode == EXEC_THUMB ? "THUMB" : "ARM",
+                cycles);
     }
 
     protected String getModeName() {

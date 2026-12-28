@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Amstrad CPC/Plus hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import java.awt.*;
@@ -20,8 +30,7 @@ import jemu.ui.*;
 import jemu.util.diss.*;
 
 /**
- * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c)
- * 2002 Company:
+ * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c) 2002 Company:
  *
  * @author
  * @version 1.0
@@ -29,12 +38,13 @@ import jemu.util.diss.*;
 public class CPC extends Computer {
 
     // Conversion of CPC BDIR & BC1 values 0..3 to PSG values
-    protected static final int[] PSG_VALUES = new int[]{
-        AY_3_8910.BC2_MASK,
-        AY_3_8910.BC2_MASK | AY_3_8910.BC1_MASK,
-        AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK,
-        AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK | AY_3_8910.BC1_MASK
-    };
+    protected static final int[] PSG_VALUES =
+            new int[] {
+                AY_3_8910.BC2_MASK,
+                AY_3_8910.BC2_MASK | AY_3_8910.BC1_MASK,
+                AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK,
+                AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK | AY_3_8910.BC1_MASK
+            };
 
     // Port mappings
     protected static final int PSG_PORT_A = -1;
@@ -44,22 +54,31 @@ public class CPC extends Computer {
     protected static final int CYCLES_PER_SECOND = 4000000;
     protected static final int AUDIO_TEST = 0x40000000;
 
-    protected Z80 z80 = new CPCZ80(CYCLES_PER_SECOND) {
-        @Override public void step() {
-            super.step();
-            finishFrameSnapshot();
-        }
-    };
+    protected Z80 z80 =
+            new CPCZ80(CYCLES_PER_SECOND) {
+                @Override
+                public void step() {
+                    super.step();
+                    finishFrameSnapshot();
+                }
+            };
     protected CPCMemory memory = new CPCMemory(CPCMemory.TYPE_128K);
     protected Basic6845 crtc = (Basic6845) addDevice(new CPC6845(CPC6845.TYPE_1));
     protected GateArray gateArray = (GateArray) addDevice(new GateArray(this));
     protected PPI8255 ppi = (PPI8255) addDevice(new PPI8255());
     protected AY_3_8910 psg = (AY_3_8910) addDevice(new CPCPSG());
-    protected UPD765A fdc = (UPD765A) addDevice(new UPD765A(4));  // 4 cycles per call to cycle()
+    protected UPD765A fdc = (UPD765A) addDevice(new UPD765A(4)); // 4 cycles per call to cycle()
     protected Keyboard keyboard = new Keyboard();
     protected final CPCAutotype autotype = new CPCAutotype(keyboard);
-    public void autoType(String text) { autotype.type(text); }
-    public boolean isAutotyping() { return autotype.isTyping(); }
+
+    public void autoType(String text) {
+        autotype.type(text);
+    }
+
+    public boolean isAutotyping() {
+        return autotype.isTyping();
+    }
+
     protected Disassembler disassembler = new DissZ80();
     protected int clock = 0;
     protected int audioAdd = psg.getSoundPlayer().getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND >> 2);
@@ -70,11 +89,44 @@ public class CPC extends Computer {
     protected int tapeAudioLevel = 0;
 
     protected CPCExtensions extensions;
-    public CPCExtensions getExtensions(){return extensions;}
-    public int getRAMSizeKB(){return memory.getRAMSizeKB();}
-    public void setRAMSize(int kb){setRAMType(CPCMemory.maskForSizeKB(kb));reset();}
-    public int getDriveCount(){return floppies.length;}
-    public void setDriveCount(int count){if(count<0||count>4)throw new IllegalArgumentException("0..4 drives");Drive[] next=new Drive[count];for(int i=0;i<4;i++){Drive d=i<count?(i<floppies.length?floppies[i]:new Drive(2)):null;fdc.setDrive(i,d);if(i<count)next[i]=d;}floppies=next;CPC464hasFDC=count>0; if(count>0){memory.setUpperROM(7,getRom(romPath+"AMSDOS.ROM"));gateArray.setMemory(memory.getMemory());}else if(romType==0){memory.setUpperROM(7,null);gateArray.setMemory(memory.getMemory());}reset();}
+
+    public CPCExtensions getExtensions() {
+        return extensions;
+    }
+
+    public int getRAMSizeKB() {
+        return memory.getRAMSizeKB();
+    }
+
+    public void setRAMSize(int kb) {
+        setRAMType(CPCMemory.maskForSizeKB(kb));
+        reset();
+    }
+
+    public int getDriveCount() {
+        return floppies.length;
+    }
+
+    public void setDriveCount(int count) {
+        if (count < 0 || count > 4) throw new IllegalArgumentException("0..4 drives");
+        Drive[] next = new Drive[count];
+        for (int i = 0; i < 4; i++) {
+            Drive d = i < count ? (i < floppies.length ? floppies[i] : new Drive(2)) : null;
+            fdc.setDrive(i, d);
+            if (i < count) next[i] = d;
+        }
+        floppies = next;
+        CPC464hasFDC = count > 0;
+        if (count > 0) {
+            memory.setUpperROM(7, getRom(romPath + "AMSDOS.ROM"));
+            gateArray.setMemory(memory.getMemory());
+        } else if (romType == 0) {
+            memory.setUpperROM(7, null);
+            gateArray.setMemory(memory.getMemory());
+        }
+        reset();
+    }
+
     protected int romType = 0;
     protected boolean CPC464hasFDC = false;
 
@@ -91,8 +143,12 @@ public class CPC extends Computer {
         if (name.toLowerCase().contains("6128")) {
             romType = 2;
         }
-        ((CPC6845) crtc).setType(name.toLowerCase().contains("crtc0")
-                || name.toLowerCase().contains("type 0") ? CPC6845.TYPE_0 : CPC6845.TYPE_1);
+        ((CPC6845) crtc)
+                .setType(
+                        name.toLowerCase().contains("crtc0")
+                                        || name.toLowerCase().contains("type 0")
+                                ? CPC6845.TYPE_0
+                                : CPC6845.TYPE_1);
         // Stock 464/664 machines have 64 KiB; only the 6128 has a second
         // 64-KiB bank. Expansion RAM remains available through setRAMType().
         memory.setRAMType(romType == 2 ? CPCMemory.TYPE_128K : CPCMemory.TYPE_64K);
@@ -100,7 +156,8 @@ public class CPC extends Computer {
         z80.addOutputDeviceMapping(new DeviceMapping(memory, 0x2000, 0x0000)); // ROM Select
         z80.setInterruptDevice(gateArray);
 
-        z80.addOutputDeviceMapping(new DeviceMapping(gateArray, 0xc000, 0x4000)); // All GA functions
+        z80.addOutputDeviceMapping(
+                new DeviceMapping(gateArray, 0xc000, 0x4000)); // All GA functions
         z80.setCycleDevice(this);
         crtc.setRegisterSelectMask(0x0300, 0x0000);
         crtc.setRegisterWriteMask(0x0300, 0x0100);
@@ -119,25 +176,28 @@ public class CPC extends Computer {
         z80.addOutputDeviceMapping(new DeviceMapping(fdc, 0x0580, 0x0100));
         z80.addInputDeviceMapping(new DeviceMapping(fdc, 0x0580, 0x0100));
         z80.addOutputDeviceMapping(new DeviceMapping(this, 0x581, 0x0000));
-        floppies=new Drive[romType==0&&!CPC464hasFDC?0:1];
-        if(floppies.length>0)fdc.setDrive(0,floppies[0]=new Drive(2));
-        extensions=new CPCExtensions(this,(CPCZ80)z80);
+        floppies = new Drive[romType == 0 && !CPC464hasFDC ? 0 : 1];
+        if (floppies.length > 0) fdc.setDrive(0, floppies[0] = new Drive(2));
+        extensions = new CPCExtensions(this, (CPCZ80) z80);
         setBasePath("cpc");
     }
 
     /** Apply explicit ROM-box choices after automatic expansion assignments. */
     public void applySelectedRoms() {
-        java.util.Map<String,String> selected=jemu.util.RomOverrides.activeSelection(getName());
-        if(selected.isEmpty())return;
+        java.util.Map<String, String> selected = jemu.util.RomOverrides.activeSelection(getName());
+        if (selected.isEmpty()) return;
         try {
-            String lower=selected.get(jemu.util.RomOverrides.LOWER);
-            if(lower!=null)memory.setLowerROM(jemu.util.RomOverrides.readSlot(lower));
-            for(int slot=0;slot<16;slot++) {
-                String path=selected.get(jemu.util.RomOverrides.upper(slot));
-                if(path!=null)memory.setUpperROM(slot,jemu.util.RomOverrides.readSlot(path));
+            String lower = selected.get(jemu.util.RomOverrides.LOWER);
+            if (lower != null) memory.setLowerROM(jemu.util.RomOverrides.readSlot(lower));
+            for (int slot = 0; slot < 16; slot++) {
+                String path = selected.get(jemu.util.RomOverrides.upper(slot));
+                if (path != null) memory.setUpperROM(slot, jemu.util.RomOverrides.readSlot(path));
             }
             gateArray.setMemory(memory.getMemory());
-        } catch(java.io.IOException error){throw new IllegalStateException("Selected CPC ROM could not be loaded: "+error.getMessage(),error);}
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException(
+                    "Selected CPC ROM could not be loaded: " + error.getMessage(), error);
+        }
     }
 
     @Override
@@ -170,8 +230,7 @@ public class CPC extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     public volatile boolean isWarp = false;
     private static final long WARP_DISPLAY_NANOS = 20_000_000L;
@@ -187,7 +246,8 @@ public class CPC extends Computer {
 
     public void toggleWarp() {
         isWarp = !isWarp;
-        if (display != null) display.showMessage(40, 10, "WARP MODE " + (isWarp ? "ENABLED" : "DISABLED"));
+        if (display != null)
+            display.showMessage(40, 10, "WARP MODE " + (isWarp ? "ENABLED" : "DISABLED"));
         // Warp changes host pacing and resampling, never the hardware clocks.
         z80.setCyclesPerSecond(CYCLES_PER_SECOND);
         psg.setClockSpeed(CYCLES_PER_SECOND >> 2);
@@ -223,7 +283,7 @@ public class CPC extends Computer {
             memory.reset();
             psg.getSoundPlayer().resync();
             tapeDrive.rewind();
-            if(extensions!=null)extensions.reset();
+            if (extensions != null) extensions.reset();
         } finally {
             if (resume) start();
         }
@@ -249,29 +309,38 @@ public class CPC extends Computer {
                 z80.setWait(false);
                 break;
 
-            default: {  // case 3
-                z80.setWait(true);
-                gateArray.cycle();
-                extensions.cycle();
-                fdc.cycle();
-                psg.cycle();
-                tapeDrive.cycle();
-                if ((audioCount += isWarp ? warpAudioAdd : audioAdd) >= AUDIO_TEST) {
-                    int tapeAudioLevelA = tapeAudioLevel;
-                    int tapeAudioLevelB = tapeAudioLevel;
-                    if (psg.outA != 0 || psg.outB != 0) {
-                        tapeAudioLevelA = 0;
+            default:
+                { // case 3
+                    z80.setWait(true);
+                    gateArray.cycle();
+                    extensions.cycle();
+                    fdc.cycle();
+                    psg.cycle();
+                    tapeDrive.cycle();
+                    if ((audioCount += isWarp ? warpAudioAdd : audioAdd) >= AUDIO_TEST) {
+                        int tapeAudioLevelA = tapeAudioLevel;
+                        int tapeAudioLevelB = tapeAudioLevel;
+                        if (psg.outA != 0 || psg.outB != 0) {
+                            tapeAudioLevelA = 0;
+                        }
+                        if (psg.outC != 0 || psg.outB != 0) {
+                            tapeAudioLevelB = 0;
+                        }
+                        int expansion = extensions.readAudioSample();
+                        long stereo =
+                                ((CPCPSG) psg)
+                                        .sample16(
+                                                expansion,
+                                                tapeAudioLevelA << 5,
+                                                tapeAudioLevelB << 5,
+                                                extensions.speech.readSample());
+                        if (isWarp)
+                            psg.getSoundPlayer()
+                                    .tryWriteStereo16((int) (stereo >> 32), (int) stereo);
+                        else psg.getSoundPlayer().writeStereo16((int) (stereo >> 32), (int) stereo);
+                        audioCount -= (AUDIO_TEST);
                     }
-                    if (psg.outC != 0 || psg.outB != 0) {
-                        tapeAudioLevelB = 0;
-                    }
-                    int expansion=extensions.readAudioSample();
-                    long stereo=((CPCPSG)psg).sample16(expansion,tapeAudioLevelA<<5,tapeAudioLevelB<<5,extensions.speech.readSample());
-                    if (isWarp) psg.getSoundPlayer().tryWriteStereo16((int)(stereo>>32),(int)stereo);
-                    else psg.getSoundPlayer().writeStereo16((int)(stereo>>32),(int)stereo);
-                    audioCount -= (AUDIO_TEST);
                 }
-            }
         }
     }
 
@@ -295,14 +364,16 @@ public class CPC extends Computer {
             if (warpRenderFrame && display != null) {
                 display.setStretchToScale(false);
                 getBorderColor();
-                extensions.render(display,getDisplaySize(true));
+                extensions.render(display, getDisplaySize(true));
                 display.updateImage(false);
             }
             long now = System.nanoTime();
             long elapsed = now - warpSpeedNanos;
             if (elapsed >= 100_000_000L) {
-                double speed = (z80.getCycles() - warpSpeedCycles) * 1_000_000_000.0
-                        / (elapsed * (double) CYCLES_PER_SECOND);
+                double speed =
+                        (z80.getCycles() - warpSpeedCycles)
+                                * 1_000_000_000.0
+                                / (elapsed * (double) CYCLES_PER_SECOND);
                 warpSpeedMultiplier = Math.max(1.0, speed);
                 warpAudioAdd = Math.max(1, (int) (audioAdd / warpSpeedMultiplier));
                 warpSpeedNanos = now;
@@ -316,7 +387,7 @@ public class CPC extends Computer {
         if (frameSkip == 0) {
             display.setStretchToScale(false);
             getBorderColor();
-            extensions.render(display,getDisplaySize(true));
+            extensions.render(display, getDisplaySize(true));
             display.updateImage(true);
         }
         if (!isWarp) {
@@ -377,10 +448,9 @@ public class CPC extends Computer {
         switch (port) {
             case PPI_PORT_B:
                 // Bit 7 = Tape-Signal (EAR input)
-                result = 0x5e
-                        | (crtc.isVSync() ? 0x01 : 0)
-                        | tapeDrive.getPortBBit();
-                if(extensions.dac.isPrinter())result=(result&~0x40)|(extensions.dac.printer.isBusy()?0x40:0);
+                result = 0x5e | (crtc.isVSync() ? 0x01 : 0) | tapeDrive.getPortBBit();
+                if (extensions.dac.isPrinter())
+                    result = (result & ~0x40) | (extensions.dac.printer.isBusy() ? 0x40 : 0);
                 break;
 
             case PSG_PORT_A:
@@ -413,8 +483,11 @@ public class CPC extends Computer {
                 {
                     System.out.println("Motor " + ((value & 0x01) == 0 ? "off" : "on"));
                 } else {
-                    throw new RuntimeException("Unexpected Port Write: " + Util.hex((short) port)
-                            + " with " + Util.hex((byte) value));
+                    throw new RuntimeException(
+                            "Unexpected Port Write: "
+                                    + Util.hex((short) port)
+                                    + " with "
+                                    + Util.hex((byte) value));
                 }
         }
     }
@@ -477,8 +550,9 @@ public class CPC extends Computer {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
             for (int i = 0; i < snapshots.length; i++) {
-                zip.putNextEntry(new java.util.zip.ZipEntry(String.format(Locale.ROOT,
-                        "frame_%02d.sna", i + 1)));
+                zip.putNextEntry(
+                        new java.util.zip.ZipEntry(
+                                String.format(Locale.ROOT, "frame_%02d.sna", i + 1)));
                 zip.write(snapshots[i]);
                 zip.closeEntry();
             }
@@ -491,28 +565,42 @@ public class CPC extends Computer {
         FileDialog dialog = null;
         try {
             if (snapshots.length == 0) {
-                JOptionPane.showMessageDialog(display, "No VSync frames recorded yet.",
-                        "CPC Frame Snapshots", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        display,
+                        "No VSync frames recorded yet.",
+                        "CPC Frame Snapshots",
+                        JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             // Freeze the frames and build the ZIP before displaying the save dialog.
             byte[] zip = frameSnapshotsZip(snapshots);
             Window owner = display == null ? null : SwingUtilities.getWindowAncestor(display);
-            dialog = new FileDialog(owner instanceof Frame ? (Frame) owner : null,
-                    "Save CPC Frame Snapshots (" + snapshots.length + ")", FileDialog.SAVE);
+            dialog =
+                    new FileDialog(
+                            owner instanceof Frame ? (Frame) owner : null,
+                            "Save CPC Frame Snapshots (" + snapshots.length + ")",
+                            FileDialog.SAVE);
             dialog.setFile("cpc_frames.zip");
             dialog.setVisible(true);
             String filename = dialog.getFile();
             if (filename == null) return;
             boolean append = !filename.toLowerCase(Locale.ROOT).endsWith(".zip");
             Path target = Paths.get(dialog.getDirectory(), filename + (append ? ".zip" : ""));
-            if (append && Files.exists(target) && JOptionPane.showConfirmDialog(display,
-                    "Replace " + target.getFileName() + "?", "CPC Frame Snapshots",
-                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+            if (append
+                    && Files.exists(target)
+                    && JOptionPane.showConfirmDialog(
+                                    display,
+                                    "Replace " + target.getFileName() + "?",
+                                    "CPC Frame Snapshots",
+                                    JOptionPane.YES_NO_OPTION)
+                            != JOptionPane.YES_OPTION) return;
             Files.write(target, zip);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(display, "Frame snapshots could not be saved: " + ex.getMessage(),
-                    "CPC Frame Snapshots", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    display,
+                    "Frame snapshots could not be saved: " + ex.getMessage(),
+                    "CPC Frame Snapshots",
+                    JOptionPane.ERROR_MESSAGE);
         } finally {
             if (dialog != null) dialog.dispose();
             recordEnterDown = false;
@@ -528,8 +616,11 @@ public class CPC extends Computer {
             // The immutable capture must precede creation/display of the native dialog.
             byte[] snapshot = captureSnapshot();
             Window owner = display == null ? null : SwingUtilities.getWindowAncestor(display);
-            dialog = new FileDialog(owner instanceof Frame ? (Frame) owner : null,
-                    "Save CPC Snapshot", FileDialog.SAVE);
+            dialog =
+                    new FileDialog(
+                            owner instanceof Frame ? (Frame) owner : null,
+                            "Save CPC Snapshot",
+                            FileDialog.SAVE);
             dialog.setFile("snapshot.sna");
             dialog.setVisible(true);
             String filename = dialog.getFile();
@@ -537,21 +628,27 @@ public class CPC extends Computer {
             boolean append = !filename.toLowerCase(Locale.ROOT).endsWith(".sna");
             Path target = Paths.get(dialog.getDirectory(), filename + (append ? ".sna" : ""));
             // The native dialog only checks its exact filename, before suffix addition.
-            if (append && Files.exists(target) && JOptionPane.showConfirmDialog(display,
-                    "Replace " + target.getFileName() + "?", "Save CPC Snapshot",
-                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+            if (append
+                    && Files.exists(target)
+                    && JOptionPane.showConfirmDialog(
+                                    display,
+                                    "Replace " + target.getFileName() + "?",
+                                    "Save CPC Snapshot",
+                                    JOptionPane.YES_NO_OPTION)
+                            != JOptionPane.YES_OPTION) return;
             Files.write(target, snapshot);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(display, "Snapshot could not be saved: " + ex.getMessage(),
-                    "Save CPC Snapshot", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    display,
+                    "Snapshot could not be saved: " + ex.getMessage(),
+                    "Save CPC Snapshot",
+                    JOptionPane.ERROR_MESSAGE);
         } finally {
             if (dialog != null) dialog.dispose();
             snapshotShortcutDown = false; // Key release may have occurred in the modal dialog.
             if (display != null) display.requestFocusInWindow();
         }
     }
-
-
 
     @Override
     public void keyPressed(KeyEvent e) {
@@ -563,8 +660,8 @@ public class CPC extends Computer {
             if (!recordShortcutDown) {
                 recordShortcutDown = true;
                 startFrameSnapshotRecording();
-                if (display != null) display.showMessage(40, 10,
-                        "FRAME SNAPSHOTS: RECORDING - ENTER TO SAVE ZIP");
+                if (display != null)
+                    display.showMessage(40, 10, "FRAME SNAPSHOTS: RECORDING - ENTER TO SAVE ZIP");
             }
             return;
         }
@@ -698,9 +795,11 @@ public class CPC extends Computer {
     private byte[] serializeSnapshot() {
         byte[][] banks = memory.snapshotRAM();
         int count = 0, highest = 0;
-        for (int i = 0; i < banks.length; i++) if (banks[i] != null) {
-            count++; highest = i;
-        }
+        for (int i = 0; i < banks.length; i++)
+            if (banks[i] != null) {
+                count++;
+                highest = i;
+            }
         boolean chunks = highest != count - 1;
         byte[] data = new byte[HEADER_SIZE + count * (65536 + (chunks ? 8 : 0))];
         byte[] id = SNA_HEADER.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
@@ -725,7 +824,8 @@ public class CPC extends Computer {
         snapshotWord(data, HL1, z80.getHL1());
         data[GA_PEN] = (byte) gateArray.selInk;
         for (int i = 0; i < 17; i++) data[GA_INKS + i] = (byte) gateArray.hardwareInks[i];
-        data[GA_ROM] = (byte) (0x80 | gateArray.newMode | (memory.lower ? 0 : 4) | (memory.upper ? 0 : 8));
+        data[GA_ROM] =
+                (byte) (0x80 | gateArray.newMode | (memory.lower ? 0 : 4) | (memory.upper ? 0 : 8));
         data[GA_RAM] = (byte) memory.getRAMBank();
         data[UPPER_ROM] = (byte) memory.upperROM;
         data[CRTC_REG] = (byte) crtc.getSelectedRegister();
@@ -738,18 +838,26 @@ public class CPC extends Computer {
         for (int i = 0; i < 16; i++) data[PSG_REGS + i] = (byte) psg.getRegister(i);
         snapshotWord(data, MEM_SIZE, chunks ? 0 : count * 64);
         data[CPC_TYPE] = (byte) romType;
-        if((memory.getRAMType()&~255L)!=0){data[0xf0]=(byte)memory.getRAMSegment();data[0xf1]=52;data[0xf2]=77;data[0xf3]=66;}
-        int offset = HEADER_SIZE;
-        for (int i = 0; i < banks.length; i++) if (banks[i] != null) {
-            if (chunks) {
-                data[offset] = 'M'; data[offset + 1] = 'E'; data[offset + 2] = 'M';
-                data[offset + 3] = (byte) ('0' + i);
-                data[offset + 6] = 1; // little-endian length: 65536
-                offset += 8;
-            }
-            System.arraycopy(banks[i], 0, data, offset, 65536);
-            offset += 65536;
+        if ((memory.getRAMType() & ~255L) != 0) {
+            data[0xf0] = (byte) memory.getRAMSegment();
+            data[0xf1] = 52;
+            data[0xf2] = 77;
+            data[0xf3] = 66;
         }
+        int offset = HEADER_SIZE;
+        for (int i = 0; i < banks.length; i++)
+            if (banks[i] != null) {
+                if (chunks) {
+                    data[offset] = 'M';
+                    data[offset + 1] = 'E';
+                    data[offset + 2] = 'M';
+                    data[offset + 3] = (byte) ('0' + i);
+                    data[offset + 6] = 1; // little-endian length: 65536
+                    offset += 8;
+                }
+                System.arraycopy(banks[i], 0, data, offset, 65536);
+                offset += 65536;
+            }
         return data;
     }
 
@@ -760,8 +868,9 @@ public class CPC extends Computer {
 
     /** Validate all RAM payloads before modifying the running machine. */
     public void loadSnapshot(byte[] data) throws java.io.IOException {
-        if (data.length < HEADER_SIZE || !SNA_HEADER.equals(new String(data, 0, 8,
-                java.nio.charset.StandardCharsets.US_ASCII)))
+        if (data.length < HEADER_SIZE
+                || !SNA_HEADER.equals(
+                        new String(data, 0, 8, java.nio.charset.StandardCharsets.US_ASCII)))
             throw new java.io.IOException("Invalid CPC snapshot header");
         int version = data[VERSION] & 255;
         if (version < 1 || version > 3) throw new java.io.IOException("Unsupported SNA version");
@@ -770,40 +879,54 @@ public class CPC extends Computer {
         if (size > 65 * 65536 || size % 65536 != 0 || size > data.length - HEADER_SIZE)
             throw new java.io.IOException("Invalid or truncated snapshot RAM");
         for (int i = 0; i < size / 65536; i++)
-            banks[i] = java.util.Arrays.copyOfRange(data, HEADER_SIZE + i * 65536, HEADER_SIZE + (i + 1) * 65536);
+            banks[i] =
+                    java.util.Arrays.copyOfRange(
+                            data, HEADER_SIZE + i * 65536, HEADER_SIZE + (i + 1) * 65536);
         int offset = HEADER_SIZE + size;
-        if ((data[VERSION] & 255) >= 3) while (offset < data.length) {
-            if (data.length - offset < 8) throw new java.io.IOException("Truncated snapshot chunk");
-            long length = (data[offset + 4] & 255L) | ((data[offset + 5] & 255L) << 8)
-                    | ((data[offset + 6] & 255L) << 16) | ((data[offset + 7] & 255L) << 24);
-            if (length > data.length - offset - 8) throw new java.io.IOException("Truncated snapshot chunk data");
-            int bank = data[offset + 3] - '0';
-            if (data[offset] == 'M' && data[offset + 1] == 'E' && data[offset + 2] == 'M') {
-                if (bank < 0 || bank >= banks.length) throw new java.io.IOException("Unsupported snapshot RAM bank");
-                byte[] ram = new byte[65536];
-                int begin = offset + 8, end = begin + (int) length, out = 0;
-                if (length == 65536) System.arraycopy(data, begin, ram, 0, 65536);
-                else {
-                    while (begin < end) {
-                        int value = data[begin++] & 255, run = 1;
-                        if (value == 0xe5) {
-                            if (begin >= end) throw new java.io.IOException("Truncated snapshot RLE");
-                            run = data[begin++] & 255;
-                            if (run == 0) run = 1;
-                            else {
-                                if (begin >= end) throw new java.io.IOException("Truncated snapshot RLE");
-                                value = data[begin++] & 255;
+        if ((data[VERSION] & 255) >= 3)
+            while (offset < data.length) {
+                if (data.length - offset < 8)
+                    throw new java.io.IOException("Truncated snapshot chunk");
+                long length =
+                        (data[offset + 4] & 255L)
+                                | ((data[offset + 5] & 255L) << 8)
+                                | ((data[offset + 6] & 255L) << 16)
+                                | ((data[offset + 7] & 255L) << 24);
+                if (length > data.length - offset - 8)
+                    throw new java.io.IOException("Truncated snapshot chunk data");
+                int bank = data[offset + 3] - '0';
+                if (data[offset] == 'M' && data[offset + 1] == 'E' && data[offset + 2] == 'M') {
+                    if (bank < 0 || bank >= banks.length)
+                        throw new java.io.IOException("Unsupported snapshot RAM bank");
+                    byte[] ram = new byte[65536];
+                    int begin = offset + 8, end = begin + (int) length, out = 0;
+                    if (length == 65536) System.arraycopy(data, begin, ram, 0, 65536);
+                    else {
+                        while (begin < end) {
+                            int value = data[begin++] & 255, run = 1;
+                            if (value == 0xe5) {
+                                if (begin >= end)
+                                    throw new java.io.IOException("Truncated snapshot RLE");
+                                run = data[begin++] & 255;
+                                if (run == 0) run = 1;
+                                else {
+                                    if (begin >= end)
+                                        throw new java.io.IOException("Truncated snapshot RLE");
+                                    value = data[begin++] & 255;
+                                }
                             }
+                            if (out + run > ram.length)
+                                throw new java.io.IOException("Invalid snapshot RLE size");
+                            java.util.Arrays.fill(ram, out, out + run, (byte) value);
+                            out += run;
                         }
-                        if (out + run > ram.length) throw new java.io.IOException("Invalid snapshot RLE size");
-                        java.util.Arrays.fill(ram, out, out + run, (byte) value); out += run;
+                        if (out != ram.length)
+                            throw new java.io.IOException("Incomplete snapshot RAM bank");
                     }
-                    if (out != ram.length) throw new java.io.IOException("Incomplete snapshot RAM bank");
+                    banks[bank] = ram;
                 }
-                banks[bank] = ram;
+                offset += 8 + (int) length;
             }
-            offset += 8 + (int) length;
-        }
         if (banks[0] == null) throw new java.io.IOException("Snapshot has no base RAM");
         memory.restoreSnapshotRAM(banks);
         gateArray.setMemory(memory.getMemory());
@@ -831,7 +954,13 @@ public class CPC extends Computer {
         }
 
         gateArray.setModeAndROMEnable(memory, (data[GA_ROM] & 0xff));
-        memory.setRAMBank((data[GA_RAM] & 0xff), (0x7f-(data[0xf1]==52&&data[0xf2]==77&&data[0xf3]==66?data[0xf0]&7:0))<<8);
+        memory.setRAMBank(
+                (data[GA_RAM] & 0xff),
+                (0x7f
+                                - (data[0xf1] == 52 && data[0xf2] == 77 && data[0xf3] == 66
+                                        ? data[0xf0] & 7
+                                        : 0))
+                        << 8);
         memory.setUpperROM((data[UPPER_ROM] & 0xff));
 
         crtc.setSelectedRegister((data[CRTC_REG] & 0xff));
@@ -852,7 +981,6 @@ public class CPC extends Computer {
         for (int i = 0; i < 16; i++) {
             psg.setRegister(i, data[PSG_REGS + i] & 0xff);
         }
-
     }
 
     public void ejectFloppy(int slot) throws java.io.IOException {
@@ -866,8 +994,11 @@ public class CPC extends Computer {
         if (floppies == null || slot < 0 || slot >= floppies.length || floppies[slot] == null)
             throw new java.io.IOException("Enable floppy drive " + slot + " in Extras first");
         byte[] data = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path));
-        if (data.length < 256 || !(new String(data,0,8,java.nio.charset.StandardCharsets.US_ASCII).equals("MV - CPC")
-                || new String(data,0,8,java.nio.charset.StandardCharsets.US_ASCII).equals("EXTENDED")))
+        if (data.length < 256
+                || !(new String(data, 0, 8, java.nio.charset.StandardCharsets.US_ASCII)
+                                .equals("MV - CPC")
+                        || new String(data, 0, 8, java.nio.charset.StandardCharsets.US_ASCII)
+                                .equals("EXTENDED")))
             throw new java.io.IOException("Not a CPC DSK image: " + path);
         floppies[slot].setDisc(Drive.BOTH_HEADS, new CPCDiscImage(path, data));
     }
@@ -881,11 +1012,15 @@ public class CPC extends Computer {
             psg.getSoundPlayer().resync();
             return;
         }
-        if(type==TYPE_TAPE_IMAGE)throw new java.io.IOException("Not a supported CDT/TZX cassette image: "+name);
-        if (data.length >= 8 && SNA_HEADER.equals(new String(data, 0, 8, java.nio.charset.StandardCharsets.US_ASCII))) {
+        if (type == TYPE_TAPE_IMAGE)
+            throw new java.io.IOException("Not a supported CDT/TZX cassette image: " + name);
+        if (data.length >= 8
+                && SNA_HEADER.equals(
+                        new String(data, 0, 8, java.nio.charset.StandardCharsets.US_ASCII))) {
             loadSnapshot(data);
         } else {
-            if(floppies.length==0)throw new java.io.IOException("Enable a floppy drive in Extras first");
+            if (floppies.length == 0)
+                throw new java.io.IOException("Enable a floppy drive in Extras first");
             fdc.getDrive(0).setDisc(Drive.BOTH_HEADS, new CPCDiscImage(name, data));
         }
         psg.getSoundPlayer().resync();
@@ -897,8 +1032,13 @@ public class CPC extends Computer {
     }
 
     @Override
-    public Drive[] getActivityDrives(){return extensions.activityDrives(getFloppyDrives());}
-    public void refreshStorageIndicators(){notifyDriveIndicatorsChanged();}
+    public Drive[] getActivityDrives() {
+        return extensions.activityDrives(getFloppyDrives());
+    }
+
+    public void refreshStorageIndicators() {
+        notifyDriveIndicatorsChanged();
+    }
 
     @Override
     public Drive[] getFloppyDrives() {
@@ -910,13 +1050,36 @@ public class CPC extends Computer {
         return gateArray.inkTranslate[0];
     }
 
-
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,()->tapeDrive.isTapeLoaded(),"cdt","tzx")
-            .transport(()->tapeDrive.setTransportPaused(false),()->tapeDrive.setTransportPaused(true),tapeDrive::rewind,tapeDrive::unload)
-            .name(tapeDrive::getImageName)
-            .progress(()->tapeDrive.getNumBlocks()==0?0:100*tapeDrive.getCurrentBlock()/tapeDrive.getNumBlocks())
-            .status(()->tapeDrive.isTapeEnded()?"End of tape":tapeDrive.isTransportPaused()?"Paused":tapeDrive.isMotorOn()?"Playing":"Ready / software-controlled motor stopped")
-            .blocks(tapeDrive::getNumBlocks,tapeDrive::getCurrentBlock,tapeDrive::getBlockDescription,tapeDrive::jumpToBlock);
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(
+                        this, () -> tapeDrive.isTapeLoaded(), "cdt", "tzx")
+                .transport(
+                        () -> tapeDrive.setTransportPaused(false),
+                        () -> tapeDrive.setTransportPaused(true),
+                        tapeDrive::rewind,
+                        tapeDrive::unload)
+                .name(tapeDrive::getImageName)
+                .progress(
+                        () ->
+                                tapeDrive.getNumBlocks() == 0
+                                        ? 0
+                                        : 100
+                                                * tapeDrive.getCurrentBlock()
+                                                / tapeDrive.getNumBlocks())
+                .status(
+                        () ->
+                                tapeDrive.isTapeEnded()
+                                        ? "End of tape"
+                                        : tapeDrive.isTransportPaused()
+                                                ? "Paused"
+                                                : tapeDrive.isMotorOn()
+                                                        ? "Playing"
+                                                        : "Ready / software-controlled motor stopped")
+                .blocks(
+                        tapeDrive::getNumBlocks,
+                        tapeDrive::getCurrentBlock,
+                        tapeDrive::getBlockDescription,
+                        tapeDrive::jumpToBlock);
     }
 }

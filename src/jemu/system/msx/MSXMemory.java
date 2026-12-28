@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for MSX.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx;
 
 import jemu.core.device.memory.*;
@@ -6,18 +16,15 @@ import jemu.core.device.storage.floppy.WD2793;
 /**
  * MSX1 Memory System
  *
- * Simple 4-slot architecture (no secondary slots in MSX1):
- *   Slot 0: BIOS ROM (32KB at pages 0-1)
- *   Slot 1: Cartridge slot (with mapper support)
- *   Slot 2: Disk ROM (16KB at page 1) or second cartridge
- *   Slot 3: RAM (64KB)
+ * <p>Simple 4-slot architecture (no secondary slots in MSX1): Slot 0: BIOS ROM (32KB at pages 0-1)
+ * Slot 1: Cartridge slot (with mapper support) Slot 2: Disk ROM (16KB at page 1) or second
+ * cartridge Slot 3: RAM (64KB)
  *
- * The PPI port A8 controls which slot is mapped to each 16KB page.
+ * <p>The PPI port A8 controls which slot is mapped to each 16KB page.
  *
- * FDC I/O is handled via BIOS-level patching (ED FE hooks),
- * NOT via memory-mapped I/O at 0x7FF8-0x7FFF.
- * Direct FDC register access at 0x7FF8-0x7FFF is also supported
- * for software that bypasses the BIOS.
+ * <p>FDC I/O is handled via BIOS-level patching (ED FE hooks), NOT via memory-mapped I/O at
+ * 0x7FF8-0x7FFF. Direct FDC register access at 0x7FF8-0x7FFF is also supported for software that
+ * bypasses the BIOS.
  */
 public class MSXMemory extends DynamicMemory {
 
@@ -110,12 +117,13 @@ public class MSXMemory extends DynamicMemory {
         slotPresent[2][1] = true;
         slotWritable[2][1] = false;
         diskROMActive = true;
-        System.out.println("DISK.ROM loaded: " + copyLen + " bytes into Slot 2, Page 1 (0x4000-0x7FFF)");
+        System.out.println(
+                "DISK.ROM loaded: " + copyLen + " bytes into Slot 2, Page 1 (0x4000-0x7FFF)");
     }
 
     /**
-     * Patch a disk ROM address with ED FE C9.
-     * Called by MSX.patchDiskROM() for each BIOS routine target.
+     * Patch a disk ROM address with ED FE C9. Called by MSX.patchDiskROM() for each BIOS routine
+     * target.
      */
     public void patchDiskROMAddress(int addr) {
         if (addr < 0x4000 || addr > 0x7FFD) return;
@@ -159,11 +167,14 @@ public class MSXMemory extends DynamicMemory {
         int startPage = 1, numPages = 2;
         if (!cartridgeMapper.hasMapper()) {
             if (data.length > 32768) {
-                startPage = 0; numPages = 4;
+                startPage = 0;
+                numPages = 4;
             } else if (data.length > 16384) {
-                startPage = 1; numPages = 2;
+                startPage = 1;
+                numPages = 2;
             } else {
-                startPage = 1; numPages = 1;
+                startPage = 1;
+                numPages = 1;
             }
         }
 
@@ -237,15 +248,15 @@ public class MSXMemory extends DynamicMemory {
     }
 
     /**
-     * Check if address is in disk ROM space AND the current slot mapping
-     * actually maps slot 2 to that page. Direct FDC register access is
-     * only available when slot 2 is active in page 1.
+     * Check if address is in disk ROM space AND the current slot mapping actually maps slot 2 to
+     * that page. Direct FDC register access is only available when slot 2 is active in page 1.
      */
     protected boolean isFDCAddress(int address) {
         if (!diskROMActive || fdc == null) return false;
         int register = address & 0x3FFF;
-        boolean controllerRegister = (register >= 0x3FF8 && register <= 0x3FFF)
-            || (register >= 0x3FB8 && register <= 0x3FBC);
+        boolean controllerRegister =
+                (register >= 0x3FF8 && register <= 0x3FFF)
+                        || (register >= 0x3FB8 && register <= 0x3FBC);
         if (!controllerRegister) return false;
         // The controller decode also exists in the otherwise empty $BFFx
         // window. Some boot sectors deliberately access that mirror.
@@ -312,28 +323,53 @@ public class MSXMemory extends DynamicMemory {
     protected int readFDC(int address) {
         if (fdc == null) return 0xFF;
         switch (address & 0x3FFF) {
-            case 0x3FB8: case 0x3FF8: return fdc.readPort(0); // Status
-            case 0x3FB9: case 0x3FF9: return fdc.readPort(1); // Track
-            case 0x3FBA: case 0x3FFA: return fdc.readPort(2); // Sector
-            case 0x3FBB: case 0x3FFB: return fdc.readPort(3); // Data
+            case 0x3FB8:
+            case 0x3FF8:
+                return fdc.readPort(0); // Status
+            case 0x3FB9:
+            case 0x3FF9:
+                return fdc.readPort(1); // Track
+            case 0x3FBA:
+            case 0x3FFA:
+                return fdc.readPort(2); // Sector
+            case 0x3FBB:
+            case 0x3FFB:
+                return fdc.readPort(3); // Data
             case 0x3FBC:
                 if (fdc.isDataRequestActive()) return 0x00; // FEED / DRQ
-                return fdc.isBusy() ? 0x40 : 0x80;          // BUSY / STOP
-            case 0x3FFC: return fdcSide & 0x01;
-            case 0x3FFD: return (fdcMotor ? 0x80 : 0) | 0x44 | (fdcDrive & 0x01);
-            case 0x3FFE: return 0xFF;
-            case 0x3FFF: return getFDCHandshakeStatus();
-            default: return 0xFF;
+                return fdc.isBusy() ? 0x40 : 0x80; // BUSY / STOP
+            case 0x3FFC:
+                return fdcSide & 0x01;
+            case 0x3FFD:
+                return (fdcMotor ? 0x80 : 0) | 0x44 | (fdcDrive & 0x01);
+            case 0x3FFE:
+                return 0xFF;
+            case 0x3FFF:
+                return getFDCHandshakeStatus();
+            default:
+                return 0xFF;
         }
     }
 
     protected void writeFDC(int address, int value) {
         if (fdc == null) return;
         switch (address & 0x3FFF) {
-            case 0x3FB8: case 0x3FF8: fdc.writePort(0, value); break; // Command
-            case 0x3FB9: case 0x3FF9: fdc.writePort(1, value); break; // Track
-            case 0x3FBA: case 0x3FFA: fdc.writePort(2, value); break; // Sector
-            case 0x3FBB: case 0x3FFB: fdc.writePort(3, value); break; // Data
+            case 0x3FB8:
+            case 0x3FF8:
+                fdc.writePort(0, value);
+                break; // Command
+            case 0x3FB9:
+            case 0x3FF9:
+                fdc.writePort(1, value);
+                break; // Track
+            case 0x3FBA:
+            case 0x3FFA:
+                fdc.writePort(2, value);
+                break; // Sector
+            case 0x3FBB:
+            case 0x3FFB:
+                fdc.writePort(3, value);
+                break; // Data
             case 0x3FBC: // National/Panasonic combined control
                 fdcSide = (value >> 2) & 0x01;
                 int selected = (value & 0x03) - 1;
@@ -350,8 +386,10 @@ public class MSXMemory extends DynamicMemory {
                 fdcMotor = (value & 0x80) != 0;
                 updateFDCControl();
                 break;
-            case 0x3FFE: break;
-            case 0x3FFF: break;
+            case 0x3FFE:
+                break;
+            case 0x3FFF:
+                break;
         }
     }
 
@@ -389,8 +427,10 @@ public class MSXMemory extends DynamicMemory {
 
         for (int page = 0; page < NUM_PAGES; page++) {
             int slot = pageSlot[page];
-            sb.append(String.format("Page %d (0x%04X-0x%04X): Slot %d",
-                page, page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1, slot));
+            sb.append(
+                    String.format(
+                            "Page %d (0x%04X-0x%04X): Slot %d",
+                            page, page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1, slot));
             if (slotPresent[slot][page]) {
                 sb.append(slotWritable[slot][page] ? " [RAM/Mapper]" : " [ROM]");
             } else {
@@ -398,14 +438,19 @@ public class MSXMemory extends DynamicMemory {
             }
             // Show first few bytes
             int addr = page * PAGE_SIZE;
-            sb.append(String.format(" [%02X %02X %02X %02X]",
-                slots[slot][addr] & 0xFF, slots[slot][addr + 1] & 0xFF,
-                slots[slot][addr + 2] & 0xFF, slots[slot][addr + 3] & 0xFF));
+            sb.append(
+                    String.format(
+                            " [%02X %02X %02X %02X]",
+                            slots[slot][addr] & 0xFF,
+                            slots[slot][addr + 1] & 0xFF,
+                            slots[slot][addr + 2] & 0xFF,
+                            slots[slot][addr + 3] & 0xFF));
             sb.append("\n");
         }
 
         if (diskROMActive) {
-            sb.append("Disk ROM: Slot 2 Page 1 (BIOS-patched, direct FDC at 0x7FF8 when slot 2 active)\n");
+            sb.append(
+                    "Disk ROM: Slot 2 Page 1 (BIOS-patched, direct FDC at 0x7FF8 when slot 2 active)\n");
         }
 
         if (cartridgeMapper != null && cartridgeMapper.hasMapper()) {

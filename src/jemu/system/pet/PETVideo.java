@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates emulated video output for Commodore PET.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pet;
 
 import java.awt.*;
@@ -7,9 +17,9 @@ import jemu.ui.*;
 
 /**
  * PET 2001 Video Display with Optional Phosphor Persistence Effect
- * 
- * USE_BORDER = true:  384x272 (mit zentriertem 320x200 Bild, Border = baseColorOff)
- * USE_BORDER = false: 320x200 (ohne Border, wie Original)
+ *
+ * <p>USE_BORDER = true: 384x272 (mit zentriertem 320x200 Bild, Border = baseColorOff) USE_BORDER =
+ * false: 320x200 (ohne Border, wie Original)
  */
 public class PETVideo extends Renderer {
 
@@ -29,8 +39,10 @@ public class PETVideo extends Renderer {
     private static final int TOTAL_HEIGHT = USE_BORDER ? BORDER_TOTAL_HEIGHT : PET_HEIGHT;
 
     // Zentrierung des PET-Bildes im Gesamtrahmen
-    private static final int DISPLAY_OFFSET_X = USE_BORDER ? (BORDER_TOTAL_WIDTH - PET_WIDTH) / 2 : 0;   // 32 oder 0
-    private static final int DISPLAY_OFFSET_Y = USE_BORDER ? (BORDER_TOTAL_HEIGHT - PET_HEIGHT) / 2 : 0;  // 36 oder 0
+    private static final int DISPLAY_OFFSET_X =
+            USE_BORDER ? (BORDER_TOTAL_WIDTH - PET_WIDTH) / 2 : 0; // 32 oder 0
+    private static final int DISPLAY_OFFSET_Y =
+            USE_BORDER ? (BORDER_TOTAL_HEIGHT - PET_HEIGHT) / 2 : 0; // 36 oder 0
 
     public static final Dimension DISPLAY_SIZE = new Dimension(TOTAL_WIDTH, TOTAL_HEIGHT);
 
@@ -48,19 +60,19 @@ public class PETVideo extends Renderer {
 
     // Memory references
     private byte[] vidram;
-    private byte[] charset1;  // Graphics mode (Uppercase + Graphics)
-    private byte[] charset2;  // Text mode (Upper + Lowercase)
+    private byte[] charset1; // Graphics mode (Uppercase + Graphics)
+    private byte[] charset2; // Text mode (Upper + Lowercase)
     private byte[] currentCharset;
 
     // Character set state
-    private int activeCharSet = 0;  // 0 = Graphics, 1 = Text/Lowercase
+    private int activeCharSet = 0; // 0 = Graphics, 1 = Text/Lowercase
 
     // Display state
     private boolean blank = false;
     private int blankDelay = 0;
 
     // === Phosphor Glow Toggle ===
-    private boolean usePhosphorGlow = true;  // Set to false for normal display
+    private boolean usePhosphorGlow = true; // Set to false for normal display
 
     // Phosphor persistence buffer für die gesamte Fläche (inkl. Border wenn aktiv)
     private float[] phosphor;
@@ -71,8 +83,8 @@ public class PETVideo extends Renderer {
     private float phosphorAttack = 1.0f;
 
     // Screen colors
-    private int baseColorOn = 0xFF80FFCA;   // Green phosphor
-    int baseColorOff = 0xFF001800;  // Dark green background / border color
+    private int baseColorOn = 0xFF80FFCA; // Green phosphor
+    int baseColorOff = 0xFF001800; // Dark green background / border color
     private int onR, onG, onB;
     private int offR, offG, offB;
 
@@ -88,7 +100,11 @@ public class PETVideo extends Renderer {
 
     // Phosphor mode enum
     public enum PhosphorMode {
-        INSTANT, FAST, NORMAL, SLOW, VERY_SLOW
+        INSTANT,
+        FAST,
+        NORMAL,
+        SLOW,
+        VERY_SLOW
     }
 
     private PhosphorMode phosphorMode = PhosphorMode.NORMAL;
@@ -123,6 +139,7 @@ public class PETVideo extends Renderer {
     // ==================== Color Accessor ====================
     /**
      * Returns the current background / border color.
+     *
      * @return baseColorOff as ARGB int
      */
     public int getBaseColorOff() {
@@ -131,6 +148,7 @@ public class PETVideo extends Renderer {
 
     /**
      * Returns the current foreground (phosphor on) color.
+     *
      * @return baseColorOn as ARGB int
      */
     public int getBaseColorOn() {
@@ -140,6 +158,7 @@ public class PETVideo extends Renderer {
     // ==================== Phosphor Glow Control ====================
     /**
      * Enable or disable phosphor glow effect
+     *
      * @param enabled true = phosphor persistence, false = normal display
      */
     public void setPhosphorGlow(boolean enabled) {
@@ -151,23 +170,21 @@ public class PETVideo extends Renderer {
 
     /**
      * Check if phosphor glow is enabled
+     *
      * @return true if phosphor effect is active
      */
     public boolean isPhosphorGlowEnabled() {
         return usePhosphorGlow;
     }
 
-    /**
-     * Toggle phosphor glow on/off
-     */
+    /** Toggle phosphor glow on/off */
     public void togglePhosphorGlow() {
         setPhosphorGlow(!usePhosphorGlow);
     }
 
     // ==================== Character Set Switching ====================
     /**
-     * Setzt das aktive Character Set.
-     * Wird von VIA über $E84C gesteuert.
+     * Setzt das aktive Character Set. Wird von VIA über $E84C gesteuert.
      *
      * @param set 0 = Graphics (Uppercase + Graphics), 1 = Text (Upper + Lowercase)
      */
@@ -484,8 +501,8 @@ public class PETVideo extends Renderer {
             if (offset >= 0 && offset < phosphor.length) {
                 if (usePhosphorGlow) {
                     if (pixelOn) {
-                        phosphor[offset] = phosphor[offset]
-                                + (1.0f - phosphor[offset]) * phosphorAttack;
+                        phosphor[offset] =
+                                phosphor[offset] + (1.0f - phosphor[offset]) * phosphorAttack;
                     }
                 } else {
                     phosphor[offset] = pixelOn ? 1.0f : 0.0f;

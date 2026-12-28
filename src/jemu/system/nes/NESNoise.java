@@ -1,8 +1,16 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the NES Noise hardware component for Nintendo Entertainment System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
-/**
- * NES APU Noise Channel
- */
+/** NES APU Noise Channel */
 public class NESNoise {
 
     protected static final int[] LENGTH_TABLE = {
@@ -60,12 +68,12 @@ public class NESNoise {
                 envelopeConstant = (value & 0x10) != 0;
                 envelopeVolume = value & 0x0F;
                 break;
-                
+
             case 2: // $400E
                 mode = (value & 0x80) != 0;
                 timerPeriod = NOISE_TABLE[value & 0x0F];
                 break;
-                
+
             case 3: // $400F
                 if (enabled) {
                     lengthCounter = LENGTH_TABLE[(value >> 3) & 0x1F];
@@ -85,7 +93,7 @@ public class NESNoise {
     public void clockTimer() {
         if (timerValue == 0) {
             timerValue = timerPeriod;
-            
+
             // Clock shift register
             int feedback;
             if (mode) {
@@ -128,7 +136,7 @@ public class NESNoise {
         if (!enabled) return 0;
         if (lengthCounter == 0) return 0;
         if ((shiftRegister & 0x01) != 0) return 0;
-        
+
         return envelopeConstant ? envelopeVolume : envelopeDecay;
     }
 

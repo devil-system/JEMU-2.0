@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Sega SG-1000 home-console emulator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.sg1000;
 
 import java.awt.Dimension;
@@ -16,10 +26,9 @@ import jemu.util.diss.DissZ80;
 /**
  * Sega SG-1000 home-console emulator.
  *
- * The SG-1000 is built around a Z80A, a TMS9918A-compatible VDP, the
- * SN76489 PSG and a 1 KiB mirrored work RAM.  It deliberately lives in its
- * own package and is not registered in {@link Computer#COMPUTERS}; projects
- * that use a different system registry can add their own descriptor.
+ * <p>The SG-1000 is built around a Z80A, a TMS9918A-compatible VDP, the SN76489 PSG and a 1 KiB
+ * mirrored work RAM. It deliberately lives in its own package and is not registered in {@link
+ * Computer#COMPUTERS}; projects that use a different system registry can add their own descriptor.
  */
 public class SG1000 extends Computer {
 
@@ -55,8 +64,10 @@ public class SG1000 extends Computer {
         z80.addOutputDeviceMapping(new DeviceMapping(this, 0x0000, 0x0000));
 
         psg.setClockSpeed(CYCLES_PER_SECOND);
-        audioAdd = psg.getSoundPlayer() == null ? 0
-                : psg.getSoundPlayer().getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND);
+        audioAdd =
+                psg.getSoundPlayer() == null
+                        ? 0
+                        : psg.getSoundPlayer().getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND);
         setBasePath("sg1000");
     }
 
@@ -123,7 +134,8 @@ public class SG1000 extends Computer {
     }
 
     public void updateVDPInterrupt() {
-        if (vdp != null && vdp.getStatus() != 0
+        if (vdp != null
+                && vdp.getStatus() != 0
                 && (vdp.getRegister(1) & 0x20) != 0
                 && (vdp.getStatus() & 0x80) != 0) {
             z80.setInterrupt(1);
@@ -151,8 +163,7 @@ public class SG1000 extends Computer {
             return (p & 1) == 0 ? vdp.dataRead() : vdp.controlRead();
         }
         if (group == 0xC0) {
-            return (p & 1) == 0
-                    ? keyboard.getPortDC() : keyboard.getPortDD();
+            return (p & 1) == 0 ? keyboard.getPortDC() : keyboard.getPortDD();
         }
         return 0xFF;
     }

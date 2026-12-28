@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Adf Editor hardware component for Amiga 500.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 /*
@@ -53,182 +63,194 @@ public class AdfEditor extends JFrame {
     // ====================================================================
     //  Constants (AmigaDOS layout)
     // ====================================================================
-    private static final int  SECTOR_SIZE       = 512;
-    private static final int  POINTER_COUNT     = 72;
-    private static final int  ROOT_BITMAP_COUNT = 25;
-    private static final int  BITMAP_LONGS      = 127;
-    private static final int  OFS_DATA_SIZE     = 488;
-    private static final long FILE_TYPE         = 0xFFFFFFFDL;
+    private static final int SECTOR_SIZE = 512;
+    private static final int POINTER_COUNT = 72;
+    private static final int ROOT_BITMAP_COUNT = 25;
+    private static final int BITMAP_LONGS = 127;
+    private static final int OFS_DATA_SIZE = 488;
+    private static final long FILE_TYPE = 0xFFFFFFFDL;
 
     // ====================================================================
     //  i18n
     // ====================================================================
-    private static final Map<String, Map<String,String>> I18N = new LinkedHashMap<>();
+    private static final Map<String, Map<String, String>> I18N = new LinkedHashMap<>();
+
     static {
-        Map<String,String> en = new LinkedHashMap<>();
-        en.put("title",          "Amiga ADF Image Editor");
-        en.put("menuFile",       "File");
-        en.put("menuNew",        "New ADF...");
-        en.put("menuOpen",       "Open ADF...");
-        en.put("menuClose",      "Close ADF");
-        en.put("menuDefrag",     "Defragment Disk...");
-        en.put("menuFormat",     "Format Disk...");
-        en.put("menuSave",       "Save edited ADF...");
-        en.put("menuExit",       "Exit");
-        en.put("menuLang",       "Language");
-        en.put("menuHelp",       "Help");
-        en.put("menuAbout",      "About");
-        en.put("btnExtract",     "Extract");
-        en.put("btnExtractAll",  "Extract All");
-        en.put("btnInject",      "Inject / Replace");
-        en.put("btnDelete",      "Delete");
-        en.put("btnRename",      "Rename");
-        en.put("btnNewFolder",   "New Folder");
-        en.put("btnPlay",        "Play");
-        en.put("btnPause",       "Pause");
-        en.put("animFrame",      "Frame %d / %d");
-        en.put("animSpeed",      "Speed:");
-        en.put("btnModPlay",     "Play MOD");
-        en.put("btnModStop",     "Stop");
-        en.put("modInfo",        "MOD: %s");
-        en.put("modPos",         "Pos %d / Row %d");
-        en.put("btnView",        "Text View");
-        en.put("btnHex",         "Hex View");
-        en.put("btnSaveEdits",   "Save Changes");
-        en.put("colName",        "Name");
-        en.put("colSize",        "Size");
-        en.put("colSector",      "Sector");
-        en.put("status",         "Ready");
-        en.put("statusLoaded",   "Loaded: %s (%s, %d free blocks)");
-        en.put("statusExtracted","Extracted %s to %s");
+        Map<String, String> en = new LinkedHashMap<>();
+        en.put("title", "Amiga ADF Image Editor");
+        en.put("menuFile", "File");
+        en.put("menuNew", "New ADF...");
+        en.put("menuOpen", "Open ADF...");
+        en.put("menuClose", "Close ADF");
+        en.put("menuDefrag", "Defragment Disk...");
+        en.put("menuFormat", "Format Disk...");
+        en.put("menuSave", "Save edited ADF...");
+        en.put("menuExit", "Exit");
+        en.put("menuLang", "Language");
+        en.put("menuHelp", "Help");
+        en.put("menuAbout", "About");
+        en.put("btnExtract", "Extract");
+        en.put("btnExtractAll", "Extract All");
+        en.put("btnInject", "Inject / Replace");
+        en.put("btnDelete", "Delete");
+        en.put("btnRename", "Rename");
+        en.put("btnNewFolder", "New Folder");
+        en.put("btnPlay", "Play");
+        en.put("btnPause", "Pause");
+        en.put("animFrame", "Frame %d / %d");
+        en.put("animSpeed", "Speed:");
+        en.put("btnModPlay", "Play MOD");
+        en.put("btnModStop", "Stop");
+        en.put("modInfo", "MOD: %s");
+        en.put("modPos", "Pos %d / Row %d");
+        en.put("btnView", "Text View");
+        en.put("btnHex", "Hex View");
+        en.put("btnSaveEdits", "Save Changes");
+        en.put("colName", "Name");
+        en.put("colSize", "Size");
+        en.put("colSector", "Sector");
+        en.put("status", "Ready");
+        en.put("statusLoaded", "Loaded: %s (%s, %d free blocks)");
+        en.put("statusExtracted", "Extracted %s to %s");
         en.put("statusInjected", "%d file(s) added to %s");
-        en.put("statusSaved",    "Saved as %s");
-        en.put("newAdfTitle",    "Create New ADF");
-        en.put("newAdfOFS",      "Formatted (OFS)");
-        en.put("newAdfFFS",      "Formatted (FFS)");
+        en.put("statusSaved", "Saved as %s");
+        en.put("newAdfTitle", "Create New ADF");
+        en.put("newAdfOFS", "Formatted (OFS)");
+        en.put("newAdfFFS", "Formatted (FFS)");
         en.put("newAdfUnformatted", "Unformatted (blank)");
-        en.put("newAdfLabel",    "Disk Label:");
-        en.put("statusCreated",  "New ADF created (%s)");
-        en.put("statusDefrag",   "Defragmented: %d files optimized");
-        en.put("askDefrag",      "Defragment disk '%s'?\nAll data blocks will be reorganized for contiguous access.\nThe directory structure is preserved.");
-        en.put("askFormat",      "Format disk '%s'?\nALL data on this disk will be permanently erased!");
-        en.put("statusFormatted","Disk formatted: %s (%s)");
-        en.put("statusClosed",   "ADF closed");
-        en.put("promptNewFolder","Enter folder name:");
+        en.put("newAdfLabel", "Disk Label:");
+        en.put("statusCreated", "New ADF created (%s)");
+        en.put("statusDefrag", "Defragmented: %d files optimized");
+        en.put(
+                "askDefrag",
+                "Defragment disk '%s'?\nAll data blocks will be reorganized for contiguous access.\nThe directory structure is preserved.");
+        en.put("askFormat", "Format disk '%s'?\nALL data on this disk will be permanently erased!");
+        en.put("statusFormatted", "Disk formatted: %s (%s)");
+        en.put("statusClosed", "ADF closed");
+        en.put("promptNewFolder", "Enter folder name:");
         en.put("statusFolderCreated", "Folder '%s' created");
         en.put("errorUnformatted", "Operation not available on unformatted disk.");
-        en.put("errorOpen",      "Could not open ADF: %s");
-        en.put("errorSave",      "Could not save ADF: %s");
-        en.put("errorExtract",   "Extraction failed: %s");
-        en.put("errorInject",    "Inject failed: %s");
-        en.put("askOverwrite",   "File '%s' exists. Overwrite?");
-        en.put("askDelete",      "Delete file '%s' permanently from ADF?");
-        en.put("promptRename",   "Enter new name for '%s':");
-        en.put("noSelection",    "No file selected");
-        en.put("integrity",      "Integrity");
-        en.put("free",           "Free");
-        en.put("used",           "Used");
-        en.put("label",          "Label");
-        en.put("sectors",        "Sectors");
-        en.put("blockMap",       "Block map (green = free, grey = used)");
-        en.put("about",          "Amiga ADF Image Editor \u2014 Java 8 Edition\n" +
-                                  "(c) 2026 by Devil-System \u2014 Freeware for everyone.\n\n" +
-                                  "Features:\n" +
-                                  "  - Create new ADF images (OFS / FFS / unformatted)\n" +
-                                  "  - Open, browse, edit and save AmigaDOS disk images\n" +
-                                  "  - Inject, extract, delete, rename files & folders\n" +
-                                  "  - Create folders inside the image\n" +
-                                  "  - Text & Hex editing with save\n" +
-                                  "  - ILBM preview & ANIM animation playback (HAM6/8, EHB)\n" +
-                                  "  - ProTracker MOD playback\n" +
-                                  "  - Block bitmap visualisation\n" +
-                                  "  - Keyboard shortcuts (Ctrl+N/O/S/W)");
+        en.put("errorOpen", "Could not open ADF: %s");
+        en.put("errorSave", "Could not save ADF: %s");
+        en.put("errorExtract", "Extraction failed: %s");
+        en.put("errorInject", "Inject failed: %s");
+        en.put("askOverwrite", "File '%s' exists. Overwrite?");
+        en.put("askDelete", "Delete file '%s' permanently from ADF?");
+        en.put("promptRename", "Enter new name for '%s':");
+        en.put("noSelection", "No file selected");
+        en.put("integrity", "Integrity");
+        en.put("free", "Free");
+        en.put("used", "Used");
+        en.put("label", "Label");
+        en.put("sectors", "Sectors");
+        en.put("blockMap", "Block map (green = free, grey = used)");
+        en.put(
+                "about",
+                "Amiga ADF Image Editor \u2014 Java 8 Edition\n"
+                        + "(c) 2026 by Devil-System \u2014 Freeware for everyone.\n\n"
+                        + "Features:\n"
+                        + "  - Create new ADF images (OFS / FFS / unformatted)\n"
+                        + "  - Open, browse, edit and save AmigaDOS disk images\n"
+                        + "  - Inject, extract, delete, rename files & folders\n"
+                        + "  - Create folders inside the image\n"
+                        + "  - Text & Hex editing with save\n"
+                        + "  - ILBM preview & ANIM animation playback (HAM6/8, EHB)\n"
+                        + "  - ProTracker MOD playback\n"
+                        + "  - Block bitmap visualisation\n"
+                        + "  - Keyboard shortcuts (Ctrl+N/O/S/W)");
         I18N.put("en", en);
 
-        Map<String,String> de = new LinkedHashMap<>(en);
-        de.put("title",          "Amiga ADF Image Editor");
-        de.put("menuFile",       "Datei");
-        de.put("menuNew",        "Neue ADF...");
-        de.put("menuOpen",       "ADF oeffnen...");
-        de.put("menuClose",      "ADF schliessen");
-        de.put("menuDefrag",     "Disk defragmentieren...");
-        de.put("menuFormat",     "Disk formatieren...");
-        de.put("menuSave",       "Bearbeitete ADF speichern...");
-        de.put("menuExit",       "Beenden");
-        de.put("menuLang",       "Sprache");
-        de.put("menuHelp",       "Hilfe");
-        de.put("menuAbout",      "Ueber");
-        de.put("btnExtract",     "Extrahieren");
-        de.put("btnExtractAll",  "Alle Extrahieren");
-        de.put("btnInject",      "Hinzufuegen / Ersetzen");
-        de.put("btnDelete",      "Loeschen");
-        de.put("btnRename",      "Umbenennen");
-        de.put("btnNewFolder",   "Neuer Ordner");
-        de.put("btnPlay",        "Abspielen");
-        de.put("btnPause",       "Pause");
-        de.put("animFrame",      "Bild %d / %d");
-        de.put("animSpeed",      "Geschw.:");
-        de.put("btnModPlay",     "MOD abspielen");
-        de.put("btnModStop",     "Stopp");
-        de.put("modInfo",        "MOD: %s");
-        de.put("modPos",         "Pos %d / Z. %d");
-        de.put("btnView",        "Text Editor");
-        de.put("btnHex",         "Hex Editor");
-        de.put("btnSaveEdits",   "Aenderungen speichern");
-        de.put("colName",        "Name");
-        de.put("colSize",        "Groesse");
-        de.put("colSector",      "Sektor");
-        de.put("status",         "Bereit");
-        de.put("statusLoaded",   "Geladen: %s (%s, %d freie Bloecke)");
-        de.put("statusExtracted","%s extrahiert nach %s");
+        Map<String, String> de = new LinkedHashMap<>(en);
+        de.put("title", "Amiga ADF Image Editor");
+        de.put("menuFile", "Datei");
+        de.put("menuNew", "Neue ADF...");
+        de.put("menuOpen", "ADF oeffnen...");
+        de.put("menuClose", "ADF schliessen");
+        de.put("menuDefrag", "Disk defragmentieren...");
+        de.put("menuFormat", "Disk formatieren...");
+        de.put("menuSave", "Bearbeitete ADF speichern...");
+        de.put("menuExit", "Beenden");
+        de.put("menuLang", "Sprache");
+        de.put("menuHelp", "Hilfe");
+        de.put("menuAbout", "Ueber");
+        de.put("btnExtract", "Extrahieren");
+        de.put("btnExtractAll", "Alle Extrahieren");
+        de.put("btnInject", "Hinzufuegen / Ersetzen");
+        de.put("btnDelete", "Loeschen");
+        de.put("btnRename", "Umbenennen");
+        de.put("btnNewFolder", "Neuer Ordner");
+        de.put("btnPlay", "Abspielen");
+        de.put("btnPause", "Pause");
+        de.put("animFrame", "Bild %d / %d");
+        de.put("animSpeed", "Geschw.:");
+        de.put("btnModPlay", "MOD abspielen");
+        de.put("btnModStop", "Stopp");
+        de.put("modInfo", "MOD: %s");
+        de.put("modPos", "Pos %d / Z. %d");
+        de.put("btnView", "Text Editor");
+        de.put("btnHex", "Hex Editor");
+        de.put("btnSaveEdits", "Aenderungen speichern");
+        de.put("colName", "Name");
+        de.put("colSize", "Groesse");
+        de.put("colSector", "Sektor");
+        de.put("status", "Bereit");
+        de.put("statusLoaded", "Geladen: %s (%s, %d freie Bloecke)");
+        de.put("statusExtracted", "%s extrahiert nach %s");
         de.put("statusInjected", "%d Datei(en) in %s hinzugefuegt");
-        de.put("statusSaved",    "Gespeichert als %s");
-        de.put("newAdfTitle",    "Neue ADF erstellen");
-        de.put("newAdfOFS",      "Formatiert (OFS)");
-        de.put("newAdfFFS",      "Formatiert (FFS)");
+        de.put("statusSaved", "Gespeichert als %s");
+        de.put("newAdfTitle", "Neue ADF erstellen");
+        de.put("newAdfOFS", "Formatiert (OFS)");
+        de.put("newAdfFFS", "Formatiert (FFS)");
         de.put("newAdfUnformatted", "Unformatiert (leer)");
-        de.put("newAdfLabel",    "Disk-Label:");
-        de.put("statusCreated",  "Neue ADF erstellt (%s)");
-        de.put("statusDefrag",   "Defragmentiert: %d Dateien optimiert");
-        de.put("askDefrag",      "Disk '%s' defragmentieren?\nAlle Datenbloecke werden fuer lueckenlosen Zugriff neu angeordnet.\nDie Verzeichnisstruktur bleibt erhalten.");
-        de.put("askFormat",      "Disk '%s' formatieren?\nALLE Daten auf dieser Disk werden dauerhaft geloescht!");
-        de.put("statusFormatted","Disk formatiert: %s (%s)");
-        de.put("statusClosed",   "ADF geschlossen");
-        de.put("promptNewFolder","Ordnername eingeben:");
+        de.put("newAdfLabel", "Disk-Label:");
+        de.put("statusCreated", "Neue ADF erstellt (%s)");
+        de.put("statusDefrag", "Defragmentiert: %d Dateien optimiert");
+        de.put(
+                "askDefrag",
+                "Disk '%s' defragmentieren?\nAlle Datenbloecke werden fuer lueckenlosen Zugriff neu angeordnet.\nDie Verzeichnisstruktur bleibt erhalten.");
+        de.put(
+                "askFormat",
+                "Disk '%s' formatieren?\nALLE Daten auf dieser Disk werden dauerhaft geloescht!");
+        de.put("statusFormatted", "Disk formatiert: %s (%s)");
+        de.put("statusClosed", "ADF geschlossen");
+        de.put("promptNewFolder", "Ordnername eingeben:");
         de.put("statusFolderCreated", "Ordner '%s' erstellt");
         de.put("errorUnformatted", "Operation auf unformatierter Diskette nicht moeglich.");
-        de.put("errorOpen",      "ADF konnte nicht geoeffnet werden: %s");
-        de.put("errorSave",      "ADF konnte nicht gespeichert werden: %s");
-        de.put("errorExtract",   "Extrahieren fehlgeschlagen: %s");
-        de.put("errorInject",    "Einfuegen fehlgeschlagen: %s");
-        de.put("askOverwrite",   "Datei '%s' existiert. Ueberschreiben?");
-        de.put("askDelete",      "Datei '%s' dauerhaft aus ADF loeschen?");
-        de.put("promptRename",   "Neuer Name fuer '%s':");
-        de.put("noSelection",    "Keine Datei gewaehlt");
-        de.put("integrity",      "Integritaet");
-        de.put("free",           "Frei");
-        de.put("used",           "Belegt");
-        de.put("label",          "Label");
-        de.put("sectors",        "Sektoren");
-        de.put("blockMap",       "Blockkarte (gruen = frei, grau = belegt)");
-        de.put("about",          "Amiga ADF Image Editor \u2014 Java 8 Edition\n" +
-                                  "(c) 2026 by Devil-System \u2014 Freeware fuer Jedermann.\n\n" +
-                                  "Funktionen:\n" +
-                                  "  - Neue ADF-Images erstellen (OFS / FFS / unformatiert)\n" +
-                                  "  - Oeffnen, durchsuchen, bearbeiten und speichern\n" +
-                                  "  - Dateien einfuegen, extrahieren, loeschen, umbenennen\n" +
-                                  "  - Ordner im Image anlegen\n" +
-                                  "  - Text- & Hex-Editor mit Speichern\n" +
-                                  "  - ILBM-Vorschau & ANIM-Animationswiedergabe (HAM6/8, EHB)\n" +
-                                  "  - ProTracker MOD Wiedergabe\n" +
-                                  "  - Block-Bitmap-Anzeige\n" +
-                                  "  - Tastaturkuerzel (Strg+N/O/S/W)");
+        de.put("errorOpen", "ADF konnte nicht geoeffnet werden: %s");
+        de.put("errorSave", "ADF konnte nicht gespeichert werden: %s");
+        de.put("errorExtract", "Extrahieren fehlgeschlagen: %s");
+        de.put("errorInject", "Einfuegen fehlgeschlagen: %s");
+        de.put("askOverwrite", "Datei '%s' existiert. Ueberschreiben?");
+        de.put("askDelete", "Datei '%s' dauerhaft aus ADF loeschen?");
+        de.put("promptRename", "Neuer Name fuer '%s':");
+        de.put("noSelection", "Keine Datei gewaehlt");
+        de.put("integrity", "Integritaet");
+        de.put("free", "Frei");
+        de.put("used", "Belegt");
+        de.put("label", "Label");
+        de.put("sectors", "Sektoren");
+        de.put("blockMap", "Blockkarte (gruen = frei, grau = belegt)");
+        de.put(
+                "about",
+                "Amiga ADF Image Editor \u2014 Java 8 Edition\n"
+                        + "(c) 2026 by Devil-System \u2014 Freeware fuer Jedermann.\n\n"
+                        + "Funktionen:\n"
+                        + "  - Neue ADF-Images erstellen (OFS / FFS / unformatiert)\n"
+                        + "  - Oeffnen, durchsuchen, bearbeiten und speichern\n"
+                        + "  - Dateien einfuegen, extrahieren, loeschen, umbenennen\n"
+                        + "  - Ordner im Image anlegen\n"
+                        + "  - Text- & Hex-Editor mit Speichern\n"
+                        + "  - ILBM-Vorschau & ANIM-Animationswiedergabe (HAM6/8, EHB)\n"
+                        + "  - ProTracker MOD Wiedergabe\n"
+                        + "  - Block-Bitmap-Anzeige\n"
+                        + "  - Tastaturkuerzel (Strg+N/O/S/W)");
         I18N.put("de", de);
     }
 
     private String lang = "en";
+
     private String t(String key) {
-        Map<String,String> table = I18N.get(lang);
+        Map<String, String> table = I18N.get(lang);
         if (table != null && table.containsKey(key)) return table.get(key);
         return I18N.get("en").get(key);
     }
@@ -244,11 +266,18 @@ public class AdfEditor extends JFrame {
         public long size;
         public String path;
         public List<AdfEntry> children = new ArrayList<>();
+
         public AdfEntry(String name, String kind, int sector, int parent, long size, String path) {
-            this.name = name; this.kind = kind; this.sector = sector;
-            this.parent = parent; this.size = size; this.path = path;
+            this.name = name;
+            this.kind = kind;
+            this.sector = sector;
+            this.parent = parent;
+            this.size = size;
+            this.path = path;
         }
-        @Override public String toString() {
+
+        @Override
+        public String toString() {
             if ("file".equals(kind)) return "[FILE] " + name + "  (" + size + " B)";
             if ("root".equals(kind)) return name + ":";
             return "[DIR ] " + name;
@@ -264,7 +293,9 @@ public class AdfEditor extends JFrame {
         private final List<Integer> bitmap = new ArrayList<>();
         private boolean rawDisk = false;
 
-        public AdfDisk(byte[] data) { this(data, false); }
+        public AdfDisk(byte[] data) {
+            this(data, false);
+        }
 
         private AdfDisk(byte[] data, boolean raw) {
             if (data.length % SECTOR_SIZE != 0)
@@ -278,54 +309,78 @@ public class AdfEditor extends JFrame {
                 this.rootSector = sectors / 2;
             } else {
                 String sig = readString(0, 3);
-                if (!"DOS".equals(sig)) throw new IllegalArgumentException("Not an AmigaDOS image (no 'DOS' header).");
+                if (!"DOS".equals(sig))
+                    throw new IllegalArgumentException("Not an AmigaDOS image (no 'DOS' header).");
                 int dosType = readU8(3);
                 this.diskType = (dosType % 2 == 0) ? "OFS" : "FFS";
                 this.rootSector = sectors / 2;
-                if (readU32(rootSector * SECTOR_SIZE) != 2L) throw new IllegalArgumentException("Root block invalid.");
+                if (readU32(rootSector * SECTOR_SIZE) != 2L)
+                    throw new IllegalArgumentException("Root block invalid.");
                 loadBitmap();
             }
         }
 
-        public String diskType() { return diskType; }
-        public int sectors() { return sectors; }
-        public boolean isRawDisk() { return rawDisk; }
+        public String diskType() {
+            return diskType;
+        }
+
+        public int sectors() {
+            return sectors;
+        }
+
+        public boolean isRawDisk() {
+            return rawDisk;
+        }
+
         public int freeBlocks() {
             if (rawDisk) return sectors;
-            int s = 0; for (int b : bitmap) s += b; return s;
+            int s = 0;
+            for (int b : bitmap) s += b;
+            return s;
         }
+
         public int usedBlocks() {
             if (rawDisk) return 0;
             return Math.max(0, sectors - freeBlocks() - 2);
         }
-        public byte[] bytes() { return bytes; }
+
+        public byte[] bytes() {
+            return bytes;
+        }
 
         public AdfEntry rootEntry() {
             if (rawDisk) {
                 return new AdfEntry("Unformatted", "root", rootSector, 0, 0, "RAW:");
             }
             HeaderBlock root = readHeader(rootSector);
-            return headerToEntry(root, (root.name.isEmpty() ? "DF0" : root.name) + ":", new HashSet<>());
+            return headerToEntry(
+                    root, (root.name.isEmpty() ? "DF0" : root.name) + ":", new HashSet<>());
         }
 
         /** Factory: creates a new 880 KB ADF image. */
-        public static AdfDisk createNew(boolean formatted, boolean ffs, String label, boolean bootable) {
+        public static AdfDisk createNew(
+                boolean formatted, boolean ffs, String label, boolean bootable) {
             int totalSectors = 1760;
             byte[] data = new byte[totalSectors * SECTOR_SIZE];
 
             if (formatted) {
                 // ---- Bootblock (sectors 0-1) ----
-                data[0] = 'D'; data[1] = 'O'; data[2] = 'S';
-                data[3] = (byte)(ffs ? 1 : 0);
-                
+                data[0] = 'D';
+                data[1] = 'O';
+                data[2] = 'S';
+                data[3] = (byte) (ffs ? 1 : 0);
+
                 if (bootable) {
                     // Bootable: normale Struktur mit Checksumme
                     writeU32To(data, 8, 880L);
                     writeU32To(data, 4, 0L);
                     long bsum = 0;
                     for (int o = 0; o < 1024; o += 4) {
-                        bsum += ((long)(data[o] & 0xFF) << 24) | ((long)(data[o+1] & 0xFF) << 16)
-                              | ((long)(data[o+2] & 0xFF) << 8) | (long)(data[o+3] & 0xFF);
+                        bsum +=
+                                ((long) (data[o] & 0xFF) << 24)
+                                        | ((long) (data[o + 1] & 0xFF) << 16)
+                                        | ((long) (data[o + 2] & 0xFF) << 8)
+                                        | (long) (data[o + 3] & 0xFF);
                         bsum &= 0xFFFFFFFFL;
                     }
                     writeU32To(data, 4, (-bsum) & 0xFFFFFFFFL);
@@ -333,7 +388,7 @@ public class AdfEditor extends JFrame {
                     // DOS Disk (nicht bootfähig):
                     // Bootblock (Track 0): DOS bis DOS wiederholt
                     for (int i = 0; i < 512; i += 4) {
-                        data[i]     = 'D';
+                        data[i] = 'D';
                         data[i + 1] = 'O';
                         data[i + 2] = 'S';
                         data[i + 3] = 0;
@@ -342,35 +397,42 @@ public class AdfEditor extends JFrame {
                     for (int i = 512; i < 1024; i += 4) {
                         int val = ((i - 512) / 4) + 0x80;
                         if (val > 0xFF) val -= 0x100;
-                        data[i]     = 'D';
+                        data[i] = 'D';
                         data[i + 1] = 'O';
                         data[i + 2] = 'S';
                         data[i + 3] = (byte) val;
                     }
                     // Root-Block Pointer bei Offset 8 = 880
                     writeU32To(data, 8, 880L);
-                    
+
                     // Root-Block und Bitmap-Block ÜBERSCHREIBEN das Pattern!
                     int rb = 880 * SECTOR_SIZE;
-                    writeU32To(data, rb + 0,   2L);
-                    writeU32To(data, rb + 4,   880L);
-                    writeU32To(data, rb + 8,   0L);
-                    writeU32To(data, rb + 12,  72L);
-                    writeU32To(data, rb + 16,  0L);
+                    writeU32To(data, rb + 0, 2L);
+                    writeU32To(data, rb + 4, 880L);
+                    writeU32To(data, rb + 8, 0L);
+                    writeU32To(data, rb + 12, 72L);
+                    writeU32To(data, rb + 16, 0L);
                     writeU32To(data, rb + 316, 881L);
 
-                    String dname2 = (label != null && !label.trim().isEmpty()) ? label.trim() : "Empty";
+                    String dname2 =
+                            (label != null && !label.trim().isEmpty()) ? label.trim() : "Empty";
                     data[rb + 432] = (byte) dname2.length();
                     for (int i = 0; i < dname2.length(); i++)
                         data[rb + 433 + i] = (byte) dname2.charAt(i);
 
                     Calendar cal = Calendar.getInstance();
-                    int amigaDays = (int)((cal.getTimeInMillis() / 86400000L) - 2922);
+                    int amigaDays = (int) ((cal.getTimeInMillis() / 86400000L) - 2922);
                     writeU32To(data, rb + 140, amigaDays);
-                    writeU32To(data, rb + 144, cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
+                    writeU32To(
+                            data,
+                            rb + 144,
+                            cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
                     writeU32To(data, rb + 148, cal.get(Calendar.SECOND) * 50);
                     writeU32To(data, rb + 420, amigaDays);
-                    writeU32To(data, rb + 424, cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
+                    writeU32To(
+                            data,
+                            rb + 424,
+                            cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
                     writeU32To(data, rb + 428, cal.get(Calendar.SECOND) * 50);
                     writeU32To(data, rb + 500, 0L);
                     writeU32To(data, rb + 508, 1L);
@@ -387,27 +449,34 @@ public class AdfEditor extends JFrame {
 
                 // ---- Root block at sector 880 ----
                 int rb = 880 * SECTOR_SIZE;
-                writeU32To(data, rb + 0,   2L);      // primary type = T_HEADER
-                writeU32To(data, rb + 4,   880L);    // header key (own sector)
-                writeU32To(data, rb + 8,   0L);      // block sequence (high)
-                writeU32To(data, rb + 12,  72L);     // hash table size
-                writeU32To(data, rb + 16,  0L);      // first hash entry (unused for root)
-                writeU32To(data, rb + 316, 881L);    // 1st bitmap block pointer
+                writeU32To(data, rb + 0, 2L); // primary type = T_HEADER
+                writeU32To(data, rb + 4, 880L); // header key (own sector)
+                writeU32To(data, rb + 8, 0L); // block sequence (high)
+                writeU32To(data, rb + 12, 72L); // hash table size
+                writeU32To(data, rb + 16, 0L); // first hash entry (unused for root)
+                writeU32To(data, rb + 316, 881L); // 1st bitmap block pointer
                 String dname = (label != null && !label.trim().isEmpty()) ? label.trim() : "Empty";
                 data[rb + 432] = (byte) dname.length();
                 for (int i = 0; i < dname.length(); i++)
                     data[rb + 433 + i] = (byte) dname.charAt(i);
                 // Date stamps (days since 1-Jan-1978, minutes, ticks)
                 Calendar cal = Calendar.getInstance();
-                int amigaDays = (int)((cal.getTimeInMillis() / 86400000L) - 2922); // 2922 = days 1970-1978
+                int amigaDays =
+                        (int) ((cal.getTimeInMillis() / 86400000L) - 2922); // 2922 = days 1970-1978
                 writeU32To(data, rb + 140, amigaDays);
-                writeU32To(data, rb + 144, cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
+                writeU32To(
+                        data,
+                        rb + 144,
+                        cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
                 writeU32To(data, rb + 148, cal.get(Calendar.SECOND) * 50);
                 writeU32To(data, rb + 420, amigaDays); // modification date
-                writeU32To(data, rb + 424, cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
+                writeU32To(
+                        data,
+                        rb + 424,
+                        cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE));
                 writeU32To(data, rb + 428, cal.get(Calendar.SECOND) * 50);
-                writeU32To(data, rb + 500, 0L);      // parent (0 for root)
-                writeU32To(data, rb + 508, 1L);      // secondary type = ST_ROOT
+                writeU32To(data, rb + 500, 0L); // parent (0 for root)
+                writeU32To(data, rb + 508, 1L); // secondary type = ST_ROOT
                 checksumAt(data, 880, 20);
 
                 // ---- Bitmap block at sector 881 ----
@@ -421,19 +490,19 @@ public class AdfEditor extends JFrame {
                 writeU32To(data, bb + (27 + 1) * 4, val);
                 checksumAt(data, 881, 0);
 
-                return new AdfDisk(data);   // normal validation
+                return new AdfDisk(data); // normal validation
             }
 
             // Unformatted: all zeros
             return new AdfDisk(data, true); // skip validation
         }
-        
+
         public static AdfDisk createNew(boolean formatted, boolean ffs, String label) {
             return createNew(formatted, ffs, label, false);
         }
 
         private static void writeU32To(byte[] data, int offset, long value) {
-            data[offset]     = (byte) ((value >>> 24) & 0xFF);
+            data[offset] = (byte) ((value >>> 24) & 0xFF);
             data[offset + 1] = (byte) ((value >>> 16) & 0xFF);
             data[offset + 2] = (byte) ((value >>> 8) & 0xFF);
             data[offset + 3] = (byte) (value & 0xFF);
@@ -444,10 +513,11 @@ public class AdfEditor extends JFrame {
             writeU32To(data, base + checksumOffset, 0L);
             long sum = 0;
             for (int o = 0; o < SECTOR_SIZE; o += 4) {
-                sum += ((long)(data[base + o] & 0xFF) << 24)
-                     | ((long)(data[base + o + 1] & 0xFF) << 16)
-                     | ((long)(data[base + o + 2] & 0xFF) << 8)
-                     |  (long)(data[base + o + 3] & 0xFF);
+                sum +=
+                        ((long) (data[base + o] & 0xFF) << 24)
+                                | ((long) (data[base + o + 1] & 0xFF) << 16)
+                                | ((long) (data[base + o + 2] & 0xFF) << 8)
+                                | (long) (data[base + o + 3] & 0xFF);
                 sum &= 0xFFFFFFFFL;
             }
             writeU32To(data, base + checksumOffset, (-sum) & 0xFFFFFFFFL);
@@ -474,29 +544,34 @@ public class AdfEditor extends JFrame {
         public AdfEntry putFile(int folderSector, String rawName, byte[] data, boolean overwrite) {
             String name = cleanName(rawName);
             HeaderBlock folder = readHeader(folderSector);
-            if ("file".equals(folder.kind)) throw new IllegalStateException("Cannot inject into a file.");
+            if ("file".equals(folder.kind))
+                throw new IllegalStateException("Cannot inject into a file.");
             HeaderBlock existing = findChild(folderSector, name);
             if (existing != null) {
                 if (!overwrite) throw new IllegalStateException("File '" + name + "' exists.");
-                if (!"file".equals(existing.kind)) throw new IllegalStateException("'" + name + "' is a folder.");
+                if (!"file".equals(existing.kind))
+                    throw new IllegalStateException("'" + name + "' is a folder.");
                 deleteFile(existing.sector);
             }
             loadBitmap();
             int bytesPerBlock = "OFS".equals(diskType) ? OFS_DATA_SIZE : SECTOR_SIZE;
             int dataBlockCount = (int) Math.ceil(data.length / (double) bytesPerBlock);
-            int headerBlockCount = Math.max(1, (int) Math.ceil(dataBlockCount / (double) POINTER_COUNT));
+            int headerBlockCount =
+                    Math.max(1, (int) Math.ceil(dataBlockCount / (double) POINTER_COUNT));
             int totalNeeded = dataBlockCount + headerBlockCount;
             if (countFreeBlocks() < totalNeeded)
-                throw new IllegalStateException("Not enough free blocks (need " + totalNeeded + ").");
+                throw new IllegalStateException(
+                        "Not enough free blocks (need " + totalNeeded + ").");
 
             int[] headerSectors = allocateBlocks(headerBlockCount);
-            int[] dataSectors   = allocateBlocks(dataBlockCount);
+            int[] dataSectors = allocateBlocks(dataBlockCount);
             int[][] groups = chunk(dataSectors, POINTER_COUNT);
             for (int i = 0; i < headerSectors.length; i++) {
                 int current = headerSectors[i];
-                int next    = i + 1 < headerSectors.length ? headerSectors[i + 1] : 0;
-                if (i == 0) writeFileHeader(current, name, data.length, folderSector, groups[i], next);
-                else        writeExtensionBlock(current, headerSectors[0], groups[i], next);
+                int next = i + 1 < headerSectors.length ? headerSectors[i + 1] : 0;
+                if (i == 0)
+                    writeFileHeader(current, name, data.length, folderSector, groups[i], next);
+                else writeExtensionBlock(current, headerSectors[0], groups[i], next);
             }
             writeDataBlocks(headerSectors[0], dataSectors, data);
             linkIntoFolder(folderSector, headerSectors[0], name);
@@ -509,7 +584,8 @@ public class AdfEditor extends JFrame {
         public AdfEntry createFolder(int parentSector, String rawName) {
             String name = cleanName(rawName);
             HeaderBlock parent = readHeader(parentSector);
-            if ("file".equals(parent.kind)) throw new IllegalStateException("Cannot create folder inside a file.");
+            if ("file".equals(parent.kind))
+                throw new IllegalStateException("Cannot create folder inside a file.");
             HeaderBlock existing = findChild(parentSector, name);
             if (existing != null) throw new IllegalStateException("'" + name + "' already exists.");
 
@@ -523,13 +599,13 @@ public class AdfEditor extends JFrame {
             // Write directory header block
             clearSector(sector);
             int base = sector * SECTOR_SIZE;
-            writeU32(base + 0,   2L);           // primary type = T_HEADER
-            writeU32(base + 4,   sector);       // header key (own sector)
-            writeU32(base + 12,  72L);          // hash table size
+            writeU32(base + 0, 2L); // primary type = T_HEADER
+            writeU32(base + 4, sector); // header key (own sector)
+            writeU32(base + 12, 72L); // hash table size
             // Hash table entries (72 pointers) are already zero from clearSector
             writeBString(base + 432, name, 30); // directory name
-            writeU32(base + 500, parentSector);  // parent
-            writeU32(base + 508, 2L);           // secondary type = ST_DIR
+            writeU32(base + 500, parentSector); // parent
+            writeU32(base + 508, 2L); // secondary type = ST_DIR
             updateChecksum(sector, 20);
 
             linkIntoFolder(parentSector, sector, name);
@@ -607,9 +683,14 @@ public class AdfEditor extends JFrame {
         }
 
         private AdfEntry headerToEntry(HeaderBlock h, String path, Set<Integer> seen) {
-            AdfEntry e = new AdfEntry(
-                h.name.isEmpty() ? ("root".equals(h.kind) ? "DF0" : "unnamed") : h.name,
-                h.kind, h.sector, h.parent, h.size, path);
+            AdfEntry e =
+                    new AdfEntry(
+                            h.name.isEmpty() ? ("root".equals(h.kind) ? "DF0" : "unnamed") : h.name,
+                            h.kind,
+                            h.sector,
+                            h.parent,
+                            h.size,
+                            path);
             if (!"file".equals(h.kind) && !seen.contains(h.sector)) {
                 seen.add(h.sector);
                 List<HeaderBlock> children = listChildren(h.sector);
@@ -634,12 +715,13 @@ public class AdfEditor extends JFrame {
                     sector = c.linkedSector;
                 }
             }
-            out.sort((a, b) -> {
-                int af = "file".equals(a.kind) ? 1 : 0;
-                int bf = "file".equals(b.kind) ? 1 : 0;
-                if (af != bf) return Integer.compare(af, bf);
-                return a.name.compareToIgnoreCase(b.name);
-            });
+            out.sort(
+                    (a, b) -> {
+                        int af = "file".equals(a.kind) ? 1 : 0;
+                        int bf = "file".equals(b.kind) ? 1 : 0;
+                        if (af != bf) return Integer.compare(af, bf);
+                        return a.name.compareToIgnoreCase(b.name);
+                    });
             return out;
         }
 
@@ -659,11 +741,13 @@ public class AdfEditor extends JFrame {
         }
 
         private HeaderBlock readHeader(int sector) {
-            if (sector < 0 || sector >= sectors) throw new IllegalArgumentException("Bad sector " + sector);
+            if (sector < 0 || sector >= sectors)
+                throw new IllegalArgumentException("Bad sector " + sector);
             int base = sector * SECTOR_SIZE;
             HeaderBlock h = new HeaderBlock();
             h.sector = sector;
-            for (int i = 0; i < POINTER_COUNT; i++) h.pointers[i] = (int) readU32(base + 24 + i * 4);
+            for (int i = 0; i < POINTER_COUNT; i++)
+                h.pointers[i] = (int) readU32(base + 24 + i * 4);
             if (sector == rootSector) {
                 int nameLen = readU8(base + 432);
                 h.name = readString(base + 433, nameLen);
@@ -722,7 +806,8 @@ public class AdfEditor extends JFrame {
             return out;
         }
 
-        private void writeFileHeader(int sector, String name, long size, int parent, int[] dataSectors, int next) {
+        private void writeFileHeader(
+                int sector, String name, long size, int parent, int[] dataSectors, int next) {
             clearSector(sector);
             int base = sector * SECTOR_SIZE;
             writeU32(base, 2L);
@@ -776,7 +861,8 @@ public class AdfEditor extends JFrame {
 
         private void writePointerList(int base, int[] dataSectors) {
             int[] reversed = new int[dataSectors.length];
-            for (int i = 0; i < dataSectors.length; i++) reversed[i] = dataSectors[dataSectors.length - 1 - i];
+            for (int i = 0; i < dataSectors.length; i++)
+                reversed[i] = dataSectors[dataSectors.length - 1 - i];
             for (int i = 0; i < POINTER_COUNT; i++)
                 writeU32(base + 24 + i * 4, i < reversed.length ? reversed[i] : 0);
         }
@@ -879,7 +965,8 @@ public class AdfEditor extends JFrame {
                     // Root block + bitmap blocks
                     for (int b : h.bitmapBlocks) result.add(b);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
             return result;
         }
 
@@ -898,7 +985,9 @@ public class AdfEditor extends JFrame {
         }
 
         private int countFreeBlocks() {
-            int s = 0; for (int b : bitmap) s += b; return s;
+            int s = 0;
+            for (int b : bitmap) s += b;
+            return s;
         }
 
         private void markFree(int sector) {
@@ -947,20 +1036,28 @@ public class AdfEditor extends JFrame {
             return out;
         }
 
-        private int  readU8(int o)  { return bytes[o] & 0xFF; }
-        private long readU32(int o) {
-            return ((long)(bytes[o] & 0xFF) << 24) | ((long)(bytes[o+1] & 0xFF) << 16)
-                 | ((long)(bytes[o+2] & 0xFF) << 8) |  (long)(bytes[o+3] & 0xFF);
+        private int readU8(int o) {
+            return bytes[o] & 0xFF;
         }
+
+        private long readU32(int o) {
+            return ((long) (bytes[o] & 0xFF) << 24)
+                    | ((long) (bytes[o + 1] & 0xFF) << 16)
+                    | ((long) (bytes[o + 2] & 0xFF) << 8)
+                    | (long) (bytes[o + 3] & 0xFF);
+        }
+
         private void writeU32(int o, long v) {
-            bytes[o]     = (byte) ((v >>> 24) & 0xFF);
+            bytes[o] = (byte) ((v >>> 24) & 0xFF);
             bytes[o + 1] = (byte) ((v >>> 16) & 0xFF);
             bytes[o + 2] = (byte) ((v >>> 8) & 0xFF);
             bytes[o + 3] = (byte) (v & 0xFF);
         }
+
         private String readString(int o, int len) {
             return new String(bytes, o, len, StandardCharsets.ISO_8859_1);
         }
+
         private void writeBString(int o, String value, int max) {
             String text = value.length() > max ? value.substring(0, max) : value;
             bytes[o] = (byte) (text.length() & 0xFF);
@@ -1000,10 +1097,10 @@ public class AdfEditor extends JFrame {
                 int chunkStart = bb.position();
 
                 if (id == 0x424D4844 && sz >= 20) { // 'BMHD'
-                    w    = bb.getShort() & 0xFFFF;
-                    h    = bb.getShort() & 0xFFFF;
+                    w = bb.getShort() & 0xFFFF;
+                    h = bb.getShort() & 0xFFFF;
                     bb.position(chunkStart + 8); // skip x, y
-                    bpp  = bb.get() & 0xFF;
+                    bpp = bb.get() & 0xFF;
                     mask = bb.get() & 0xFF;
                     comp = bb.get() & 0xFF;
                 } else if (id == 0x434D4150) { // 'CMAP'
@@ -1030,10 +1127,11 @@ public class AdfEditor extends JFrame {
     }
 
     // ----- ILBM body decompression (ByteRun1 / PackBits) -----
-    private static byte[] decompressIlbmBody(byte[] body, int comp, int mask, int bpp, int w, int h) {
+    private static byte[] decompressIlbmBody(
+            byte[] body, int comp, int mask, int bpp, int w, int h) {
         int planePitch = ((w + 15) / 16) * 2;
-        int rowBytes   = planePitch * bpp;
-        byte[] planar  = new byte[rowBytes * h];
+        int rowBytes = planePitch * bpp;
+        byte[] planar = new byte[rowBytes * h];
 
         if (comp == 1) {
             int si = 0, di = 0;
@@ -1062,8 +1160,13 @@ public class AdfEditor extends JFrame {
                     int mp = 0;
                     while (mp < planePitch && si < body.length) {
                         int n = body[si++];
-                        if (n >= 0) { si += n + 1; mp += n + 1; }
-                        else if (n != -128) { si++; mp += -n + 1; }
+                        if (n >= 0) {
+                            si += n + 1;
+                            mp += n + 1;
+                        } else if (n != -128) {
+                            si++;
+                            mp += -n + 1;
+                        }
                     }
                 }
             }
@@ -1074,12 +1177,17 @@ public class AdfEditor extends JFrame {
     }
 
     // ----- Planar bitplanes -> BufferedImage (chunky RGB) -----
-    private static BufferedImage planarToImage(byte[] planar, int w, int h, int bpp,
-            byte[] cmap, boolean ham, boolean ehb) {
+    private static BufferedImage planarToImage(
+            byte[] planar, int w, int h, int bpp, byte[] cmap, boolean ham, boolean ehb) {
         if (planar.length == 0) return null;
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        int[] ham6 = {0,17,34,51,68,85,102,119,136,153,170,187,204,221,238,255};
-        int[] ham8 = {0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,85,89,93,97,101,105,109,113,117,121,125,129,133,137,141,145,149,153,157,161,165,170,174,178,182,186,190,194,198,202,206,210,214,218,222,226,230,234,238,242,246,250,255};
+        int[] ham6 = {0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255};
+        int[] ham8 = {
+            0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 85, 89,
+            93, 97, 101, 105, 109, 113, 117, 121, 125, 129, 133, 137, 141, 145, 149, 153, 157, 161,
+            165, 170, 174, 178, 182, 186, 190, 194, 198, 202, 206, 210, 214, 218, 222, 226, 230,
+            234, 238, 242, 246, 250, 255
+        };
         int[] clut = (bpp == 6) ? ham6 : ham8;
         int shift = Math.max(1, bpp - 2);
         int datamask = (1 << shift) - 1;
@@ -1095,7 +1203,7 @@ public class AdfEditor extends JFrame {
 
             for (int x = 0; x < w; x++) {
                 int xByte = x >> 3;
-                int xBit  = 7 - (x & 7);
+                int xBit = 7 - (x & 7);
                 int idx = 0;
                 for (int p = 0; p < bpp; p++) {
                     int byteOff = rowBase + p * planePitch + xByte;
@@ -1107,19 +1215,25 @@ public class AdfEditor extends JFrame {
 
                 int rgb;
                 if (ham) {
-                    int mode    = idx >> shift;
+                    int mode = idx >> shift;
                     int payload = idx & datamask;
                     switch (mode) {
                         case 0:
                             if (cmap != null && payload * 3 + 2 < cmap.length) {
-                                cr = cmap[payload * 3]     & 0xFF;
+                                cr = cmap[payload * 3] & 0xFF;
                                 cg = cmap[payload * 3 + 1] & 0xFF;
                                 cb = cmap[payload * 3 + 2] & 0xFF;
                             }
                             break;
-                        case 1: cb = clut[payload & 0x3F]; break;
-                        case 2: cr = clut[payload & 0x3F]; break;
-                        case 3: cg = clut[payload & 0x3F]; break;
+                        case 1:
+                            cb = clut[payload & 0x3F];
+                            break;
+                        case 2:
+                            cr = clut[payload & 0x3F];
+                            break;
+                        case 3:
+                            cg = clut[payload & 0x3F];
+                            break;
                     }
                     rgb = (cr << 16) | (cg << 8) | cb;
                 } else {
@@ -1127,12 +1241,12 @@ public class AdfEditor extends JFrame {
                     if (ehb && idx >= (1 << (bpp - 1))) {
                         int base = idx - (1 << (bpp - 1));
                         if (cmap != null && base * 3 + 2 < cmap.length) {
-                            r = (cmap[base * 3]     & 0xFF) >> 1;
+                            r = (cmap[base * 3] & 0xFF) >> 1;
                             g = (cmap[base * 3 + 1] & 0xFF) >> 1;
                             b = (cmap[base * 3 + 2] & 0xFF) >> 1;
                         }
                     } else if (cmap != null && idx * 3 + 2 < cmap.length) {
-                        r = cmap[idx * 3]     & 0xFF;
+                        r = cmap[idx * 3] & 0xFF;
                         g = cmap[idx * 3 + 1] & 0xFF;
                         b = cmap[idx * 3 + 2] & 0xFF;
                     } else {
@@ -1162,13 +1276,21 @@ public class AdfEditor extends JFrame {
     // ====================================================================
 
     private static int readFourCC(byte[] d, int off) {
-        return ((d[off]&0xFF)<<24)|((d[off+1]&0xFF)<<16)|((d[off+2]&0xFF)<<8)|(d[off+3]&0xFF);
+        return ((d[off] & 0xFF) << 24)
+                | ((d[off + 1] & 0xFF) << 16)
+                | ((d[off + 2] & 0xFF) << 8)
+                | (d[off + 3] & 0xFF);
     }
+
     private static long readU32BE(byte[] d, int off) {
-        return ((long)(d[off]&0xFF)<<24)|((long)(d[off+1]&0xFF)<<16)|((long)(d[off+2]&0xFF)<<8)|(d[off+3]&0xFF);
+        return ((long) (d[off] & 0xFF) << 24)
+                | ((long) (d[off + 1] & 0xFF) << 16)
+                | ((long) (d[off + 2] & 0xFF) << 8)
+                | (d[off + 3] & 0xFF);
     }
+
     private static int readU16BE(byte[] d, int off) {
-        return ((d[off]&0xFF)<<8)|(d[off+1]&0xFF);
+        return ((d[off] & 0xFF) << 8) | (d[off + 1] & 0xFF);
     }
 
     private static AnimData decodeAnim(byte[] data) {
@@ -1183,20 +1305,20 @@ public class AdfEditor extends JFrame {
             byte[] globalCmap = null;
             byte[] prevPlanar = null;
             boolean firstFrame = true;
-            int animEnd = Math.min(data.length, (int)(8 + readU32BE(data, 4)));
+            int animEnd = Math.min(data.length, (int) (8 + readU32BE(data, 4)));
             int pos = 12;
 
             while (pos + 12 <= animEnd) {
                 if (readFourCC(data, pos) != 0x464F524D) { // not FORM
-                    pos += 8 + (int)((readU32BE(data, pos + 4) + 1) & ~1);
+                    pos += 8 + (int) ((readU32BE(data, pos + 4) + 1) & ~1);
                     continue;
                 }
                 if (readFourCC(data, pos + 8) != 0x494C424D) { // not ILBM
-                    pos += 8 + (int)((readU32BE(data, pos + 4) + 1) & ~1);
+                    pos += 8 + (int) ((readU32BE(data, pos + 4) + 1) & ~1);
                     continue;
                 }
 
-                int formEnd = Math.min(data.length, pos + 8 + (int)readU32BE(data, pos + 4));
+                int formEnd = Math.min(data.length, pos + 8 + (int) readU32BE(data, pos + 4));
                 int cp = pos + 12;
                 int method = -1, reltime = 0, bits = 0;
                 byte[] bodyData = null, dltaData = null, frameCmap = null;
@@ -1237,7 +1359,7 @@ public class AdfEditor extends JFrame {
                 }
 
                 if (w == 0 || h == 0 || bpp == 0) {
-                    pos += 8 + (int)((readU32BE(data, pos + 4) + 1) & ~1);
+                    pos += 8 + (int) ((readU32BE(data, pos + 4) + 1) & ~1);
                     continue;
                 }
 
@@ -1247,17 +1369,25 @@ public class AdfEditor extends JFrame {
                 byte[] curPlanar;
 
                 if (firstFrame) {
-                    if (bodyData == null) { pos += 8 + (int)((readU32BE(data, pos+4)+1)&~1); continue; }
+                    if (bodyData == null) {
+                        pos += 8 + (int) ((readU32BE(data, pos + 4) + 1) & ~1);
+                        continue;
+                    }
                     curPlanar = decompressIlbmBody(bodyData, comp, mask, bpp, w, h);
                     if (curPlanar.length < frameBytes) {
                         byte[] tmp = new byte[frameBytes];
-                        System.arraycopy(curPlanar, 0, tmp, 0, Math.min(curPlanar.length, frameBytes));
+                        System.arraycopy(
+                                curPlanar, 0, tmp, 0, Math.min(curPlanar.length, frameBytes));
                         curPlanar = tmp;
                     }
                 } else {
-                    if (prevPlanar == null) { pos += 8 + (int)((readU32BE(data, pos+4)+1)&~1); continue; }
+                    if (prevPlanar == null) {
+                        pos += 8 + (int) ((readU32BE(data, pos + 4) + 1) & ~1);
+                        continue;
+                    }
                     curPlanar = new byte[frameBytes];
-                    System.arraycopy(prevPlanar, 0, curPlanar, 0, Math.min(prevPlanar.length, frameBytes));
+                    System.arraycopy(
+                            prevPlanar, 0, curPlanar, 0, Math.min(prevPlanar.length, frameBytes));
 
                     byte[] effData = null;
                     int effMethod = method;
@@ -1277,7 +1407,16 @@ public class AdfEditor extends JFrame {
                     }
 
                     if (effData != null) {
-                        applyDelta(curPlanar, effData, effMethod, planePitch, framePitch, w, h, bpp, bits);
+                        applyDelta(
+                                curPlanar,
+                                effData,
+                                effMethod,
+                                planePitch,
+                                framePitch,
+                                w,
+                                h,
+                                bpp,
+                                bits);
                     }
                 }
 
@@ -1287,10 +1426,10 @@ public class AdfEditor extends JFrame {
 
                 prevPlanar = curPlanar;
                 firstFrame = false;
-                if (reltime > 0) result.delayMs = Math.max(16, (int)(reltime / 60.0 * 1000));
+                if (reltime > 0) result.delayMs = Math.max(16, (int) (reltime / 60.0 * 1000));
                 else if (result.delayMs == 100) result.delayMs = 40;
 
-                pos += 8 + (int)((readU32BE(data, pos + 4) + 1) & ~1);
+                pos += 8 + (int) ((readU32BE(data, pos + 4) + 1) & ~1);
             }
 
             return result.frames.isEmpty() ? null : result;
@@ -1318,13 +1457,22 @@ public class AdfEditor extends JFrame {
     }
 
     /** Dispatch delta by method number. */
-    private static void applyDelta(byte[] bp, byte[] data, int method,
-            int planePitch, int framePitch, int w, int h, int bpp, int bits) {
+    private static void applyDelta(
+            byte[] bp,
+            byte[] data,
+            int method,
+            int planePitch,
+            int framePitch,
+            int w,
+            int h,
+            int bpp,
+            int bits) {
         switch (method) {
             case 0: // direct copy
                 System.arraycopy(data, 0, bp, 0, Math.min(data.length, bp.length));
                 break;
-            case 5: case 6:
+            case 5:
+            case 6:
                 applyMethod5(bp, data, planePitch, framePitch, bpp);
                 break;
             case 7:
@@ -1336,7 +1484,8 @@ public class AdfEditor extends JFrame {
             case 74:
                 applyMethod74(bp, data, planePitch, framePitch, w, bpp);
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 
@@ -1344,7 +1493,7 @@ public class AdfEditor extends JFrame {
     private static void applyMethod5(byte[] bp, byte[] d, int planePitch, int framePitch, int bpp) {
         for (int p = 0; p < bpp; p++) {
             int off = p * 4;
-            int ptr = (off + 3 < d.length) ? (int)readU32BE(d, off) : 0;
+            int ptr = (off + 3 < d.length) ? (int) readU32BE(d, off) : 0;
             if (ptr == 0) continue;
             for (int col = 0; col < planePitch; col++) {
                 int dst = col + p * planePitch;
@@ -1358,7 +1507,7 @@ public class AdfEditor extends JFrame {
                         int cnt = d[ptr++] & 0xFF;
                         int val = d[ptr++] & 0xFF;
                         for (int j = 0; j < cnt; j++) {
-                            if (dst >= 0 && dst < bp.length) bp[dst] = (byte)val;
+                            if (dst >= 0 && dst < bp.length) bp[dst] = (byte) val;
                             dst += framePitch;
                         }
                     } else if (op < 128) {
@@ -1376,14 +1525,15 @@ public class AdfEditor extends JFrame {
     }
 
     /** Method 7 - XL short: column-based with separate ops + column data (short offsets). */
-    private static void applyMethod7(byte[] bp, byte[] d, int planePitch, int framePitch, int w, int bpp, boolean longFlag) {
+    private static void applyMethod7(
+            byte[] bp, byte[] d, int planePitch, int framePitch, int w, int bpp, boolean longFlag) {
         int unit = longFlag ? 4 : 2;
         int cols = (int) Math.ceil(longFlag ? w / 32.0 : w / 16.0);
         boolean padMismatch = longFlag && planePitch != cols * 4;
 
         for (int p = 0; p < bpp; p++) {
-            int opsOff = (p * 4 + 3 < d.length) ? (int)readU32BE(d, p * 4) : 0;
-            int datOff = (p * 4 + 32 + 3 < d.length) ? (int)readU32BE(d, p * 4 + 32) : 0;
+            int opsOff = (p * 4 + 3 < d.length) ? (int) readU32BE(d, p * 4) : 0;
+            int datOff = (p * 4 + 32 + 3 < d.length) ? (int) readU32BE(d, p * 4 + 32) : 0;
             if (opsOff == 0) continue;
             for (int col = 0; col < cols; col++) {
                 int dst = (col + p * cols) * unit;
@@ -1418,13 +1568,14 @@ public class AdfEditor extends JFrame {
     }
 
     /** Method 8 - XL long: column-based with 2/4 byte operation offsets. */
-    private static void applyMethod8(byte[] bp, byte[] d, int planePitch, int framePitch, int w, int bpp, boolean longFlag) {
+    private static void applyMethod8(
+            byte[] bp, byte[] d, int planePitch, int framePitch, int w, int bpp, boolean longFlag) {
         int unit = longFlag ? 4 : 2;
         int cols = (int) Math.ceil(longFlag ? w / 32.0 : w / 16.0);
         boolean padMismatch = longFlag && planePitch != cols * 4;
 
         for (int p = 0; p < bpp; p++) {
-            int opsOff = (p * 4 + 3 < d.length) ? (int)readU32BE(d, p * 4) : 0;
+            int opsOff = (p * 4 + 3 < d.length) ? (int) readU32BE(d, p * 4) : 0;
             if (opsOff == 0) continue;
             for (int col = 0; col < cols; col++) {
                 int dst = (col + p * cols) * unit;
@@ -1433,22 +1584,38 @@ public class AdfEditor extends JFrame {
                 int skip;
                 if (skipSz == 2) {
                     if (opsOff + 1 >= d.length) break;
-                    skip = readU16BE(d, opsOff); opsOff += 2;
+                    skip = readU16BE(d, opsOff);
+                    opsOff += 2;
                 } else {
                     if (opsOff + 3 >= d.length) break;
-                    skip = (int)readU32BE(d, opsOff); opsOff += 4;
+                    skip = (int) readU32BE(d, opsOff);
+                    opsOff += 4;
                 }
                 int k = (longFlag && !(padMismatch && col + 1 == cols)) ? 4 : 2;
                 int signBit = (k == 2) ? 0x8000 : 0x80000000;
                 int valMask = (k == 2) ? 0x7FFF : 0x7FFFFFFF;
                 for (int i = 0; i < skip; i++) {
                     int z;
-                    if (k == 2) { if (opsOff + 1 >= d.length) break; z = readU16BE(d, opsOff); opsOff += 2; }
-                    else { if (opsOff + 3 >= d.length) break; z = (int)readU32BE(d, opsOff); opsOff += 4; }
+                    if (k == 2) {
+                        if (opsOff + 1 >= d.length) break;
+                        z = readU16BE(d, opsOff);
+                        opsOff += 2;
+                    } else {
+                        if (opsOff + 3 >= d.length) break;
+                        z = (int) readU32BE(d, opsOff);
+                        opsOff += 4;
+                    }
                     if (z == 0) {
                         int cnt;
-                        if (k == 2) { if (opsOff + 1 >= d.length) break; cnt = readU16BE(d, opsOff); opsOff += 2; }
-                        else { if (opsOff + 3 >= d.length) break; cnt = (int)readU32BE(d, opsOff); opsOff += 4; }
+                        if (k == 2) {
+                            if (opsOff + 1 >= d.length) break;
+                            cnt = readU16BE(d, opsOff);
+                            opsOff += 2;
+                        } else {
+                            if (opsOff + 3 >= d.length) break;
+                            cnt = (int) readU32BE(d, opsOff);
+                            opsOff += 4;
+                        }
                         int dataOff = opsOff;
                         opsOff += k;
                         for (int j = 0; j < cnt; j++) {
@@ -1471,41 +1638,52 @@ public class AdfEditor extends JFrame {
     }
 
     /** Method 74 - DeltaJ: complex command-based delta (XOR or replace). */
-    private static void applyMethod74(byte[] bp, byte[] d, int planePitch, int framePitch, int w, int bpp) {
+    private static void applyMethod74(
+            byte[] bp, byte[] d, int planePitch, int framePitch, int w, int bpp) {
         int rowBytes = w + 7 >> 3;
         int pad = (w < 320) ? (320 - w) >> 4 : 0;
         int pos = 0;
         while (pos + 2 <= d.length) {
-            int cmd = readU16BE(d, pos); pos += 2;
+            int cmd = readU16BE(d, pos);
+            pos += 2;
             if (cmd == 0) break; // EOF
             if (cmd == 1) {
                 if (pos + 6 > d.length) break;
-                int val  = readU16BE(d, pos); pos += 2;
-                int cols = readU16BE(d, pos); pos += 2;
-                int rows = readU16BE(d, pos); pos += 2;
+                int val = readU16BE(d, pos);
+                pos += 2;
+                int cols = readU16BE(d, pos);
+                pos += 2;
+                int rows = readU16BE(d, pos);
+                pos += 2;
                 for (int r = 0; r < rows; r++) {
                     if (pos + 1 >= d.length) break;
-                    int offset = readU16BE(d, pos); pos += 2;
+                    int offset = readU16BE(d, pos);
+                    pos += 2;
                     if (pad > 0) offset = (offset / 40) * framePitch + offset % 40 - pad;
                     else offset = (offset / rowBytes) * framePitch + offset % rowBytes;
                     for (int c = 0; c < cols; c++) {
                         for (int p = 0; p < bpp; p++) {
                             int idx = offset + p * planePitch;
                             if (idx >= 0 && idx < bp.length && pos < d.length)
-                                bp[idx] = val != 0 ? (byte)(bp[idx] ^ d[pos++]) : d[pos++];
+                                bp[idx] = val != 0 ? (byte) (bp[idx] ^ d[pos++]) : d[pos++];
                         }
                         if ((cols * bpp & 1) != 0) pos++;
                     }
                 }
             } else if (cmd == 2) {
                 if (pos + 8 > d.length) break;
-                int xor  = readU16BE(d, pos); pos += 2;
-                int cols = readU16BE(d, pos); pos += 2;
-                int skp  = readU16BE(d, pos); pos += 2;
-                int rows = readU16BE(d, pos); pos += 2;
+                int xor = readU16BE(d, pos);
+                pos += 2;
+                int cols = readU16BE(d, pos);
+                pos += 2;
+                int skp = readU16BE(d, pos);
+                pos += 2;
+                int rows = readU16BE(d, pos);
+                pos += 2;
                 for (int r = 0; r < rows; r++) {
                     if (pos + 1 >= d.length) break;
-                    int offset = readU16BE(d, pos); pos += 2;
+                    int offset = readU16BE(d, pos);
+                    pos += 2;
                     if (pad > 0) offset = (offset / 40) * framePitch + offset % 40 - pad;
                     else offset = (offset / rowBytes) * framePitch + offset % rowBytes;
                     for (int c = 0; c < cols; c++) {
@@ -1513,7 +1691,7 @@ public class AdfEditor extends JFrame {
                             for (int s = 0; s < skp; s++) {
                                 int idx = offset + c * skp + p * planePitch + s;
                                 if (idx >= 0 && idx < bp.length && pos < d.length)
-                                    bp[idx] = xor != 0 ? (byte)(bp[idx] ^ d[pos++]) : d[pos++];
+                                    bp[idx] = xor != 0 ? (byte) (bp[idx] ^ d[pos++]) : d[pos++];
                             }
                         }
                         if ((cols * skp * bpp & 1) != 0) pos++;
@@ -1537,11 +1715,11 @@ public class AdfEditor extends JFrame {
 
     private static final double PAL_CIA = 7093789.36;
     private static final int[] PERIOD_TABLE = {
-        1712,1616,1525,1440,1357,1281,1209,1141,1077,1017,961,907,
-        856,808,762,720,678,640,604,570,538,508,480,453,
-        428,404,381,360,339,320,302,285,269,254,240,226,
-        214,202,190,180,170,160,151,143,135,127,120,113,
-        107,101,95,90,85,80,75,71,67,63,60,56
+        1712, 1616, 1525, 1440, 1357, 1281, 1209, 1141, 1077, 1017, 961, 907,
+        856, 808, 762, 720, 678, 640, 604, 570, 538, 508, 480, 453,
+        428, 404, 381, 360, 339, 320, 302, 285, 269, 254, 240, 226,
+        214, 202, 190, 180, 170, 160, 151, 143, 135, 127, 120, 113,
+        107, 101, 95, 90, 85, 80, 75, 71, 67, 63, 60, 56
     };
     private static final int[][] FINETUNE_TABLE = buildFinetuneTable();
 
@@ -1552,7 +1730,7 @@ public class AdfEditor extends JFrame {
             int val = ft & 7;
             for (int n = 0; n < 60; n++) {
                 double factor = Math.pow(2.0, sign * val / (12.0 * 8.0));
-                t[ft][n] = Math.max(1, (int)Math.round(PERIOD_TABLE[n] / factor));
+                t[ft][n] = Math.max(1, (int) Math.round(PERIOD_TABLE[n] / factor));
             }
         }
         return t;
@@ -1560,10 +1738,14 @@ public class AdfEditor extends JFrame {
 
     private static int periodToNote(int period, int fineTune) {
         int best = 0, bestDiff = Integer.MAX_VALUE;
-        int[] table = (fineTune >= 0 && fineTune < 16) ? FINETUNE_TABLE[fineTune] : FINETUNE_TABLE[0];
+        int[] table =
+                (fineTune >= 0 && fineTune < 16) ? FINETUNE_TABLE[fineTune] : FINETUNE_TABLE[0];
         for (int n = 0; n < 60; n++) {
             int diff = Math.abs(table[n] - period);
-            if (diff < bestDiff) { bestDiff = diff; best = n; }
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = n;
+            }
         }
         return best;
     }
@@ -1608,7 +1790,14 @@ public class AdfEditor extends JFrame {
         }
 
         public String getInfo() {
-            return songName + " | " + numChannels + "ch | " + songLength + " pos | " + (highestPattern+1) + " pat";
+            return songName
+                    + " | "
+                    + numChannels
+                    + "ch | "
+                    + songLength
+                    + " pos | "
+                    + (highestPattern + 1)
+                    + " pat";
         }
 
         private void parseMod(byte[] data) {
@@ -1630,13 +1819,22 @@ public class AdfEditor extends JFrame {
             restartPos = data[951] & 0xFF;
             for (int i = 0; i < 128; i++) patternOrder[i] = data[952 + i] & 0xFF;
             highestPattern = 0;
-            for (int i = 0; i < songLength; i++) highestPattern = Math.max(highestPattern, patternOrder[i]);
+            for (int i = 0; i < songLength; i++)
+                highestPattern = Math.max(highestPattern, patternOrder[i]);
 
             String magic = new String(data, 1080, 4, StandardCharsets.ISO_8859_1);
             switch (magic) {
-                case "6CHN": numChannels = 6; break;
-                case "8CHN": case "FLT8": case "28CH": numChannels = 8; break;
-                default: numChannels = 4; break;
+                case "6CHN":
+                    numChannels = 6;
+                    break;
+                case "8CHN":
+                case "FLT8":
+                case "28CH":
+                    numChannels = 8;
+                    break;
+                default:
+                    numChannels = 4;
+                    break;
             }
 
             // Parse patterns
@@ -1673,9 +1871,13 @@ public class AdfEditor extends JFrame {
 
         public void start() {
             if (playing) return;
-            playing = true; paused = false;
-            curOrder = 0; curRow = 0; curTick = 0;
-            bpm = 125; speed = 6;
+            playing = true;
+            paused = false;
+            curOrder = 0;
+            curRow = 0;
+            curTick = 0;
+            bpm = 125;
+            speed = 6;
             Arrays.fill(chNoteOn, false);
             Arrays.fill(chPos, 0);
             Arrays.fill(chPortaActive, false);
@@ -1684,12 +1886,14 @@ public class AdfEditor extends JFrame {
             patBreakRow = -1;
 
             try {
-                javax.sound.sampled.AudioFormat fmt = new javax.sound.sampled.AudioFormat(44100, 16, 2, true, false);
+                javax.sound.sampled.AudioFormat fmt =
+                        new javax.sound.sampled.AudioFormat(44100, 16, 2, true, false);
                 audioLine = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt);
                 audioLine.open(fmt, 8820);
                 audioLine.start();
             } catch (Exception e) {
-                playing = false; return;
+                playing = false;
+                return;
             }
 
             playThread = new Thread(() -> playLoop(), "MOD Player");
@@ -1698,22 +1902,50 @@ public class AdfEditor extends JFrame {
         }
 
         public void stop() {
-            playing = false; paused = false;
-            if (playThread != null) { playThread.interrupt(); playThread = null; }
-            if (audioLine != null) { audioLine.close(); audioLine = null; }
+            playing = false;
+            paused = false;
+            if (playThread != null) {
+                playThread.interrupt();
+                playThread = null;
+            }
+            if (audioLine != null) {
+                audioLine.close();
+                audioLine = null;
+            }
         }
 
-        public void togglePause() { paused = !paused; }
-        public boolean isPlaying() { return playing; }
-        public boolean isPaused() { return paused; }
-        public int getOrder() { return curOrder; }
-        public int getRow() { return curRow; }
+        public void togglePause() {
+            paused = !paused;
+        }
+
+        public boolean isPlaying() {
+            return playing;
+        }
+
+        public boolean isPaused() {
+            return paused;
+        }
+
+        public int getOrder() {
+            return curOrder;
+        }
+
+        public int getRow() {
+            return curRow;
+        }
 
         private void playLoop() {
             while (playing) {
-                if (paused) { try { Thread.sleep(50); } catch (InterruptedException e) { break; } continue; }
+                if (paused) {
+                    try {
+                        Thread.sleep(50);
+                    } catch (InterruptedException e) {
+                        break;
+                    }
+                    continue;
+                }
 
-                int spt = Math.max(1, (int)(44100.0 * 2.5 / bpm));
+                int spt = Math.max(1, (int) (44100.0 * 2.5 / bpm));
                 short[] tickBuf = new short[spt * 2];
 
                 for (int tick = 0; tick < speed; tick++) {
@@ -1722,7 +1954,7 @@ public class AdfEditor extends JFrame {
                     processTickEffects();
 
                     // Recalculate in case BPM changed
-                    spt = Math.max(1, (int)(44100.0 * 2.5 / bpm));
+                    spt = Math.max(1, (int) (44100.0 * 2.5 / bpm));
                     if (tickBuf.length < spt * 2) tickBuf = new short[spt * 2];
 
                     mixBuffer(tickBuf, 0, spt);
@@ -1730,15 +1962,19 @@ public class AdfEditor extends JFrame {
                     // Write audio
                     byte[] out = new byte[spt * 4];
                     for (int i = 0; i < spt * 2; i++) {
-                        out[i * 2]     = (byte)(tickBuf[i] & 0xFF);
-                        out[i * 2 + 1] = (byte)(tickBuf[i] >> 8);
+                        out[i * 2] = (byte) (tickBuf[i] & 0xFF);
+                        out[i * 2 + 1] = (byte) (tickBuf[i] >> 8);
                     }
-                    if (audioLine != null && audioLine.isOpen()) audioLine.write(out, 0, out.length);
+                    if (audioLine != null && audioLine.isOpen())
+                        audioLine.write(out, 0, out.length);
                 }
 
                 // Advance row
                 curRow++;
-                if (patBreakRow >= 0) { curRow = patBreakRow; patBreakRow = -1; }
+                if (patBreakRow >= 0) {
+                    curRow = patBreakRow;
+                    patBreakRow = -1;
+                }
                 if (curRow >= 64) {
                     curRow = 0;
                     curOrder++;
@@ -1784,17 +2020,33 @@ public class AdfEditor extends JFrame {
                         chPos[ch] = 0;
                         chLooped[ch] = false;
                     }
-                    chArp0[ch] = 0; chArp1[ch] = 0; chArpNotes[ch] = 0;
+                    chArp0[ch] = 0;
+                    chArp1[ch] = 0;
+                    chArpNotes[ch] = 0;
                 }
 
                 // Process effects
                 switch (effect) {
                     case 0x0: // Arpeggio
-                        if (param != 0) { chArp0[ch] = (param >> 4) & 0xF; chArp1[ch] = param & 0xF; chArpNotes[ch] = 0; }
-                        else { chArp0[ch] = 0; chArp1[ch] = 0; }
+                        if (param != 0) {
+                            chArp0[ch] = (param >> 4) & 0xF;
+                            chArp1[ch] = param & 0xF;
+                            chArpNotes[ch] = 0;
+                        } else {
+                            chArp0[ch] = 0;
+                            chArp1[ch] = 0;
+                        }
                         break;
-                    case 0x1: chPortaSpeed[ch] = param; chPortaTarget[ch] = 0; chPortaActive[ch] = true; break; // Porta up
-                    case 0x2: chPortaSpeed[ch] = -param; chPortaTarget[ch] = 0; chPortaActive[ch] = true; break; // Porta down
+                    case 0x1:
+                        chPortaSpeed[ch] = param;
+                        chPortaTarget[ch] = 0;
+                        chPortaActive[ch] = true;
+                        break; // Porta up
+                    case 0x2:
+                        chPortaSpeed[ch] = -param;
+                        chPortaTarget[ch] = 0;
+                        chPortaActive[ch] = true;
+                        break; // Porta down
                     case 0x3: // Tone portamento
                         if (param > 0) chPortaSpeed[ch] = param;
                         chPortaActive[ch] = true;
@@ -1818,11 +2070,22 @@ public class AdfEditor extends JFrame {
                         break;
                     case 0xE:
                         switch (param >> 4) {
-                            case 0x9: chRetrigger[ch] = param & 0xF; chRetriggerCount[ch] = 0; break;
-                            case 0xA: chVol[ch] = Math.max(0, chVol[ch] + (param & 0xF)); break;
-                            case 0xB: chVol[ch] = Math.max(0, chVol[ch] - (param & 0xF)); break;
-                            case 0xC: chNoteOn[ch] = false; break; // note cut
-                            case 0xD: if (curTick == 0) chNoteOn[ch] = true; break; // note delay (simplified)
+                            case 0x9:
+                                chRetrigger[ch] = param & 0xF;
+                                chRetriggerCount[ch] = 0;
+                                break;
+                            case 0xA:
+                                chVol[ch] = Math.max(0, chVol[ch] + (param & 0xF));
+                                break;
+                            case 0xB:
+                                chVol[ch] = Math.max(0, chVol[ch] - (param & 0xF));
+                                break;
+                            case 0xC:
+                                chNoteOn[ch] = false;
+                                break; // note cut
+                            case 0xD:
+                                if (curTick == 0) chNoteOn[ch] = true;
+                                break; // note delay (simplified)
                         }
                         break;
                     case 0xF: // Set speed/BPM
@@ -1840,9 +2103,11 @@ public class AdfEditor extends JFrame {
                     if (chPortaTarget[ch] > 0) {
                         // Tone portamento
                         if (chPeriod[ch] > chPortaTarget[ch])
-                            chPeriod[ch] = Math.max(chPortaTarget[ch], chPeriod[ch] - chPortaSpeed[ch]);
+                            chPeriod[ch] =
+                                    Math.max(chPortaTarget[ch], chPeriod[ch] - chPortaSpeed[ch]);
                         else if (chPeriod[ch] < chPortaTarget[ch])
-                            chPeriod[ch] = Math.min(chPortaTarget[ch], chPeriod[ch] + chPortaSpeed[ch]);
+                            chPeriod[ch] =
+                                    Math.min(chPortaTarget[ch], chPeriod[ch] + chPortaSpeed[ch]);
                     } else {
                         chPeriod[ch] = Math.max(113, chPeriod[ch] + chPortaSpeed[ch]);
                     }
@@ -1853,14 +2118,18 @@ public class AdfEditor extends JFrame {
                     int baseNote = periodToNote(chPeriod[ch], chFineTune[ch]);
                     int[] table = FINETUNE_TABLE[chFineTune[ch]];
                     chArpNotes[ch] = (chArpNotes[ch] + 1) % 3;
-                    int offset = (chArpNotes[ch] == 0) ? 0 : (chArpNotes[ch] == 1) ? chArp0[ch] : chArp1[ch];
+                    int offset =
+                            (chArpNotes[ch] == 0)
+                                    ? 0
+                                    : (chArpNotes[ch] == 1) ? chArp0[ch] : chArp1[ch];
                     int arpedNote = Math.min(59, baseNote + offset);
                     chPeriod[ch] = table[arpedNote];
                 }
 
                 // Vibrato
                 if (chVibDepth[ch] > 0) {
-                    int vibVal = (int)(Math.sin(chVibPos[ch] * Math.PI / 32.0) * chVibDepth[ch] * 2);
+                    int vibVal =
+                            (int) (Math.sin(chVibPos[ch] * Math.PI / 32.0) * chVibDepth[ch] * 2);
                     chPeriod[ch] = Math.max(113, chPeriod[ch] + vibVal);
                     chVibPos[ch] = (chVibPos[ch] + chVibSpeed[ch]) & 0x3F;
                 }
@@ -1880,7 +2149,8 @@ public class AdfEditor extends JFrame {
             for (int i = 0; i < samples * 2; i++) buffer[offset + i] = 0;
 
             for (int ch = 0; ch < numChannels; ch++) {
-                if (!chNoteOn[ch] || chPeriod[ch] <= 0 || chSample[ch] < 0 || chSample[ch] >= 31) continue;
+                if (!chNoteOn[ch] || chPeriod[ch] <= 0 || chSample[ch] < 0 || chSample[ch] >= 31)
+                    continue;
                 byte[] sdata = sampleData[chSample[ch]];
                 if (sdata == null || sdata.length == 0) continue;
 
@@ -1892,7 +2162,7 @@ public class AdfEditor extends JFrame {
                 boolean doLoop = lLen > 2;
 
                 // Amiga hard-panning: ch 0,3 → L; ch 1,2 → R (extended for 6/8ch)
-                boolean panLeft  = (ch == 0 || ch == 3 || ch == 4 || ch == 7);
+                boolean panLeft = (ch == 0 || ch == 3 || ch == 4 || ch == 7);
                 boolean panRight = !panLeft;
 
                 for (int i = 0; i < samples; i++) {
@@ -1923,12 +2193,18 @@ public class AdfEditor extends JFrame {
                     int bufR = bufL + 1;
 
                     if (panLeft) {
-                        buffer[bufL] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE,
-                            buffer[bufL] + val));
+                        buffer[bufL] =
+                                (short)
+                                        Math.max(
+                                                Short.MIN_VALUE,
+                                                Math.min(Short.MAX_VALUE, buffer[bufL] + val));
                     }
                     if (panRight) {
-                        buffer[bufR] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE,
-                            buffer[bufR] + val));
+                        buffer[bufR] =
+                                (short)
+                                        Math.max(
+                                                Short.MIN_VALUE,
+                                                Math.min(Short.MAX_VALUE, buffer[bufR] + val));
                     }
 
                     chPos[ch] += step;
@@ -1941,10 +2217,10 @@ public class AdfEditor extends JFrame {
     //  GUI
     // ====================================================================
     private AdfDisk disk;
-    private File   loadedFile;
+    private File loadedFile;
     private final JTree tree = new JTree(new DefaultMutableTreeNode("(no ADF loaded)"));
     private final JLabel status = new JLabel(" ");
-    
+
     private final JPanel viewPanel = new JPanel(new CardLayout());
     private final JTextArea textViewer = new JTextArea();
     private final JLabel imageViewer = new JLabel();
@@ -2019,9 +2295,13 @@ public class AdfEditor extends JFrame {
 
         buildMenu();
 
-        tree.addTreeSelectionListener(new TreeSelectionListener() {
-            @Override public void valueChanged(TreeSelectionEvent e) { onSelectionChanged(); }
-        });
+        tree.addTreeSelectionListener(
+                new TreeSelectionListener() {
+                    @Override
+                    public void valueChanged(TreeSelectionEvent e) {
+                        onSelectionChanged();
+                    }
+                });
     }
 
     private JMenuBar buildMenu() {
@@ -2034,10 +2314,18 @@ public class AdfEditor extends JFrame {
         JMenuItem format = new JMenuItem(t("menuFormat"));
         JMenuItem save = new JMenuItem(t("menuSave"));
         JMenuItem exit = new JMenuItem(t("menuExit"));
-        newAdf.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
-        open.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
-        close.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_W, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
-        save.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        newAdf.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_N, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        open.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_O, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        close.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_W, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        save.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
         newAdf.addActionListener(e -> newAdf());
         open.addActionListener(e -> openAdf());
         close.addActionListener(e -> closeAdf());
@@ -2045,16 +2333,28 @@ public class AdfEditor extends JFrame {
         format.addActionListener(e -> formatDisk());
         save.addActionListener(e -> saveAdf());
         exit.addActionListener(e -> dispose());
-        fileMenu.add(newAdf); fileMenu.add(open); fileMenu.add(close); fileMenu.addSeparator();
-        fileMenu.add(save); fileMenu.addSeparator();
-        fileMenu.add(defrag); fileMenu.add(format); fileMenu.addSeparator(); fileMenu.add(exit);
+        fileMenu.add(newAdf);
+        fileMenu.add(open);
+        fileMenu.add(close);
+        fileMenu.addSeparator();
+        fileMenu.add(save);
+        fileMenu.addSeparator();
+        fileMenu.add(defrag);
+        fileMenu.add(format);
+        fileMenu.addSeparator();
+        fileMenu.add(exit);
         menuBar.add(fileMenu);
 
         JMenu langMenu = new JMenu(t("menuLang"));
         ButtonGroup g = new ButtonGroup();
         for (String code : I18N.keySet()) {
-            JRadioButtonMenuItem item = new JRadioButtonMenuItem(code.toUpperCase(), code.equals(lang));
-            item.addActionListener(e -> { lang = code; rebuildLanguage(); });
+            JRadioButtonMenuItem item =
+                    new JRadioButtonMenuItem(code.toUpperCase(), code.equals(lang));
+            item.addActionListener(
+                    e -> {
+                        lang = code;
+                        rebuildLanguage();
+                    });
             g.add(item);
             langMenu.add(item);
         }
@@ -2062,7 +2362,10 @@ public class AdfEditor extends JFrame {
 
         JMenu helpMenu = new JMenu(t("menuHelp"));
         JMenuItem about = new JMenuItem(t("menuAbout"));
-        about.addActionListener(e -> JOptionPane.showMessageDialog(this, t("about"), t("menuAbout"), JOptionPane.INFORMATION_MESSAGE));
+        about.addActionListener(
+                e ->
+                        JOptionPane.showMessageDialog(
+                                this, t("about"), t("menuAbout"), JOptionPane.INFORMATION_MESSAGE));
         helpMenu.add(about);
         menuBar.add(helpMenu);
 
@@ -2073,15 +2376,15 @@ public class AdfEditor extends JFrame {
     private JToolBar buildToolbar() {
         JToolBar bar = new JToolBar();
         bar.setFloatable(false);
-        JButton extract    = new JButton(t("btnExtract"));
+        JButton extract = new JButton(t("btnExtract"));
         JButton extractAll = new JButton(t("btnExtractAll"));
-        JButton inject     = new JButton(t("btnInject"));
-        JButton delete     = new JButton(t("btnDelete"));
-        JButton rename     = new JButton(t("btnRename"));
-        JButton newFolder  = new JButton(t("btnNewFolder"));
-        JButton viewTxt    = new JButton(t("btnView"));
-        JButton viewHex    = new JButton(t("btnHex"));
-        btnSaveEdits       = new JButton(t("btnSaveEdits"));
+        JButton inject = new JButton(t("btnInject"));
+        JButton delete = new JButton(t("btnDelete"));
+        JButton rename = new JButton(t("btnRename"));
+        JButton newFolder = new JButton(t("btnNewFolder"));
+        JButton viewTxt = new JButton(t("btnView"));
+        JButton viewHex = new JButton(t("btnHex"));
+        btnSaveEdits = new JButton(t("btnSaveEdits"));
         btnSaveEdits.setEnabled(false);
 
         extract.addActionListener(e -> extractSelected());
@@ -2094,9 +2397,17 @@ public class AdfEditor extends JFrame {
         viewHex.addActionListener(e -> viewSelected(true));
         btnSaveEdits.addActionListener(e -> saveEditorChanges());
 
-        bar.add(extract); bar.add(extractAll); bar.addSeparator();
-        bar.add(inject); bar.add(delete); bar.add(rename); bar.add(newFolder); bar.addSeparator();
-        bar.add(viewTxt); bar.add(viewHex); bar.add(btnSaveEdits);
+        bar.add(extract);
+        bar.add(extractAll);
+        bar.addSeparator();
+        bar.add(inject);
+        bar.add(delete);
+        bar.add(rename);
+        bar.add(newFolder);
+        bar.addSeparator();
+        bar.add(viewTxt);
+        bar.add(viewHex);
+        bar.add(btnSaveEdits);
         return bar;
     }
 
@@ -2106,7 +2417,8 @@ public class AdfEditor extends JFrame {
         buildMenu();
         // Rebuild toolbar (preserves button states)
         Container cp = getContentPane();
-        Component oldToolbar = ((BorderLayout)cp.getLayout()).getLayoutComponent(BorderLayout.NORTH);
+        Component oldToolbar =
+                ((BorderLayout) cp.getLayout()).getLayoutComponent(BorderLayout.NORTH);
         if (oldToolbar != null) cp.remove(oldToolbar);
         cp.add(buildToolbar(), BorderLayout.NORTH);
         // Refresh info label and tree
@@ -2129,15 +2441,21 @@ public class AdfEditor extends JFrame {
         JRadioButton rbFFS = new JRadioButton(t("newAdfFFS"));
         JRadioButton rbUnformatted = new JRadioButton(t("newAdfUnformatted"));
         ButtonGroup bg = new ButtonGroup();
-        bg.add(rbOFS); bg.add(rbFFS); bg.add(rbUnformatted);
-        panel.add(rbOFS); panel.add(rbFFS); panel.add(rbUnformatted);
+        bg.add(rbOFS);
+        bg.add(rbFFS);
+        bg.add(rbUnformatted);
+        panel.add(rbOFS);
+        panel.add(rbFFS);
+        panel.add(rbUnformatted);
         panel.add(Box.createVerticalStrut(8));
 
         JRadioButton rbBoot = new JRadioButton("Bootfähig (Workbench)", true);
-        JRadioButton rbDos  = new JRadioButton("DOS Disk (normal)", false);
+        JRadioButton rbDos = new JRadioButton("DOS Disk (normal)", false);
         ButtonGroup bg2 = new ButtonGroup();
-        bg2.add(rbBoot); bg2.add(rbDos);
-        panel.add(rbBoot); panel.add(rbDos);
+        bg2.add(rbBoot);
+        bg2.add(rbDos);
+        panel.add(rbBoot);
+        panel.add(rbDos);
 
         panel.add(Box.createVerticalStrut(8));
         JPanel labelPanel = new JPanel(new BorderLayout(4, 0));
@@ -2145,8 +2463,13 @@ public class AdfEditor extends JFrame {
         JTextField labelField = new JTextField("Empty", 20);
         labelPanel.add(labelField, BorderLayout.CENTER);
         panel.add(labelPanel);
-        int opt = JOptionPane.showConfirmDialog(this, panel, t("menuNew"),
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        int opt =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        panel,
+                        t("menuNew"),
+                        JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.PLAIN_MESSAGE);
         if (opt != JOptionPane.OK_OPTION) return;
         try {
             String diskLabel = labelField.getText();
@@ -2186,9 +2509,13 @@ public class AdfEditor extends JFrame {
             return;
         }
         AdfEntry root = disk.rootEntry();
-        int opt = JOptionPane.showConfirmDialog(this,
-            String.format(t("askDefrag"), root.name),
-            t("menuDefrag"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        int opt =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        String.format(t("askDefrag"), root.name),
+                        t("menuDefrag"),
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.QUESTION_MESSAGE);
         if (opt != JOptionPane.YES_OPTION) return;
 
         try {
@@ -2215,7 +2542,8 @@ public class AdfEditor extends JFrame {
     }
 
     /** Recursively copy directory tree from oldDisk to newDisk, depth-first. */
-    private int defragRebuild(AdfDisk oldDisk, AdfEntry oldNode, AdfDisk newDisk, int newParentSector) {
+    private int defragRebuild(
+            AdfDisk oldDisk, AdfEntry oldNode, AdfDisk newDisk, int newParentSector) {
         int filesProcessed = 0;
         for (AdfEntry child : oldNode.children) {
             if ("dir".equals(child.kind)) {
@@ -2228,7 +2556,8 @@ public class AdfEditor extends JFrame {
                     byte[] data = oldDisk.readFile(child.sector);
                     newDisk.putFile(newParentSector, child.name, data, true);
                     filesProcessed++;
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
         }
         return filesProcessed;
@@ -2249,15 +2578,19 @@ public class AdfEditor extends JFrame {
         JRadioButton rbOFS = new JRadioButton(t("newAdfOFS"), !wasFFS);
         JRadioButton rbFFS = new JRadioButton(t("newAdfFFS"), wasFFS);
         ButtonGroup bg = new ButtonGroup();
-        bg.add(rbOFS); bg.add(rbFFS);
-        panel.add(rbOFS); panel.add(rbFFS);
+        bg.add(rbOFS);
+        bg.add(rbFFS);
+        panel.add(rbOFS);
+        panel.add(rbFFS);
         panel.add(Box.createVerticalStrut(8));
 
         JRadioButton rbBoot = new JRadioButton("Bootfähig (Workbench)", true);
-        JRadioButton rbDos  = new JRadioButton("DOS Disk (normal)", false);
+        JRadioButton rbDos = new JRadioButton("DOS Disk (normal)", false);
         ButtonGroup bg2 = new ButtonGroup();
-        bg2.add(rbBoot); bg2.add(rbDos);
-        panel.add(rbBoot); panel.add(rbDos);
+        bg2.add(rbBoot);
+        bg2.add(rbDos);
+        panel.add(rbBoot);
+        panel.add(rbDos);
 
         panel.add(Box.createVerticalStrut(8));
         JPanel labelPanel = new JPanel(new BorderLayout(4, 0));
@@ -2266,8 +2599,13 @@ public class AdfEditor extends JFrame {
         labelPanel.add(labelField, BorderLayout.CENTER);
         panel.add(labelPanel);
 
-        int opt = JOptionPane.showConfirmDialog(this, panel, t("menuFormat"),
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        int opt =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        panel,
+                        t("menuFormat"),
+                        JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
         if (opt != JOptionPane.YES_OPTION) return;
 
         try {
@@ -2283,11 +2621,21 @@ public class AdfEditor extends JFrame {
     }
 
     private void createNewFolder() {
-        if (disk == null || disk.isRawDisk()) { JOptionPane.showMessageDialog(this, t("errorUnformatted")); return; }
+        if (disk == null || disk.isRawDisk()) {
+            JOptionPane.showMessageDialog(this, t("errorUnformatted"));
+            return;
+        }
         AdfEntry target = currentEntry();
-        AdfEntry folder = (target != null && !"file".equals(target.kind)) ? target : (target != null ? findByPath(disk.rootEntry(), parentPath(target.path)) : disk.rootEntry());
+        AdfEntry folder =
+                (target != null && !"file".equals(target.kind))
+                        ? target
+                        : (target != null
+                                ? findByPath(disk.rootEntry(), parentPath(target.path))
+                                : disk.rootEntry());
         if (folder == null) return;
-        String name = JOptionPane.showInputDialog(this, t("promptNewFolder"), t("btnNewFolder"), JOptionPane.PLAIN_MESSAGE);
+        String name =
+                JOptionPane.showInputDialog(
+                        this, t("promptNewFolder"), t("btnNewFolder"), JOptionPane.PLAIN_MESSAGE);
         if (name == null || name.trim().isEmpty()) return;
         try {
             disk.createFolder(folder.sector, name.trim());
@@ -2309,7 +2657,9 @@ public class AdfEditor extends JFrame {
             disk = new AdfDisk(data);
             loadedFile = f;
             refreshTree();
-            setStatus(String.format(t("statusLoaded"), f.getName(), disk.diskType(), disk.freeBlocks()));
+            setStatus(
+                    String.format(
+                            t("statusLoaded"), f.getName(), disk.diskType(), disk.freeBlocks()));
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, String.format(t("errorOpen"), ex.getMessage()));
         }
@@ -2352,7 +2702,8 @@ public class AdfEditor extends JFrame {
 
     private void extractAll() {
         if (disk == null) return;
-        JFileChooser ch = new JFileChooser(); // JFileChooser is better for directories cross-platform
+        JFileChooser ch =
+                new JFileChooser(); // JFileChooser is better for directories cross-platform
         ch.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         ch.setDialogTitle(t("btnExtractAll"));
         if (ch.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
@@ -2365,7 +2716,10 @@ public class AdfEditor extends JFrame {
         for (AdfEntry c : node.children) {
             File target = new File(outDir, c.name);
             if ("file".equals(c.kind)) {
-                try { Files.write(target.toPath(), disk.readFile(c.sector)); } catch (Exception ignored) {}
+                try {
+                    Files.write(target.toPath(), disk.readFile(c.sector));
+                } catch (Exception ignored) {
+                }
             } else {
                 target.mkdirs();
                 extractNode(c, target);
@@ -2375,9 +2729,17 @@ public class AdfEditor extends JFrame {
 
     private void injectFiles() {
         if (disk == null) return;
-        if (disk.isRawDisk()) { JOptionPane.showMessageDialog(this, t("errorUnformatted")); return; }
+        if (disk.isRawDisk()) {
+            JOptionPane.showMessageDialog(this, t("errorUnformatted"));
+            return;
+        }
         AdfEntry target = currentEntry();
-        AdfEntry folder = (target != null && !"file".equals(target.kind)) ? target : (target != null ? findByPath(disk.rootEntry(), parentPath(target.path)) : disk.rootEntry());
+        AdfEntry folder =
+                (target != null && !"file".equals(target.kind))
+                        ? target
+                        : (target != null
+                                ? findByPath(disk.rootEntry(), parentPath(target.path))
+                                : disk.rootEntry());
         if (folder == null) return;
         FileDialog fd = new FileDialog(this, t("btnInject"), FileDialog.LOAD);
         fd.setMultipleMode(true);
@@ -2401,8 +2763,16 @@ public class AdfEditor extends JFrame {
     private void deleteSelected() {
         AdfEntry sel = currentEntry();
         if (sel == null || !"file".equals(sel.kind)) return;
-        if (disk.isRawDisk()) { JOptionPane.showMessageDialog(this, t("errorUnformatted")); return; }
-        int opt = JOptionPane.showConfirmDialog(this, String.format(t("askDelete"), sel.name), t("btnDelete"), JOptionPane.YES_NO_OPTION);
+        if (disk.isRawDisk()) {
+            JOptionPane.showMessageDialog(this, t("errorUnformatted"));
+            return;
+        }
+        int opt =
+                JOptionPane.showConfirmDialog(
+                        this,
+                        String.format(t("askDelete"), sel.name),
+                        t("btnDelete"),
+                        JOptionPane.YES_NO_OPTION);
         if (opt == JOptionPane.YES_OPTION) {
             disk.deleteFile(sel.sector);
             refreshTree();
@@ -2412,8 +2782,13 @@ public class AdfEditor extends JFrame {
     private void renameSelected() {
         AdfEntry sel = currentEntry();
         if (sel == null || !"file".equals(sel.kind)) return;
-        if (disk.isRawDisk()) { JOptionPane.showMessageDialog(this, t("errorUnformatted")); return; }
-        String newName = JOptionPane.showInputDialog(this, String.format(t("promptRename"), sel.name), sel.name);
+        if (disk.isRawDisk()) {
+            JOptionPane.showMessageDialog(this, t("errorUnformatted"));
+            return;
+        }
+        String newName =
+                JOptionPane.showInputDialog(
+                        this, String.format(t("promptRename"), sel.name), sel.name);
         if (newName != null && !newName.trim().isEmpty()) {
             disk.renameFile(sel.sector, newName.trim());
             refreshTree();
@@ -2427,11 +2802,15 @@ public class AdfEditor extends JFrame {
         stopAnimation();
         stopCurrentMod();
         currentMod = null;
-        if (sel == null || !"file".equals(sel.kind)) { textViewer.setText(t("noSelection")); ((CardLayout)viewPanel.getLayout()).show(viewPanel, "text"); return; }
-        
+        if (sel == null || !"file".equals(sel.kind)) {
+            textViewer.setText(t("noSelection"));
+            ((CardLayout) viewPanel.getLayout()).show(viewPanel, "text");
+            return;
+        }
+
         try {
             byte[] data = disk.readFile(sel.sector);
-            
+
             // Check for MOD file first
             if (isModFile(data, sel.name)) {
                 try {
@@ -2440,16 +2819,25 @@ public class AdfEditor extends JFrame {
                     modPosLabel.setText(" ");
                     btnModPlay.setEnabled(true);
                     btnModStop.setEnabled(false);
-                    ((CardLayout)viewPanel.getLayout()).show(viewPanel, "mod");
+                    ((CardLayout) viewPanel.getLayout()).show(viewPanel, "mod");
                     return;
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
 
             // Try parsing as ILBM/ANIM
-            if (data.length > 12 && data[0]==0x46 && data[1]==0x4F && data[2]==0x52 && data[3]==0x4D) { // FORM
+            if (data.length > 12
+                    && data[0] == 0x46
+                    && data[1] == 0x4F
+                    && data[2] == 0x52
+                    && data[3] == 0x4D) { // FORM
                 // Check if ANIM (type field at bytes 8-11)
-                boolean isAnim = data.length > 11 &&
-                    data[8]==0x41 && data[9]==0x4E && data[10]==0x49 && data[11]==0x4D; // "ANIM"
+                boolean isAnim =
+                        data.length > 11
+                                && data[8] == 0x41
+                                && data[9] == 0x4E
+                                && data[10] == 0x49
+                                && data[11] == 0x4D; // "ANIM"
 
                 if (isAnim) {
                     AnimData anim = decodeAnim(data);
@@ -2461,18 +2849,20 @@ public class AdfEditor extends JFrame {
                 }
                 BufferedImage img = decodeIlbm(data);
                 if (img != null) {
-                    Image scaled = img.getScaledInstance(img.getWidth() * 2, img.getHeight() * 2, Image.SCALE_FAST);
+                    Image scaled =
+                            img.getScaledInstance(
+                                    img.getWidth() * 2, img.getHeight() * 2, Image.SCALE_FAST);
                     imageViewer.setIcon(new ImageIcon(scaled));
-                    ((CardLayout)viewPanel.getLayout()).show(viewPanel, "image");
+                    ((CardLayout) viewPanel.getLayout()).show(viewPanel, "image");
                     return;
                 }
             }
 
             // Fallback to text/hex
-            ((CardLayout)viewPanel.getLayout()).show(viewPanel, "text");
+            ((CardLayout) viewPanel.getLayout()).show(viewPanel, "text");
             btnSaveEdits.setEnabled(true);
             if (hex) textViewer.setText(hexDump(data));
-            else     textViewer.setText(new String(data, StandardCharsets.ISO_8859_1));
+            else textViewer.setText(new String(data, StandardCharsets.ISO_8859_1));
             textViewer.setCaretPosition(0);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage());
@@ -2485,7 +2875,7 @@ public class AdfEditor extends JFrame {
         try {
             byte[] data;
             if (editorIsHex) data = parseHexDump(textViewer.getText());
-            else             data = textViewer.getText().getBytes(StandardCharsets.ISO_8859_1);
+            else data = textViewer.getText().getBytes(StandardCharsets.ISO_8859_1);
             disk.putFile(sel.parent, sel.name, data, true);
             refreshTree();
             setStatus("Saved changes to " + sel.name);
@@ -2504,7 +2894,9 @@ public class AdfEditor extends JFrame {
                     int b = data[i + j] & 0xFF;
                     sb.append(String.format("%02X ", b));
                     ascii.append(b >= 32 && b < 127 ? (char) b : '.');
-                } else { sb.append("   "); }
+                } else {
+                    sb.append("   ");
+                }
             }
             sb.append(" |").append(ascii).append("|\n");
         }
@@ -2519,7 +2911,10 @@ public class AdfEditor extends JFrame {
             String[] tokens = line.trim().split("\\s+");
             for (int i = 1; i < tokens.length; i++) { // skip offset token
                 if (tokens[i].length() == 2) {
-                    try { bos.write(Integer.parseInt(tokens[i], 16)); } catch(Exception ignored){}
+                    try {
+                        bos.write(Integer.parseInt(tokens[i], 16));
+                    } catch (Exception ignored) {
+                    }
                 }
             }
         }
@@ -2556,8 +2951,17 @@ public class AdfEditor extends JFrame {
         DefaultMutableTreeNode treeRoot = buildTreeNode(root);
         tree.setModel(new DefaultTreeModel(treeRoot));
         for (int i = 0; i < tree.getRowCount(); i++) tree.expandRow(i);
-        infoLabel.setText(String.format("<html><b>%s:</b> %s &nbsp;&nbsp; <b>%s:</b> %d &nbsp;&nbsp; <b>%s:</b> %d &nbsp;&nbsp; <b>%s:</b> %d</html>",
-                t("label"), root.name, t("sectors"), disk.sectors(), t("free"), disk.freeBlocks(), t("used"), disk.usedBlocks()));
+        infoLabel.setText(
+                String.format(
+                        "<html><b>%s:</b> %s &nbsp;&nbsp; <b>%s:</b> %d &nbsp;&nbsp; <b>%s:</b> %d &nbsp;&nbsp; <b>%s:</b> %d</html>",
+                        t("label"),
+                        root.name,
+                        t("sectors"),
+                        disk.sectors(),
+                        t("free"),
+                        disk.freeBlocks(),
+                        t("used"),
+                        disk.usedBlocks()));
         blockMap.setDisk(disk);
         blockMap.repaint();
     }
@@ -2588,7 +2992,9 @@ public class AdfEditor extends JFrame {
         }
     }
 
-    private void setStatus(String s) { status.setText(s); }
+    private void setStatus(String s) {
+        status.setText(s);
+    }
 
     // ---------------- animation controls & playback ----------------
 
@@ -2598,7 +3004,8 @@ public class AdfEditor extends JFrame {
         animFrameLabel = new JLabel();
         JLabel speedLabel = new JLabel(t("animSpeed"));
         animSpeedSlider = new JSlider(1, 20, 5);
-        animSpeedSlider.setPreferredSize(new Dimension(100, animSpeedSlider.getPreferredSize().height));
+        animSpeedSlider.setPreferredSize(
+                new Dimension(100, animSpeedSlider.getPreferredSize().height));
         animSpeedSlider.addChangeListener(e -> updateAnimSpeed());
         animControlPanel.add(btnAnimPlayPause);
         animControlPanel.add(animFrameLabel);
@@ -2618,14 +3025,17 @@ public class AdfEditor extends JFrame {
         animSpeedSlider.setValue(5);
         animFrameLabel.setText(String.format(t("animFrame"), 1, animFrames.size()));
         animControlPanel.setVisible(true);
-        ((CardLayout)viewPanel.getLayout()).show(viewPanel, "image");
+        ((CardLayout) viewPanel.getLayout()).show(viewPanel, "image");
         showAnimFrame();
         animTimer = new javax.swing.Timer(animBaseDelayMs, e -> advanceAnimFrame());
         animTimer.start();
     }
 
     private void stopAnimation() {
-        if (animTimer != null) { animTimer.stop(); animTimer = null; }
+        if (animTimer != null) {
+            animTimer.stop();
+            animTimer = null;
+        }
         animPlaying = false;
         animFrames.clear();
         animControlPanel.setVisible(false);
@@ -2639,9 +3049,12 @@ public class AdfEditor extends JFrame {
     private void showAnimFrame() {
         if (animFrameIndex < animFrames.size()) {
             BufferedImage frame = animFrames.get(animFrameIndex);
-            Image scaled = frame.getScaledInstance(frame.getWidth() * 2, frame.getHeight() * 2, Image.SCALE_FAST);
+            Image scaled =
+                    frame.getScaledInstance(
+                            frame.getWidth() * 2, frame.getHeight() * 2, Image.SCALE_FAST);
             imageViewer.setIcon(new ImageIcon(scaled));
-            animFrameLabel.setText(String.format(t("animFrame"), animFrameIndex + 1, animFrames.size()));
+            animFrameLabel.setText(
+                    String.format(t("animFrame"), animFrameIndex + 1, animFrames.size()));
         }
     }
 
@@ -2668,7 +3081,7 @@ public class AdfEditor extends JFrame {
 
     private int computeAnimDelay() {
         int speed = animSpeedSlider.getValue();
-        return Math.max(16, (int)(animBaseDelayMs * 5.0 / speed));
+        return Math.max(16, (int) (animBaseDelayMs * 5.0 / speed));
     }
 
     // ---------------- MOD player controls ----------------
@@ -2709,12 +3122,19 @@ public class AdfEditor extends JFrame {
         modPanel.add(btnPanel, BorderLayout.SOUTH);
 
         // Repaint timer (~30 fps) for visualization + position label
-        new javax.swing.Timer(33, e -> {
-            modVis.repaint();
-            if (currentMod != null && currentMod.isPlaying()) {
-                modPosLabel.setText(String.format(t("modPos"), currentMod.getOrder(), currentMod.getRow()));
-            }
-        }).start();
+        new javax.swing.Timer(
+                        33,
+                        e -> {
+                            modVis.repaint();
+                            if (currentMod != null && currentMod.isPlaying()) {
+                                modPosLabel.setText(
+                                        String.format(
+                                                t("modPos"),
+                                                currentMod.getOrder(),
+                                                currentMod.getRow()));
+                            }
+                        })
+                .start();
     }
 
     private void playCurrentMod() {
@@ -2735,9 +3155,14 @@ public class AdfEditor extends JFrame {
         if (data.length < 1084) return false;
         // Check magic at offset 1080
         String magic = new String(data, 1080, 4, StandardCharsets.ISO_8859_1);
-        if (magic.equals("M.K.") || magic.equals("M!K!") || magic.equals("4CHN") ||
-            magic.equals("FLT4") || magic.equals("6CHN") || magic.equals("8CHN") ||
-            magic.equals("FLT8") || magic.equals("28CH")) return true;
+        if (magic.equals("M.K.")
+                || magic.equals("M!K!")
+                || magic.equals("4CHN")
+                || magic.equals("FLT4")
+                || magic.equals("6CHN")
+                || magic.equals("8CHN")
+                || magic.equals("FLT8")
+                || magic.equals("28CH")) return true;
         // Heuristic: filename starts with "mod." or ends with ".mod"
         String low = (name != null) ? name.toLowerCase() : "";
         if (low.startsWith("mod.") || low.endsWith(".mod")) {
@@ -2752,7 +3177,7 @@ public class AdfEditor extends JFrame {
     // ---------------- MOD visualizer panel ----------------
 
     private static final String[] NOTE_NAMES = {
-        "C-","C#","D-","D#","E-","F-","F#","G-","G#","A-","A#","B-"
+        "C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-"
     };
 
     private static String noteName(int period, int fineTune) {
@@ -2763,21 +3188,26 @@ public class AdfEditor extends JFrame {
 
     private class ModVisualizerPanel extends JPanel {
         private final double[] vuLevel = new double[8];
-        private final double[] vuPeak  = new double[8];
+        private final double[] vuPeak = new double[8];
         private final Color[] CH_COL = {
-            new Color(0x5E, 0xEA, 0xD4),   // teal    ch0 L
-            new Color(0xA7, 0x8B, 0xFA),   // purple  ch1 R
-            new Color(0xFB, 0x92, 0x3C),   // orange  ch2 R
-            new Color(0xF4, 0x72, 0xB6),   // pink    ch3 L
-            new Color(0x34, 0xD3, 0x99),   // green   ch4 L
-            new Color(0x60, 0xA5, 0xFA),   // blue    ch5 R
-            new Color(0xFB, 0xBF, 0x24),   // yellow  ch6 R
-            new Color(0xC0, 0x84, 0xFC),   // lavender ch7 L
+            new Color(0x5E, 0xEA, 0xD4), // teal    ch0 L
+            new Color(0xA7, 0x8B, 0xFA), // purple  ch1 R
+            new Color(0xFB, 0x92, 0x3C), // orange  ch2 R
+            new Color(0xF4, 0x72, 0xB6), // pink    ch3 L
+            new Color(0x34, 0xD3, 0x99), // green   ch4 L
+            new Color(0x60, 0xA5, 0xFA), // blue    ch5 R
+            new Color(0xFB, 0xBF, 0x24), // yellow  ch6 R
+            new Color(0xC0, 0x84, 0xFC), // lavender ch7 L
         };
 
-        ModVisualizerPanel() { setOpaque(false); }
+        ModVisualizerPanel() {
+            setOpaque(false);
+        }
 
-        @Override public Dimension getPreferredSize() { return new Dimension(640, 260); }
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(640, 260);
+        }
 
         @Override
         protected void paintComponent(Graphics g) {
@@ -2824,7 +3254,7 @@ public class AdfEditor extends JFrame {
                 g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 10));
                 g2.setColor(active ? col : new Color(0x47, 0x55, 0x69));
                 boolean panL = (ch == 0 || ch == 3 || ch == 4 || ch == 7);
-                g2.drawString("Ch" + (ch+1) + (panL ? " \u25C0L" : " R\u25B6"), x + pad, 14);
+                g2.drawString("Ch" + (ch + 1) + (panL ? " \u25C0L" : " R\u25B6"), x + pad, 14);
 
                 // --- Oscilloscope ---
                 int scopeY = 20;
@@ -2835,7 +3265,11 @@ public class AdfEditor extends JFrame {
 
                 // Center line
                 g2.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 18));
-                g2.drawLine(x + pad + 3, scopeY + scopeH / 2, x + pad + innerW - 3, scopeY + scopeH / 2);
+                g2.drawLine(
+                        x + pad + 3,
+                        scopeY + scopeH / 2,
+                        x + pad + innerW - 3,
+                        scopeY + scopeH / 2);
 
                 // Waveform
                 if (active && mod.chSample[ch] >= 0 && mod.chSample[ch] < 31) {
@@ -2850,7 +3284,9 @@ public class AdfEditor extends JFrame {
 
                         // Glow layer (wider, transparent)
                         g2.setColor(new Color(col.getRed(), col.getGreen(), col.getBlue(), 30));
-                        g2.setStroke(new BasicStroke(3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        g2.setStroke(
+                                new BasicStroke(
+                                        3.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                         int prevY = -1;
                         for (int px = 0; px < innerW - 6; px++) {
                             int sIdx = pos - windowSize / 2 + px * windowSize / (innerW - 6);
@@ -2868,7 +3304,9 @@ public class AdfEditor extends JFrame {
 
                         // Main waveform
                         g2.setColor(col);
-                        g2.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        g2.setStroke(
+                                new BasicStroke(
+                                        1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                         prevY = -1;
                         for (int px = 0; px < innerW - 6; px++) {
                             int sIdx = pos - windowSize / 2 + px * windowSize / (innerW - 6);
@@ -2899,19 +3337,19 @@ public class AdfEditor extends JFrame {
                 g2.setColor(new Color(0x08, 0x0B, 0x12));
                 g2.fillRoundRect(x + pad, vuY, innerW, vuH, 3, 3);
 
-                int fillW = (int)(innerW * Math.min(1.0, vuLevel[ch]));
+                int fillW = (int) (innerW * Math.min(1.0, vuLevel[ch]));
                 for (int px = 0; px < fillW; px++) {
                     float ratio = (float) px / innerW;
                     Color vc;
-                    if (ratio < 0.5f)       vc = new Color(0x22, 0xC5, 0x5E);
-                    else if (ratio < 0.78f)  vc = new Color(0xFA, 0xBF, 0x24);
-                    else                     vc = new Color(0xEF, 0x44, 0x44);
+                    if (ratio < 0.5f) vc = new Color(0x22, 0xC5, 0x5E);
+                    else if (ratio < 0.78f) vc = new Color(0xFA, 0xBF, 0x24);
+                    else vc = new Color(0xEF, 0x44, 0x44);
                     g2.setColor(vc);
                     g2.drawLine(x + pad + px, vuY + 2, x + pad + px, vuY + vuH - 3);
                 }
 
                 // Peak hold
-                int peakX = x + pad + (int)(innerW * Math.min(1.0, vuPeak[ch]));
+                int peakX = x + pad + (int) (innerW * Math.min(1.0, vuPeak[ch]));
                 if (vuPeak[ch] > 0.02) {
                     g2.setColor(Color.WHITE);
                     g2.drawLine(peakX, vuY + 1, peakX, vuY + vuH - 2);
@@ -2950,10 +3388,23 @@ public class AdfEditor extends JFrame {
     private static class BlockMapPanel extends JPanel {
         private AdfDisk disk;
         private Set<Integer> highlightedSectors = Collections.emptySet();
-        public void setDisk(AdfDisk d) { this.disk = d; this.highlightedSectors = Collections.emptySet(); }
-        public void setHighlightedSectors(Set<Integer> sectors) { this.highlightedSectors = sectors != null ? sectors : Collections.emptySet(); }
-        @Override public Dimension getPreferredSize() { return new Dimension(640, 240); }
-        @Override protected void paintComponent(Graphics g) {
+
+        public void setDisk(AdfDisk d) {
+            this.disk = d;
+            this.highlightedSectors = Collections.emptySet();
+        }
+
+        public void setHighlightedSectors(Set<Integer> sectors) {
+            this.highlightedSectors = sectors != null ? sectors : Collections.emptySet();
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(640, 240);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
             super.paintComponent(g);
             g.setColor(new Color(0x10, 0x10, 0x14));
             g.fillRect(0, 0, getWidth(), getHeight());
@@ -2966,28 +3417,28 @@ public class AdfEditor extends JFrame {
             int offY = (getHeight() - cell * rows) / 2;
 
             // Color constants
-            Color colBoot       = new Color(0xEF, 0x44, 0x44);
-            Color colRaw        = new Color(0x1E, 0x29, 0x3B);
-            Color colFreeEmpty  = new Color(0x25, 0xA2, 0x44);
-            Color colFreeUsed   = new Color(0x84, 0xCC, 0x16);
-            Color colUsedEmpty  = new Color(0xA8, 0xA2, 0x9E);
-            Color colUsedData   = new Color(0x3B, 0x3B, 0x3B);
-            Color colHighlight  = new Color(0x3B, 0x82, 0xF6);
+            Color colBoot = new Color(0xEF, 0x44, 0x44);
+            Color colRaw = new Color(0x1E, 0x29, 0x3B);
+            Color colFreeEmpty = new Color(0x25, 0xA2, 0x44);
+            Color colFreeUsed = new Color(0x84, 0xCC, 0x16);
+            Color colUsedEmpty = new Color(0xA8, 0xA2, 0x9E);
+            Color colUsedData = new Color(0x3B, 0x3B, 0x3B);
+            Color colHighlight = new Color(0x3B, 0x82, 0xF6);
 
             for (int i = 0; i < total; i++) {
                 int x = offX + (i % cols) * cell;
                 int y = offY + (i / cols) * cell;
                 Color c;
                 if (i < 2 && !disk.isRawDisk()) c = colBoot;
-                else if (disk.isRawDisk())       c = colRaw;
+                else if (disk.isRawDisk()) c = colRaw;
                 else if (highlightedSectors.contains(i)) c = colHighlight;
                 else {
-                    boolean free  = disk.isSectorFree(i);
+                    boolean free = disk.isSectorFree(i);
                     boolean empty = disk.isSectorEmpty(i);
-                    if (free && empty)   c = colFreeEmpty;
-                    else if (free)        c = colFreeUsed;
-                    else if (empty)       c = colUsedEmpty;
-                    else                  c = colUsedData;
+                    if (free && empty) c = colFreeEmpty;
+                    else if (free) c = colFreeUsed;
+                    else if (empty) c = colUsedEmpty;
+                    else c = colUsedData;
                 }
                 g.setColor(c);
                 g.fillRect(x, y, cell - 1, cell - 1);
@@ -2997,7 +3448,10 @@ public class AdfEditor extends JFrame {
 
     // ====================================================================
     public static void main(String[] args) {
-        try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception ignored) {}
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {
+        }
         SwingUtilities.invokeLater(() -> new AdfEditor().setVisible(true));
     }
 }

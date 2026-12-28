@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Processes emulated mouse input for Enterprise.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import java.awt.AWTException;
@@ -14,15 +24,13 @@ import java.awt.image.BufferedImage;
 import jemu.ui.Display;
 
 /**
- * Host mouse forwarded to the guest through the EnterMice interface
- * (the Enterprise has no native mouse; SymbOS EP and EXOS extensions
- * query it via port 0xB7 RTS / port 0xB6 data nibbles).
+ * Host mouse forwarded to the guest through the EnterMice interface (the Enterprise has no native
+ * mouse; SymbOS EP and EXOS extensions query it via port 0xB7 RTS / port 0xB6 data nibbles).
  *
- * Pointer capture follows the PCW16 pattern: click to capture with an
- * invisible cursor and robot recentering, the recapturing click is
- * swallowed, middle button releases the capture and never reaches the
- * guest.  Movement is accumulated as EnterMice packet deltas (positive
- * left/up, like ep128emu's prv-pos convention).
+ * <p>Pointer capture follows the PCW16 pattern: click to capture with an invisible cursor and robot
+ * recentering, the recapturing click is swallowed, middle button releases the capture and never
+ * reaches the guest. Movement is accumulated as EnterMice packet deltas (positive left/up, like
+ * ep128emu's prv-pos convention).
  */
 public class EnterpriseMouse implements MouseListener, MouseMotionListener {
 
@@ -39,6 +47,7 @@ public class EnterpriseMouse implements MouseListener, MouseMotionListener {
 
     /** Remaining guest deltas in EnterMice units (left+, up+). */
     private int accX, accY;
+
     private double fracX, fracY;
 
     /** host pixels to EnterMice units, -Denterprise.mouseScale (0.5). */
@@ -146,8 +155,7 @@ public class EnterpriseMouse implements MouseListener, MouseMotionListener {
     }
 
     @Override
-    public void mouseEntered(MouseEvent e) {
-    }
+    public void mouseEntered(MouseEvent e) {}
 
     @Override
     public void mouseExited(MouseEvent e) {
@@ -157,8 +165,7 @@ public class EnterpriseMouse implements MouseListener, MouseMotionListener {
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
-    }
+    public void mouseClicked(MouseEvent e) {}
 
     private void updateButtons(MouseEvent e, boolean down) {
         if (e.getButton() == MouseEvent.BUTTON1) {
@@ -230,8 +237,9 @@ public class EnterpriseMouse implements MouseListener, MouseMotionListener {
     private Cursor getInvisibleCursor() {
         if (invisibleCursor == null) {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            invisibleCursor = Toolkit.getDefaultToolkit()
-                    .createCustomCursor(img, new Point(0, 0), "enterprise-mouse");
+            invisibleCursor =
+                    Toolkit.getDefaultToolkit()
+                            .createCustomCursor(img, new Point(0, 0), "enterprise-mouse");
         }
         return invisibleCursor;
     }

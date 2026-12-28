@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Intel 8259A PIC (Programmable Interrupt Controller) Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import jemu.core.cpu.I486;
@@ -6,20 +16,15 @@ import jemu.core.device.Device;
 /**
  * Intel 8259A PIC (Programmable Interrupt Controller) Emulation.
  *
- * FIXES2:
- *   1. pulseIRQ(): Erzeugt eine kurze Flanke, deren Request gelatcht bleibt
- *   2. readByte(): Gibt -1 zurück wenn kein IRQ pending → CPU kann
- *      spurious IRQs erkennen und ignorieren
- *   3. updateCpuLine(): Nur aufrufen wenn sich der tatsächliche Zustand
- *      ändert, um unnötige IRQ-Line-Toggles zu vermeiden
- *   4. EOI löst sofort updateCpuLine() aus
+ * <p>FIXES2: 1. pulseIRQ(): Erzeugt eine kurze Flanke, deren Request gelatcht bleibt 2. readByte():
+ * Gibt -1 zurück wenn kein IRQ pending → CPU kann spurious IRQs erkennen und ignorieren 3.
+ * updateCpuLine(): Nur aufrufen wenn sich der tatsächliche Zustand ändert, um unnötige
+ * IRQ-Line-Toggles zu vermeiden 4. EOI löst sofort updateCpuLine() aus
  */
 final class PC486PIC extends Device {
 
-    private static final boolean TRACE_IRQ =
-            Boolean.getBoolean("jemu.pc486.pic.traceIrq");
-    private static final boolean TRACE_IRQ_ALL =
-            Boolean.getBoolean("jemu.pc486.pic.traceIrqAll");
+    private static final boolean TRACE_IRQ = Boolean.getBoolean("jemu.pc486.pic.traceIrq");
+    private static final boolean TRACE_IRQ_ALL = Boolean.getBoolean("jemu.pc486.pic.traceIrqAll");
 
     private final I486 cpu;
 
@@ -33,12 +38,12 @@ final class PC486PIC extends Device {
     private final boolean[] autoEoi = new boolean[2];
     private final int[] readRegSelect = new int[2];
     /**
-     * Edge/Level Control Register (ELCR) an Ports 0x4D0/0x4D1.
-     * AT-kompatible Systeme liefern hier 0 fuer edge-triggered ISA-IRQs.
-     * Windows 9x/VPICD liest diese Ports; 0xFF von einem nicht implementierten
-     * Port wuerde faelschlich "alle IRQs level-triggered" bedeuten.
+     * Edge/Level Control Register (ELCR) an Ports 0x4D0/0x4D1. AT-kompatible Systeme liefern hier 0
+     * fuer edge-triggered ISA-IRQs. Windows 9x/VPICD liest diese Ports; 0xFF von einem nicht
+     * implementierten Port wuerde faelschlich "alle IRQs level-triggered" bedeuten.
      */
     private final int[] elcr = new int[2];
+
     private final int[] lineState = new int[2];
     private final boolean[] pollMode = new boolean[2];
     private final boolean[] specialMask = new boolean[2];
@@ -52,11 +57,10 @@ final class PC486PIC extends Device {
     }
 
     /**
-     * Auf AT-Systemen ist ISA IRQ2 die Kaskade zum Slave-PIC; Karten, die
-     * "IRQ2" anbieten (u.a. Sound Blaster), liegen elektrisch auf IRQ9.
-     * PCem-X mappt picint(1<<2) ebenfalls auf IRQ9. Ohne diese Aliasierung
-     * verschwindet ein auf IRQ2 konfigurierter SB-Interrupt in der Cascade-Line
-     * und Diagnoseprogramme melden stoerende/falsche IRQs.
+     * Auf AT-Systemen ist ISA IRQ2 die Kaskade zum Slave-PIC; Karten, die "IRQ2" anbieten (u.a.
+     * Sound Blaster), liegen elektrisch auf IRQ9. PCem-X mappt picint(1<<2) ebenfalls auf IRQ9.
+     * Ohne diese Aliasierung verschwindet ein auf IRQ2 konfigurierter SB-Interrupt in der
+     * Cascade-Line und Diagnoseprogramme melden stoerende/falsche IRQs.
      */
     private int normalizeExternalIrq(int irq) {
         return irq == 2 ? 9 : irq;
@@ -112,11 +116,17 @@ final class PC486PIC extends Device {
         }
         lineState[chip] |= bit;
         if (TRACE_IRQ && (irq == 14 || TRACE_IRQ_ALL)) {
-            System.out.printf("[PIC] assert IRQ%d req=%02X/%02X mask=%02X/%02X isr=%02X/%02X line=%02X/%02X%n",
-                    irq, request[0] & 0xFF, request[1] & 0xFF,
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    inService[0] & 0xFF, inService[1] & 0xFF,
-                    lineState[0] & 0xFF, lineState[1] & 0xFF);
+            System.out.printf(
+                    "[PIC] assert IRQ%d req=%02X/%02X mask=%02X/%02X isr=%02X/%02X line=%02X/%02X%n",
+                    irq,
+                    request[0] & 0xFF,
+                    request[1] & 0xFF,
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    inService[0] & 0xFF,
+                    inService[1] & 0xFF,
+                    lineState[0] & 0xFF,
+                    lineState[1] & 0xFF);
         }
         if (chip == 1) {
             updateCascadeRequest();
@@ -134,10 +144,15 @@ final class PC486PIC extends Device {
         request[chip] |= bit;
         lineState[chip] &= ~bit;
         if (TRACE_IRQ && (irq == 1 || irq == 12)) {
-            System.out.printf("[PIC] pulse IRQ%d req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
-                    irq, request[0] & 0xFF, request[1] & 0xFF,
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    inService[0] & 0xFF, inService[1] & 0xFF);
+            System.out.printf(
+                    "[PIC] pulse IRQ%d req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
+                    irq,
+                    request[0] & 0xFF,
+                    request[1] & 0xFF,
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    inService[0] & 0xFF,
+                    inService[1] & 0xFF);
         }
         if (chip == 1) {
             updateCascadeRequest();
@@ -169,11 +184,17 @@ final class PC486PIC extends Device {
         request[chip] &= ~bit;
         lineState[chip] &= ~bit;
         if (TRACE_IRQ && (irq == 14 || TRACE_IRQ_ALL)) {
-            System.out.printf("[PIC] cancel IRQ%d req=%02X/%02X mask=%02X/%02X isr=%02X/%02X line=%02X/%02X%n",
-                    irq, request[0] & 0xFF, request[1] & 0xFF,
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    inService[0] & 0xFF, inService[1] & 0xFF,
-                    lineState[0] & 0xFF, lineState[1] & 0xFF);
+            System.out.printf(
+                    "[PIC] cancel IRQ%d req=%02X/%02X mask=%02X/%02X isr=%02X/%02X line=%02X/%02X%n",
+                    irq,
+                    request[0] & 0xFF,
+                    request[1] & 0xFF,
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    inService[0] & 0xFF,
+                    inService[1] & 0xFF,
+                    lineState[0] & 0xFF,
+                    lineState[1] & 0xFF);
         }
         if (chip == 1) {
             updateCascadeRequest();
@@ -183,9 +204,9 @@ final class PC486PIC extends Device {
 
     /**
      * Wird von der CPU aufgerufen um den nächsten IRQ-Vektor zu holen.
-     * 
-     * FIX: Gibt -1 zurück wenn kein IRQ pending ist, statt einen
-     * spurious Vektor. Die CPU muss darauf prüfen.
+     *
+     * <p>FIX: Gibt -1 zurück wenn kein IRQ pending ist, statt einen spurious Vektor. Die CPU muss
+     * darauf prüfen.
      */
     @Override
     public int readByte(int address) {
@@ -216,12 +237,18 @@ final class PC486PIC extends Device {
         updateCpuLine();
         int vector = vectorBase[chip] + level;
         if (TRACE_IRQ && (irq == 1 || irq == 12 || irq == 14 || TRACE_IRQ_ALL)) {
-            System.out.printf("[PIC] ack IRQ%d vector=%02X req=%02X/%02X mask=%02X/%02X isr=%02X/%02X autoEOI=%s/%s%n",
-                    irq, vector & 0xFF,
-                    request[0] & 0xFF, request[1] & 0xFF,
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    inService[0] & 0xFF, inService[1] & 0xFF,
-                    Boolean.toString(autoEoi[0]), Boolean.toString(autoEoi[1]));
+            System.out.printf(
+                    "[PIC] ack IRQ%d vector=%02X req=%02X/%02X mask=%02X/%02X isr=%02X/%02X autoEOI=%s/%s%n",
+                    irq,
+                    vector & 0xFF,
+                    request[0] & 0xFF,
+                    request[1] & 0xFF,
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    inService[0] & 0xFF,
+                    inService[1] & 0xFF,
+                    Boolean.toString(autoEoi[0]),
+                    Boolean.toString(autoEoi[1]));
         }
         return vector;
     }
@@ -268,7 +295,6 @@ final class PC486PIC extends Device {
         updateCpuLine();
     }
 
-
     private boolean shouldTraceCommand(int chip, int value) {
         if (TRACE_IRQ_ALL) {
             return true;
@@ -287,25 +313,41 @@ final class PC486PIC extends Device {
 
     private void writeCommand(int chip, int value) {
         if (TRACE_IRQ && chip == 1 && ((value & 0x20) != 0)) {
-            System.out.printf("[PIC] slave EOI cmd=%02X req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
-                    value & 0xFF, request[0] & 0xFF, request[1] & 0xFF,
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    inService[0] & 0xFF, inService[1] & 0xFF);
+            System.out.printf(
+                    "[PIC] slave EOI cmd=%02X req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
+                    value & 0xFF,
+                    request[0] & 0xFF,
+                    request[1] & 0xFF,
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    inService[0] & 0xFF,
+                    inService[1] & 0xFF);
         }
-        if (TRACE_IRQ && chip == 0 && ((value & 0x20) != 0)
-                && (((value & 0xE0) == 0x60 && (value & 7) == 2)
-                        || (inService[0] & 0x04) != 0)) {
-            System.out.printf("[PIC] master cascade EOI cmd=%02X req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
-                    value & 0xFF, request[0] & 0xFF, request[1] & 0xFF,
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    inService[0] & 0xFF, inService[1] & 0xFF);
+        if (TRACE_IRQ
+                && chip == 0
+                && ((value & 0x20) != 0)
+                && (((value & 0xE0) == 0x60 && (value & 7) == 2) || (inService[0] & 0x04) != 0)) {
+            System.out.printf(
+                    "[PIC] master cascade EOI cmd=%02X req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
+                    value & 0xFF,
+                    request[0] & 0xFF,
+                    request[1] & 0xFF,
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    inService[0] & 0xFF,
+                    inService[1] & 0xFF);
         }
         if (TRACE_IRQ && shouldTraceCommand(chip, value)) {
-            System.out.printf("[PIC] cmd chip=%d val=%02X before req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
-                    chip, value & 0xFF,
-                    request[0] & 0xFF, request[1] & 0xFF,
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    inService[0] & 0xFF, inService[1] & 0xFF);
+            System.out.printf(
+                    "[PIC] cmd chip=%d val=%02X before req=%02X/%02X mask=%02X/%02X isr=%02X/%02X%n",
+                    chip,
+                    value & 0xFF,
+                    request[0] & 0xFF,
+                    request[1] & 0xFF,
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    inService[0] & 0xFF,
+                    inService[1] & 0xFF);
         }
         if ((value & 0x10) != 0) {
             initStep[chip] = 1;
@@ -370,12 +412,19 @@ final class PC486PIC extends Device {
     }
 
     private void writeData(int chip, int value) {
-        if (TRACE_IRQ && (TRACE_IRQ_ALL || initStep[chip] != 0
-                || (chip == 0 && ((value ^ mask[0]) & 0x02) != 0))) {
-            System.out.printf("[PIC] data chip=%d val=%02X init=%d before mask=%02X/%02X base=%02X/%02X%n",
-                    chip, value & 0xFF, initStep[chip],
-                    mask[0] & 0xFF, mask[1] & 0xFF,
-                    vectorBase[0] & 0xFF, vectorBase[1] & 0xFF);
+        if (TRACE_IRQ
+                && (TRACE_IRQ_ALL
+                        || initStep[chip] != 0
+                        || (chip == 0 && ((value ^ mask[0]) & 0x02) != 0))) {
+            System.out.printf(
+                    "[PIC] data chip=%d val=%02X init=%d before mask=%02X/%02X base=%02X/%02X%n",
+                    chip,
+                    value & 0xFF,
+                    initStep[chip],
+                    mask[0] & 0xFF,
+                    mask[1] & 0xFF,
+                    vectorBase[0] & 0xFF,
+                    vectorBase[1] & 0xFF);
         }
         switch (initStep[chip]) {
             case 1:
@@ -499,9 +548,8 @@ final class PC486PIC extends Device {
     }
 
     /**
-     * FIX: Nur die CPU-IRQ-Line aktualisieren wenn sich der Zustand
-     * tatsächlich ändert. Das verhindert unnötige Toggles die zu
-     * Race-Conditions führen können.
+     * FIX: Nur die CPU-IRQ-Line aktualisieren wenn sich der Zustand tatsächlich ändert. Das
+     * verhindert unnötige Toggles die zu Race-Conditions führen können.
      */
     private void updateCpuLine() {
         boolean pending = nextPendingIRQ() >= 0;
@@ -510,7 +558,6 @@ final class PC486PIC extends Device {
             cpu.setIRQLine(pending);
         }
     }
-
 
     boolean isIrqInService(int irq) {
         irq = normalizeExternalIrq(irq);
@@ -529,7 +576,6 @@ final class PC486PIC extends Device {
         cpu.setIRQLine(pending);
     }
 
-
     int readElcrPort(int port) {
         return elcr[port & 1] & 0xFF;
     }
@@ -544,5 +590,4 @@ final class PC486PIC extends Device {
             elcr[1] = value & 0xDE;
         }
     }
-
 }

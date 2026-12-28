@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Yamaha V9918 / V9938 / V9958 Unified Video Display Processor Core.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx2;
 
 import java.awt.Dimension;
@@ -8,19 +18,20 @@ import jemu.ui.Display;
 /**
  * Yamaha V9918 / V9938 / V9958 Unified Video Display Processor Core.
  *
- * Full architectural alignment with WebMSX (VDP.js, ColorCache.js):
- * - Unified mode metadata architecture (ModeData)
- * - Complete palette and color caches (9-bit GRB, 8-bit GRB, 17-bit YJK/YAE)
- * - Hardware scrolling (R#23 vertical, R#25/26/27 horizontal char/pixel/2-page scroll)
- * - Display adjustment (R#18: -7 + (val ^ 7))
- * - VRAM interleaving for G6, G7, YJK, YAE
- * - Sprite engine with CC, IC, early clock, priority, and collision detection
- * - Exact scanline & hClock line timing with interrupt flags (VR, HR, F, FH, IE0, IE1)
+ * <p>Full architectural alignment with WebMSX (VDP.js, ColorCache.js): - Unified mode metadata
+ * architecture (ModeData) - Complete palette and color caches (9-bit GRB, 8-bit GRB, 17-bit
+ * YJK/YAE) - Hardware scrolling (R#23 vertical, R#25/26/27 horizontal char/pixel/2-page scroll) -
+ * Display adjustment (R#18: -7 + (val ^ 7)) - VRAM interleaving for G6, G7, YJK, YAE - Sprite
+ * engine with CC, IC, early clock, priority, and collision detection - Exact scanline & hClock line
+ * timing with interrupt flags (VR, HR, F, FH, IE0, IE1)
  */
 public class VDP extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int TYPE_V9918 = 0;
     public static final int TYPE_V9938 = 1;
@@ -106,10 +117,23 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         public final boolean bdPaletted;
         public final int textCols;
 
-        public ModeData(String name, boolean isV9938, int layTBase, int colorTBase,
-                        int patTBase, int sprAttrTBase, int width, int layLineBytes,
-                        int evenPageMask, int blinkPageMask, int ppb, int spriteMode,
-                        boolean tiled, boolean vramInter, boolean bdPaletted, int textCols) {
+        public ModeData(
+                String name,
+                boolean isV9938,
+                int layTBase,
+                int colorTBase,
+                int patTBase,
+                int sprAttrTBase,
+                int width,
+                int layLineBytes,
+                int evenPageMask,
+                int blinkPageMask,
+                int ppb,
+                int spriteMode,
+                boolean tiled,
+                boolean vramInter,
+                boolean bdPaletted,
+                int textCols) {
             this.name = name;
             this.isV9938 = isV9938;
             this.layTBase = layTBase;
@@ -129,22 +153,228 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         }
     }
 
-    protected static final ModeData MODE_NUL = new ModeData("NUL", true, 0, 0, 0, 0, 256, 0, ~0, ~0, 0, 0, false, false, true, 0);
+    protected static final ModeData MODE_NUL =
+            new ModeData("NUL", true, 0, 0, 0, 0, 256, 0, ~0, ~0, 0, 0, false, false, true, 0);
     protected static final ModeData[] MODES = new ModeData[0x24];
+
     static {
         Arrays.fill(MODES, MODE_NUL);
-        MODES[0x10] = new ModeData("T1", false, -1 << 10, 0, -1 << 11, 0, 256, 0, ~(1 << 15), ~0, 0, 0, false, false, true, 40);
-        MODES[0x12] = new ModeData("T2", true, -1 << 12, -1 << 9, -1 << 11, 0, 512, 0, ~(1 << 15), ~0, 0, 0, false, false, true, 80);
-        MODES[0x08] = new ModeData("MC", false, -1 << 10, 0, -1 << 11, -1 << 7, 256, 0, ~(1 << 15), ~0, 0, 1, false, false, true, 0);
-        MODES[0x00] = new ModeData("G1", false, -1 << 10, -1 << 6, -1 << 11, -1 << 7, 256, 0, ~(1 << 15), ~0, 0, 1, false, false, true, 32);
-        MODES[0x01] = new ModeData("G2", false, -1 << 10, -1 << 13, -1 << 13, -1 << 7, 256, 0, ~(1 << 15), ~0, 0, 1, false, false, true, 0);
-        MODES[0x02] = new ModeData("G3", true, -1 << 10, -1 << 13, -1 << 13, -1 << 10, 256, 0, ~(1 << 15), ~(1 << 15), 0, 2, false, false, true, 0);
-        MODES[0x03] = new ModeData("G4", true, -1 << 15, 0, 0, -1 << 10, 256, 128, ~(1 << 15), ~(1 << 15), 2, 2, false, false, true, 0);
-        MODES[0x04] = new ModeData("G5", true, -1 << 15, 0, 0, -1 << 10, 512, 128, ~(1 << 15), ~(1 << 15), 4, 2, true, false, true, 0);
-        MODES[0x05] = new ModeData("G6", true, -1 << 16, 0, 0, -1 << 10, 512, 256, ~(1 << 16), ~(1 << 16), 2, 2, false, true, true, 0);
-        MODES[0x07] = new ModeData("G7", true, -1 << 16, 0, 0, -1 << 10, 256, 256, ~(1 << 16), ~(1 << 16), 1, 2, false, true, false, 0);
-        MODES[0x21] = new ModeData("YJK", true, -1 << 16, 0, 0, -1 << 10, 256, 256, ~(1 << 16), ~(1 << 16), 1, 2, false, true, true, 0);
-        MODES[0x23] = new ModeData("YAE", true, -1 << 16, 0, 0, -1 << 10, 256, 256, ~(1 << 16), ~(1 << 16), 1, 2, false, true, true, 0);
+        MODES[0x10] =
+                new ModeData(
+                        "T1",
+                        false,
+                        -1 << 10,
+                        0,
+                        -1 << 11,
+                        0,
+                        256,
+                        0,
+                        ~(1 << 15),
+                        ~0,
+                        0,
+                        0,
+                        false,
+                        false,
+                        true,
+                        40);
+        MODES[0x12] =
+                new ModeData(
+                        "T2",
+                        true,
+                        -1 << 12,
+                        -1 << 9,
+                        -1 << 11,
+                        0,
+                        512,
+                        0,
+                        ~(1 << 15),
+                        ~0,
+                        0,
+                        0,
+                        false,
+                        false,
+                        true,
+                        80);
+        MODES[0x08] =
+                new ModeData(
+                        "MC",
+                        false,
+                        -1 << 10,
+                        0,
+                        -1 << 11,
+                        -1 << 7,
+                        256,
+                        0,
+                        ~(1 << 15),
+                        ~0,
+                        0,
+                        1,
+                        false,
+                        false,
+                        true,
+                        0);
+        MODES[0x00] =
+                new ModeData(
+                        "G1",
+                        false,
+                        -1 << 10,
+                        -1 << 6,
+                        -1 << 11,
+                        -1 << 7,
+                        256,
+                        0,
+                        ~(1 << 15),
+                        ~0,
+                        0,
+                        1,
+                        false,
+                        false,
+                        true,
+                        32);
+        MODES[0x01] =
+                new ModeData(
+                        "G2",
+                        false,
+                        -1 << 10,
+                        -1 << 13,
+                        -1 << 13,
+                        -1 << 7,
+                        256,
+                        0,
+                        ~(1 << 15),
+                        ~0,
+                        0,
+                        1,
+                        false,
+                        false,
+                        true,
+                        0);
+        MODES[0x02] =
+                new ModeData(
+                        "G3",
+                        true,
+                        -1 << 10,
+                        -1 << 13,
+                        -1 << 13,
+                        -1 << 10,
+                        256,
+                        0,
+                        ~(1 << 15),
+                        ~(1 << 15),
+                        0,
+                        2,
+                        false,
+                        false,
+                        true,
+                        0);
+        MODES[0x03] =
+                new ModeData(
+                        "G4",
+                        true,
+                        -1 << 15,
+                        0,
+                        0,
+                        -1 << 10,
+                        256,
+                        128,
+                        ~(1 << 15),
+                        ~(1 << 15),
+                        2,
+                        2,
+                        false,
+                        false,
+                        true,
+                        0);
+        MODES[0x04] =
+                new ModeData(
+                        "G5",
+                        true,
+                        -1 << 15,
+                        0,
+                        0,
+                        -1 << 10,
+                        512,
+                        128,
+                        ~(1 << 15),
+                        ~(1 << 15),
+                        4,
+                        2,
+                        true,
+                        false,
+                        true,
+                        0);
+        MODES[0x05] =
+                new ModeData(
+                        "G6",
+                        true,
+                        -1 << 16,
+                        0,
+                        0,
+                        -1 << 10,
+                        512,
+                        256,
+                        ~(1 << 16),
+                        ~(1 << 16),
+                        2,
+                        2,
+                        false,
+                        true,
+                        true,
+                        0);
+        MODES[0x07] =
+                new ModeData(
+                        "G7",
+                        true,
+                        -1 << 16,
+                        0,
+                        0,
+                        -1 << 10,
+                        256,
+                        256,
+                        ~(1 << 16),
+                        ~(1 << 16),
+                        1,
+                        2,
+                        false,
+                        true,
+                        false,
+                        0);
+        MODES[0x21] =
+                new ModeData(
+                        "YJK",
+                        true,
+                        -1 << 16,
+                        0,
+                        0,
+                        -1 << 10,
+                        256,
+                        256,
+                        ~(1 << 16),
+                        ~(1 << 16),
+                        1,
+                        2,
+                        false,
+                        true,
+                        true,
+                        0);
+        MODES[0x23] =
+                new ModeData(
+                        "YAE",
+                        true,
+                        -1 << 16,
+                        0,
+                        0,
+                        -1 << 10,
+                        256,
+                        256,
+                        ~(1 << 16),
+                        ~(1 << 16),
+                        1,
+                        2,
+                        false,
+                        true,
+                        true,
+                        0);
     }
 
     protected static final int[] colors9bitValues = new int[512];
@@ -171,12 +401,18 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             int r = clamp5(y + j);
             int g = clamp5(y + k);
             int b = clamp5((y * 5 - (j << 1) - k) >> 2);
-            colorsYJKValues[c] = 0xFF000000 | (COLOR_5_TO_8[r] << 16) | (COLOR_5_TO_8[g] << 8) | COLOR_5_TO_8[b];
+            colorsYJKValues[c] =
+                    0xFF000000 | (COLOR_5_TO_8[r] << 16) | (COLOR_5_TO_8[g] << 8) | COLOR_5_TO_8[b];
         }
     }
 
-    protected static int signed6(int x) { return x > 31 ? x - 64 : x; }
-    protected static int clamp5(int x) { return x <= 0 ? 0 : x >= 31 ? 31 : x; }
+    protected static int signed6(int x) {
+        return x > 31 ? x - 64 : x;
+    }
+
+    protected static int clamp5(int x) {
+        return x <= 0 ? 0 : x >= 31 ? 31 : x;
+    }
 
     protected static final int layoutTableAddressMaskBase = ~(-1 << 10);
     protected static final int colorTableAddressMaskBase = ~(-1 << 6);
@@ -220,7 +456,6 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     public int vdpData;
     public boolean vKey, pKey;
     public int aLatch, pLatch;
-
     public int hClock, scanLine;
     public int frameActiveStart;
     public long vdpMasterCycles;
@@ -236,7 +471,6 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     public boolean leftScroll2Pages, leftMask;
     public int rightScrollPixels;
     public boolean modeYJK, modeYAE;
-
     public boolean color0Solid, spritesOff;
     public boolean spriteSize16, spriteMag;
     public int backdrop;
@@ -245,7 +479,6 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     public int backdropTileEven;
     protected final int[] line512 = new int[TOTAL_WIDTH * 2];
     public int fgColor = 15, bgColor = 1;
-
     public boolean blinkState, blinkEvenPage, blinkPerLine;
     public int blinkCount, blinkOnTime, blinkOffTime;
 
@@ -262,7 +495,9 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     public boolean vramInterleaving = false;
     protected int renderLineStart, renderLineEnd;
 
-    public VDP(MSX2 msx) { this(msx, TYPE_V9938); }
+    public VDP(MSX2 msx) {
+        this(msx, TYPE_V9938);
+    }
 
     public VDP(MSX2 msx, int type) {
         super("Yamaha VDP");
@@ -302,10 +537,21 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         }
     }
 
-    public int[] getPixels() { return pixels != null ? pixels : localPixels; }
-    public boolean isV9958() { return vdpType == TYPE_V9958; }
-    public boolean isV9938() { return vdpType == TYPE_V9938 || vdpType == TYPE_V9958; }
-    public boolean isV9918() { return vdpType == TYPE_V9918; }
+    public int[] getPixels() {
+        return pixels != null ? pixels : localPixels;
+    }
+
+    public boolean isV9958() {
+        return vdpType == TYPE_V9958;
+    }
+
+    public boolean isV9938() {
+        return vdpType == TYPE_V9938 || vdpType == TYPE_V9958;
+    }
+
+    public boolean isV9918() {
+        return vdpType == TYPE_V9918;
+    }
 
     public void reset() {
         Arrays.fill(regs, 0);
@@ -313,18 +559,44 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         status[1] = isV9958() ? 0x04 : 0x00;
         status[2] = 0x20;
 
-        vAddr = 0; vPageOffset = 0; vdpData = 0;
-        vKey = true; pKey = true; aLatch = 0; pLatch = 0;
-        hClock = 0; scanLine = 0; vdpMasterCycles = 0;
-        blank = false; scanLines212 = false; palVideo = defaultPAL;
+        vAddr = 0;
+        vPageOffset = 0;
+        vdpData = 0;
+        vKey = true;
+        pKey = true;
+        aLatch = 0;
+        pLatch = 0;
+        hClock = 0;
+        scanLine = 0;
+        vdpMasterCycles = 0;
+        blank = false;
+        scanLines212 = false;
+        palVideo = defaultPAL;
         regs[9] = (byte) (defaultPAL ? 0x02 : 0x00);
-        ie0Enable = false; ie1Enable = false; verticalRetrace = false; evenOdd = false;
-        vScroll = 0; horizontalAdjust = 0; verticalAdjust = 0;
-        leftScrollChars = 0; leftScrollCharsInPage = 0; leftScroll2Pages = false; leftMask = false;
-        rightScrollPixels = 0; modeYJK = false; modeYAE = false;
-        color0Solid = false; spritesOff = false; spriteSize16 = false; spriteMag = false;
-        blinkState = false; blinkEvenPage = false; blinkPerLine = false;
-        blinkCount = 0; blinkOnTime = 0; blinkOffTime = 0;
+        ie0Enable = false;
+        ie1Enable = false;
+        verticalRetrace = false;
+        evenOdd = false;
+        vScroll = 0;
+        horizontalAdjust = 0;
+        verticalAdjust = 0;
+        leftScrollChars = 0;
+        leftScrollCharsInPage = 0;
+        leftScroll2Pages = false;
+        leftMask = false;
+        rightScrollPixels = 0;
+        modeYJK = false;
+        modeYAE = false;
+        color0Solid = false;
+        spritesOff = false;
+        spriteSize16 = false;
+        spriteMag = false;
+        blinkState = false;
+        blinkEvenPage = false;
+        blinkPerLine = false;
+        blinkCount = 0;
+        blinkOnTime = 0;
+        blinkOffTime = 0;
         vramInterleaving = false;
         frameActiveStart = getActiveStartLine();
 
@@ -506,7 +778,8 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             case 2:
                 updateLayoutTableAddress();
                 break;
-            case 3: case 10:
+            case 3:
+            case 10:
                 int addC = (((regs[10] << 14) | (regs[3] << 6)) & 0x1FFFF);
                 colorTableAddress = addC & modeData.colorTBase;
                 colorTableAddressMask = addC | colorTableAddressMaskBase;
@@ -520,7 +793,8 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
                 chrGenAddr = patternTableAddress;
                 chrGenMask = patternTableAddressMask;
                 break;
-            case 5: case 11:
+            case 5:
+            case 11:
                 int addS = (((regs[11] << 15) | (regs[5] << 7)) & 0x1FFFF);
                 spriteAttrTableAddress = addS & modeData.sprAttrTBase;
                 sprTabAddr = spriteAttrTableAddress;
@@ -611,19 +885,45 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         modeData = MODES[mb >= 0 && mb < MODES.length ? mb : 0];
 
         switch (mb) {
-            case 0x10: scrMode = MODE_TEXT1; break;
-            case 0x12: scrMode = MODE_TEXT2; break;
-            case 0x08: scrMode = MODE_MULTICOLOR; break;
-            case 0x00: scrMode = MODE_GRAPHIC1; break;
-            case 0x01: scrMode = MODE_GRAPHIC2; break;
-            case 0x02: scrMode = MODE_GRAPHIC3; break;
-            case 0x03: scrMode = MODE_GRAPHIC4; break;
-            case 0x04: scrMode = MODE_GRAPHIC5; break;
-            case 0x05: scrMode = MODE_GRAPHIC6; break;
-            case 0x07: scrMode = MODE_GRAPHIC7; break;
-            case 0x21: scrMode = MODE_GRAPHIC7; break;
-            case 0x23: scrMode = MODE_GRAPHIC7; break;
-            default:   scrMode = MODE_GRAPHIC1; break;
+            case 0x10:
+                scrMode = MODE_TEXT1;
+                break;
+            case 0x12:
+                scrMode = MODE_TEXT2;
+                break;
+            case 0x08:
+                scrMode = MODE_MULTICOLOR;
+                break;
+            case 0x00:
+                scrMode = MODE_GRAPHIC1;
+                break;
+            case 0x01:
+                scrMode = MODE_GRAPHIC2;
+                break;
+            case 0x02:
+                scrMode = MODE_GRAPHIC3;
+                break;
+            case 0x03:
+                scrMode = MODE_GRAPHIC4;
+                break;
+            case 0x04:
+                scrMode = MODE_GRAPHIC5;
+                break;
+            case 0x05:
+                scrMode = MODE_GRAPHIC6;
+                break;
+            case 0x07:
+                scrMode = MODE_GRAPHIC7;
+                break;
+            case 0x21:
+                scrMode = MODE_GRAPHIC7;
+                break;
+            case 0x23:
+                scrMode = MODE_GRAPHIC7;
+                break;
+            default:
+                scrMode = MODE_GRAPHIC1;
+                break;
         }
 
         updateLayoutTableAddress();
@@ -658,9 +958,10 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     }
 
     public void updateLayoutTableAddress() {
-        int add = modeData.vramInter
-                ? (((regs[2] & 0x3F) << 11) | (1 << 10))
-                : ((regs[2] & 0x7F) << 10);
+        int add =
+                modeData.vramInter
+                        ? (((regs[2] & 0x3F) << 11) | (1 << 10))
+                        : ((regs[2] & 0x7F) << 10);
         layoutTableAddress = add & modeData.layTBase;
         layoutTableAddressMaskSetValue = add | layoutTableAddressMaskBase;
         chrTabAddr = layoutTableAddress;
@@ -668,8 +969,11 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     }
 
     public void updateLayoutTableAddressMask() {
-        layoutTableAddressMask = layoutTableAddressMaskSetValue &
-                (blinkEvenPage || ((regs[9] & 0x04) != 0 && !evenOdd) ? modeData.blinkPageMask : ~0);
+        layoutTableAddressMask =
+                layoutTableAddressMaskSetValue
+                        & (blinkEvenPage || ((regs[9] & 0x04) != 0 && !evenOdd)
+                                ? modeData.blinkPageMask
+                                : ~0);
         chrTabMask = layoutTableAddressMask;
     }
 
@@ -748,18 +1052,50 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         return (regs[1] & 0x18) | ((regs[0] & (isV9918() ? 0x02 : 0x0E)) >>> 1);
     }
 
-    public int getModeBits() { return modeBits; }
-    public int getScreenMode() { return scrMode; }
-    public byte[] getVRAM() { return vram; }
-    public int getVRAMSize() { return vram.length; }
-    public int getRegister(int r) { return regs[r & 0x3F]; }
-    public long getVDPCycles() { return vdpMasterCycles; }
-    public int[] getPalette() { return palette; }
-    public int getBackdropColor() { return backdrop; }
-    public Dimension getDisplaySize(boolean large) { return DISPLAY_SIZE; }
-    public void setRendering(boolean v) { rendering = v; }
+    public int getModeBits() {
+        return modeBits;
+    }
 
-    public boolean isPAL() { return palVideo; }
+    public int getScreenMode() {
+        return scrMode;
+    }
+
+    public byte[] getVRAM() {
+        return vram;
+    }
+
+    public int getVRAMSize() {
+        return vram.length;
+    }
+
+    public int getRegister(int r) {
+        return regs[r & 0x3F];
+    }
+
+    public long getVDPCycles() {
+        return vdpMasterCycles;
+    }
+
+    public int[] getPalette() {
+        return palette;
+    }
+
+    public int getBackdropColor() {
+        return backdrop;
+    }
+
+    public Dimension getDisplaySize(boolean large) {
+        return DISPLAY_SIZE;
+    }
+
+    public void setRendering(boolean v) {
+        rendering = v;
+    }
+
+    public boolean isPAL() {
+        return palVideo;
+    }
+
     public void setPAL(boolean pal) {
         defaultPAL = pal;
         palVideo = pal;
@@ -767,9 +1103,7 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     }
 
     public int getActiveStartLine() {
-        return (palVideo
-                ? (scanLines212 ? 27 : 37)
-                : (scanLines212 ? 15 : 25)) + verticalAdjust;
+        return (palVideo ? (scanLines212 ? 27 : 37) : (scanLines212 ? 15 : 25)) + verticalAdjust;
     }
 
     public int getHorizontalInterruptLine() {
@@ -787,8 +1121,9 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     }
 
     public int getBitmapBase(int y, int pageBit, int lineShift) {
-        int base = ((regs[2] & (pageBit == 0x8000 ? 0x60 : 0x20))
-                << (pageBit == 0x8000 ? 10 : 11)) + (y << lineShift);
+        int base =
+                ((regs[2] & (pageBit == 0x8000 ? 0x60 : 0x20)) << (pageBit == 0x8000 ? 10 : 11))
+                        + (y << lineShift);
         if (blinkEvenPage || ((regs[9] & 0x04) != 0 && !evenOdd)) base &= ~pageBit;
         return base;
     }
@@ -807,10 +1142,16 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int p1 = (base & ~pageBit) | pageBit;
         int initialBase, wrappedBase;
         if (twoPages) {
-            if (leftChars < 32) { initialBase = p0; wrappedBase = p1; }
-            else { initialBase = p1; wrappedBase = p0; }
+            if (leftChars < 32) {
+                initialBase = p0;
+                wrappedBase = p1;
+            } else {
+                initialBase = p1;
+                wrappedBase = p0;
+            }
         } else {
-            initialBase = base; wrappedBase = base;
+            initialBase = base;
+            wrappedBase = base;
         }
         int addr;
         if (outputChar < charsBeforeWrap) {
@@ -822,8 +1163,13 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         return vram[addr & mask & (vram.length - 1)] & 0xFF;
     }
 
-    public int getRightScrollPixels() { return isV9958() ? (regs[27] & 7) : 0; }
-    public boolean isLeftMaskEnabled() { return isV9958() && (regs[25] & 0x02) != 0; }
+    public int getRightScrollPixels() {
+        return isV9958() ? (regs[27] & 7) : 0;
+    }
+
+    public boolean isLeftMaskEnabled() {
+        return isV9958() && (regs[25] & 0x02) != 0;
+    }
 
     @Override
     public void cycle() {
@@ -843,7 +1189,8 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             }
         }
 
-        if (hClock == 320 && ((scanLine - frameActiveStart) & 0xFF) == getHorizontalInterruptLine()) {
+        if (hClock == 320
+                && ((scanLine - frameActiveStart) & 0xFF) == getHorizontalInterruptLine()) {
             status[1] |= 0x01;
             if (ie1Enable && msx != null) msx.setIRQ(MSX2.INT_IE1);
         }
@@ -866,9 +1213,7 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     protected void renderLine() {
         if (pixels == null) return;
         int activeH = scanLines212 ? 212 : 192;
-        int baseTopBorder = palVideo
-                ? (scanLines212 ? 27 : 37)
-                : (scanLines212 ? 15 : 25);
+        int baseTopBorder = palVideo ? (scanLines212 ? 27 : 37) : (scanLines212 ? 15 : 25);
         int topBorder = baseTopBorder + verticalAdjust;
         int displayLine = scanLine - topBorder;
         int outY = scanLine - (baseTopBorder - BORDER_Y);
@@ -889,19 +1234,45 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         Arrays.fill(spritesLineColors, 0);
 
         switch (modeBits) {
-            case 0x10: renderLineModeT1(displayLine, offset); break;
-            case 0x12: renderLineModeT2(displayLine, offset); break;
-            case 0x08: renderLineModeMC(displayLine, offset); break;
-            case 0x00: renderLineModeG1(displayLine, offset); break;
-            case 0x01: renderLineModeG2(displayLine, offset); break;
-            case 0x02: renderLineModeG3(displayLine, offset); break;
-            case 0x03: renderLineModeG4(displayLine, offset); break;
-            case 0x04: renderLineModeG5(displayLine, offset); break;
-            case 0x05: renderLineModeG6(displayLine, offset); break;
-            case 0x07: renderLineModeG7(displayLine, offset); break;
-            case 0x21: renderLineModeYJK(displayLine, offset); break;
-            case 0x23: renderLineModeYAE(displayLine, offset); break;
-            default:   renderBorderLine(offset); break;
+            case 0x10:
+                renderLineModeT1(displayLine, offset);
+                break;
+            case 0x12:
+                renderLineModeT2(displayLine, offset);
+                break;
+            case 0x08:
+                renderLineModeMC(displayLine, offset);
+                break;
+            case 0x00:
+                renderLineModeG1(displayLine, offset);
+                break;
+            case 0x01:
+                renderLineModeG2(displayLine, offset);
+                break;
+            case 0x02:
+                renderLineModeG3(displayLine, offset);
+                break;
+            case 0x03:
+                renderLineModeG4(displayLine, offset);
+                break;
+            case 0x04:
+                renderLineModeG5(displayLine, offset);
+                break;
+            case 0x05:
+                renderLineModeG6(displayLine, offset);
+                break;
+            case 0x07:
+                renderLineModeG7(displayLine, offset);
+                break;
+            case 0x21:
+                renderLineModeYJK(displayLine, offset);
+                break;
+            case 0x23:
+                renderLineModeYAE(displayLine, offset);
+                break;
+            default:
+                renderBorderLine(offset);
+                break;
         }
     }
 
@@ -911,7 +1282,10 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     }
 
     protected void px(int offset, int color) {
-        if (offset >= renderLineStart && offset < renderLineEnd && offset >= 0 && offset < pixels.length) {
+        if (offset >= renderLineStart
+                && offset < renderLineEnd
+                && offset >= 0
+                && offset < pixels.length) {
             pixels[offset] = color;
         }
     }
@@ -929,9 +1303,11 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int namePos = layoutTableAddress + (realLine >>> 3) * 40;
         int p = offset + BORDER_X + horizontalAdjust + getRightScrollPixels();
 
-        paintBackdrop8(p); p += 8;
+        paintBackdrop8(p);
+        p += 8;
         for (int c = 0; c < 40; c++) {
-            int name = vram[namePos & (vram.length - 1)] & 0xFF; namePos++;
+            int name = vram[namePos & (vram.length - 1)] & 0xFF;
+            namePos++;
             int pattern = vram[((name << 3) + lineInPattern) & (vram.length - 1)] & 0xFF;
             px(p++, (pattern & 0x80) != 0 ? on : off);
             px(p++, (pattern & 0x40) != 0 ? on : off);
@@ -940,7 +1316,8 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             px(p++, (pattern & 0x08) != 0 ? on : off);
             px(p++, (pattern & 0x04) != 0 ? on : off);
         }
-        paintBackdrop8(p); p += 8;
+        paintBackdrop8(p);
+        p += 8;
 
         p -= getRightScrollPixels() + 256;
         if (isLeftMaskEnabled()) paintBackdrop8(p);
@@ -964,23 +1341,37 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             int blinkPos = colorTableAddress + (realLine >>> 3) * 10;
             int blinkBit = 7;
             for (int c = 0; c < 80; c++) {
-                int blink = ((vram[blinkPos & colorTableAddressMask & (vram.length - 1)] & 0xFF) >>> blinkBit) & 1;
-                int name = vram[namePos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; namePos++;
+                int blink =
+                        ((vram[blinkPos & colorTableAddressMask & (vram.length - 1)] & 0xFF)
+                                        >>> blinkBit)
+                                & 1;
+                int name = vram[namePos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+                namePos++;
                 int colorCode = regs[blink != 0 ? 12 : 7] & 0xFF;
                 int pattern = vram[((name << 3) + lineInPattern) & (vram.length - 1)] & 0xFF;
-                int on = blink != 0 ? colorPaletteSolid[(colorCode >>> 4) & 0x0F] : colorPalette[(colorCode >>> 4) & 0x0F];
-                int off = blink != 0 ? colorPaletteSolid[colorCode & 0x0F] : colorPalette[colorCode & 0x0F];
+                int on =
+                        blink != 0
+                                ? colorPaletteSolid[(colorCode >>> 4) & 0x0F]
+                                : colorPalette[(colorCode >>> 4) & 0x0F];
+                int off =
+                        blink != 0
+                                ? colorPaletteSolid[colorCode & 0x0F]
+                                : colorPalette[colorCode & 0x0F];
                 for (int b = 7; b >= 2; b--) {
                     line512[bufferPos++] = ((pattern >> b) & 1) != 0 ? on : off;
                 }
-                if (--blinkBit < 0) { blinkPos++; blinkBit = 7; }
+                if (--blinkBit < 0) {
+                    blinkPos++;
+                    blinkBit = 7;
+                }
             }
         } else {
             int colorCode = regs[7] & 0xFF;
             int on = colorPalette[(colorCode >>> 4) & 0x0F];
             int off = colorPalette[colorCode & 0x0F];
             for (int c = 0; c < 80; c++) {
-                int name = vram[namePos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; namePos++;
+                int name = vram[namePos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+                namePos++;
                 int pattern = vram[((name << 3) + lineInPattern) & (vram.length - 1)] & 0xFF;
                 for (int b = 7; b >= 2; b--) {
                     line512[bufferPos++] = ((pattern >> b) & 1) != 0 ? on : off;
@@ -1024,7 +1415,8 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
     protected void renderLineModeMC(int line, int offset) {
         int realLine = getRealLine();
         int p = offset + BORDER_X + horizontalAdjust + getRightScrollPixels();
-        int extraPatPos = patternTableAddress + (((realLine >>> 3) & 0x03) << 1) + ((realLine >>> 2) & 0x01);
+        int extraPatPos =
+                patternTableAddress + (((realLine >>> 3) & 0x03) << 1) + ((realLine >>> 2) & 0x01);
 
         int namePosBase = layoutTableAddress + ((realLine >>> 3) << 5);
         int namePos = namePosBase + leftScrollCharsInPage;
@@ -1032,8 +1424,13 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) namePos = leftScroll2Pages && leftScrollChars >= 32 ? (namePosBase & modeData.evenPageMask) : namePosBase;
-            int name = vram[namePos & (vram.length - 1)] & 0xFF; namePos++;
+            if (c == scrollCharJump)
+                namePos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (namePosBase & modeData.evenPageMask)
+                                : namePosBase;
+            int name = vram[namePos & (vram.length - 1)] & 0xFF;
+            namePos++;
             int colorCode = vram[((name << 3) + extraPatPos) & (vram.length - 1)] & 0xFF;
             int on = colorPalette[(colorCode >>> 4) & 0x0F];
             int off = colorPalette[colorCode & 0x0F];
@@ -1058,8 +1455,13 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) namePos = leftScroll2Pages && leftScrollChars >= 32 ? (namePosBase & modeData.evenPageMask) : namePosBase;
-            int name = vram[namePos & (vram.length - 1)] & 0xFF; namePos++;
+            if (c == scrollCharJump)
+                namePos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (namePosBase & modeData.evenPageMask)
+                                : namePosBase;
+            int name = vram[namePos & (vram.length - 1)] & 0xFF;
+            namePos++;
             int colorCode = vram[(colorTableAddress + (name >>> 3)) & (vram.length - 1)] & 0xFF;
             int pattern = vram[((name << 3) + lineInPattern) & (vram.length - 1)] & 0xFF;
             int on = colorPalette[(colorCode >>> 4) & 0x0F];
@@ -1086,10 +1488,22 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) namePos = leftScroll2Pages && leftScrollChars >= 32 ? (namePosBase & modeData.evenPageMask) : namePosBase;
-            int name = (vram[namePos & (vram.length - 1)] & 0xFF) | blockExtra; namePos++;
-            int colorCode = vram[((name << 3) + lineInColor) & colorTableAddressMask & (vram.length - 1)] & 0xFF;
-            int pattern = vram[((name << 3) + lineInPattern) & patternTableAddressMask & (vram.length - 1)] & 0xFF;
+            if (c == scrollCharJump)
+                namePos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (namePosBase & modeData.evenPageMask)
+                                : namePosBase;
+            int name = (vram[namePos & (vram.length - 1)] & 0xFF) | blockExtra;
+            namePos++;
+            int colorCode =
+                    vram[((name << 3) + lineInColor) & colorTableAddressMask & (vram.length - 1)]
+                            & 0xFF;
+            int pattern =
+                    vram[
+                                    ((name << 3) + lineInPattern)
+                                            & patternTableAddressMask
+                                            & (vram.length - 1)]
+                            & 0xFF;
             int on = colorPalette[(colorCode >>> 4) & 0x0F];
             int off = colorPalette[colorCode & 0x0F];
             for (int b = 7; b >= 0; b--) px(p++, ((pattern >> b) & 1) != 0 ? on : off);
@@ -1114,10 +1528,22 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) namePos = leftScroll2Pages && leftScrollChars >= 32 ? (namePosBase & modeData.evenPageMask) : namePosBase;
-            int name = (vram[namePos & (vram.length - 1)] & 0xFF) | blockExtra; namePos++;
-            int colorCode = vram[((name << 3) + lineInColor) & colorTableAddressMask & (vram.length - 1)] & 0xFF;
-            int pattern = vram[((name << 3) + lineInPattern) & patternTableAddressMask & (vram.length - 1)] & 0xFF;
+            if (c == scrollCharJump)
+                namePos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (namePosBase & modeData.evenPageMask)
+                                : namePosBase;
+            int name = (vram[namePos & (vram.length - 1)] & 0xFF) | blockExtra;
+            namePos++;
+            int colorCode =
+                    vram[((name << 3) + lineInColor) & colorTableAddressMask & (vram.length - 1)]
+                            & 0xFF;
+            int pattern =
+                    vram[
+                                    ((name << 3) + lineInPattern)
+                                            & patternTableAddressMask
+                                            & (vram.length - 1)]
+                            & 0xFF;
             int on = colorPalette[(colorCode >>> 4) & 0x0F];
             int off = colorPalette[colorCode & 0x0F];
             for (int b = 7; b >= 0; b--) px(p++, ((pattern >> b) & 1) != 0 ? on : off);
@@ -1139,9 +1565,14 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) pixelsPos = leftScroll2Pages && leftScrollChars >= 32 ? (pixelsPosBase & modeData.evenPageMask) : pixelsPosBase;
+            if (c == scrollCharJump)
+                pixelsPos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (pixelsPosBase & modeData.evenPageMask)
+                                : pixelsPosBase;
             for (int b = 0; b < 4; b++) {
-                int pixelsVal = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+                int pixelsVal = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+                pixelsPos++;
                 px(p++, colorPalette[(pixelsVal >>> 4) & 0x0F]);
                 px(p++, colorPalette[pixelsVal & 0x0F]);
             }
@@ -1172,9 +1603,15 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
 
         if (color0Solid) {
             for (int c = 0; c < 32; c++) {
-                if (c == scrollCharJump) pixelsPos = leftScroll2Pages && leftScrollChars >= 32 ? (pixelsPosBase & modeData.evenPageMask) : pixelsPosBase;
+                if (c == scrollCharJump)
+                    pixelsPos =
+                            leftScroll2Pages && leftScrollChars >= 32
+                                    ? (pixelsPosBase & modeData.evenPageMask)
+                                    : pixelsPosBase;
                 for (int b = 0; b < 4; b++) {
-                    int pixelsVal = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+                    int pixelsVal =
+                            vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+                    pixelsPos++;
                     line512[bufferPos++] = colorPaletteSolid[(pixelsVal >>> 6) & 3];
                     line512[bufferPos++] = colorPaletteSolid[(pixelsVal >>> 4) & 3];
                     line512[bufferPos++] = colorPaletteSolid[(pixelsVal >>> 2) & 3];
@@ -1183,13 +1620,31 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             }
         } else {
             for (int c = 0; c < 32; c++) {
-                if (c == scrollCharJump) pixelsPos = leftScroll2Pages && leftScrollChars >= 32 ? (pixelsPosBase & modeData.evenPageMask) : pixelsPosBase;
+                if (c == scrollCharJump)
+                    pixelsPos =
+                            leftScroll2Pages && leftScrollChars >= 32
+                                    ? (pixelsPosBase & modeData.evenPageMask)
+                                    : pixelsPosBase;
                 for (int b = 0; b < 4; b++) {
-                    int pixelsVal = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-                    line512[bufferPos++] = (pixelsVal & 0xC0) != 0 ? colorPaletteSolid[(pixelsVal >>> 6) & 3] : backdropTileOdd;
-                    line512[bufferPos++] = (pixelsVal & 0x30) != 0 ? colorPaletteSolid[(pixelsVal >>> 4) & 3] : backdropTileEven;
-                    line512[bufferPos++] = (pixelsVal & 0x0C) != 0 ? colorPaletteSolid[(pixelsVal >>> 2) & 3] : backdropTileOdd;
-                    line512[bufferPos++] = (pixelsVal & 0x03) != 0 ? colorPaletteSolid[pixelsVal & 3] : backdropTileEven;
+                    int pixelsVal =
+                            vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+                    pixelsPos++;
+                    line512[bufferPos++] =
+                            (pixelsVal & 0xC0) != 0
+                                    ? colorPaletteSolid[(pixelsVal >>> 6) & 3]
+                                    : backdropTileOdd;
+                    line512[bufferPos++] =
+                            (pixelsVal & 0x30) != 0
+                                    ? colorPaletteSolid[(pixelsVal >>> 4) & 3]
+                                    : backdropTileEven;
+                    line512[bufferPos++] =
+                            (pixelsVal & 0x0C) != 0
+                                    ? colorPaletteSolid[(pixelsVal >>> 2) & 3]
+                                    : backdropTileOdd;
+                    line512[bufferPos++] =
+                            (pixelsVal & 0x03) != 0
+                                    ? colorPaletteSolid[pixelsVal & 3]
+                                    : backdropTileEven;
                 }
             }
         }
@@ -1245,9 +1700,14 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) pixelsPos = leftScroll2Pages && leftScrollChars >= 32 ? (pixelsPosBase & modeData.evenPageMask) : pixelsPosBase;
+            if (c == scrollCharJump)
+                pixelsPos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (pixelsPosBase & modeData.evenPageMask)
+                                : pixelsPosBase;
             for (int b = 0; b < 8; b++) {
-                int pixelsVal = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+                int pixelsVal = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+                pixelsPos++;
                 line512[bufferPos++] = colorPalette[(pixelsVal >>> 4) & 0x0F];
                 line512[bufferPos++] = colorPalette[pixelsVal & 0x0F];
             }
@@ -1295,9 +1755,14 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) pixelsPos = leftScroll2Pages && leftScrollChars >= 32 ? (pixelsPosBase & modeData.evenPageMask) : pixelsPosBase;
+            if (c == scrollCharJump)
+                pixelsPos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (pixelsPosBase & modeData.evenPageMask)
+                                : pixelsPosBase;
             for (int b = 0; b < 8; b++) {
-                int val = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+                int val = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+                pixelsPos++;
                 px(p++, colors8bitValues[val]);
             }
         }
@@ -1322,21 +1787,33 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) pixelsPos = leftScroll2Pages && leftScrollChars >= 32 ? (pixelsPosBase & modeData.evenPageMask) : pixelsPosBase;
-            int v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            int v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            int v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            int v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+            if (c == scrollCharJump)
+                pixelsPos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (pixelsPosBase & modeData.evenPageMask)
+                                : pixelsPosBase;
+            int v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            int v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            int v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            int v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
             int chroma = ((v4 & 7) << 9) | ((v3 & 7) << 6) | ((v2 & 7) << 3) | (v1 & 7);
             px(p++, colorsYJKValues[((v1 & 0xF8) << 9) | chroma]);
             px(p++, colorsYJKValues[((v2 & 0xF8) << 9) | chroma]);
             px(p++, colorsYJKValues[((v3 & 0xF8) << 9) | chroma]);
             px(p++, colorsYJKValues[((v4 & 0xF8) << 9) | chroma]);
 
-            v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+            v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
             chroma = ((v4 & 7) << 9) | ((v3 & 7) << 6) | ((v2 & 7) << 3) | (v1 & 7);
             px(p++, colorsYJKValues[((v1 & 0xF8) << 9) | chroma]);
             px(p++, colorsYJKValues[((v2 & 0xF8) << 9) | chroma]);
@@ -1364,26 +1841,70 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         int scrollCharJump = leftScrollCharsInPage != 0 ? 32 - leftScrollCharsInPage : -1;
 
         for (int c = 0; c < 32; c++) {
-            if (c == scrollCharJump) pixelsPos = leftScroll2Pages && leftScrollChars >= 32 ? (pixelsPosBase & modeData.evenPageMask) : pixelsPosBase;
-            int v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            int v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            int v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            int v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+            if (c == scrollCharJump)
+                pixelsPos =
+                        leftScroll2Pages && leftScrollChars >= 32
+                                ? (pixelsPosBase & modeData.evenPageMask)
+                                : pixelsPosBase;
+            int v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            int v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            int v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            int v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
             int chroma = ((v4 & 7) << 9) | ((v3 & 7) << 6) | ((v2 & 7) << 3) | (v1 & 7);
-            px(p++, (v1 & 8) != 0 ? colorPaletteReal[v1 >>> 4] : colorsYJKValues[((v1 & 0xF8) << 9) | chroma]);
-            px(p++, (v2 & 8) != 0 ? colorPaletteReal[v2 >>> 4] : colorsYJKValues[((v2 & 0xF8) << 9) | chroma]);
-            px(p++, (v3 & 8) != 0 ? colorPaletteReal[v3 >>> 4] : colorsYJKValues[((v3 & 0xF8) << 9) | chroma]);
-            px(p++, (v4 & 8) != 0 ? colorPaletteReal[v4 >>> 4] : colorsYJKValues[((v4 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v1 & 8) != 0
+                            ? colorPaletteReal[v1 >>> 4]
+                            : colorsYJKValues[((v1 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v2 & 8) != 0
+                            ? colorPaletteReal[v2 >>> 4]
+                            : colorsYJKValues[((v2 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v3 & 8) != 0
+                            ? colorPaletteReal[v3 >>> 4]
+                            : colorsYJKValues[((v3 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v4 & 8) != 0
+                            ? colorPaletteReal[v4 >>> 4]
+                            : colorsYJKValues[((v4 & 0xF8) << 9) | chroma]);
 
-            v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
-            v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF; pixelsPos++;
+            v1 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            v2 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            v3 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
+            v4 = vram[pixelsPos & layoutTableAddressMask & (vram.length - 1)] & 0xFF;
+            pixelsPos++;
             chroma = ((v4 & 7) << 9) | ((v3 & 7) << 6) | ((v2 & 7) << 3) | (v1 & 7);
-            px(p++, (v1 & 8) != 0 ? colorPaletteReal[v1 >>> 4] : colorsYJKValues[((v1 & 0xF8) << 9) | chroma]);
-            px(p++, (v2 & 8) != 0 ? colorPaletteReal[v2 >>> 4] : colorsYJKValues[((v2 & 0xF8) << 9) | chroma]);
-            px(p++, (v3 & 8) != 0 ? colorPaletteReal[v3 >>> 4] : colorsYJKValues[((v3 & 0xF8) << 9) | chroma]);
-            px(p++, (v4 & 8) != 0 ? colorPaletteReal[v4 >>> 4] : colorsYJKValues[((v4 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v1 & 8) != 0
+                            ? colorPaletteReal[v1 >>> 4]
+                            : colorsYJKValues[((v1 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v2 & 8) != 0
+                            ? colorPaletteReal[v2 >>> 4]
+                            : colorsYJKValues[((v2 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v3 & 8) != 0
+                            ? colorPaletteReal[v3 >>> 4]
+                            : colorsYJKValues[((v3 & 0xF8) << 9) | chroma]);
+            px(
+                    p++,
+                    (v4 & 8) != 0
+                            ? colorPaletteReal[v4 >>> 4]
+                            : colorsYJKValues[((v4 & 0xF8) << 9) | chroma]);
         }
 
         p -= getRightScrollPixels() + 256;
@@ -1435,11 +1956,15 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             int magShift = spriteMag ? 1 : 0;
             if (spriteSize16) {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFC;
-                patLine = (sprGenAddr + (name << 3) + (spriteLine >>> magShift)) & (vram.length - 1);
-                pattern = ((vram[patLine] & 0xFF) << 8) | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
+                patLine =
+                        (sprGenAddr + (name << 3) + (spriteLine >>> magShift)) & (vram.length - 1);
+                pattern =
+                        ((vram[patLine] & 0xFF) << 8)
+                                | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
             } else {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFF;
-                patLine = (sprGenAddr + (name << 3) + (spriteLine >>> magShift)) & (vram.length - 1);
+                patLine =
+                        (sprGenAddr + (name << 3) + (spriteLine >>> magShift)) & (vram.length - 1);
                 pattern = vram[patLine] & 0xFF;
             }
 
@@ -1521,7 +2046,9 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             if (spriteSize16) {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFC;
                 patLine = (sprGenAddr + (name << 3) + spriteLine) & (vram.length - 1);
-                pattern = ((vram[patLine] & 0xFF) << 8) | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
+                pattern =
+                        ((vram[patLine] & 0xFF) << 8)
+                                | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
             } else {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFF;
                 patLine = (sprGenAddr + (name << 3) + spriteLine) & (vram.length - 1);
@@ -1621,7 +2148,9 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             if (spriteSize16) {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFC;
                 patLine = (sprGenAddr + (name << 3) + spriteLine) & (vram.length - 1);
-                pattern = ((vram[patLine] & 0xFF) << 8) | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
+                pattern =
+                        ((vram[patLine] & 0xFF) << 8)
+                                | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
             } else {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFF;
                 patLine = (sprGenAddr + (name << 3) + spriteLine) & (vram.length - 1);
@@ -1679,7 +2208,8 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
         }
     }
 
-    protected void renderSpritesLineMode2Stretched(int line, int bufferPos, int[] lineBuf, int[] pal) {
+    protected void renderSpritesLineMode2Stretched(
+            int line, int bufferPos, int[] lineBuf, int[] pal) {
         if (spritesOff || blank) return;
 
         int size = (spriteSize16 ? 16 : 8) << (spriteMag ? 1 : 0);
@@ -1729,7 +2259,9 @@ public class VDP extends Device implements jemu.core.device.RegisterBusActivity.
             if (spriteSize16) {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFC;
                 patLine = (sprGenAddr + (name << 3) + spriteLine) & (vram.length - 1);
-                pattern = ((vram[patLine] & 0xFF) << 8) | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
+                pattern =
+                        ((vram[patLine] & 0xFF) << 8)
+                                | (vram[(patLine + 16) & (vram.length - 1)] & 0xFF);
             } else {
                 name = vram[(atrPos + i * 4 + 2) & (vram.length - 1)] & 0xFF;
                 patLine = (sprGenAddr + (name << 3) + spriteLine) & (vram.length - 1);

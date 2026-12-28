@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Minimal JSON parser — just enough for the VIC-20 snapshot format shared with
+ *               JAMSI (objects, arrays, strings, numbers, booleans, null).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.vic20;
 
 import java.util.ArrayList;
@@ -6,9 +17,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Minimal JSON parser — just enough for the VIC-20 snapshot format shared
- * with JAMSI (objects, arrays, strings, numbers, booleans, null). JEMU has no
- * JSON library, so this avoids any external dependency.
+ * Minimal JSON parser — just enough for the VIC-20 snapshot format shared with JAMSI (objects,
+ * arrays, strings, numbers, booleans, null). JEMU has no JSON library, so this avoids any external
+ * dependency.
  */
 public class Json {
 
@@ -43,13 +54,23 @@ public class Json {
     private Object value() {
         char c = peek();
         switch (c) {
-            case '{': return object();
-            case '[': return array();
-            case '"': return string();
-            case 't': expect("true"); return Boolean.TRUE;
-            case 'f': expect("false"); return Boolean.FALSE;
-            case 'n': expect("null"); return null;
-            default: return number();
+            case '{':
+                return object();
+            case '[':
+                return array();
+            case '"':
+                return string();
+            case 't':
+                expect("true");
+                return Boolean.TRUE;
+            case 'f':
+                expect("false");
+                return Boolean.FALSE;
+            case 'n':
+                expect("null");
+                return null;
+            default:
+                return number();
         }
     }
 
@@ -57,7 +78,10 @@ public class Json {
         Map<String, Object> m = new LinkedHashMap<>();
         expectChar('{');
         ws();
-        if (i < s.length() && s.charAt(i) == '}') { i++; return m; }
+        if (i < s.length() && s.charAt(i) == '}') {
+            i++;
+            return m;
+        }
         while (true) {
             ws();
             String k = string();
@@ -76,7 +100,10 @@ public class Json {
         List<Object> l = new ArrayList<>();
         expectChar('[');
         ws();
-        if (i < s.length() && s.charAt(i) == ']') { i++; return l; }
+        if (i < s.length() && s.charAt(i) == ']') {
+            i++;
+            return l;
+        }
         while (true) {
             l.add(value());
             ws();
@@ -98,20 +125,37 @@ public class Json {
                 if (i >= s.length()) throw new RuntimeException("JSON: bad escape");
                 char e = s.charAt(i++);
                 switch (e) {
-                    case '"': sb.append('"'); break;
-                    case '\\': sb.append('\\'); break;
-                    case '/': sb.append('/'); break;
-                    case 'b': sb.append('\b'); break;
-                    case 'f': sb.append('\f'); break;
-                    case 'n': sb.append('\n'); break;
-                    case 'r': sb.append('\r'); break;
-                    case 't': sb.append('\t'); break;
+                    case '"':
+                        sb.append('"');
+                        break;
+                    case '\\':
+                        sb.append('\\');
+                        break;
+                    case '/':
+                        sb.append('/');
+                        break;
+                    case 'b':
+                        sb.append('\b');
+                        break;
+                    case 'f':
+                        sb.append('\f');
+                        break;
+                    case 'n':
+                        sb.append('\n');
+                        break;
+                    case 'r':
+                        sb.append('\r');
+                        break;
+                    case 't':
+                        sb.append('\t');
+                        break;
                     case 'u':
                         if (i + 4 > s.length()) throw new RuntimeException("JSON: bad \\u escape");
                         sb.append((char) Integer.parseInt(s.substring(i, i + 4), 16));
                         i += 4;
                         break;
-                    default: throw new RuntimeException("JSON: unknown escape \\" + e);
+                    default:
+                        throw new RuntimeException("JSON: unknown escape \\" + e);
                 }
             } else {
                 sb.append(c);
@@ -122,7 +166,8 @@ public class Json {
     private Number number() {
         int start = i;
         while (i < s.length() && "-+0123456789.eE".indexOf(s.charAt(i)) >= 0) i++;
-        if (i == start) throw new RuntimeException("JSON: unexpected character '" + s.charAt(i) + "' at " + i);
+        if (i == start)
+            throw new RuntimeException("JSON: unexpected character '" + s.charAt(i) + "' at " + i);
         String t = s.substring(start, i);
         if (t.indexOf('.') >= 0 || t.indexOf('e') >= 0 || t.indexOf('E') >= 0) {
             return Double.parseDouble(t);
@@ -131,7 +176,8 @@ public class Json {
     }
 
     private void expect(String word) {
-        if (!s.startsWith(word, i)) throw new RuntimeException("JSON: expected '" + word + "' at " + i);
+        if (!s.startsWith(word, i))
+            throw new RuntimeException("JSON: expected '" + word + "' at " + i);
         i += word.length();
     }
 
@@ -144,11 +190,31 @@ public class Json {
 
     // ---- typed accessors -------------------------------------------------
 
-    public static Map<String, Object> obj(Object o) { return (Map<String, Object>) o; }
-    public static List<Object> arr(Object o) { return (List<Object>) o; }
-    public static int num(Object o) { return ((Number) o).intValue(); }
-    public static long numLong(Object o) { return ((Number) o).longValue(); }
-    public static float numFloat(Object o) { return ((Number) o).floatValue(); }
-    public static boolean bool(Object o) { return o != null && ((Number) o).intValue() != 0; }
-    public static String str(Object o) { return o == null ? null : (String) o; }
+    public static Map<String, Object> obj(Object o) {
+        return (Map<String, Object>) o;
+    }
+
+    public static List<Object> arr(Object o) {
+        return (List<Object>) o;
+    }
+
+    public static int num(Object o) {
+        return ((Number) o).intValue();
+    }
+
+    public static long numLong(Object o) {
+        return ((Number) o).longValue();
+    }
+
+    public static float numFloat(Object o) {
+        return ((Number) o).floatValue();
+    }
+
+    public static boolean bool(Object o) {
+        return o != null && ((Number) o).intValue() != 0;
+    }
+
+    public static String str(Object o) {
+        return o == null ? null : (String) o;
+    }
 }

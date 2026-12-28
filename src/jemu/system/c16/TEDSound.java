@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates emulated sound for Commodore 16.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // =============================================================================
 // FILE: jemu/system/c16/TEDSound.java
 // =============================================================================
@@ -6,13 +16,12 @@ package jemu.system.c16;
 /**
  * TED Sound Generator.
  *
- * Two voices:
- *   Voice 0: Square wave, 10-bit frequency
- *   Voice 1: Square wave or noise, 10-bit frequency
+ * <p>Two voices: Voice 0: Square wave, 10-bit frequency Voice 1: Square wave or noise, 10-bit
+ * frequency
  *
- * Plus: 4-bit volume, digital/DA mode.
+ * <p>Plus: 4-bit volume, digital/DA mode.
  *
- * Based on VICE ted-sound.c and SDL-YAPE.
+ * <p>Based on VICE ted-sound.c and SDL-YAPE.
  */
 public class TEDSound {
 
@@ -159,31 +168,40 @@ public class TEDSound {
     }
 
     protected void updateVoice1Cached() {
-        voice1Cached = volume
-                | ((voice1Sign != 0 && voice1Enabled) ? 0x20 : 0)
-                | (((noiseSR & 1) != 0 && noiseEnabled) ? 0x20 : 0);
+        voice1Cached =
+                volume
+                        | ((voice1Sign != 0 && voice1Enabled) ? 0x20 : 0)
+                        | (((noiseSR & 1) != 0 && noiseEnabled) ? 0x20 : 0);
     }
 
     public int readRegister(int addr) {
         switch (addr) {
-            case 0x0e: return voice0FreqLo;
-            case 0x0f: return voice1FreqLo;
-            case 0x10: return voice1FreqHi | 0xc0;
-            case 0x11: return controlReg;
-            case 0x12: return voice0FreqHi;
+            case 0x0e:
+                return voice0FreqLo;
+            case 0x0f:
+                return voice1FreqLo;
+            case 0x10:
+                return voice1FreqHi | 0xc0;
+            case 0x11:
+                return controlReg;
+            case 0x12:
+                return voice0FreqHi;
         }
         return 0;
     }
 
     protected void clockNoise() {
-        noiseSR = ((noiseSR << 1)
-                | (((noiseSR >> 7) ^ (noiseSR >> 5) ^ (noiseSR >> 4) ^ (noiseSR >> 1)) & 1))
-                & 0xff;
+        noiseSR =
+                ((noiseSR << 1)
+                                | (((noiseSR >> 7)
+                                                ^ (noiseSR >> 5)
+                                                ^ (noiseSR >> 4)
+                                                ^ (noiseSR >> 1))
+                                        & 1))
+                        & 0xff;
     }
 
-    /**
-     * Generate one audio sample. Returns 16-bit signed value.
-     */
+    /** Generate one audio sample. Returns 16-bit signed value. */
     public int generateSample() {
         if (digitalMode) {
             return digitalCached;

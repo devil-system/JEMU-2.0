@@ -1,11 +1,21 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      The Genesis has a native 16-bit 68000 bus.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.genesis;
 
 import jemu.core.cpu.MC68000;
 
 /**
- * The Genesis has a native 16-bit 68000 bus. In particular a VDP word read
- * must be one peripheral transaction, not two advancing byte reads.
- * This adapter leaves the shared 68000 and other machines unchanged.
+ * The Genesis has a native 16-bit 68000 bus. In particular a VDP word read must be one peripheral
+ * transaction, not two advancing byte reads. This adapter leaves the shared 68000 and other
+ * machines unchanged.
  */
 final class Genesis68000 extends MC68000 {
     private final GenesisMemory bus;
@@ -31,7 +41,10 @@ final class Genesis68000 extends MC68000 {
     @Override
     protected void write16(int address, int value) {
         address &= 0xFFFFFF;
-        if ((address & 1) != 0) { super.write16(address, value); return; }
+        if ((address & 1) != 0) {
+            super.write16(address, value);
+            return;
+        }
         boardMemoryAccess(address, true);
         bus.writeWord(address, value);
     }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Carries an owned frame snapshot between rendering and presentation stages.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui;
 
 import java.awt.*;
@@ -27,9 +37,11 @@ final class DisplayFrame {
         } else {
             external.getRGB(0, 0, imageWidth, imageHeight, pixels, 0, imageWidth);
             // BufferedImage owns a separate snapshot, never the producer image.
-            if (externalFrame == null || externalFrame.getWidth() != imageWidth
+            if (externalFrame == null
+                    || externalFrame.getWidth() != imageWidth
                     || externalFrame.getHeight() != imageHeight)
-                externalFrame = new BufferedImage(imageWidth, imageHeight, BufferedImage.TYPE_INT_RGB);
+                externalFrame =
+                        new BufferedImage(imageWidth, imageHeight, BufferedImage.TYPE_INT_RGB);
             externalFrame.getRaster().setDataElements(0, 0, imageWidth, imageHeight, pixels);
         }
         geometry(source);
@@ -38,53 +50,75 @@ final class DisplayFrame {
     /** The synchronous fallback shares the scaler without copying its input. */
     void bind(Display source, BufferedImage external) {
         pixels = source.pixels;
-        imageWidth = source.imageWidth; imageHeight = source.imageHeight;
-        displayPixels = source.displayPixels; tempBuffer = source.tempBuffer;
-        displayImage = source.displayImage; externalFrame = external;
+        imageWidth = source.imageWidth;
+        imageHeight = source.imageHeight;
+        displayPixels = source.displayPixels;
+        tempBuffer = source.tempBuffer;
+        displayImage = source.displayImage;
+        externalFrame = external;
         geometry(source);
     }
 
     private void geometry(Display source) {
-        displayWidth = source.displayWidth; displayHeight = source.displayHeight;
-        scaleWidth = source.scaleWidth; scaleHeight = source.scaleHeight;
+        displayWidth = source.displayWidth;
+        displayHeight = source.displayHeight;
+        scaleWidth = source.scaleWidth;
+        scaleHeight = source.scaleHeight;
         scale = new Dimension(source.scale);
         sourceRect = source.sourceRect == null ? null : new Rectangle(source.sourceRect);
-        useFakeBorder = source.useFakeBorder; useScaledDisplay = source.useScaledDisplay;
-        downscaled = source.downscaled; downscaleFactor = source.downscaleFactor;
-        stretchToScale = source.stretchToScale; borderColor = source.borderColor;
+        useFakeBorder = source.useFakeBorder;
+        useScaledDisplay = source.useScaledDisplay;
+        downscaled = source.downscaled;
+        downscaleFactor = source.downscaleFactor;
+        stretchToScale = source.stretchToScale;
+        borderColor = source.borderColor;
     }
 
     void prepareOutput() {
-        if (displayImage == null || displayImage.getWidth() != displayWidth
+        if (displayImage == null
+                || displayImage.getWidth() != displayWidth
                 || displayImage.getHeight() != displayHeight) {
-            displayImage = new BufferedImage(displayWidth, displayHeight, BufferedImage.TYPE_INT_RGB);
-            displayPixels = ((DataBufferInt)displayImage.getRaster().getDataBuffer()).getData();
+            displayImage =
+                    new BufferedImage(displayWidth, displayHeight, BufferedImage.TYPE_INT_RGB);
+            displayPixels = ((DataBufferInt) displayImage.getRaster().getDataBuffer()).getData();
             tempBuffer = new int[displayPixels.length];
         }
     }
 
     private int[] columns;
     private int columnsX, columnsWidth, columnsDest, columnsLimit;
+
     private void prepareColumns(int x, int width, int dest) {
-        if (columns != null && columnsX == x && columnsWidth == width
-                && columnsDest == dest && columnsLimit == imageWidth) return;
+        if (columns != null
+                && columnsX == x
+                && columnsWidth == width
+                && columnsDest == dest
+                && columnsLimit == imageWidth) return;
         if (columns == null || columns.length != dest) columns = new int[dest];
         for (int i = 0; i < dest; i++) columns[i] = clamp(x + i * width / dest, 0, imageWidth - 1);
-        columnsX = x; columnsWidth = width; columnsDest = dest; columnsLimit = imageWidth;
+        columnsX = x;
+        columnsWidth = width;
+        columnsDest = dest;
+        columnsLimit = imageWidth;
     }
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
     }
+
     protected void renderToDisplayBuffer() {
-        BufferedImage frame=externalFrame;
-        if(frame!=null){
-            Graphics2D g=displayImage.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.drawImage(frame,0,0,displayWidth,displayHeight,null);g.dispose();
+        BufferedImage frame = externalFrame;
+        if (frame != null) {
+            Graphics2D g = displayImage.createGraphics();
+            g.setRenderingHint(
+                    RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(frame, 0, 0, displayWidth, displayHeight, null);
+            g.dispose();
             // Worker images already use displayPixels as their raster.
-            if (((DataBufferInt)displayImage.getRaster().getDataBuffer()).getData() != displayPixels)
-                displayImage.getRGB(0,0,displayWidth,displayHeight,displayPixels,0,displayWidth);
+            if (((DataBufferInt) displayImage.getRaster().getDataBuffer()).getData()
+                    != displayPixels)
+                displayImage.getRGB(
+                        0, 0, displayWidth, displayHeight, displayPixels, 0, displayWidth);
             return;
         }
 
@@ -95,8 +129,8 @@ final class DisplayFrame {
         }
     }
 
-    private int sampleBilinear(int[] srcPixels, int srcWidth, int srcHeight,
-            float srcXf, float srcYf) {
+    private int sampleBilinear(
+            int[] srcPixels, int srcWidth, int srcHeight, float srcXf, float srcYf) {
         int x0 = (int) srcXf;
         int y0 = (int) srcYf;
         int x1 = x0 + 1;
@@ -136,12 +170,21 @@ final class DisplayFrame {
         int c01 = srcPixels[y1 * srcWidth + x0];
         int c11 = srcPixels[y1 * srcWidth + x1];
 
-        int r = (((c00 >> 16) & 0xFF) * w00 + ((c10 >> 16) & 0xFF) * w10
-                + ((c01 >> 16) & 0xFF) * w01 + ((c11 >> 16) & 0xFF) * w11) >> 16;
-        int g = (((c00 >> 8) & 0xFF) * w00 + ((c10 >> 8) & 0xFF) * w10
-                + ((c01 >> 8) & 0xFF) * w01 + ((c11 >> 8) & 0xFF) * w11) >> 16;
-        int b = ((c00 & 0xFF) * w00 + (c10 & 0xFF) * w10
-                + (c01 & 0xFF) * w01 + (c11 & 0xFF) * w11) >> 16;
+        int r =
+                (((c00 >> 16) & 0xFF) * w00
+                                + ((c10 >> 16) & 0xFF) * w10
+                                + ((c01 >> 16) & 0xFF) * w01
+                                + ((c11 >> 16) & 0xFF) * w11)
+                        >> 16;
+        int g =
+                (((c00 >> 8) & 0xFF) * w00
+                                + ((c10 >> 8) & 0xFF) * w10
+                                + ((c01 >> 8) & 0xFF) * w01
+                                + ((c11 >> 8) & 0xFF) * w11)
+                        >> 16;
+        int b =
+                ((c00 & 0xFF) * w00 + (c10 & 0xFF) * w10 + (c01 & 0xFF) * w01 + (c11 & 0xFF) * w11)
+                        >> 16;
 
         if (r > 255) {
             r = 255;
@@ -187,7 +230,8 @@ final class DisplayFrame {
         int offsetY = (displayHeight - destH) / 2;
 
         if (downscaled) {
-            if(exactSamples(srcX,srcY,srcW,srcH,destW,destH,offsetY*displayWidth+offsetX)) return;
+            if (exactSamples(
+                    srcX, srcY, srcW, srcH, destW, destH, offsetY * displayWidth + offsetX)) return;
             float xRatio = (float) srcW / destW;
             float yRatio = (float) srcH / destH;
 
@@ -204,14 +248,14 @@ final class DisplayFrame {
                     if (destX < 0 || destX >= displayWidth) {
                         continue;
                     }
-                    displayPixels[destRowStart + destX]
-                            = sampleBilinear(pixels, imageWidth, imageHeight,
-                                    srcX + dx * xRatio, srcYf);
+                    displayPixels[destRowStart + destX] =
+                            sampleBilinear(
+                                    pixels, imageWidth, imageHeight, srcX + dx * xRatio, srcYf);
                 }
             }
         } else {
             prepareColumns(srcX, srcW, destW);
-            int previousLine=-1;
+            int previousLine = -1;
             for (int dy = 0; dy < destH; dy++) {
                 int destY = offsetY + dy;
                 if (destY < 0 || destY >= displayHeight) {
@@ -220,13 +264,15 @@ final class DisplayFrame {
                 int srcLine = clamp(srcY + (dy * srcH / destH), 0, imageHeight - 1);
                 int destRowStart = destY * displayWidth;
                 int target = destRowStart + offsetX;
-                if(srcLine==previousLine) {
-                    System.arraycopy(displayPixels,target-displayWidth,displayPixels,target,destW);
+                if (srcLine == previousLine) {
+                    System.arraycopy(
+                            displayPixels, target - displayWidth, displayPixels, target, destW);
                     continue;
                 }
-                previousLine=srcLine;
-                if(srcW==destW && srcX>=0 && srcX+srcW<=imageWidth) {
-                    System.arraycopy(pixels,srcLine*imageWidth+srcX,displayPixels,target,destW);
+                previousLine = srcLine;
+                if (srcW == destW && srcX >= 0 && srcX + srcW <= imageWidth) {
+                    System.arraycopy(
+                            pixels, srcLine * imageWidth + srcX, displayPixels, target, destW);
                     continue;
                 }
                 int srcRowStart = imageWidth * srcLine;
@@ -245,15 +291,26 @@ final class DisplayFrame {
 
     // A doubled raster may have been reduced to its original resolution.
     // At integer sample positions the bilinear filter only forces opaque alpha.
-    private boolean exactSamples(int x,int y,int w,int h,int dw,int dh,int dst) {
-        if (dw<=0 || dh<=0 || w%dw!=0 || h%dh!=0 || x<0 || y<0
-                || w<=0 || h<=0 || x+w>imageWidth || y+h>imageHeight) return false;
-        int step=w/dw, stride=(h/dh)*imageWidth;
-        for(int row=0,src=y*imageWidth+x;row<dh;row++,src+=stride,dst+=displayWidth) {
-            if(step==1) {
-                for(int i=0;i<dw;i++) displayPixels[dst+i]=pixels[src+i]|0xff000000;
+    private boolean exactSamples(int x, int y, int w, int h, int dw, int dh, int dst) {
+        if (dw <= 0
+                || dh <= 0
+                || w % dw != 0
+                || h % dh != 0
+                || x < 0
+                || y < 0
+                || w <= 0
+                || h <= 0
+                || x + w > imageWidth
+                || y + h > imageHeight) return false;
+        int step = w / dw, stride = (h / dh) * imageWidth;
+        for (int row = 0, src = y * imageWidth + x;
+                row < dh;
+                row++, src += stride, dst += displayWidth) {
+            if (step == 1) {
+                for (int i = 0; i < dw; i++) displayPixels[dst + i] = pixels[src + i] | 0xff000000;
             } else {
-                for(int i=0;i<dw;i++) displayPixels[dst+i]=pixels[src+i*step]|0xff000000;
+                for (int i = 0; i < dw; i++)
+                    displayPixels[dst + i] = pixels[src + i * step] | 0xff000000;
             }
         }
         return true;
@@ -276,23 +333,31 @@ final class DisplayFrame {
         int destH = displayHeight;
 
         if (downscaled) {
-            if(exactSamples(srcX,srcY,srcW,srcH,destW,destH,0)) return;
+            if (exactSamples(srcX, srcY, srcW, srcH, destW, destH, 0)) return;
             float xRatio = (float) srcW / destW;
             float yRatio = (float) srcH / destH;
             for (int dy = 0; dy < destH; dy++) {
                 float srcYf = srcY + dy * yRatio;
                 int destRowStart = dy * displayWidth;
                 for (int dx = 0; dx < destW; dx++) {
-                    displayPixels[destRowStart + dx]
-                            = sampleBilinear(pixels, imageWidth, imageHeight,
-                                    srcX + dx * xRatio, srcYf);
+                    displayPixels[destRowStart + dx] =
+                            sampleBilinear(
+                                    pixels, imageWidth, imageHeight, srcX + dx * xRatio, srcYf);
                 }
             }
         } else {
-            if (srcW == destW && srcH == destH && srcX >= 0 && srcY >= 0
-                    && srcX + srcW <= imageWidth && srcY + srcH <= imageHeight) {
+            if (srcW == destW
+                    && srcH == destH
+                    && srcX >= 0
+                    && srcY >= 0
+                    && srcX + srcW <= imageWidth
+                    && srcY + srcH <= imageHeight) {
                 if (srcX == 0 && srcY == 0 && srcW == imageWidth && destW == displayWidth) {
-                    System.arraycopy(pixels, 0, displayPixels, 0,
+                    System.arraycopy(
+                            pixels,
+                            0,
+                            displayPixels,
+                            0,
                             Math.min(displayPixels.length, pixels.length));
                 } else {
                     int srcOff = srcY * imageWidth + srcX;
@@ -307,18 +372,20 @@ final class DisplayFrame {
             }
 
             prepareColumns(srcX, srcW, destW);
-            int previousLine=-1;
+            int previousLine = -1;
             for (int dy = 0; dy < destH; dy++) {
                 int srcLine = clamp(srcY + (dy * srcH / destH), 0, imageHeight - 1);
                 int destRowStart = dy * displayWidth;
                 int target = destRowStart;
-                if(srcLine==previousLine) {
-                    System.arraycopy(displayPixels,target-displayWidth,displayPixels,target,destW);
+                if (srcLine == previousLine) {
+                    System.arraycopy(
+                            displayPixels, target - displayWidth, displayPixels, target, destW);
                     continue;
                 }
-                previousLine=srcLine;
-                if(srcW==destW && srcX>=0 && srcX+srcW<=imageWidth) {
-                    System.arraycopy(pixels,srcLine*imageWidth+srcX,displayPixels,target,destW);
+                previousLine = srcLine;
+                if (srcW == destW && srcX >= 0 && srcX + srcW <= imageWidth) {
+                    System.arraycopy(
+                            pixels, srcLine * imageWidth + srcX, displayPixels, target, destW);
                     continue;
                 }
                 int srcRowStart = imageWidth * srcLine;
@@ -329,5 +396,4 @@ final class DisplayFrame {
             }
         }
     }
-
 }

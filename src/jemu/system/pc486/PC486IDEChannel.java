@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      One ATA/ATAPI channel with independent master and slave devices.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.io.File;
@@ -8,15 +18,13 @@ import jemu.core.device.storage.floppy.Drive;
 /**
  * One ATA/ATAPI channel with independent master and slave devices.
  *
- * Each slot can hold either a PC486IDE (ATA hard disk) or a PC486CDRom
- * (ATAPI CD-ROM). The channel forwards port I/O to the currently selected
- * device. A slot's device type is determined by what is attached to it.
+ * <p>Each slot can hold either a PC486IDE (ATA hard disk) or a PC486CDRom (ATAPI CD-ROM). The
+ * channel forwards port I/O to the currently selected device. A slot's device type is determined by
+ * what is attached to it.
  *
- * ATAPI-Erkennung:
- *   Wenn ein CD-ROM angeschlossen ist, liefert der Slot bei IDENTIFY DEVICE
- *   (0xEC) ABRT + die ATAPI-Signatur (Cyl = 0xEB14). Treiber wie OAKCDROM.SYS
- *   und Linux erkennen das und senden dann IDENTIFY PACKET DEVICE (0xA1) und
- *   PACKET (0xA0) Befehle.
+ * <p>ATAPI-Erkennung: Wenn ein CD-ROM angeschlossen ist, liefert der Slot bei IDENTIFY DEVICE
+ * (0xEC) ABRT + die ATAPI-Signatur (Cyl = 0xEB14). Treiber wie OAKCDROM.SYS und Linux erkennen das
+ * und senden dann IDENTIFY PACKET DEVICE (0xA1) und PACKET (0xA0) Befehle.
  */
 final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDRom.IRQSink {
 
@@ -59,10 +67,7 @@ final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDR
 
     // ── Slot Configuration ──────────────────────────────────────────────
 
-    /**
-     * Konfiguriert einen Slot als ATAPI CD-ROM.
-     * Muss vor dem ersten Zugriff aufgerufen werden.
-     */
+    /** Konfiguriert einen Slot als ATAPI CD-ROM. Muss vor dem ersten Zugriff aufgerufen werden. */
     void configureCdrom(int slot) {
         slot &= 1;
         if (!isCdrom[slot]) {
@@ -75,9 +80,7 @@ final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDR
         }
     }
 
-    /**
-     * Konfiguriert einen Slot als ATA Hard Disk (Standard).
-     */
+    /** Konfiguriert einen Slot als ATA Hard Disk (Standard). */
     void configureHdd(int slot) {
         slot &= 1;
         if (isCdrom[slot]) {
@@ -117,8 +120,7 @@ final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDR
     }
 
     private void attachCmos(int slot) {
-        if (cmos == null || cmosDriveBase < 0 || isCdrom[slot]
-                || ideDevices[slot] == null) {
+        if (cmos == null || cmosDriveBase < 0 || isCdrom[slot] || ideDevices[slot] == null) {
             return;
         }
         int drive = cmosDriveBase + slot;
@@ -223,30 +225,31 @@ final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDR
         return !isCdrom[slot] && ideDevices[slot] != null && ideDevices[slot].hasImage();
     }
 
-    boolean readHardDiskSectors(int slot, long lba, int count,
-            byte[] destination, int destinationOffset) {
+    boolean readHardDiskSectors(
+            int slot, long lba, int count, byte[] destination, int destinationOffset) {
         slot &= 1;
-        return !isCdrom[slot] && ideDevices[slot] != null
+        return !isCdrom[slot]
+                && ideDevices[slot] != null
                 && ideDevices[slot].readSectorsRaw(lba, count, destination, destinationOffset);
     }
 
-    boolean writeHardDiskSectors(int slot, long lba, int count,
-            byte[] source, int sourceOffset) {
+    boolean writeHardDiskSectors(int slot, long lba, int count, byte[] source, int sourceOffset) {
         slot &= 1;
-        return !isCdrom[slot] && ideDevices[slot] != null
+        return !isCdrom[slot]
+                && ideDevices[slot] != null
                 && ideDevices[slot].writeSectorsRaw(lba, count, source, sourceOffset);
     }
 
     int getHardDiskSectorCount(int slot) {
         slot &= 1;
         return !isCdrom[slot] && ideDevices[slot] != null
-                ? ideDevices[slot].getTotalLbaSectors() : 0;
+                ? ideDevices[slot].getTotalLbaSectors()
+                : 0;
     }
 
     boolean getHardDiskGeometry(int slot, int[] values) {
         slot &= 1;
-        if (isCdrom[slot] || ideDevices[slot] == null
-                || !ideDevices[slot].hasImage()) {
+        if (isCdrom[slot] || ideDevices[slot] == null || !ideDevices[slot].hasImage()) {
             return false;
         }
         ideDevices[slot].getInt13Geometry(values);
@@ -450,7 +453,9 @@ final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDR
 
     private int selectedReadPort(int canonical) {
         if (isCdrom[selected]) {
-            return cdromDevices[selected] != null ? cdromDevices[selected].readPort(canonical) : 0xFF;
+            return cdromDevices[selected] != null
+                    ? cdromDevices[selected].readPort(canonical)
+                    : 0xFF;
         }
         return ideDevices[selected] != null ? ideDevices[selected].readPort(canonical) : 0xFF;
     }
@@ -465,14 +470,17 @@ final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDR
 
     private int selectedReadPortWord(int canonical) {
         if (isCdrom[selected]) {
-            return cdromDevices[selected] != null ? cdromDevices[selected].readPortWord(canonical) : 0xFFFF;
+            return cdromDevices[selected] != null
+                    ? cdromDevices[selected].readPortWord(canonical)
+                    : 0xFFFF;
         }
         return ideDevices[selected] != null ? ideDevices[selected].readPortWord(canonical) : 0xFFFF;
     }
 
     private void selectedWritePortWord(int canonical, int value) {
         if (isCdrom[selected]) {
-            if (cdromDevices[selected] != null) cdromDevices[selected].writePortWord(canonical, value);
+            if (cdromDevices[selected] != null)
+                cdromDevices[selected].writePortWord(canonical, value);
         } else {
             if (ideDevices[selected] != null) ideDevices[selected].writePortWord(canonical, value);
         }
@@ -480,14 +488,19 @@ final class PC486IDEChannel extends Device implements PC486IDE.IRQSink, PC486CDR
 
     private int selectedReadPortDword(int canonical) {
         if (isCdrom[selected]) {
-            return cdromDevices[selected] != null ? cdromDevices[selected].readPortDword(canonical) : 0xFFFFFFFF;
+            return cdromDevices[selected] != null
+                    ? cdromDevices[selected].readPortDword(canonical)
+                    : 0xFFFFFFFF;
         }
-        return ideDevices[selected] != null ? ideDevices[selected].readPortDword(canonical) : 0xFFFFFFFF;
+        return ideDevices[selected] != null
+                ? ideDevices[selected].readPortDword(canonical)
+                : 0xFFFFFFFF;
     }
 
     private void selectedWritePortDword(int canonical, int value) {
         if (isCdrom[selected]) {
-            if (cdromDevices[selected] != null) cdromDevices[selected].writePortDword(canonical, value);
+            if (cdromDevices[selected] != null)
+                cdromDevices[selected].writePortDword(canonical, value);
         } else {
             if (ideDevices[selected] != null) ideDevices[selected].writePortDword(canonical, value);
         }

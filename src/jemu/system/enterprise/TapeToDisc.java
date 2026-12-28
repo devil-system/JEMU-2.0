@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Tape To Disc hardware component for Enterprise.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import java.io.ByteArrayOutputStream;
@@ -9,17 +19,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Copies files from an Enterprise EXOS cassette recording (WAV) to a disk:
- * decodes the tape stream exactly like the reference tape converter
- * (ep128emu tapeutil/tapeio.cpp: LSB-first bits, period 8 = 1, period 12 = 0,
- * period 16 sync, 0x00 0x6A markers, CRC-16 blocks) and writes the extracted
- * files either into a directory or into a fresh 720 KiB FAT12/EXDOS .dsk via
- * {@link EnterpriseVirtualDisk}.
+ * Copies files from an Enterprise EXOS cassette recording (WAV) to a disk: decodes the tape stream
+ * exactly like the reference tape converter (ep128emu tapeutil/tapeio.cpp: LSB-first bits, period 8
+ * = 1, period 12 = 0, period 16 sync, 0x00 0x6A markers, CRC-16 blocks) and writes the extracted
+ * files either into a directory or into a fresh 720 KiB FAT12/EXDOS .dsk via {@link
+ * EnterpriseVirtualDisk}.
  *
- * Usage:
- *   TapeToDisc list &lt;file.wav&gt;
- *   TapeToDisc &lt;file.wav&gt; &lt;out.dsk&gt;
- *   TapeToDisc &lt;file.wav&gt; &lt;outdir&gt;
+ * <p>Usage: TapeToDisc list &lt;file.wav&gt; TapeToDisc &lt;file.wav&gt; &lt;out.dsk&gt; TapeToDisc
+ * &lt;file.wav&gt; &lt;outdir&gt;
  */
 public class TapeToDisc {
 
@@ -35,8 +42,14 @@ public class TapeToDisc {
     }
 
     static byte[] wavToSignal(byte[] wav) throws IOException {
-        if (wav.length < 12 || wav[0] != 'R' || wav[1] != 'I' || wav[2] != 'F'
-                || wav[8] != 'W' || wav[9] != 'A' || wav[10] != 'V' || wav[11] != 'E') {
+        if (wav.length < 12
+                || wav[0] != 'R'
+                || wav[1] != 'I'
+                || wav[2] != 'F'
+                || wav[8] != 'W'
+                || wav[9] != 'A'
+                || wav[10] != 'V'
+                || wav[11] != 'E') {
             throw new IOException("Not a RIFF/WAV file");
         }
         int p = 12;
@@ -45,8 +58,11 @@ public class TapeToDisc {
         byte[] data = null;
         while (p + 8 <= wav.length) {
             String id = new String(wav, p, 4, java.nio.charset.StandardCharsets.US_ASCII);
-            int size = (wav[p + 4] & 0xff) | (wav[p + 5] & 0xff) << 8
-                    | (wav[p + 6] & 0xff) << 16 | (wav[p + 7] & 0xff) << 24;
+            int size =
+                    (wav[p + 4] & 0xff)
+                            | (wav[p + 5] & 0xff) << 8
+                            | (wav[p + 6] & 0xff) << 16
+                            | (wav[p + 7] & 0xff) << 24;
             p += 8;
             if (id.equals("fmt ")) {
                 channels = (wav[p + 2] & 0xff) | (wav[p + 3] & 0xff) << 8;
@@ -63,8 +79,8 @@ public class TapeToDisc {
         int frames = data.length / frameSize;
         byte[] out = new byte[frames];
         /* Schmitt trigger: tape gaps on real recordings carry low-level
-           noise around zero; without hysteresis the half-period measurement
-           collapses on it.  Clean square-wave signals are unaffected. */
+        noise around zero; without hysteresis the half-period measurement
+        collapses on it.  Clean square-wave signals are unaffected. */
         int state = 0;
         for (int i = 0; i < frames; i++) {
             int v;
@@ -156,13 +172,15 @@ public class TapeToDisc {
                 retval >>= 1;
                 if (t < 1.05 || t > 1.6) {
                     err = true;
-                    if (Boolean.getBoolean("t2d.debug")) System.out.printf("bit0 t=%.3f n=%d pl=%.2f%n", t, n, periodLength);
+                    if (Boolean.getBoolean("t2d.debug"))
+                        System.out.printf("bit0 t=%.3f n=%d pl=%.2f%n", t, n, periodLength);
                 }
             } else {
                 retval = (retval >> 1) | 0x80;
                 if (t < 0.6 || t > 0.95) {
                     err = true;
-                    if (Boolean.getBoolean("t2d.debug")) System.out.printf("bit1 t=%.3f n=%d pl=%.2f%n", t, n, periodLength);
+                    if (Boolean.getBoolean("t2d.debug"))
+                        System.out.printf("bit1 t=%.3f n=%d pl=%.2f%n", t, n, periodLength);
                 }
             }
             crcValue ^= (retval & 0x80) << 8;
@@ -209,7 +227,7 @@ public class TapeToDisc {
             return -1;
         }
         if (c > 255) {
-            return 2;               /* CRC not present / not readable */
+            return 2; /* CRC not present / not readable */
         }
         int stored = c;
         c = readByte();
@@ -270,7 +288,8 @@ public class TapeToDisc {
             if (n < 0) {
                 break;
             }
-            if (n == 255) {                     /* header chunk */
+            if (n == 255) {
+                /* header chunk */
                 ByteArrayOutputStream hb = new ByteArrayOutputStream();
                 int rv = readBlock(hb);
                 byte[] h = hb.toByteArray();
@@ -287,7 +306,8 @@ public class TapeToDisc {
                 current.crcErrors = rv == 1;
                 files.add(current);
                 if (dbg) System.out.printf("  header rv=%d len=%d%n", rv, h.length);
-            } else if (n <= 16 && current != null) {  /* data chunk */
+            } else if (n <= 16 && current != null) {
+                /* data chunk */
                 for (int b = 0; b < n; b++) {
                     ByteArrayOutputStream bb = new ByteArrayOutputStream();
                     int rv = readBlock(bb);
@@ -314,7 +334,10 @@ public class TapeToDisc {
         if (args.length == 2 && args[0].equalsIgnoreCase("list")) {
             TapeToDisc t = new TapeToDisc(wavToSignal(Files.readAllBytes(Paths.get(args[1]))));
             for (TapeFileData f : t.decodeAll()) {
-                System.out.printf("%-28s %7d bytes%s%s%n", f.name, f.data.size(),
+                System.out.printf(
+                        "%-28s %7d bytes%s%s%n",
+                        f.name,
+                        f.data.size(),
                         f.headerOk ? "" : " [header bad]",
                         f.crcErrors ? " [CRC errors]" : "");
             }
@@ -332,8 +355,9 @@ public class TapeToDisc {
         }
         List<EnterpriseVirtualDisk.HostFile> host = new ArrayList<>();
         for (TapeFileData f : files) {
-            System.out.printf("tape file: %-28s %7d bytes%s%n", f.name, f.data.size(),
-                    f.crcErrors ? " [CRC errors]" : "");
+            System.out.printf(
+                    "tape file: %-28s %7d bytes%s%n",
+                    f.name, f.data.size(), f.crcErrors ? " [CRC errors]" : "");
             host.add(new EnterpriseVirtualDisk.HostFile(f.name, f.data.toByteArray()));
         }
         Path out = Paths.get(args[1]);
@@ -341,8 +365,16 @@ public class TapeToDisc {
         if (name.toLowerCase().endsWith(".dsk") || name.toLowerCase().endsWith(".img")) {
             byte[] disk = EnterpriseVirtualDisk.build(host);
             Files.write(out, disk);
-            System.out.println("wrote " + out + " (" + disk.length + " bytes, "
-                    + host.size() + " file" + (host.size() == 1 ? "" : "s") + ")");
+            System.out.println(
+                    "wrote "
+                            + out
+                            + " ("
+                            + disk.length
+                            + " bytes, "
+                            + host.size()
+                            + " file"
+                            + (host.size() == 1 ? "" : "s")
+                            + ")");
         } else {
             Files.createDirectories(out);
             for (TapeFileData f : files) {

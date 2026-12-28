@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Maps keyboard events to emulated key states for Commodore PET.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pet;
 
 import java.awt.event.*;
@@ -6,11 +16,10 @@ import jemu.core.device.keyboard.*;
 /**
  * PET 2001 Keyboard Handler - Graphics Keyboard Layout
  *
- * Two modes: - COMFORT MODE (default): Symbols like !"#$ work as expected from
- * PC keyboard - AUTHENTIC MODE: Original PET behavior where SHIFT produces
- * graphics characters
+ * <p>Two modes: - COMFORT MODE (default): Symbols like !"#$ work as expected from PC keyboard -
+ * AUTHENTIC MODE: Original PET behavior where SHIFT produces graphics characters
  *
- * Toggle with F12
+ * <p>Toggle with F12
  */
 public class PETKeyboard extends MatrixKeyboard {
 
@@ -174,9 +183,13 @@ public class PETKeyboard extends MatrixKeyboard {
     @Override
     public void keyPressed(int keyCode, int keyLocation) {
         if (DEBUG) {
-            System.out.println("keyPressed: code=" + keyCode
-                    + " shift=" + (leftShiftPressed || rightShiftPressed)
-                    + " mode=" + mode);
+            System.out.println(
+                    "keyPressed: code="
+                            + keyCode
+                            + " shift="
+                            + (leftShiftPressed || rightShiftPressed)
+                            + " mode="
+                            + mode);
         }
 
         // F12 toggles keyboard mode
@@ -218,7 +231,8 @@ public class PETKeyboard extends MatrixKeyboard {
         }
 
         // Handle numbers with Comfort Mode logic
-        if (keyCode >= KeyEvent.VK_0 && keyCode <= KeyEvent.VK_9
+        if (keyCode >= KeyEvent.VK_0
+                && keyCode <= KeyEvent.VK_9
                 && keyLocation != KeyEvent.KEY_LOCATION_NUMPAD) {
 
             boolean shiftHeld = leftShiftPressed || rightShiftPressed;
@@ -291,7 +305,8 @@ public class PETKeyboard extends MatrixKeyboard {
         }
 
         // Handle numbers
-        if (keyCode >= KeyEvent.VK_0 && keyCode <= KeyEvent.VK_9
+        if (keyCode >= KeyEvent.VK_0
+                && keyCode <= KeyEvent.VK_9
                 && keyLocation != KeyEvent.KEY_LOCATION_NUMPAD) {
 
             int[] pos = getNumberPosition(keyCode - KeyEvent.VK_0);
@@ -318,9 +333,7 @@ public class PETKeyboard extends MatrixKeyboard {
         releaseForceShift();
     }
 
-    /**
-     * Handle typed character for direct symbol input
-     */
+    /** Handle typed character for direct symbol input */
     public void keyTyped(char c) {
         if (DEBUG) {
             System.out.println("keyTyped: '" + c + "' (" + (int) c + ")");
@@ -338,7 +351,7 @@ public class PETKeyboard extends MatrixKeyboard {
         int row = -1, col = -1;
         needsSuppressShift = false;
         switch (c) {
-            // Shifted number symbols (PC keyboard)
+                // Shifted number symbols (PC keyboard)
             case '!':
                 row = 0;
                 col = 0;
@@ -385,7 +398,7 @@ public class PETKeyboard extends MatrixKeyboard {
                 needsSuppressShift = true;
                 break;
 
-            // Math operators
+                // Math operators
             case '*':
                 row = 5;
                 col = 7;
@@ -407,7 +420,7 @@ public class PETKeyboard extends MatrixKeyboard {
                 col = 7;
                 break;
 
-            // Punctuation
+                // Punctuation
             case '.':
                 row = 9;
                 col = 6;
@@ -429,7 +442,7 @@ public class PETKeyboard extends MatrixKeyboard {
                 col = 4;
                 break;
 
-            // Brackets and special
+                // Brackets and special
             case '@':
                 row = 8;
                 col = 1;
@@ -461,49 +474,49 @@ public class PETKeyboard extends MatrixKeyboard {
             case '_':
                 row = 0;
                 col = 5;
-                break;  // Left arrow on PET
+                break; // Left arrow on PET
 
-            // German keyboard support
+                // German keyboard support
             case 'ä':
             case 'Ä':
                 row = 9;
                 col = 1;
-                break;  // -> [
+                break; // -> [
             case 'ö':
             case 'Ö':
                 row = 6;
                 col = 4;
-                break;  // -> ;
+                break; // -> ;
             case 'ü':
             case 'Ü':
                 row = 8;
                 col = 2;
-                break;  // -> ]
+                break; // -> ]
             case 'ß':
                 row = 7;
                 col = 4;
-                break;  // -> ?
+                break; // -> ?
             case '§':
                 row = 0;
                 col = 1;
-                break;  // -> #
+                break; // -> #
             case '´':
             case '`':
                 row = 1;
                 col = 2;
-                break;  // -> '
+                break; // -> '
             case '°':
                 row = 2;
                 col = 5;
-                break;  // -> ^
+                break; // -> ^
             case '€':
                 row = 1;
                 col = 1;
-                break;  // -> $
+                break; // -> $
             case 'µ':
                 row = 5;
                 col = 7;
-                break;  // -> *
+                break; // -> *
 
             default:
                 return;
@@ -517,16 +530,18 @@ public class PETKeyboard extends MatrixKeyboard {
             final int r = row, c2 = col;
             pressKey(r, c2);
 
-            new Thread(() -> {
-                try {
-                    Thread.sleep(30);
-                } catch (InterruptedException ignored) {
-                }
-                releaseKey(r, c2);
-                if (needsSuppressShift) {
-                    restoreShift();
-                }
-            }).start();
+            new Thread(
+                            () -> {
+                                try {
+                                    Thread.sleep(30);
+                                } catch (InterruptedException ignored) {
+                                }
+                                releaseKey(r, c2);
+                                if (needsSuppressShift) {
+                                    restoreShift();
+                                }
+                            })
+                    .start();
         }
     }
 
@@ -629,117 +644,117 @@ public class PETKeyboard extends MatrixKeyboard {
         boolean shiftHeld = leftShiftPressed || rightShiftPressed;
 
         switch (keyCode) {
-            // Period / >
+                // Period / >
             case KeyEvent.VK_PERIOD:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 8;
-                    col = 4;  // >
+                    col = 4; // >
                 } else {
                     row = 9;
-                    col = 6;  // .
+                    col = 6; // .
                 }
                 break;
 
-            // Comma / <
+                // Comma / <
             case KeyEvent.VK_COMMA:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 9;
-                    col = 3;  // <
+                    col = 3; // <
                 } else {
                     row = 7;
-                    col = 3;  // ,
+                    col = 3; // ,
                 }
                 break;
 
-            // Semicolon / Colon
+                // Semicolon / Colon
             case KeyEvent.VK_SEMICOLON:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 5;
-                    col = 4;  // :
+                    col = 4; // :
                 } else {
                     row = 6;
-                    col = 4;  // ;
+                    col = 4; // ;
                 }
                 break;
 
-            // Slash / ?
+                // Slash / ?
             case KeyEvent.VK_SLASH:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 7;
-                    col = 4;  // ?
+                    col = 4; // ?
                 } else {
                     row = 3;
-                    col = 7;  // /
+                    col = 7; // /
                 }
                 break;
 
-            // Quote / "
+                // Quote / "
             case KeyEvent.VK_QUOTE:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 1;
-                    col = 0;  // "
+                    col = 0; // "
                 } else {
                     row = 1;
-                    col = 2;  // '
+                    col = 2; // '
                 }
                 break;
 
-            // Minus / Underscore
+                // Minus / Underscore
             case KeyEvent.VK_MINUS:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 0;
-                    col = 5;  // _ (left arrow)
+                    col = 5; // _ (left arrow)
                 } else {
                     row = 8;
-                    col = 7;  // -
+                    col = 7; // -
                 }
                 break;
 
-            // Equals / Plus
+                // Equals / Plus
             case KeyEvent.VK_EQUALS:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 7;
-                    col = 7;  // +
+                    col = 7; // +
                 } else {
                     row = 9;
-                    col = 7;  // =
+                    col = 7; // =
                 }
                 break;
 
-            // Backslash
+                // Backslash
             case KeyEvent.VK_BACK_SLASH:
                 row = 1;
                 col = 3;
                 break;
 
-            // Open bracket [
+                // Open bracket [
             case KeyEvent.VK_OPEN_BRACKET:
                 row = 9;
                 col = 1;
                 break;
 
-            // Close bracket ]
+                // Close bracket ]
             case KeyEvent.VK_CLOSE_BRACKET:
                 row = 8;
                 col = 2;
                 break;
 
-            // Backquote/Tilde `
+                // Backquote/Tilde `
             case KeyEvent.VK_BACK_QUOTE:
                 if (mode == KeyboardMode.COMFORT && shiftHeld) {
                     suppressShift();
                     row = 2;
-                    col = 5;  // ^ (up arrow)
+                    col = 5; // ^ (up arrow)
                 } else {
                     row = 1;
-                    col = 2;  // '
+                    col = 2; // '
                 }
                 break;
 
@@ -764,57 +779,57 @@ public class PETKeyboard extends MatrixKeyboard {
     private int[] getLetterPosition(int keyCode) {
         switch (keyCode) {
             case KeyEvent.VK_A:
-                return new int[]{4, 0};
+                return new int[] {4, 0};
             case KeyEvent.VK_B:
-                return new int[]{6, 2};
+                return new int[] {6, 2};
             case KeyEvent.VK_C:
-                return new int[]{6, 1};
+                return new int[] {6, 1};
             case KeyEvent.VK_D:
-                return new int[]{4, 1};
+                return new int[] {4, 1};
             case KeyEvent.VK_E:
-                return new int[]{2, 1};
+                return new int[] {2, 1};
             case KeyEvent.VK_F:
-                return new int[]{5, 1};
+                return new int[] {5, 1};
             case KeyEvent.VK_G:
-                return new int[]{4, 2};
+                return new int[] {4, 2};
             case KeyEvent.VK_H:
-                return new int[]{5, 2};
+                return new int[] {5, 2};
             case KeyEvent.VK_I:
-                return new int[]{3, 3};
+                return new int[] {3, 3};
             case KeyEvent.VK_J:
-                return new int[]{4, 3};
+                return new int[] {4, 3};
             case KeyEvent.VK_K:
-                return new int[]{5, 3};
+                return new int[] {5, 3};
             case KeyEvent.VK_L:
-                return new int[]{4, 4};
+                return new int[] {4, 4};
             case KeyEvent.VK_M:
-                return new int[]{6, 3};
+                return new int[] {6, 3};
             case KeyEvent.VK_N:
-                return new int[]{7, 2};
+                return new int[] {7, 2};
             case KeyEvent.VK_O:
-                return new int[]{2, 4};
+                return new int[] {2, 4};
             case KeyEvent.VK_P:
-                return new int[]{3, 4};
+                return new int[] {3, 4};
             case KeyEvent.VK_Q:
-                return new int[]{2, 0};
+                return new int[] {2, 0};
             case KeyEvent.VK_R:
-                return new int[]{3, 1};
+                return new int[] {3, 1};
             case KeyEvent.VK_S:
-                return new int[]{5, 0};
+                return new int[] {5, 0};
             case KeyEvent.VK_T:
-                return new int[]{2, 2};
+                return new int[] {2, 2};
             case KeyEvent.VK_U:
-                return new int[]{2, 3};
+                return new int[] {2, 3};
             case KeyEvent.VK_V:
-                return new int[]{7, 1};
+                return new int[] {7, 1};
             case KeyEvent.VK_W:
-                return new int[]{3, 0};
+                return new int[] {3, 0};
             case KeyEvent.VK_X:
-                return new int[]{7, 0};
+                return new int[] {7, 0};
             case KeyEvent.VK_Y:
-                return new int[]{3, 2};
+                return new int[] {3, 2};
             case KeyEvent.VK_Z:
-                return new int[]{6, 0};
+                return new int[] {6, 0};
         }
         return null;
     }
@@ -822,25 +837,25 @@ public class PETKeyboard extends MatrixKeyboard {
     private int[] getNumberPosition(int num) {
         switch (num) {
             case 0:
-                return new int[]{8, 6};
+                return new int[] {8, 6};
             case 1:
-                return new int[]{6, 6};
+                return new int[] {6, 6};
             case 2:
-                return new int[]{7, 6};
+                return new int[] {7, 6};
             case 3:
-                return new int[]{6, 7};
+                return new int[] {6, 7};
             case 4:
-                return new int[]{4, 6};
+                return new int[] {4, 6};
             case 5:
-                return new int[]{5, 6};
+                return new int[] {5, 6};
             case 6:
-                return new int[]{4, 7};
+                return new int[] {4, 7};
             case 7:
-                return new int[]{2, 6};
+                return new int[] {2, 6};
             case 8:
-                return new int[]{3, 6};
+                return new int[] {3, 6};
             case 9:
-                return new int[]{2, 7};
+                return new int[] {2, 7};
         }
         return null;
     }
@@ -848,25 +863,25 @@ public class PETKeyboard extends MatrixKeyboard {
     private int[] getShiftedNumberSymbol(int num) {
         switch (num) {
             case 1:
-                return new int[]{0, 0};  // !
+                return new int[] {0, 0}; // !
             case 2:
-                return new int[]{1, 0};  // "
+                return new int[] {1, 0}; // "
             case 3:
-                return new int[]{0, 1};  // #
+                return new int[] {0, 1}; // #
             case 4:
-                return new int[]{1, 1};  // $
+                return new int[] {1, 1}; // $
             case 5:
-                return new int[]{0, 2};  // %
+                return new int[] {0, 2}; // %
             case 6:
-                return new int[]{0, 3};  // &
+                return new int[] {0, 3}; // &
             case 7:
-                return new int[]{1, 2};  // '
+                return new int[] {1, 2}; // '
             case 8:
-                return new int[]{0, 4};  // (
+                return new int[] {0, 4}; // (
             case 9:
-                return new int[]{1, 4};  // )
+                return new int[] {1, 4}; // )
             case 0:
-                return new int[]{9, 7};  // = (for Shift+0)
+                return new int[] {9, 7}; // = (for Shift+0)
         }
         return null;
     }
@@ -1114,7 +1129,9 @@ public class PETKeyboard extends MatrixKeyboard {
         sb.append("Matrix:\n");
         for (int i = 0; i < 10; i++) {
             sb.append("  Row ").append(i).append(": ");
-            sb.append(String.format("%8s", Integer.toBinaryString(keyrows[i] & 0xFF)).replace(' ', '0'));
+            sb.append(
+                    String.format("%8s", Integer.toBinaryString(keyrows[i] & 0xFF))
+                            .replace(' ', '0'));
             sb.append("\n");
         }
         return sb.toString();

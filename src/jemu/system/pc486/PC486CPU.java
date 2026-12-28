@@ -1,19 +1,28 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Connects the x86 interpreter to PC BIOS, hardware services and diagnostic hooks.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import jemu.core.cpu.I486;
 
 class PC486CPU extends I486 {
-    private static final boolean TRACE_INT10 =
-            Boolean.getBoolean("jemu.pc486.traceInt10");
-    private static final boolean TRACE_INT13 =
-            Boolean.getBoolean("jemu.pc486.int13.trace");
+    private static final boolean TRACE_INT10 = Boolean.getBoolean("jemu.pc486.traceInt10");
+    private static final boolean TRACE_INT13 = Boolean.getBoolean("jemu.pc486.int13.trace");
     private static final boolean INTERCEPT_HARD_DISK_INT13 =
-            Boolean.parseBoolean(System.getProperty(
-                    "jemu.pc486.int13.interceptHardDisk", "true"));
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.int13.interceptHardDisk", "true"));
     private static final int TRACE_INT13_LIMIT =
             Integer.getInteger("jemu.pc486.int13.traceLimit", 400);
     private static final int[] VBE_MODES = {
-        0x100, 0x101, 0x102, 0x103, 0x104, 0x105, 0x106, 0x107, 0x10D, 0x10E, 0x10F, 0x110, 0x111, 0x112, 0x113, 0x114, 0x115, 0x116, 0x117, 0x118, 0x119, 0x11A, 0x11B, 0x11C, 0x11D, 0x11E, 0x140, 0x142, 0x144, 0x146, 0x148
+        0x100, 0x101, 0x102, 0x103, 0x104, 0x105, 0x106, 0x107, 0x10D, 0x10E, 0x10F, 0x110, 0x111,
+        0x112, 0x113, 0x114, 0x115, 0x116, 0x117, 0x118, 0x119, 0x11A, 0x11B, 0x11C, 0x11D, 0x11E,
+        0x140, 0x142, 0x144, 0x146, 0x148
     };
     private int vbeBiosRomEntry = -1;
     private final int[] vbeWindowBank = new int[2];
@@ -22,52 +31,72 @@ class PC486CPU extends I486 {
     private int hardDiskBiosIret = -1;
     private long hardDiskBiosEntryBytes;
 
-    protected boolean interceptHardDiskRomChains() { return false; }
+    protected boolean interceptHardDiskRomChains() {
+        return false;
+    }
 
-    /** Keep the existing host INT13 geometry on ROM far-call chains too.
-     * Windows VMM invokes the original handler in VM86, bypassing INT opcodes.
-     * Return through a real IRET byte so VMM still emulates IF/IOPL normally. */
-    @Override protected void executeInstruction() {
-        if (INTERCEPT_HARD_DISK_INT13 && interceptHardDiskRomChains() && completeHardDiskBiosEntry()) return;
+    /**
+     * Keep the existing host INT13 geometry on ROM far-call chains too. Windows VMM invokes the
+     * original handler in VM86, bypassing INT opcodes. Return through a real IRET byte so VMM still
+     * emulates IF/IOPL normally.
+     */
+    @Override
+    protected void executeInstruction() {
+        if (INTERCEPT_HARD_DISK_INT13
+                && interceptHardDiskRomChains()
+                && completeHardDiskBiosEntry()) return;
         super.executeInstruction();
     }
 
     private void learnHardDiskBiosEntry() {
         if (inProtectedMode) return; // learn only while the real BIOS owns IVT
         int segment = readRealWord(0x4e), offset = readRealWord(0x4c);
-        if (segment != 0xf000 || offset == hardDiskBiosRomEntry) return; // never intercept a resident driver's entry
+        if (segment != 0xf000 || offset == hardDiskBiosRomEntry)
+            return; // never intercept a resident driver's entry
         hardDiskBiosRomEntry = offset;
         hardDiskBiosIret = -1;
         hardDiskBiosEntryBytes = 0;
-        for (int i = 0; i < 8; i++) hardDiskBiosEntryBytes |=
-                (long)readPhysicalByte(0xf0000 + ((offset + i) & 65535)) << (i * 8);
+        for (int i = 0; i < 8; i++)
+            hardDiskBiosEntryBytes |=
+                    (long) readPhysicalByte(0xf0000 + ((offset + i) & 65535)) << (i * 8);
         // A single IRET byte in the immutable ROM is sufficient for the return
         // trampoline. No firmware byte or vector is patched.
         for (int i = 0; i < 65536; i++) {
             int at = (offset + i) & 65535;
             if (readPhysicalByte(0xf0000 + at) == 0xcf) {
-                hardDiskBiosIret = at; break;
+                hardDiskBiosIret = at;
+                break;
             }
         }
     }
 
     private boolean completeHardDiskBiosEntry() {
-        if ((inProtectedMode && (eflags & FLAG_VM) == 0)
-                || csBase != 0xf0000 || (edx & 255) < 0x80) return false;
+        if ((inProtectedMode && (eflags & FLAG_VM) == 0) || csBase != 0xf0000 || (edx & 255) < 0x80)
+            return false;
         learnHardDiskBiosEntry();
         if (eip != hardDiskBiosRomEntry || hardDiskBiosIret < 0) return false;
         switch (ah()) {
-            case 0x00: case 0x02: case 0x03: case 0x04: case 0x08:
-            case 0x41: case 0x42: case 0x43: case 0x44: case 0x48: break;
-            default: return false;
+            case 0x00:
+            case 0x02:
+            case 0x03:
+            case 0x04:
+            case 0x08:
+            case 0x41:
+            case 0x42:
+            case 0x43:
+            case 0x44:
+            case 0x48:
+                break;
+            default:
+                return false;
         }
         requireInstructionSnapshot();
         if ((eflags & FLAG_VM) != 0) {
             // VMM may patch its private ROM copy with a BOP. Let that guest
             // handler execute; only bridge unmodified native firmware entries.
             long entryBytes = 0;
-            for (int i = 0; i < 8; i++) entryBytes |=
-                    (long)readBiosDataByte(csBase + ((eip + i) & 65535)) << (i * 8);
+            for (int i = 0; i < 8; i++)
+                entryBytes |= (long) readBiosDataByte(csBase + ((eip + i) & 65535)) << (i * 8);
             if (entryBytes != hardDiskBiosEntryBytes
                     || readBiosDataByte(0xf0000 + hardDiskBiosIret) != 0xcf) return false;
         }
@@ -95,11 +124,14 @@ class PC486CPU extends I486 {
         guestCodeSamples.entrySet().stream()
                 .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
                 .limit(5)
-                .forEach(entry -> {
-                    long address = entry.getKey();
-                    hotspots.append(String.format(" %04X:%08X=%d",
-                            address >>> 32, (int) address, entry.getValue()));
-                });
+                .forEach(
+                        entry -> {
+                            long address = entry.getKey();
+                            hotspots.append(
+                                    String.format(
+                                            " %04X:%08X=%d",
+                                            address >>> 32, (int) address, entry.getValue()));
+                        });
         guestCodeSamples.clear();
         return "guestSamples:" + hotspots;
     }
@@ -107,29 +139,27 @@ class PC486CPU extends I486 {
     /**
      * Optional extra device ticks per executed instruction.
      *
-     * Optional extra device ticks per executed instruction.
+     * <p>Optional extra device ticks per executed instruction.
      *
-     * Das SiS/Award-BIOS nutzt Timing-Schleifen zur CPU-Speed-Erkennung. Mit 0
-     * Extra-Ticks laeuft diese Kalibrierung zu schnell und erkennt z.B. einen
-     * DX/33 als DX/66. Default deshalb wieder 10; wer benchmarken will, kann per
-     * -Djemu.pc486.extraDeviceTicks=N experimentieren.
+     * <p>Das SiS/Award-BIOS nutzt Timing-Schleifen zur CPU-Speed-Erkennung. Mit 0 Extra-Ticks
+     * laeuft diese Kalibrierung zu schnell und erkennt z.B. einen DX/33 als DX/66. Default deshalb
+     * wieder 10; wer benchmarken will, kann per -Djemu.pc486.extraDeviceTicks=N experimentieren.
      */
-    static final int EXTRA_DEVICE_TICKS =
-            Integer.getInteger("jemu.pc486.extraDeviceTicks", 10);
+    static final int EXTRA_DEVICE_TICKS = Integer.getInteger("jemu.pc486.extraDeviceTicks", 10);
 
     /**
-     * Runtime-Wert nach der BIOS-CPU-Erkennung. Der alte Property-Name bleibt
-     * als Boot/POST-Wert erhalten; fuer die schnelle Laufzeit kann separat
-     * -Djemu.pc486.extraDeviceTicks.runtime=N gesetzt werden.
+     * Runtime-Wert nach der BIOS-CPU-Erkennung. Der alte Property-Name bleibt als Boot/POST-Wert
+     * erhalten; fuer die schnelle Laufzeit kann separat -Djemu.pc486.extraDeviceTicks.runtime=N
+     * gesetzt werden.
      */
     private volatile int runtimeExtraDeviceTicks =
             Integer.getInteger("jemu.pc486.extraDeviceTicks.runtime", 4);
 
     /**
-     * Nach CPUID noch einige Instruktionen mit POST-Timing weiterlaufen lassen.
-     * Der Countdown startet NICHT bei Reset, sondern erst wenn das BIOS CPUID
-     * wirklich ausfuehrt. 800k war in Tests ein guter Wert: Speed-Erkennung bleibt
-     * korrekt, danach wird fuer DOS/Windows auf Runtime-Ticks reduziert.
+     * Nach CPUID noch einige Instruktionen mit POST-Timing weiterlaufen lassen. Der Countdown
+     * startet NICHT bei Reset, sondern erst wenn das BIOS CPUID wirklich ausfuehrt. 800k war in
+     * Tests ein guter Wert: Speed-Erkennung bleibt korrekt, danach wird fuer DOS/Windows auf
+     * Runtime-Ticks reduziert.
      */
     private static final int CPUID_TIMING_GRACE_INSTRUCTIONS =
             Integer.getInteger("jemu.pc486.extraDeviceTicks.cpuidGrace", 800_000);
@@ -139,6 +169,7 @@ class PC486CPU extends I486 {
 
     /** Quelle fuer die zusaetzlichen Geraete-Ticks (das PC486-System). */
     private DeviceTicker deviceTicker;
+
     private static final int PS2_RETURN_SEGMENT = 0xF000;
     private static final int PS2_RETURN_OFFSET = 0xE0F0;
     private static final int PS2_CALLBACK_QUEUE_SIZE = 16;
@@ -146,29 +177,27 @@ class PC486CPU extends I486 {
     /** Schnittstelle zum Vorruecken der Peripherie. */
     interface DeviceTicker {
         void tickDevicesOnce();
+
         default void tickDevices(int count) {
-            for(int i=0;i<count;i++)tickDevicesOnce();
+            for (int i = 0; i < count; i++) tickDevicesOnce();
         }
     }
 
     /**
-     * Callback fuer externe CPU-Resets (Port 0xFE am Keyboard-Controller,
-     * Port 0x92 System Control Port A, oder Port 0x60 nach Kommando 0xD1).
+     * Callback fuer externe CPU-Resets (Port 0xFE am Keyboard-Controller, Port 0x92 System Control
+     * Port A, oder Port 0x60 nach Kommando 0xD1).
      *
-     * Der Tastatur-Controller und die Speicher-Einheit koennen die
-     * CPU-Referenz nicht direkt zu PC486 zurueckverfolgen (sie halten nur
-     * einen I486-Verweis). Mit diesem Callback kann PC486 sich selbst als
-     * Empfaenger eintragen, so dass requestSystemReset() den vollen
-     * Reset-Flow (CMOS sichern, HDD flushen, Cold-Boot-Flags) anstoesst
-     * statt nur die CPU selbst neu zu initialisieren.
+     * <p>Der Tastatur-Controller und die Speicher-Einheit koennen die CPU-Referenz nicht direkt zu
+     * PC486 zurueckverfolgen (sie halten nur einen I486-Verweis). Mit diesem Callback kann PC486
+     * sich selbst als Empfaenger eintragen, so dass requestSystemReset() den vollen Reset-Flow
+     * (CMOS sichern, HDD flushen, Cold-Boot-Flags) anstoesst statt nur die CPU selbst neu zu
+     * initialisieren.
      *
-     * Hintergrund: Win95-Setup triggert den Neustart ueblicherweise ueber
-     * Port 0xFE. Wenn dabei nur CPU.reset() aufgerufen wird, ist die
-     * HDD-Imagedatei unter Umstaenden noch nicht auf die Platte geschrieben
-     * (RandomAccessFile puffert auf OS-Ebene). Das BIOS findet dann nach
-     * dem Neustart eine unvollstaendige MBR und meldet "Press a key to
-     * reboot". Mit dem vollen Reset-Flow wird flush() aufgerufen, bevor
-     * die CPU neu startet.
+     * <p>Hintergrund: Win95-Setup triggert den Neustart ueblicherweise ueber Port 0xFE. Wenn dabei
+     * nur CPU.reset() aufgerufen wird, ist die HDD-Imagedatei unter Umstaenden noch nicht auf die
+     * Platte geschrieben (RandomAccessFile puffert auf OS-Ebene). Das BIOS findet dann nach dem
+     * Neustart eine unvollstaendige MBR und meldet "Press a key to reboot". Mit dem vollen
+     * Reset-Flow wird flush() aufgerufen, bevor die CPU neu startet.
      */
     interface SystemResetListener {
         void onSystemReset();
@@ -261,18 +290,17 @@ class PC486CPU extends I486 {
     }
 
     private void scheduleRuntimeDeviceTickTiming() {
-        if (activeExtraDeviceTicks == runtimeExtraDeviceTicks
-                || extraTickSwitchCountdown >= 0) {
+        if (activeExtraDeviceTicks == runtimeExtraDeviceTicks || extraTickSwitchCountdown >= 0) {
             return;
         }
         extraTickSwitchCountdown = Math.max(0, CPUID_TIMING_GRACE_INSTRUCTIONS);
-        System.out.printf("[PC486/CPU] CPUID seen at CS:EIP=%04X:%08X; extraDeviceTicks switch scheduled in %d instructions%n",
+        System.out.printf(
+                "[PC486/CPU] CPUID seen at CS:EIP=%04X:%08X; extraDeviceTicks switch scheduled in %d instructions%n",
                 cs & 0xFFFF, eip, extraTickSwitchCountdown);
     }
 
     private void updateRuntimeDeviceTickTiming() {
-        if (extraTickSwitchCountdown < 0
-                || activeExtraDeviceTicks == runtimeExtraDeviceTicks) {
+        if (extraTickSwitchCountdown < 0 || activeExtraDeviceTicks == runtimeExtraDeviceTicks) {
             return;
         }
         if (extraTickSwitchCountdown > 0) {
@@ -282,7 +310,8 @@ class PC486CPU extends I486 {
         int oldTicks = activeExtraDeviceTicks;
         activeExtraDeviceTicks = runtimeExtraDeviceTicks;
         extraTickSwitchCountdown = -1;
-        System.out.printf("[PC486/CPU] extraDeviceTicks switched %d -> %d at CS:EIP=%04X:%08X%n",
+        System.out.printf(
+                "[PC486/CPU] extraDeviceTicks switched %d -> %d at CS:EIP=%04X:%08X%n",
                 oldTicks, activeExtraDeviceTicks, cs & 0xFFFF, eip);
     }
 
@@ -307,8 +336,7 @@ class PC486CPU extends I486 {
         return fast486Timing && isRuntimeDeviceTickTiming();
     }
 
-    private volatile boolean fast486Timing =
-            Boolean.getBoolean("jemu.pc486.shortBranchTiming");
+    private volatile boolean fast486Timing = Boolean.getBoolean("jemu.pc486.shortBranchTiming");
 
     void configureRuntimeTiming(int ticks, boolean fastTiming) {
         if (isRuntimeDeviceTickTiming()) {
@@ -352,24 +380,22 @@ class PC486CPU extends I486 {
     }
 
     /**
-     * Registriert den Empfaenger fuer externe CPU-Resets (Port 0xFE, 0x92,
-     * KBC-Kommando 0xD1). Wird typischerweise von PC486 im Konstruktor
-     * aufgerufen, damit requestSystemReset() den vollen Reset-Flow ausloest
-     * (CMOS sichern, HDD flushen, Cold-Boot-Flags setzen) statt nur die
-     * CPU selbst neu zu starten.
+     * Registriert den Empfaenger fuer externe CPU-Resets (Port 0xFE, 0x92, KBC-Kommando 0xD1). Wird
+     * typischerweise von PC486 im Konstruktor aufgerufen, damit requestSystemReset() den vollen
+     * Reset-Flow ausloest (CMOS sichern, HDD flushen, Cold-Boot-Flags setzen) statt nur die CPU
+     * selbst neu zu starten.
      */
     void setSystemResetListener(SystemResetListener listener) {
         this.systemResetListener = listener;
     }
 
     /**
-     * Loest einen externen CPU-Reset aus. Wird vom Keyboard-Controller
-     * (Port 0xFE und KBC-Kommando 0xD1) und von der Speicher-Einheit
-     * (Port 0x92) aufgerufen.
+     * Loest einen externen CPU-Reset aus. Wird vom Keyboard-Controller (Port 0xFE und KBC-Kommando
+     * 0xD1) und von der Speicher-Einheit (Port 0x92) aufgerufen.
      *
-     * Wenn ein SystemResetListener registriert ist (normal in PC486),
-     * delegiert der Aufruf dorthin. Andernfalls wird ein einfacher
-     * CPU-Reset durchgefuehrt (z.B. in Tests ohne vollstaendiges System).
+     * <p>Wenn ein SystemResetListener registriert ist (normal in PC486), delegiert der Aufruf
+     * dorthin. Andernfalls wird ein einfacher CPU-Reset durchgefuehrt (z.B. in Tests ohne
+     * vollstaendiges System).
      */
     void requestSystemReset() {
         if (systemResetListener != null) {
@@ -404,7 +430,9 @@ class PC486CPU extends I486 {
         }
     }
 
-    protected boolean usesLegacyTickAdjustment() { return true; }
+    protected boolean usesLegacyTickAdjustment() {
+        return true;
+    }
 
     @Override
     public void reset() {
@@ -472,14 +500,13 @@ class PC486CPU extends I486 {
         return esBase;
     }
 
-    synchronized boolean queuePs2MouseCallback(int segment, int offset,
-            int status, int deltaX, int deltaY) {
+    synchronized boolean queuePs2MouseCallback(
+            int segment, int offset, int status, int deltaX, int deltaY) {
         if ((segment | offset) == 0) {
             return false;
         }
         if (ps2CallbackCount >= PS2_CALLBACK_QUEUE_SIZE) {
-            ps2CallbackReadPos = (ps2CallbackReadPos + 1)
-                    & (PS2_CALLBACK_QUEUE_SIZE - 1);
+            ps2CallbackReadPos = (ps2CallbackReadPos + 1) & (PS2_CALLBACK_QUEUE_SIZE - 1);
             ps2CallbackCount--;
         }
         ps2CallbackSegment[ps2CallbackWritePos] = segment & 0xFFFF;
@@ -487,8 +514,7 @@ class PC486CPU extends I486 {
         ps2CallbackStatus[ps2CallbackWritePos] = status & 0xFFFF;
         ps2CallbackX[ps2CallbackWritePos] = deltaX & 0xFFFF;
         ps2CallbackY[ps2CallbackWritePos] = deltaY & 0xFFFF;
-        ps2CallbackWritePos = (ps2CallbackWritePos + 1)
-                & (PS2_CALLBACK_QUEUE_SIZE - 1);
+        ps2CallbackWritePos = (ps2CallbackWritePos + 1) & (PS2_CALLBACK_QUEUE_SIZE - 1);
         ps2CallbackCount++;
         return true;
     }
@@ -501,7 +527,8 @@ class PC486CPU extends I486 {
     }
 
     private boolean completePs2CallbackReturn() {
-        if (!ps2CallbackActive || inProtectedMode
+        if (!ps2CallbackActive
+                || inProtectedMode
                 || cs != PS2_RETURN_SEGMENT
                 || (eip & 0xFFFF) != PS2_RETURN_OFFSET) {
             return false;
@@ -523,8 +550,12 @@ class PC486CPU extends I486 {
         int deltaY;
 
         synchronized (this) {
-            if (ps2CallbackActive || ps2CallbackCount <= 0 || inProtectedMode
-                    || !iflag() || irqLine || inhibitInterrupt) {
+            if (ps2CallbackActive
+                    || ps2CallbackCount <= 0
+                    || inProtectedMode
+                    || !iflag()
+                    || irqLine
+                    || inhibitInterrupt) {
                 return false;
             }
             segment = ps2CallbackSegment[ps2CallbackReadPos] & 0xFFFF;
@@ -532,8 +563,7 @@ class PC486CPU extends I486 {
             status = ps2CallbackStatus[ps2CallbackReadPos] & 0xFFFF;
             deltaX = ps2CallbackX[ps2CallbackReadPos] & 0xFFFF;
             deltaY = ps2CallbackY[ps2CallbackReadPos] & 0xFFFF;
-            ps2CallbackReadPos = (ps2CallbackReadPos + 1)
-                    & (PS2_CALLBACK_QUEUE_SIZE - 1);
+            ps2CallbackReadPos = (ps2CallbackReadPos + 1) & (PS2_CALLBACK_QUEUE_SIZE - 1);
             ps2CallbackCount--;
         }
 
@@ -646,13 +676,24 @@ class PC486CPU extends I486 {
     @Override
     protected boolean handleSoftwareInterrupt(int vector) {
         int int10Function = ah();
-        if (TRACE_INT10 && vector == 0x10 && int10Function != 0x02
-                && int10Function != 0x09 && int10Function != 0x0E) {
-            System.err.printf("[PC486/INT10] AX=%04X BX=%04X CX=%04X DX=%04X "
+        if (TRACE_INT10
+                && vector == 0x10
+                && int10Function != 0x02
+                && int10Function != 0x09
+                && int10Function != 0x0E) {
+            System.err.printf(
+                    "[PC486/INT10] AX=%04X BX=%04X CX=%04X DX=%04X "
                             + "ES:DI=%04X:%04X CS:EIP=%04X:%08X pm=%s vm=%s%n",
-                    eax & 0xFFFF, ebx & 0xFFFF, ecx & 0xFFFF, edx & 0xFFFF,
-                    es & 0xFFFF, edi & 0xFFFF, cs & 0xFFFF, eip,
-                    inProtectedMode, (eflags & 0x20000) != 0);
+                    eax & 0xFFFF,
+                    ebx & 0xFFFF,
+                    ecx & 0xFFFF,
+                    edx & 0xFFFF,
+                    es & 0xFFFF,
+                    edi & 0xFFFF,
+                    cs & 0xFFFF,
+                    eip,
+                    inProtectedMode,
+                    (eflags & 0x20000) != 0);
         }
         if (!inProtectedMode && vector == 0x10 && ah() == 0x4F) {
             return handleVbeBios();
@@ -670,15 +711,16 @@ class PC486CPU extends I486 {
         if (inProtectedMode || vector != 0x15 || ah() != 0xC2) {
             return false;
         }
-        if (mouse==null||!mouse.isPs2()) {
+        if (mouse == null || !mouse.isPs2()) {
             return ps2Fail(0x86);
         }
         return handlePs2MouseBios();
     }
 
-    /** Same VBE service for INT 10h and PUSHF / CALL FAR into the ROM handler.
-     * Learn its entry while the BIOS owns the vector, before resident drivers
-     * replace it. A driver may later chain to that entry; its own code must run.
+    /**
+     * Same VBE service for INT 10h and PUSHF / CALL FAR into the ROM handler. Learn its entry while
+     * the BIOS owns the vector, before resident drivers replace it. A driver may later chain to
+     * that entry; its own code must run.
      */
     private boolean completeVbeBiosEntry() {
         if (inProtectedMode || csBase != 0xC0000) return false;
@@ -843,12 +885,13 @@ class PC486CPU extends I486 {
         }
 
         switch (subFunction) {
-            case 0x00: {
-                int bank = edx & 0xFFFF;
-                vbeWindowBank[window] = bank;
-                vga.setVbeBank(window, bank);
-                return vbeOk();
-            }
+            case 0x00:
+                {
+                    int bank = edx & 0xFFFF;
+                    vbeWindowBank[window] = bank;
+                    vga.setVbeBank(window, bank);
+                    return vbeOk();
+                }
             case 0x01:
                 edx = (edx & 0xFFFF0000) | (vbeWindowBank[window] & 0xFFFF);
                 return vbeOk();
@@ -903,7 +946,7 @@ class PC486CPU extends I486 {
         PC486Memory pcMemory = pcMemory();
         PC486Floppy floppy = pcMemory != null ? pcMemory.getFloppy() : null;
 
-        if(floppy==null||!floppy.isEnabled()||(edx&255)!=0)return int13Fail(0x01);
+        if (floppy == null || !floppy.isEnabled() || (edx & 255) != 0) return int13Fail(0x01);
 
         switch (function) {
             case 0x00: // Reset Disk System
@@ -963,14 +1006,21 @@ class PC486CPU extends I486 {
         }
 
         if (!ok) {
-            traceInt13("FDD AH=%02X fail DL=%02X C=%d H=%d S=%d n=%d ES:BX=%04X:%04X",
-                    ah(), edx & 0xFF, cylinder, head, sector, count,
-                    es & 0xFFFF, ebx & 0xFFFF);
+            traceInt13(
+                    "FDD AH=%02X fail DL=%02X C=%d H=%d S=%d n=%d ES:BX=%04X:%04X",
+                    ah(), edx & 0xFF, cylinder, head, sector, count, es & 0xFFFF, ebx & 0xFFFF);
             return int13Fail(0x04);
         }
         eax = (eax & 0xFFFFFF00) | (count & 0xFF);
-        traceInt13("FDD AH=%02X ok DL=%02X C=%d H=%d S=%d n=%d -> %05X sig=%02X%02X",
-                ah(), edx & 0xFF, cylinder, head, sector, count, target,
+        traceInt13(
+                "FDD AH=%02X ok DL=%02X C=%d H=%d S=%d n=%d -> %05X sig=%02X%02X",
+                ah(),
+                edx & 0xFF,
+                cylinder,
+                head,
+                sector,
+                count,
+                target,
                 sectorData.length >= 512 ? sectorData[511] & 0xFF : 0,
                 sectorData.length >= 512 ? sectorData[510] & 0xFF : 0);
         return int13Ok();
@@ -986,7 +1036,8 @@ class PC486CPU extends I486 {
         int head = (edx >>> 8) & 0xFF;
         byte[] dummy = new byte[Math.max(1, count) * 512];
         return floppy.readInt13Sectors(cylinder, head, sector, Math.max(1, count), dummy, 0)
-                ? int13Ok() : int13Fail(0x04);
+                ? int13Ok()
+                : int13Fail(0x04);
     }
 
     private boolean handleFloppyGetParameters(PC486Floppy floppy) {
@@ -1000,10 +1051,11 @@ class PC486CPU extends I486 {
         int maxCylinder = Math.max(0, cylinders - 1);
         int maxHead = Math.max(0, heads - 1);
 
-        ecx = (ecx & 0xFFFF0000)
-                | ((maxCylinder & 0xFF) << 8)
-                | (sectorsPerTrack & 0x3F)
-                | ((maxCylinder >>> 2) & 0xC0);
+        ecx =
+                (ecx & 0xFFFF0000)
+                        | ((maxCylinder & 0xFF) << 8)
+                        | (sectorsPerTrack & 0x3F)
+                        | ((maxCylinder >>> 2) & 0xC0);
         edx = (edx & 0xFFFF0000) | ((maxHead & 0xFF) << 8) | 0x01;
         ebx = (ebx & 0xFFFFFF00) | 0x04; // BL = 1.44M/3.5 type; harmless for most BIOSes
         return int13Ok();
@@ -1039,8 +1091,7 @@ class PC486CPU extends I486 {
     private boolean handleInt13Reset() {
         int drive = edx & 0xFF;
         PC486Memory pcMemory = pcMemory();
-        if (drive < 0x80 || pcMemory == null
-                || !pcMemory.hasInt13HardDisk(drive)) {
+        if (drive < 0x80 || pcMemory == null || !pcMemory.hasInt13HardDisk(drive)) {
             return false;
         }
         return int13Ok();
@@ -1050,7 +1101,8 @@ class PC486CPU extends I486 {
         int drive = edx & 0xFF;
         PC486Memory pcMemory = pcMemory();
         int[] geometry = new int[4];
-        if (drive < 0x80 || pcMemory == null
+        if (drive < 0x80
+                || pcMemory == null
                 || !pcMemory.getInt13HardDiskGeometry(drive, geometry)) {
             return false;
         }
@@ -1064,22 +1116,33 @@ class PC486CPU extends I486 {
         int head = (edx >>> 8) & 0xFF;
         int heads = geometry[1];
         int sectorsPerTrack = geometry[2];
-        if (sector < 1 || sector > sectorsPerTrack
-                || head < 0 || head >= heads
-                || cylinder < 0 || count < 1) {
-            traceInt13("AH=02 fail-param DL=%02X C=%d H=%d S=%d n=%d geom=%d/%d/%d ES:BX=%04X:%04X",
-                    drive, cylinder, head, sector, count,
-                    geometry[0], heads, sectorsPerTrack, es & 0xFFFF, ebx & 0xFFFF);
+        if (sector < 1
+                || sector > sectorsPerTrack
+                || head < 0
+                || head >= heads
+                || cylinder < 0
+                || count < 1) {
+            traceInt13(
+                    "AH=02 fail-param DL=%02X C=%d H=%d S=%d n=%d geom=%d/%d/%d ES:BX=%04X:%04X",
+                    drive,
+                    cylinder,
+                    head,
+                    sector,
+                    count,
+                    geometry[0],
+                    heads,
+                    sectorsPerTrack,
+                    es & 0xFFFF,
+                    ebx & 0xFFFF);
             return int13Fail(0x04);
         }
 
-        long lba = (((long) cylinder * heads) + head) * sectorsPerTrack
-                + (sector - 1);
+        long lba = (((long) cylinder * heads) + head) * sectorsPerTrack + (sector - 1);
         byte[] sectorData = new byte[count * 512];
         if (!pcMemory.readInt13HardDiskSectors(drive, lba, count, sectorData, 0)) {
-            traceInt13("AH=02 fail-read DL=%02X C=%d H=%d S=%d n=%d LBA=%d ES:BX=%04X:%04X",
-                    drive, cylinder, head, sector, count, lba,
-                    es & 0xFFFF, ebx & 0xFFFF);
+            traceInt13(
+                    "AH=02 fail-read DL=%02X C=%d H=%d S=%d n=%d LBA=%d ES:BX=%04X:%04X",
+                    drive, cylinder, head, sector, count, lba, es & 0xFFFF, ebx & 0xFFFF);
             return int13Fail(0x20);
         }
 
@@ -1087,9 +1150,18 @@ class PC486CPU extends I486 {
         for (int i = 0; i < sectorData.length; i++) {
             writeBiosDataByte(target + i, sectorData[i] & 0xFF);
         }
-        traceInt13("AH=02 ok DL=%02X C=%d H=%d S=%d n=%d LBA=%d -> %05X geom=%d/%d/%d sig=%02X%02X",
-                drive, cylinder, head, sector, count, lba, target,
-                geometry[0], heads, sectorsPerTrack,
+        traceInt13(
+                "AH=02 ok DL=%02X C=%d H=%d S=%d n=%d LBA=%d -> %05X geom=%d/%d/%d sig=%02X%02X",
+                drive,
+                cylinder,
+                head,
+                sector,
+                count,
+                lba,
+                target,
+                geometry[0],
+                heads,
+                sectorsPerTrack,
                 sectorData.length >= 512 ? sectorData[511] & 0xFF : 0,
                 sectorData.length >= 512 ? sectorData[510] & 0xFF : 0);
         return int13Ok();
@@ -1099,7 +1171,8 @@ class PC486CPU extends I486 {
         int drive = edx & 0xFF;
         PC486Memory pcMemory = pcMemory();
         int[] geometry = new int[4];
-        if (drive < 0x80 || pcMemory == null
+        if (drive < 0x80
+                || pcMemory == null
                 || !pcMemory.getInt13HardDiskGeometry(drive, geometry)) {
             return false;
         }
@@ -1113,32 +1186,52 @@ class PC486CPU extends I486 {
         int head = (edx >>> 8) & 0xFF;
         int heads = geometry[1];
         int sectorsPerTrack = geometry[2];
-        if (sector < 1 || sector > sectorsPerTrack
-                || head < 0 || head >= heads
-                || cylinder < 0 || count < 1) {
-            traceInt13("AH=03 fail-param DL=%02X C=%d H=%d S=%d n=%d geom=%d/%d/%d ES:BX=%04X:%04X",
-                    drive, cylinder, head, sector, count,
-                    geometry[0], heads, sectorsPerTrack, es & 0xFFFF, ebx & 0xFFFF);
+        if (sector < 1
+                || sector > sectorsPerTrack
+                || head < 0
+                || head >= heads
+                || cylinder < 0
+                || count < 1) {
+            traceInt13(
+                    "AH=03 fail-param DL=%02X C=%d H=%d S=%d n=%d geom=%d/%d/%d ES:BX=%04X:%04X",
+                    drive,
+                    cylinder,
+                    head,
+                    sector,
+                    count,
+                    geometry[0],
+                    heads,
+                    sectorsPerTrack,
+                    es & 0xFFFF,
+                    ebx & 0xFFFF);
             return int13Fail(0x04);
         }
 
-        long lba = (((long) cylinder * heads) + head) * sectorsPerTrack
-                + (sector - 1);
+        long lba = (((long) cylinder * heads) + head) * sectorsPerTrack + (sector - 1);
         byte[] sectorData = new byte[count * 512];
         int source = realAddress(es, ebx & 0xFFFF);
         for (int i = 0; i < sectorData.length; i++) {
             sectorData[i] = (byte) readBiosDataByte(source + i);
         }
         if (!pcMemory.writeInt13HardDiskSectors(drive, lba, count, sectorData, 0)) {
-            traceInt13("AH=03 fail-write DL=%02X C=%d H=%d S=%d n=%d LBA=%d ES:BX=%04X:%04X",
-                    drive, cylinder, head, sector, count, lba,
-                    es & 0xFFFF, ebx & 0xFFFF);
+            traceInt13(
+                    "AH=03 fail-write DL=%02X C=%d H=%d S=%d n=%d LBA=%d ES:BX=%04X:%04X",
+                    drive, cylinder, head, sector, count, lba, es & 0xFFFF, ebx & 0xFFFF);
             return int13Fail(0x20);
         }
 
-        traceInt13("AH=03 ok DL=%02X C=%d H=%d S=%d n=%d LBA=%d <- %05X geom=%d/%d/%d sig=%02X%02X",
-                drive, cylinder, head, sector, count, lba, source,
-                geometry[0], heads, sectorsPerTrack,
+        traceInt13(
+                "AH=03 ok DL=%02X C=%d H=%d S=%d n=%d LBA=%d <- %05X geom=%d/%d/%d sig=%02X%02X",
+                drive,
+                cylinder,
+                head,
+                sector,
+                count,
+                lba,
+                source,
+                geometry[0],
+                heads,
+                sectorsPerTrack,
                 sectorData.length >= 512 ? sectorData[511] & 0xFF : 0,
                 sectorData.length >= 512 ? sectorData[510] & 0xFF : 0);
         return int13Ok();
@@ -1148,7 +1241,8 @@ class PC486CPU extends I486 {
         int drive = edx & 0xFF;
         PC486Memory pcMemory = pcMemory();
         int[] geometry = new int[4];
-        if (drive < 0x80 || pcMemory == null
+        if (drive < 0x80
+                || pcMemory == null
                 || !pcMemory.getInt13HardDiskGeometry(drive, geometry)) {
             return false;
         }
@@ -1162,23 +1256,27 @@ class PC486CPU extends I486 {
         int head = (edx >>> 8) & 0xFF;
         int heads = geometry[1];
         int sectorsPerTrack = geometry[2];
-        if (sector < 1 || sector > sectorsPerTrack
-                || head < 0 || head >= heads
-                || cylinder < 0 || count < 1) {
-            traceInt13("AH=04 fail-param DL=%02X C=%d H=%d S=%d n=%d geom=%d/%d/%d",
-                    drive, cylinder, head, sector, count,
-                    geometry[0], heads, sectorsPerTrack);
+        if (sector < 1
+                || sector > sectorsPerTrack
+                || head < 0
+                || head >= heads
+                || cylinder < 0
+                || count < 1) {
+            traceInt13(
+                    "AH=04 fail-param DL=%02X C=%d H=%d S=%d n=%d geom=%d/%d/%d",
+                    drive, cylinder, head, sector, count, geometry[0], heads, sectorsPerTrack);
             return int13Fail(0x04);
         }
 
-        long lba = (((long) cylinder * heads) + head) * sectorsPerTrack
-                + (sector - 1);
+        long lba = (((long) cylinder * heads) + head) * sectorsPerTrack + (sector - 1);
         if (lba < 0 || lba + count > (geometry[3] & 0xFFFFFFFFL)) {
-            traceInt13("AH=04 fail-range DL=%02X C=%d H=%d S=%d n=%d LBA=%d total=%d",
+            traceInt13(
+                    "AH=04 fail-range DL=%02X C=%d H=%d S=%d n=%d LBA=%d total=%d",
                     drive, cylinder, head, sector, count, lba, geometry[3]);
             return int13Fail(0x04);
         }
-        traceInt13("AH=04 ok DL=%02X C=%d H=%d S=%d n=%d LBA=%d",
+        traceInt13(
+                "AH=04 ok DL=%02X C=%d H=%d S=%d n=%d LBA=%d",
                 drive, cylinder, head, sector, count, lba);
         return int13Ok();
     }
@@ -1187,7 +1285,8 @@ class PC486CPU extends I486 {
         int drive = edx & 0xFF;
         PC486Memory pcMemory = pcMemory();
         int[] geometry = new int[4];
-        if (drive < 0x80 || pcMemory == null
+        if (drive < 0x80
+                || pcMemory == null
                 || !pcMemory.getInt13HardDiskGeometry(drive, geometry)) {
             return false;
         }
@@ -1198,16 +1297,22 @@ class PC486CPU extends I486 {
         int lastCylinder = cylinders - 1;
         int lastHead = heads - 1;
 
-        ecx = (ecx & 0xFFFF0000)
-                | ((lastCylinder & 0xFF) << 8)
-                | ((lastCylinder >>> 2) & 0xC0)
-                | (sectorsPerTrack & 0x3F);
-        int driveCount = Math.max(1, Math.min(0xFF,
-                pcMemory.getInt13HardDiskCount()));
+        ecx =
+                (ecx & 0xFFFF0000)
+                        | ((lastCylinder & 0xFF) << 8)
+                        | ((lastCylinder >>> 2) & 0xC0)
+                        | (sectorsPerTrack & 0x3F);
+        int driveCount = Math.max(1, Math.min(0xFF, pcMemory.getInt13HardDiskCount()));
         edx = (edx & 0xFFFF0000) | ((lastHead & 0xFF) << 8) | driveCount;
-        traceInt13("AH=08 ok DL=%02X geom=%d/%d/%d -> CH=%02X CL=%02X DH=%02X count=%d",
-                drive, cylinders, heads, sectorsPerTrack,
-                (ecx >>> 8) & 0xFF, ecx & 0xFF, (edx >>> 8) & 0xFF,
+        traceInt13(
+                "AH=08 ok DL=%02X geom=%d/%d/%d -> CH=%02X CL=%02X DH=%02X count=%d",
+                drive,
+                cylinders,
+                heads,
+                sectorsPerTrack,
+                (ecx >>> 8) & 0xFF,
+                ecx & 0xFF,
+                (edx >>> 8) & 0xFF,
                 driveCount);
         return int13Ok();
     }
@@ -1215,8 +1320,7 @@ class PC486CPU extends I486 {
     private boolean handleInt13ExtensionCheck() {
         int drive = edx & 0xFF;
         PC486Memory pcMemory = pcMemory();
-        if ((ebx & 0xFFFF) != 0x55AA || pcMemory == null
-                || !pcMemory.hasInt13HardDisk(drive)) {
+        if ((ebx & 0xFFFF) != 0x55AA || pcMemory == null || !pcMemory.hasInt13HardDisk(drive)) {
             return int13Fail(0x01);
         }
 
@@ -1253,7 +1357,8 @@ class PC486CPU extends I486 {
         byte[] sectorData = new byte[sectors * 512];
         if (!pcMemory.readInt13HardDiskSectors(drive, lba, sectors, sectorData, 0)) {
             writeRealWord(dap + 2, 0);
-            traceInt13("AH=42 fail-read DL=%02X n=%d LBA=%d DAP=%05X -> %04X:%04X",
+            traceInt13(
+                    "AH=42 fail-read DL=%02X n=%d LBA=%d DAP=%05X -> %04X:%04X",
                     drive, sectors, lba, dap, bufferSegment, bufferOffset);
             return int13Fail(0x20);
         }
@@ -1263,8 +1368,13 @@ class PC486CPU extends I486 {
             writeBiosDataByte(target + i, sectorData[i] & 0xFF);
         }
         writeRealWord(dap + 2, sectors);
-        traceInt13("AH=42 ok DL=%02X n=%d LBA=%d DAP=%05X -> %05X sig=%02X%02X",
-                drive, sectors, lba, dap, target,
+        traceInt13(
+                "AH=42 ok DL=%02X n=%d LBA=%d DAP=%05X -> %05X sig=%02X%02X",
+                drive,
+                sectors,
+                lba,
+                dap,
+                target,
                 sectorData.length >= 512 ? sectorData[511] & 0xFF : 0,
                 sectorData.length >= 512 ? sectorData[510] & 0xFF : 0);
         return int13Ok();
@@ -1301,14 +1411,20 @@ class PC486CPU extends I486 {
         }
         if (!pcMemory.writeInt13HardDiskSectors(drive, lba, sectors, sectorData, 0)) {
             writeRealWord(dap + 2, 0);
-            traceInt13("AH=43 fail-write DL=%02X n=%d LBA=%d DAP=%05X <- %04X:%04X",
+            traceInt13(
+                    "AH=43 fail-write DL=%02X n=%d LBA=%d DAP=%05X <- %04X:%04X",
                     drive, sectors, lba, dap, bufferSegment, bufferOffset);
             return int13Fail(0x20);
         }
 
         writeRealWord(dap + 2, sectors);
-        traceInt13("AH=43 ok DL=%02X n=%d LBA=%d DAP=%05X <- %05X sig=%02X%02X",
-                drive, sectors, lba, dap, source,
+        traceInt13(
+                "AH=43 ok DL=%02X n=%d LBA=%d DAP=%05X <- %05X sig=%02X%02X",
+                drive,
+                sectors,
+                lba,
+                dap,
+                source,
                 sectorData.length >= 512 ? sectorData[511] & 0xFF : 0,
                 sectorData.length >= 512 ? sectorData[510] & 0xFF : 0);
         return int13Ok();
@@ -1330,17 +1446,16 @@ class PC486CPU extends I486 {
         int sectors = readRealWord(dap + 2);
         long lba = readRealQword(dap + 8);
         int total = pcMemory.getInt13HardDiskSectorCount(drive);
-        if (sectors < 0 || sectors > 127 || lba < 0
-                || lba + sectors > (total & 0xFFFFFFFFL)) {
+        if (sectors < 0 || sectors > 127 || lba < 0 || lba + sectors > (total & 0xFFFFFFFFL)) {
             writeRealWord(dap + 2, 0);
-            traceInt13("AH=44 fail-range DL=%02X n=%d LBA=%d DAP=%05X total=%d",
+            traceInt13(
+                    "AH=44 fail-range DL=%02X n=%d LBA=%d DAP=%05X total=%d",
                     drive, sectors, lba, dap, total);
             return int13Fail(0x04);
         }
 
         writeRealWord(dap + 2, sectors);
-        traceInt13("AH=44 ok DL=%02X n=%d LBA=%d DAP=%05X",
-                drive, sectors, lba, dap);
+        traceInt13("AH=44 ok DL=%02X n=%d LBA=%d DAP=%05X", drive, sectors, lba, dap);
         return int13Ok();
     }
 
@@ -1348,8 +1463,7 @@ class PC486CPU extends I486 {
         int drive = edx & 0xFF;
         PC486Memory pcMemory = pcMemory();
         int[] geometry = new int[4];
-        if (pcMemory == null
-                || !pcMemory.getInt13HardDiskGeometry(drive, geometry)) {
+        if (pcMemory == null || !pcMemory.getInt13HardDiskGeometry(drive, geometry)) {
             return int13Fail(0x01);
         }
 
@@ -1370,7 +1484,8 @@ class PC486CPU extends I486 {
         if (requestedSize >= 0x1E) {
             writeRealDword(buffer + 26, 0xFFFFFFFF);
         }
-        traceInt13("AH=48 ok DL=%02X size=%d geom=%d/%d/%d total=%d",
+        traceInt13(
+                "AH=48 ok DL=%02X size=%d geom=%d/%d/%d total=%d",
                 drive, returnedSize, geometry[0], geometry[1], geometry[2], geometry[3]);
         return int13Ok();
     }
@@ -1393,8 +1508,7 @@ class PC486CPU extends I486 {
     }
 
     private int readRealWord(int address) {
-        return readBiosDataByte(address)
-                | (readBiosDataByte(address + 1) << 8);
+        return readBiosDataByte(address) | (readBiosDataByte(address + 1) << 8);
     }
 
     private long readRealQword(int address) {
@@ -1422,15 +1536,13 @@ class PC486CPU extends I486 {
 
     private void writeRealDword(int address, int value) {
         for (int i = 0; i < 4; i++) {
-            writeBiosDataByte(address + i,
-                    (value >>> (i * 8)) & 0xFF);
+            writeBiosDataByte(address + i, (value >>> (i * 8)) & 0xFF);
         }
     }
 
     private void writeRealQword(int address, long value) {
         for (int i = 0; i < 8; i++) {
-            writeBiosDataByte(address + i,
-                    (int) ((value >>> (i * 8)) & 0xFF));
+            writeBiosDataByte(address + i, (int) ((value >>> (i * 8)) & 0xFF));
         }
     }
 
@@ -1453,10 +1565,13 @@ class PC486CPU extends I486 {
     }
 
     private int readBiosDataByte(int linear) {
-        return readPhysicalByte((eflags & FLAG_VM) != 0 ? translateAddress(linear) : linear & a20Mask);
+        return readPhysicalByte(
+                (eflags & FLAG_VM) != 0 ? translateAddress(linear) : linear & a20Mask);
     }
+
     private void writeBiosDataByte(int linear, int value) {
-        writePhysicalByte((eflags & FLAG_VM) != 0 ? translateAddressWrite(linear) : linear & a20Mask, value);
+        writePhysicalByte(
+                (eflags & FLAG_VM) != 0 ? translateAddressWrite(linear) : linear & a20Mask, value);
     }
 
     private boolean handlePs2MouseBios() {
@@ -1478,7 +1593,7 @@ class PC486CPU extends I486 {
 
             case 0x01:
                 mouse.biosResetPs2();
-                setBH(0xAA);                    // BAT OK
+                setBH(0xAA); // BAT OK
                 setBL(mouse.biosGetDeviceId()); // Device ID (00 = Standard PS/2 Mouse)
                 return ps2Ok();
 

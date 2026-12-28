@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Save State Manager for the Amiga 500 Emulator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 import javax.swing.*;
@@ -11,44 +21,52 @@ import java.text.*;
 import java.util.*;
 
 /**
- * Save State Manager for the Amiga 500 Emulator.
- * Manages up to 20 save states with thumbnails and floppy disk info.
+ * Save State Manager for the Amiga 500 Emulator. Manages up to 20 save states with thumbnails and
+ * floppy disk info.
  */
 public class SaveStateManager {
 
-    public static final int    MAX_SLOTS = 100;
+    public static final int MAX_SLOTS = 100;
     // Keep experimental AMIGA machine states separate from the stable Amiga
     // profile. Their reflection keys include package names and therefore are
     // not safely interchangeable without explicit migration.
     public static final String STATE_DIR = "system/a500/state/";
     public static final String STATE_EXT = ".a5s";
     public static final String THUMB_EXT = ".png";
-    public static final String META_EXT  = ".meta";
+    public static final String META_EXT = ".meta";
 
     // Thumbnail size = 1/4 of display size
-    private static final int THUMB_W = Denise.OUT_WIDTH  / 4;
+    private static final int THUMB_W = Denise.OUT_WIDTH / 4;
     private static final int THUMB_H = Denise.OUT_HEIGHT / 4;
 
     // ---------------------------------------------------------------
     //  Slot metadata
     // ---------------------------------------------------------------
     public static class SlotInfo {
-        public final int         slot;
-        public boolean           occupied;
-        public String            dateTime;
-        public BufferedImage     thumbnail;
+        public final int slot;
+        public boolean occupied;
+        public String dateTime;
+        public BufferedImage thumbnail;
         /** ADF path per drive; empty string = no disk. Length = number of drives. */
-        public String[]          floppyPaths = new String[0];
+        public String[] floppyPaths = new String[0];
 
         SlotInfo(int slot) {
-            this.slot     = slot;
+            this.slot = slot;
             this.occupied = false;
             this.dateTime = "";
         }
 
-        public String getStatePath() { return STATE_DIR + "slot_" + slot + STATE_EXT; }
-        public String getThumbPath() { return STATE_DIR + "slot_" + slot + THUMB_EXT; }
-        public String getMetaPath()  { return STATE_DIR + "slot_" + slot + META_EXT;  }
+        public String getStatePath() {
+            return STATE_DIR + "slot_" + slot + STATE_EXT;
+        }
+
+        public String getThumbPath() {
+            return STATE_DIR + "slot_" + slot + THUMB_EXT;
+        }
+
+        public String getMetaPath() {
+            return STATE_DIR + "slot_" + slot + META_EXT;
+        }
 
         /** Returns a short display name for drive i, or "" if no disk. */
         public String getDiskDisplayName(int driveIndex) {
@@ -57,8 +75,7 @@ public class SaveStateManager {
             if (p == null || p.isEmpty()) return "";
             // Strip path, keep filename without extension
             String name = new File(p).getName();
-            if (name.toLowerCase().endsWith(".adf"))
-                name = name.substring(0, name.length() - 4);
+            if (name.toLowerCase().endsWith(".adf")) name = name.substring(0, name.length() - 4);
             if (name.length() > 22) name = name.substring(0, 19) + "...";
             return name;
         }
@@ -71,10 +88,13 @@ public class SaveStateManager {
     /** Returns the index of the most recently saved slot, or -1. */
     public static int getLastSavedSlot() {
         long latest = Long.MIN_VALUE;
-        int  idx    = -1;
+        int idx = -1;
         for (int i = 0; i < MAX_SLOTS; i++) {
             File f = new File(STATE_DIR + "slot_" + i + STATE_EXT);
-            if (f.exists() && f.lastModified() > latest) { latest = f.lastModified(); idx = i; }
+            if (f.exists() && f.lastModified() > latest) {
+                latest = f.lastModified();
+                idx = i;
+            }
         }
         return idx;
     }
@@ -99,8 +119,8 @@ public class SaveStateManager {
 
     /** Loads a single SlotInfo from disk. */
     public static SlotInfo loadSlotInfo(int slot) {
-        SlotInfo info      = new SlotInfo(slot);
-        File     stateFile = new File(info.getStatePath());
+        SlotInfo info = new SlotInfo(slot);
+        File stateFile = new File(info.getStatePath());
         if (!stateFile.exists()) return info;
 
         info.occupied = true;
@@ -122,17 +142,21 @@ public class SaveStateManager {
                     }
                 }
                 info.floppyPaths = paths.toArray(new String[0]);
-            } catch (IOException ignored) {}
+            } catch (IOException ignored) {
+            }
         } else {
-            info.dateTime = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss")
-                    .format(new Date(stateFile.lastModified()));
+            info.dateTime =
+                    new SimpleDateFormat("dd.MM.yyyy HH:mm:ss")
+                            .format(new Date(stateFile.lastModified()));
         }
 
         // Load thumbnail
         File thumbFile = new File(info.getThumbPath());
         if (thumbFile.exists()) {
-            try { info.thumbnail = javax.imageio.ImageIO.read(thumbFile); }
-            catch (IOException ignored) {}
+            try {
+                info.thumbnail = javax.imageio.ImageIO.read(thumbFile);
+            } catch (IOException ignored) {
+            }
         }
 
         return info;
@@ -141,12 +165,11 @@ public class SaveStateManager {
     /**
      * Saves meta file (timestamp + floppy paths) and thumbnail for a slot.
      *
-     * @param slot        Slot index
+     * @param slot Slot index
      * @param screenImage Current display frame (may be null)
      * @param floppyPaths ADF paths per drive (may be null)
      */
-    public static void saveSlotMeta(int slot, BufferedImage screenImage,
-                                    String[] floppyPaths) {
+    public static void saveSlotMeta(int slot, BufferedImage screenImage, String[] floppyPaths) {
         File dir = new File(STATE_DIR);
         if (!dir.exists()) dir.mkdirs();
 
@@ -160,15 +183,17 @@ public class SaveStateManager {
                     pw.println("DF" + i + "=" + p);
                 }
             }
-        } catch (IOException ignored) {}
+        } catch (IOException ignored) {
+        }
 
         // Write thumbnail
         if (screenImage != null) {
             BufferedImage thumb = createThumbnail(screenImage);
             try {
-                javax.imageio.ImageIO.write(thumb, "PNG",
-                        new File(STATE_DIR + "slot_" + slot + THUMB_EXT));
-            } catch (IOException ignored) {}
+                javax.imageio.ImageIO.write(
+                        thumb, "PNG", new File(STATE_DIR + "slot_" + slot + THUMB_EXT));
+            } catch (IOException ignored) {
+            }
         }
     }
 
@@ -176,15 +201,13 @@ public class SaveStateManager {
         if (displayImage == null) {
             return null;
         }
-        BufferedImage thumb = new BufferedImage(
-                THUMB_W, THUMB_H, BufferedImage.TYPE_INT_RGB);
+        BufferedImage thumb = new BufferedImage(THUMB_W, THUMB_H, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2 = thumb.createGraphics();
         try {
             g2.setComposite(AlphaComposite.Src);
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2.setRenderingHint(RenderingHints.KEY_RENDERING,
-                    RenderingHints.VALUE_RENDER_QUALITY);
+            g2.setRenderingHint(
+                    RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             g2.drawImage(displayImage, 0, 0, THUMB_W, THUMB_H, null);
         } finally {
             g2.dispose();
@@ -224,32 +247,32 @@ public class SaveStateManager {
     // ===================================================================
     private static class SaveStateManagerFrame extends JFrame {
 
-        private final Amiga500     amiga;
+        private final Amiga500 amiga;
         private final SlotCallback onLoad;
-        private SlotInfo[]         slotInfos;
-        private SlotPanel[]        slotPanels;
+        private SlotInfo[] slotInfos;
+        private SlotPanel[] slotPanels;
 
         // Colours & fonts
-        private static final Color BG_DARK    = new Color(28,  28,  36);
-        private static final Color BG_CARD    = new Color(40,  42,  54);
-        private static final Color BG_CARD_HL = new Color(55,  58,  75);
-        private static final Color BG_EMPTY   = new Color(33,  35,  45);
-        private static final Color ACCENT     = new Color(100, 160, 255);
-        private static final Color ACCENT2    = new Color(80,  200, 140);
-        private static final Color TEXT_MAIN  = new Color(230, 230, 240);
-        private static final Color TEXT_DIM   = new Color(140, 145, 165);
-        private static final Color BORDER_COL = new Color(60,  65,  85);
-        private static final Color DELETE_COL = new Color(200, 80,  80);
-        private static final Color DISK_COL   = new Color(200, 190, 120);
-        private static final Font  FONT_TITLE = new Font("SansSerif", Font.BOLD,  13);
-        private static final Font  FONT_BODY  = new Font("SansSerif", Font.PLAIN, 11);
-        private static final Font  FONT_SMALL = new Font("SansSerif", Font.PLAIN, 10);
-        private static final Font  FONT_TINY  = new Font("SansSerif", Font.PLAIN,  9);
-        private static final Font  FONT_BIG   = new Font("SansSerif", Font.BOLD,  18);
+        private static final Color BG_DARK = new Color(28, 28, 36);
+        private static final Color BG_CARD = new Color(40, 42, 54);
+        private static final Color BG_CARD_HL = new Color(55, 58, 75);
+        private static final Color BG_EMPTY = new Color(33, 35, 45);
+        private static final Color ACCENT = new Color(100, 160, 255);
+        private static final Color ACCENT2 = new Color(80, 200, 140);
+        private static final Color TEXT_MAIN = new Color(230, 230, 240);
+        private static final Color TEXT_DIM = new Color(140, 145, 165);
+        private static final Color BORDER_COL = new Color(60, 65, 85);
+        private static final Color DELETE_COL = new Color(200, 80, 80);
+        private static final Color DISK_COL = new Color(200, 190, 120);
+        private static final Font FONT_TITLE = new Font("SansSerif", Font.BOLD, 13);
+        private static final Font FONT_BODY = new Font("SansSerif", Font.PLAIN, 11);
+        private static final Font FONT_SMALL = new Font("SansSerif", Font.PLAIN, 10);
+        private static final Font FONT_TINY = new Font("SansSerif", Font.PLAIN, 9);
+        private static final Font FONT_BIG = new Font("SansSerif", Font.BOLD, 18);
 
         SaveStateManagerFrame(Window parent, Amiga500 amiga, SlotCallback onLoad) {
             super("Save State Manager");
-            this.amiga  = amiga;
+            this.amiga = amiga;
             this.onLoad = onLoad;
             setBackground(BG_DARK);
             buildUI();
@@ -266,18 +289,19 @@ public class SaveStateManager {
             root.setBackground(BG_DARK);
             setContentPane(root);
 
-            root.add(buildHeader(),   BorderLayout.NORTH);
+            root.add(buildHeader(), BorderLayout.NORTH);
             root.add(buildSlotGrid(), BorderLayout.CENTER);
-            root.add(buildFooter(),   BorderLayout.SOUTH);
+            root.add(buildFooter(), BorderLayout.SOUTH);
         }
 
         // ── Header ────────────────────────────────────────────────────
         private JPanel buildHeader() {
             JPanel h = new JPanel(new BorderLayout());
             h.setBackground(new Color(20, 22, 30));
-            h.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 0, 2, 0, ACCENT),
-                    BorderFactory.createEmptyBorder(12, 18, 12, 18)));
+            h.setBorder(
+                    BorderFactory.createCompoundBorder(
+                            BorderFactory.createMatteBorder(0, 0, 2, 0, ACCENT),
+                            BorderFactory.createEmptyBorder(12, 18, 12, 18)));
 
             JLabel title = new JLabel("\uD83D\uDCBE  Save State Manager");
             title.setFont(new Font("SansSerif", Font.BOLD, 17));
@@ -306,9 +330,11 @@ public class SaveStateManager {
                 grid.add(slotPanels[i]);
             }
 
-            JScrollPane scroll = new JScrollPane(grid,
-                    JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                    JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            JScrollPane scroll =
+                    new JScrollPane(
+                            grid,
+                            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
             scroll.setBorder(BorderFactory.createEmptyBorder());
             scroll.getViewport().setBackground(BG_DARK);
             scroll.getVerticalScrollBar().setUnitIncrement(20);
@@ -347,27 +373,37 @@ public class SaveStateManager {
                     try {
                         ModuleRipper.Result result = get();
                         if (result.files.isEmpty()) {
-                            JOptionPane.showMessageDialog(SaveStateManagerFrame.this,
+                            JOptionPane.showMessageDialog(
+                                    SaveStateManagerFrame.this,
                                     "No conventional ProTracker modules found in the current "
                                             + "Chip, Slow or Fast RAM.\n\n"
-                                            + "Scanned " + formatMemorySize(result.scannedBytes) + ".",
-                                    "Module Ripper", JOptionPane.INFORMATION_MESSAGE);
+                                            + "Scanned "
+                                            + formatMemorySize(result.scannedBytes)
+                                            + ".",
+                                    "Module Ripper",
+                                    JOptionPane.INFORMATION_MESSAGE);
                         } else {
                             StringBuilder names = new StringBuilder();
                             for (File file : result.files) {
                                 names.append("• ").append(file.getName()).append('\n');
                             }
-                            JOptionPane.showMessageDialog(SaveStateManagerFrame.this,
-                                    result.files.size() + " module(s) saved to:\n"
+                            JOptionPane.showMessageDialog(
+                                    SaveStateManagerFrame.this,
+                                    result.files.size()
+                                            + " module(s) saved to:\n"
                                             + new File(ModuleRipper.OUTPUT_DIR).getAbsolutePath()
-                                            + "\n\n" + names,
-                                    "Module Ripper", JOptionPane.INFORMATION_MESSAGE);
+                                            + "\n\n"
+                                            + names,
+                                    "Module Ripper",
+                                    JOptionPane.INFORMATION_MESSAGE);
                         }
                     } catch (Exception ex) {
                         Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                        JOptionPane.showMessageDialog(SaveStateManagerFrame.this,
+                        JOptionPane.showMessageDialog(
+                                SaveStateManagerFrame.this,
                                 "Module scan failed:\n" + cause.getMessage(),
-                                "Module Ripper", JOptionPane.ERROR_MESSAGE);
+                                "Module Ripper",
+                                JOptionPane.ERROR_MESSAGE);
                     }
                 }
             }.execute();
@@ -389,7 +425,7 @@ public class SaveStateManager {
         // ── Toast ─────────────────────────────────────────────────────
         private void showToast(String message) {
             JWindow toast = new JWindow(this);
-            JLabel  lbl   = new JLabel("  " + message + "  ");
+            JLabel lbl = new JLabel("  " + message + "  ");
             lbl.setFont(FONT_TITLE);
             lbl.setForeground(Color.WHITE);
             lbl.setOpaque(true);
@@ -398,8 +434,9 @@ public class SaveStateManager {
             toast.add(lbl);
             toast.pack();
             Point loc = getLocationOnScreen();
-            toast.setLocation(loc.x + (getWidth() - toast.getWidth()) / 2,
-                              loc.y +  getHeight() - toast.getHeight() - 40);
+            toast.setLocation(
+                    loc.x + (getWidth() - toast.getWidth()) / 2,
+                    loc.y + getHeight() - toast.getHeight() - 40);
             toast.setVisible(true);
             Timer t = new Timer(2000, e -> toast.dispose());
             t.setRepeats(false);
@@ -414,29 +451,36 @@ public class SaveStateManager {
                 refreshSlot(targetSlot);
                 showToast("Slot " + targetSlot + " saved \u2713");
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Error saving state:\n" + ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
 
         // ── Style helpers ─────────────────────────────────────────────
         private JButton styledButton(String text, Color fg) {
-            JButton btn = new JButton(text) {
-                @Override protected void paintComponent(Graphics g) {
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                                       RenderingHints.VALUE_ANTIALIAS_ON);
-                    Color base = getModel().isPressed()  ? BG_DARK :
-                                 getModel().isRollover() ? BG_CARD_HL : BG_CARD;
-                    g2.setColor(base);
-                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
-                    g2.setColor(BORDER_COL);
-                    g2.drawRoundRect(0, 0, getWidth()-1, getHeight()-1, 8, 8);
-                    g2.dispose();
-                    super.paintComponent(g);
-                }
-            };
+            JButton btn =
+                    new JButton(text) {
+                        @Override
+                        protected void paintComponent(Graphics g) {
+                            Graphics2D g2 = (Graphics2D) g.create();
+                            g2.setRenderingHint(
+                                    RenderingHints.KEY_ANTIALIASING,
+                                    RenderingHints.VALUE_ANTIALIAS_ON);
+                            Color base =
+                                    getModel().isPressed()
+                                            ? BG_DARK
+                                            : getModel().isRollover() ? BG_CARD_HL : BG_CARD;
+                            g2.setColor(base);
+                            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                            g2.setColor(BORDER_COL);
+                            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+                            g2.dispose();
+                            super.paintComponent(g);
+                        }
+                    };
             btn.setForeground(fg);
             btn.setFont(FONT_BODY);
             btn.setFocusPainted(false);
@@ -458,18 +502,30 @@ public class SaveStateManager {
 
         private void styleScrollBar(JScrollBar bar) {
             bar.setBackground(BG_DARK);
-            bar.setUI(new javax.swing.plaf.basic.BasicScrollBarUI() {
-                @Override protected void configureScrollBarColors() {
-                    thumbColor = BORDER_COL; trackColor = BG_DARK;
-                }
-                @Override protected JButton createDecreaseButton(int o) { return zeroButton(); }
-                @Override protected JButton createIncreaseButton(int o) { return zeroButton(); }
-                private JButton zeroButton() {
-                    JButton b = new JButton();
-                    b.setPreferredSize(new Dimension(0, 0));
-                    return b;
-                }
-            });
+            bar.setUI(
+                    new javax.swing.plaf.basic.BasicScrollBarUI() {
+                        @Override
+                        protected void configureScrollBarColors() {
+                            thumbColor = BORDER_COL;
+                            trackColor = BG_DARK;
+                        }
+
+                        @Override
+                        protected JButton createDecreaseButton(int o) {
+                            return zeroButton();
+                        }
+
+                        @Override
+                        protected JButton createIncreaseButton(int o) {
+                            return zeroButton();
+                        }
+
+                        private JButton zeroButton() {
+                            JButton b = new JButton();
+                            b.setPreferredSize(new Dimension(0, 0));
+                            return b;
+                        }
+                    });
         }
 
         // ==============================================================
@@ -478,14 +534,14 @@ public class SaveStateManager {
         private class SlotPanel extends JPanel {
 
             private SlotInfo info;
-            private boolean  hovered = false;
+            private boolean hovered = false;
 
-            private final JLabel  lblSlot;
-            private final JLabel  lblDate;
-            private final JLabel  thumbLabel;
-            private final JLabel  emptyLabel;
-            private final JPanel  infoPanel;
-            private final JPanel  diskPanel;
+            private final JLabel lblSlot;
+            private final JLabel lblDate;
+            private final JLabel thumbLabel;
+            private final JLabel emptyLabel;
+            private final JPanel infoPanel;
+            private final JPanel diskPanel;
             private final JLabel[] diskLabels;
 
             SlotPanel(int slot, SlotInfo info) {
@@ -529,7 +585,7 @@ public class SaveStateManager {
                 topInfo.add(lblDate, BorderLayout.EAST);
 
                 // Disk labels (DF0–DF3)
-                diskPanel  = new JPanel(new GridLayout(0, 1, 0, 0));
+                diskPanel = new JPanel(new GridLayout(0, 1, 0, 0));
                 diskPanel.setBackground(BG_CARD);
                 diskPanel.setBorder(BorderFactory.createEmptyBorder(0, 7, 4, 7));
 
@@ -543,7 +599,7 @@ public class SaveStateManager {
 
                 infoPanel = new JPanel(new BorderLayout(0, 0));
                 infoPanel.setBackground(BG_CARD);
-                infoPanel.add(topInfo,   BorderLayout.NORTH);
+                infoPanel.add(topInfo, BorderLayout.NORTH);
                 infoPanel.add(diskPanel, BorderLayout.CENTER);
 
                 add(infoPanel, BorderLayout.SOUTH);
@@ -559,8 +615,10 @@ public class SaveStateManager {
                 remove(thumbLabel);
                 remove(emptyLabel);
                 if (newInfo.occupied && newInfo.thumbnail != null) {
-                    thumbLabel.setIcon(new ImageIcon(
-                            newInfo.thumbnail.getScaledInstance(THUMB_W, THUMB_H, Image.SCALE_SMOOTH)));
+                    thumbLabel.setIcon(
+                            new ImageIcon(
+                                    newInfo.thumbnail.getScaledInstance(
+                                            THUMB_W, THUMB_H, Image.SCALE_SMOOTH)));
                     thumbLabel.setText("");
                     add(thumbLabel, BorderLayout.CENTER);
                 } else if (newInfo.occupied) {
@@ -603,8 +661,8 @@ public class SaveStateManager {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                                    RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(
+                        RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setColor(hovered ? BG_CARD_HL : (info.occupied ? BG_CARD : BG_EMPTY));
                 g2.fillRect(0, 0, getWidth(), getHeight());
                 g2.dispose();
@@ -612,49 +670,62 @@ public class SaveStateManager {
             }
 
             private void wireEvents() {
-                addMouseListener(new MouseAdapter() {
-                    @Override public void mouseEntered(MouseEvent e) {
-                        hovered = true;
-                        setBorder(BorderFactory.createLineBorder(ACCENT, 2));
-                        repaint();
-                    }
-                    @Override public void mouseExited(MouseEvent e) {
-                        hovered = false;
-                        setBorder(BorderFactory.createLineBorder(BORDER_COL, 1));
-                        repaint();
-                    }
-                    @Override public void mouseClicked(MouseEvent e) {
-                        if (SwingUtilities.isRightMouseButton(e))     showContextMenu(e);
-                        else if (SwingUtilities.isLeftMouseButton(e)) handleLeftClick();
-                    }
-                });
+                addMouseListener(
+                        new MouseAdapter() {
+                            @Override
+                            public void mouseEntered(MouseEvent e) {
+                                hovered = true;
+                                setBorder(BorderFactory.createLineBorder(ACCENT, 2));
+                                repaint();
+                            }
+
+                            @Override
+                            public void mouseExited(MouseEvent e) {
+                                hovered = false;
+                                setBorder(BorderFactory.createLineBorder(BORDER_COL, 1));
+                                repaint();
+                            }
+
+                            @Override
+                            public void mouseClicked(MouseEvent e) {
+                                if (SwingUtilities.isRightMouseButton(e)) showContextMenu(e);
+                                else if (SwingUtilities.isLeftMouseButton(e)) handleLeftClick();
+                            }
+                        });
             }
 
             private void handleLeftClick() {
                 if (info.occupied) {
                     // Build disk summary for confirm dialog
                     StringBuilder sb = new StringBuilder();
-                    sb.append("Load slot ").append(info.slot)
-                      .append("?\n(").append(info.dateTime).append(")");
+                    sb.append("Load slot ")
+                            .append(info.slot)
+                            .append("?\n(")
+                            .append(info.dateTime)
+                            .append(")");
                     for (int i = 0; i < info.floppyPaths.length; i++) {
                         String name = info.getDiskDisplayName(i);
-                        if (!name.isEmpty())
-                            sb.append("\nDF").append(i).append(": ").append(name);
+                        if (!name.isEmpty()) sb.append("\nDF").append(i).append(": ").append(name);
                     }
-                    int choice = JOptionPane.showConfirmDialog(
-                            SaveStateManagerFrame.this, sb.toString(),
-                            "Load State", JOptionPane.OK_CANCEL_OPTION,
-                            JOptionPane.QUESTION_MESSAGE);
+                    int choice =
+                            JOptionPane.showConfirmDialog(
+                                    SaveStateManagerFrame.this,
+                                    sb.toString(),
+                                    "Load State",
+                                    JOptionPane.OK_CANCEL_OPTION,
+                                    JOptionPane.QUESTION_MESSAGE);
                     if (choice == JOptionPane.OK_OPTION) {
                         dispose();
                         if (onLoad != null) onLoad.onSlot(info.slot);
                     }
                 } else {
-                    int choice = JOptionPane.showConfirmDialog(
-                            SaveStateManagerFrame.this,
-                            "Slot " + info.slot + " is empty.\nSave here?",
-                            "Save State", JOptionPane.OK_CANCEL_OPTION,
-                            JOptionPane.QUESTION_MESSAGE);
+                    int choice =
+                            JOptionPane.showConfirmDialog(
+                                    SaveStateManagerFrame.this,
+                                    "Slot " + info.slot + " is empty.\nSave here?",
+                                    "Save State",
+                                    JOptionPane.OK_CANCEL_OPTION,
+                                    JOptionPane.QUESTION_MESSAGE);
                     if (choice == JOptionPane.OK_OPTION) doSave(info.slot);
                 }
             }
@@ -666,30 +737,42 @@ public class SaveStateManager {
 
                 if (info.occupied) {
                     JMenuItem miLoad = menuItem("\u25BA  Load", ACCENT2);
-                    miLoad.addActionListener(ev -> { dispose(); if (onLoad != null) onLoad.onSlot(info.slot); });
+                    miLoad.addActionListener(
+                            ev -> {
+                                dispose();
+                                if (onLoad != null) onLoad.onSlot(info.slot);
+                            });
                     menu.add(miLoad);
 
                     JMenuItem miSave = menuItem("\uD83D\uDCBE  Overwrite", ACCENT);
-                    miSave.addActionListener(ev -> {
-                        int c = JOptionPane.showConfirmDialog(SaveStateManagerFrame.this,
-                                "Overwrite slot " + info.slot + "?", "Confirm",
-                                JOptionPane.OK_CANCEL_OPTION);
-                        if (c == JOptionPane.OK_OPTION) doSave(info.slot);
-                    });
+                    miSave.addActionListener(
+                            ev -> {
+                                int c =
+                                        JOptionPane.showConfirmDialog(
+                                                SaveStateManagerFrame.this,
+                                                "Overwrite slot " + info.slot + "?",
+                                                "Confirm",
+                                                JOptionPane.OK_CANCEL_OPTION);
+                                if (c == JOptionPane.OK_OPTION) doSave(info.slot);
+                            });
                     menu.add(miSave);
 
                     menu.addSeparator();
 
                     JMenuItem miDel = menuItem("\uD83D\uDDD1  Delete", DELETE_COL);
-                    miDel.addActionListener(ev -> {
-                        int c = JOptionPane.showConfirmDialog(SaveStateManagerFrame.this,
-                                "Delete slot " + info.slot + "?", "Confirm",
-                                JOptionPane.OK_CANCEL_OPTION);
-                        if (c == JOptionPane.OK_OPTION) {
-                            SaveStateManager.deleteSlot(info.slot);
-                            refreshSlot(info.slot);
-                        }
-                    });
+                    miDel.addActionListener(
+                            ev -> {
+                                int c =
+                                        JOptionPane.showConfirmDialog(
+                                                SaveStateManagerFrame.this,
+                                                "Delete slot " + info.slot + "?",
+                                                "Confirm",
+                                                JOptionPane.OK_CANCEL_OPTION);
+                                if (c == JOptionPane.OK_OPTION) {
+                                    SaveStateManager.deleteSlot(info.slot);
+                                    refreshSlot(info.slot);
+                                }
+                            });
                     menu.add(miDel);
                 } else {
                     JMenuItem miSave = menuItem("\uD83D\uDCBE  Save here", ACCENT);

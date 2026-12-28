@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      C16/Plus4 8×8 keyboard matrix.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // =============================================================================
 // FILE: jemu/system/c16/C16Keyboard.java
 // =============================================================================
@@ -9,20 +19,13 @@ import jemu.core.device.keyboard.*;
 /**
  * C16/Plus4 8×8 keyboard matrix.
  *
- * PIO2 at $FD30 selects columns (active low).
- * TED $FF08 read returns rows (active low).
+ * <p>PIO2 at $FD30 selects columns (active low). TED $FF08 read returns rows (active low).
  *
- * Matrix (accent keys omitted):
+ * <p>Matrix (accent keys omitted):
  *
- *         Col0     Col1     Col2     Col3     Col4     Col5     Col6     Col7
- * Row 0:  DEL      RETURN   £(F4)    HELP     F1       F2       F3       @
- * Row 1:  3        W        A        4        Z        S        E        SHIFT
- * Row 2:  5        R        D        6        C        F        T        X
- * Row 3:  7        Y        G        8        B        H        U        V
- * Row 4:  9        I        J        0        M        K        O        N
- * Row 5:  DOWN     P        L        UP       .        :        -        ,
- * Row 6:  LEFT     *        ;        RIGHT    ESC      =        +        /
- * Row 7:  1        HOME     CTRL     2        SPACE    C=       Q        RUN/STOP
+ * <p>Col0 Col1 Col2 Col3 Col4 Col5 Col6 Col7 Row 0: DEL RETURN £(F4) HELP F1 F2 F3 @ Row 1: 3 W A 4
+ * Z S E SHIFT Row 2: 5 R D 6 C F T X Row 3: 7 Y G 8 B H U V Row 4: 9 I J 0 M K O N Row 5: DOWN P L
+ * UP . : - , Row 6: LEFT * ; RIGHT ESC = + / Row 7: 1 HOME CTRL 2 SPACE C= Q RUN/STOP
  */
 public class C16Keyboard extends MatrixKeyboard {
 

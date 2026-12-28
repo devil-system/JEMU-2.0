@@ -136,6 +136,13 @@ as a fallback; ROMs remain external.
 
 ## Sources and builds
 
+Project Java files use a uniform JEMU 2.0 header with a short purpose description,
+four-space indentation and LF line endings. See the [Java source style guide](SOURCE_STYLE_EN.md)
+for the editor settings, description catalog and reproducible formatter/check command.
+Original notices and third-party library formatting are preserved. The initial
+cleanup was verified by comparing all 1,857 compiled emulator classes without
+debug metadata; executable bytecode is unchanged.
+
 Java source and resources are under `src/`. NGP JNI source and its CMake recipe are under `native/ngp/`. `firmware_sources/` contains the preferred source for the newly supplied GPL firmware; these archives do not install game media.
 
 This initial snapshot retains the application's existing **incremental build** arrangement: `tools/build_external_release.py` uses the supplied `JEMU.jar` as a bootstrap/classpath while compiling the release loader/UI changes and packaging a new ROM-free JAR. It is not yet a reproducible clean build of every system from an empty classpath. Source and build integration can be improved in subsequent releases.

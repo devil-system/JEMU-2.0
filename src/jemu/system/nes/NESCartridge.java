@@ -1,17 +1,24 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Loads cartridge media and handles cartridge mapping for Nintendo Entertainment
+ *               System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
 import java.io.*;
 
 /**
  * NES Cartridge (iNES/NES 2.0 format)
- * 
- * iNES Header:
- * 0-3: "NES\x1A"
- * 4: PRG-ROM size in 16KB units
- * 5: CHR-ROM size in 8KB units
- * 6: Flags 6 (Mapper low, mirroring, battery, trainer)
- * 7: Flags 7 (Mapper high, VS/PlayChoice, NES 2.0)
- * 8-15: Additional flags (NES 2.0 or padding)
+ *
+ * <p>iNES Header: 0-3: "NES\x1A" 4: PRG-ROM size in 16KB units 5: CHR-ROM size in 8KB units 6:
+ * Flags 6 (Mapper low, mirroring, battery, trainer) 7: Flags 7 (Mapper high, VS/PlayChoice, NES
+ * 2.0) 8-15: Additional flags (NES 2.0 or padding)
  */
 public class NESCartridge {
 
@@ -74,7 +81,7 @@ public class NESCartridge {
             // NES 2.0 extended mapper number
             int flags8 = header[8] & 0xFF;
             mapperNumber |= (flags8 & 0x0F) << 8;
-            
+
             // Extended ROM sizes
             int prgHi = (header[9] & 0x0F);
             int chrHi = (header[9] >> 4) & 0x0F;
@@ -114,7 +121,8 @@ public class NESCartridge {
             read += r;
         }
         if (read != prgROMSize) {
-            throw new Exception("Invalid NES ROM: PRG-ROM incomplete (" + read + "/" + prgROMSize + ")");
+            throw new Exception(
+                    "Invalid NES ROM: PRG-ROM incomplete (" + read + "/" + prgROMSize + ")");
         }
 
         // Load CHR-ROM
@@ -180,12 +188,18 @@ public class NESCartridge {
 
     public String getMirroringName() {
         switch (mirroring) {
-            case MIRROR_HORIZONTAL: return "Horizontal";
-            case MIRROR_VERTICAL: return "Vertical";
-            case MIRROR_ONESCREEN_LO: return "One-Screen (Lower)";
-            case MIRROR_ONESCREEN_HI: return "One-Screen (Upper)";
-            case MIRROR_FOURSCREEN: return "Four-Screen";
-            default: return "Unknown";
+            case MIRROR_HORIZONTAL:
+                return "Horizontal";
+            case MIRROR_VERTICAL:
+                return "Vertical";
+            case MIRROR_ONESCREEN_LO:
+                return "One-Screen (Lower)";
+            case MIRROR_ONESCREEN_HI:
+                return "One-Screen (Upper)";
+            case MIRROR_FOURSCREEN:
+                return "Four-Screen";
+            default:
+                return "Unknown";
         }
     }
 

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Digital keyboard-backed model of the Acorn Plus 1 analogue joystick port.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import java.awt.event.KeyEvent;
@@ -5,10 +15,9 @@ import java.awt.event.KeyEvent;
 /**
  * Digital keyboard-backed model of the Acorn Plus 1 analogue joystick port.
  *
- * The Electron itself has no joystick input.  The Plus 1 exposes two analogue
- * axes and two active-low fire inputs through FC70/FC72.  This class presents
- * one centred digital joystick to that interface while keeping the normal
- * key matrix independent from the joystick keys.
+ * <p>The Electron itself has no joystick input. The Plus 1 exposes two analogue axes and two
+ * active-low fire inputs through FC70/FC72. This class presents one centred digital joystick to
+ * that interface while keeping the normal key matrix independent from the joystick keys.
  */
 public final class ElectronJoystick {
 
@@ -92,10 +101,9 @@ public final class ElectronJoystick {
     }
 
     /**
-     * Handle an analogue-channel selection written to Plus 1 register FC70.
-     * Channels 0 and 1 are the X and Y axes of the emulated joystick.  The
-     * second joystick's channels are centred because only one joystick is
-     * exposed by the default keyboard mapping.
+     * Handle an analogue-channel selection written to Plus 1 register FC70. Channels 0 and 1 are
+     * the X and Y axes of the emulated joystick. The second joystick's channels are centred because
+     * only one joystick is exposed by the default keyboard mapping.
      */
     public void write(int value) {
         selectedChannel = value & 3;
@@ -140,7 +148,6 @@ public final class ElectronJoystick {
             if (conversionClocks <= 0) conversionClocks = 0;
         }
     }
-
 
     public boolean isFirePressed() {
         return fireFive || fireZero;

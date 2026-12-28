@@ -1,58 +1,68 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      AY-3-8910/8912/8913 Programmable Sound Generator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.tools.sid2cpc.emulation.core.device.sound;
 
 import jemu.tools.sid2cpc.emulation.core.device.*;
 
 /**
  * AY-3-8910/8912/8913 Programmable Sound Generator
- * 
+ *
  * @author JEMU Team
  */
 public class AY_3_8910 extends SoundDevice {
 
     public static final int BDIR_MASK = 0x04;
-    public static final int BC2_MASK  = 0x02;
-    public static final int BC1_MASK  = 0x01;
+    public static final int BC2_MASK = 0x02;
+    public static final int BC1_MASK = 0x01;
 
     public static final int PORT_A = 0;
     public static final int PORT_B = 1;
 
     // Possible states (CPC-style access)
     protected static final int INACTIVE = 0;
-    protected static final int LATCH    = 1;
-    protected static final int READ     = 2;
-    protected static final int WRITE    = 3;
+    protected static final int LATCH = 1;
+    protected static final int READ = 2;
+    protected static final int WRITE = 3;
 
     protected static final int[] STATES = {
         INACTIVE, LATCH, INACTIVE, READ, LATCH, INACTIVE, WRITE, LATCH
     };
 
     // Registers
-    protected static final int AFINE       = 0;
-    protected static final int ACOARSE     = 1;
-    protected static final int BFINE       = 2;
-    protected static final int BCOARSE     = 3;
-    protected static final int CFINE       = 4;
-    protected static final int CCOARSE     = 5;
+    protected static final int AFINE = 0;
+    protected static final int ACOARSE = 1;
+    protected static final int BFINE = 2;
+    protected static final int BCOARSE = 3;
+    protected static final int CFINE = 4;
+    protected static final int CCOARSE = 5;
     protected static final int NOISEPERIOD = 6;
-    protected static final int ENABLE      = 7;
-    protected static final int AVOL        = 8;
-    protected static final int BVOL        = 9;
-    protected static final int CVOL        = 10;
-    protected static final int EFINE       = 11;
-    protected static final int ECOARSE     = 12;
-    protected static final int ESHAPE      = 13;
-    protected static final int REG_PORTA   = 14;
-    protected static final int REG_PORTB   = 15;
+    protected static final int ENABLE = 7;
+    protected static final int AVOL = 8;
+    protected static final int BVOL = 9;
+    protected static final int CVOL = 10;
+    protected static final int EFINE = 11;
+    protected static final int ECOARSE = 12;
+    protected static final int ESHAPE = 13;
+    protected static final int REG_PORTA = 14;
+    protected static final int REG_PORTB = 15;
 
     // Bits of ENABLE register
-    protected static final int ENABLE_A    = 0x01;
-    protected static final int ENABLE_B    = 0x02;
-    protected static final int ENABLE_C    = 0x04;
-    protected static final int NOISE_A     = 0x08;
-    protected static final int NOISE_B     = 0x10;
-    protected static final int NOISE_C     = 0x20;
-    protected static final int PORT_A_OUT  = 0x40;
-    protected static final int PORT_B_OUT  = 0x80;
+    protected static final int ENABLE_A = 0x01;
+    protected static final int ENABLE_B = 0x02;
+    protected static final int ENABLE_C = 0x04;
+    protected static final int NOISE_A = 0x08;
+    protected static final int NOISE_B = 0x10;
+    protected static final int NOISE_C = 0x20;
+    protected static final int PORT_A_OUT = 0x40;
+    protected static final int PORT_B_OUT = 0x80;
 
     protected int maxReg = REG_PORTB;
     protected int[] regs = new int[16];
@@ -60,7 +70,7 @@ public class AY_3_8910 extends SoundDevice {
     protected int bdirBC2BC1 = 0;
     protected int state = INACTIVE;
     protected int clockSpeed = 1000000;
-    
+
     // I/O Ports with better handling
     protected Device portADevice = null;
     protected Device portBDevice = null;
@@ -68,9 +78,9 @@ public class AY_3_8910 extends SoundDevice {
     protected int portBReadPort = 0;
     protected int portAWritePort = 0;
     protected int portBWritePort = 0;
-    protected int portALatch = 0xFF;  // Output latch
+    protected int portALatch = 0xFF; // Output latch
     protected int portBLatch = 0xFF;
-    
+
     protected int divide;
 
     protected int periodA, periodB, periodC, periodNoise, periodEnv;
@@ -85,10 +95,12 @@ public class AY_3_8910 extends SoundDevice {
     protected int envStep, hold, alternate, attack, holding;
     protected int regMask;
 
-    protected int[] levels = { 0, 1, 2, 3, 4, 5, 7, 10, 13, 17, 21, 27, 37, 47, 65, 127 };
+    protected int[] levels = {0, 1, 2, 3, 4, 5, 7, 10, 13, 17, 21, 27, 37, 47, 65, 127};
 
-    protected static final int[] READ_MASK =
-        { 0xff, 0x0f, 0xff, 0x0f, 0xff, 0x0f, 0x1f, 0xff, 0x1f, 0x1f, 0x1f, 0xff, 0xff, 0x0f, 0xff, 0xff };
+    protected static final int[] READ_MASK = {
+        0xff, 0x0f, 0xff, 0x0f, 0xff, 0x0f, 0x1f, 0xff, 0x1f, 0x1f, 0x1f, 0xff, 0xff, 0x0f, 0xff,
+        0xff
+    };
 
     // Debug
     protected boolean debug = false;
@@ -143,26 +155,20 @@ public class AY_3_8910 extends SoundDevice {
         updateRegister(ESHAPE, regs[ESHAPE]);
     }
 
-    /**
-     * Set selected register (MSX-style: port 0xA0)
-     */
+    /** Set selected register (MSX-style: port 0xA0) */
     public void setSelectedRegister(int value) {
         selReg = value & 0x0F;
         if (debug) {
             System.out.println("PSG: Select register " + selReg);
         }
     }
-    
-    /**
-     * Get currently selected register
-     */
+
+    /** Get currently selected register */
     public int getSelectedRegister() {
         return selReg;
     }
 
-    /**
-     * CPC-style access via BDIR/BC2/BC1 control signals
-     */
+    /** CPC-style access via BDIR/BC2/BC1 control signals */
     public void setBDIR_BC2_BC1(int value, int dataValue) {
         if (bdirBC2BC1 != value) {
             bdirBC2BC1 = value;
@@ -171,9 +177,7 @@ public class AY_3_8910 extends SoundDevice {
         }
     }
 
-    /**
-     * CPC-style read port
-     */
+    /** CPC-style read port */
     @Override
     public int readPort(int port) {
         if (selReg != 0) {
@@ -182,46 +186,42 @@ public class AY_3_8910 extends SoundDevice {
         return 0xff;
     }
 
-    /**
-     * CPC-style write port
-     */
+    /** CPC-style write port */
     @Override
     public void writePort(int port, int value) {
-        switch(state) {
-            case LATCH: selReg = value & 0xff; break;
-            case WRITE: if ((selReg & 0xf0) == regMask) setRegister(selReg & 0x0f, value); break;
+        switch (state) {
+            case LATCH:
+                selReg = value & 0xff;
+                break;
+            case WRITE:
+                if ((selReg & 0xf0) == regMask) setRegister(selReg & 0x0f, value);
+                break;
         }
     }
 
-    /**
-     * Get raw register value (no I/O port reading)
-     */
+    /** Get raw register value (no I/O port reading) */
     public int getRegister(int index) {
         return regs[index & 0x0F];
     }
 
-    /**
-     * Read register value (MSX-style: port 0xA2)
-     */
+    /** Read register value (MSX-style: port 0xA2) */
     public int readRegister() {
         return readRegister(selReg);
     }
-    
-    /**
-     * Read specific register value
-     */
+
+    /** Read specific register value */
     public int readRegister(int index) {
         index &= 0x0F;
-        
+
         if (index > maxReg) {
             return 0xFF;
         }
-        
+
         if (index < REG_PORTA) {
             // Normal registers
             return regs[index] & READ_MASK[index];
         }
-        
+
         // I/O Port handling
         if (index == REG_PORTA) {
             return readPortA();
@@ -232,23 +232,22 @@ public class AY_3_8910 extends SoundDevice {
 
     /**
      * Read Port A (Register 14)
-     * 
-     * On MSX, Port A is typically used for:
-     * - Joystick input (accent accent accent accent accent bits 0-5)
-     * - Keyboard accent accent accent row accent accent accent data (accent accent accent sometimes)
-     * - Accent Cassette accent accent input
+     *
+     * <p>On MSX, Port A is typically used for: - Joystick input (accent accent accent accent accent
+     * bits 0-5) - Keyboard accent accent accent row accent accent accent data (accent accent accent
+     * sometimes) - Accent Cassette accent accent input
      */
     protected int readPortA() {
         int enable = regs[ENABLE];
-        
+
         // Check if Port A is configured as input
         if ((enable & PORT_A_OUT) == 0) {
             // Port A is INPUT - read from external device
             if (portADevice != null) {
                 int value = portADevice.readPort(portAReadPort);
                 if (debug) {
-                    System.out.println("PSG: Read Port A (input) = 0x" + 
-                        Integer.toHexString(value & 0xFF));
+                    System.out.println(
+                            "PSG: Read Port A (input) = 0x" + Integer.toHexString(value & 0xFF));
                 }
                 return value & 0xFF;
             } else {
@@ -261,19 +260,18 @@ public class AY_3_8910 extends SoundDevice {
         } else {
             // Port A is OUTPUT - return latch value
             if (debug) {
-                System.out.println("PSG: Read Port A (output latch) = 0x" + 
-                    Integer.toHexString(portALatch & 0xFF));
+                System.out.println(
+                        "PSG: Read Port A (output latch) = 0x"
+                                + Integer.toHexString(portALatch & 0xFF));
             }
             return portALatch;
         }
     }
 
-    /**
-     * Read Port B (Register 15)
-     */
+    /** Read Port B (Register 15) */
     protected int readPortB() {
         int enable = regs[ENABLE];
-        
+
         if ((enable & PORT_B_OUT) == 0) {
             // Port B is INPUT
             if (portBDevice != null) {
@@ -286,28 +284,24 @@ public class AY_3_8910 extends SoundDevice {
         }
     }
 
-    /**
-     * Write to currently selected register (MSX-style: port 0xA1)
-     */
+    /** Write to currently selected register (MSX-style: port 0xA1) */
     public void writeRegister(int value) {
         setRegister(selReg, value);
     }
 
-    /**
-     * Write to specific register
-     */
+    /** Write to specific register */
     public void setRegister(int index, int value) {
         index &= 0x0F;
         value &= 0xFF;
-        
+
         if (index > maxReg) {
             return;
         }
-        
+
         if (debug && (index == REG_PORTA || index == REG_PORTB || index == ENABLE)) {
             System.out.println("PSG: Write R" + index + " = 0x" + Integer.toHexString(value));
         }
-        
+
         if (index < REG_PORTA) {
             // Normal sound registers
             if (index == ESHAPE || regs[index] != value) {
@@ -330,12 +324,10 @@ public class AY_3_8910 extends SoundDevice {
             }
         }
     }
-    
-    /**
-     * Update internal state when a register changes
-     */
+
+    /** Update internal state when a register changes */
     protected void updateRegister(int index, int value) {
-        switch(index) {
+        switch (index) {
             case ACOARSE:
             case AFINE:
                 periodA = ((regs[ACOARSE] & 0x0f) << 8) | regs[AFINE];
@@ -423,18 +415,18 @@ public class AY_3_8910 extends SoundDevice {
 
             if (++countNoise >= periodNoise) {
                 countNoise = 0;
-                if (((random + 1) & 2) != 0)
-                    outputNoise ^= 1;
+                if (((random + 1) & 2) != 0) outputNoise ^= 1;
 
-                if ((random & 1) != 0)
-                    random ^= 0x24000;
+                if ((random & 1) != 0) random ^= 0x24000;
                 random >>= 1;
             }
 
             int enable = regs[ENABLE];
             int enableA = (outputA | (enable & 0x01)) & (outputNoise | ((enable >> 3) & 0x01));
-            int enableB = (outputB | ((enable >> 1) & 0x01)) & (outputNoise | ((enable >> 4) & 0x01));
-            int enableC = (outputC | ((enable >> 2) & 0x01)) & (outputNoise | ((enable >> 5) & 0x01));
+            int enableB =
+                    (outputB | ((enable >> 1) & 0x01)) & (outputNoise | ((enable >> 4) & 0x01));
+            int enableC =
+                    (outputC | ((enable >> 2) & 0x01)) & (outputNoise | ((enable >> 5) & 0x01));
 
             if (holding == 0) {
                 if (++countEnv >= periodEnv) {
@@ -442,12 +434,10 @@ public class AY_3_8910 extends SoundDevice {
 
                     if (envStep == 0) {
                         if (hold != 0) {
-                            if (alternate != 0)
-                                attack ^= 0x0f;
+                            if (alternate != 0) attack ^= 0x0f;
                             holding = 1;
                         } else {
-                            if (alternate != 0)
-                                attack ^= 0x0f;
+                            if (alternate != 0) attack ^= 0x0f;
                             envStep = 0x0f;
                         }
                     } else {
@@ -472,13 +462,13 @@ public class AY_3_8910 extends SoundDevice {
     /** Mix a signed 16-bit expansion sample into this player's unsigned 8-bit stream. */
     public void writeAudio(int expansionSample) {
         int pcm = expansionSample / 256;
-        if (player != null) player.writeStereo(Math.max(0, Math.min(255, 128 + (outA + outB + pcm) / 2)),
-                Math.max(0, Math.min(255, 128 + (outB + outC + pcm) / 2)));
+        if (player != null)
+            player.writeStereo(
+                    Math.max(0, Math.min(255, 128 + (outA + outB + pcm) / 2)),
+                    Math.max(0, Math.min(255, 128 + (outB + outC + pcm) / 2)));
     }
 
-    /**
-     * Set device for reading Port A (Register 14)
-     */
+    /** Set device for reading Port A (Register 14) */
     public void setReadDevice(int port, Device device, int readPort) {
         if (port == PORT_A) {
             portADevice = device;
@@ -492,9 +482,7 @@ public class AY_3_8910 extends SoundDevice {
         }
     }
 
-    /**
-     * Set device for writing to Port A/B
-     */
+    /** Set device for writing to Port A/B */
     public void setWriteDevice(int port, Device device, int writePort) {
         if (port == PORT_A) {
             portADevice = device;
@@ -504,10 +492,8 @@ public class AY_3_8910 extends SoundDevice {
             portBWritePort = writePort;
         }
     }
-    
-    /**
-     * Enable debug output
-     */
+
+    /** Enable debug output */
     public void setDebug(boolean debug) {
         this.debug = debug;
     }

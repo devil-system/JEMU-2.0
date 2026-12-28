@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Produces and buffers emulated audio for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.io.IOException;
@@ -7,23 +17,16 @@ import javax.sound.sampled.*;
 /**
  * CD Audio Playback Engine fuer die PC486 CD-ROM Emulation.
  *
- * Liest Raw-Audio-Sektoren (2352 Bytes, 16-Bit Stereo, 44100 Hz, Little-Endian)
- * aus dem CD-Image und gibt sie ueber javax.sound.sampled aus.
+ * <p>Liest Raw-Audio-Sektoren (2352 Bytes, 16-Bit Stereo, 44100 Hz, Little-Endian) aus dem CD-Image
+ * und gibt sie ueber javax.sound.sampled aus.
  *
- * Features:
- *   - Hintergrund-Thread fuer unterbrechungsfreie Wiedergabe
- *   - PLAY AUDIO (LBA-Bereich), PAUSE, RESUME, STOP
- *   - Aktuelle Spielposition (LBA) jederzeit abfragbar
- *   - Automatischer Stop am Ende des angegebenen Bereichs
- *   - Thread-safe fuer Zugriff aus CPU- und Audio-Thread
+ * <p>Features: - Hintergrund-Thread fuer unterbrechungsfreie Wiedergabe - PLAY AUDIO (LBA-Bereich),
+ * PAUSE, RESUME, STOP - Aktuelle Spielposition (LBA) jederzeit abfragbar - Automatischer Stop am
+ * Ende des angegebenen Bereichs - Thread-safe fuer Zugriff aus CPU- und Audio-Thread
  *
- * Audio-Format einer CD-DA Spur:
- *   - 44100 Hz Sample-Rate
- *   - 16 Bit pro Sample
- *   - 2 Kanaele (Stereo)
- *   - Little-Endian (Intel Byte Order)
- *   - 2352 Bytes pro Sektor = 588 Stereo-Samples
- *   - 75 Sektoren pro Sekunde
+ * <p>Audio-Format einer CD-DA Spur: - 44100 Hz Sample-Rate - 16 Bit pro Sample - 2 Kanaele (Stereo)
+ * - Little-Endian (Intel Byte Order) - 2352 Bytes pro Sektor = 588 Stereo-Samples - 75 Sektoren pro
+ * Sekunde
  */
 final class PC486CDAudio {
 
@@ -47,12 +50,13 @@ final class PC486CDAudio {
     // ── Audio-Status ────────────────────────────────────────────────────
 
     /** Audio-Status Codes (SCSI/MMC kompatibel) */
-    static final int STATUS_NO_STATUS     = 0x00;
-    static final int STATUS_PLAYING       = 0x11;
-    static final int STATUS_PAUSED        = 0x12;
-    static final int STATUS_COMPLETED     = 0x13;
-    static final int STATUS_ERROR         = 0x14;
-    static final int STATUS_NO_STATUS_2   = 0x15;
+    static final int STATUS_NO_STATUS = 0x00;
+
+    static final int STATUS_PLAYING = 0x11;
+    static final int STATUS_PAUSED = 0x12;
+    static final int STATUS_COMPLETED = 0x13;
+    static final int STATUS_ERROR = 0x14;
+    static final int STATUS_NO_STATUS_2 = 0x15;
 
     // ── Instanzfelder ───────────────────────────────────────────────────
 
@@ -104,8 +108,7 @@ final class PC486CDAudio {
     // ║                      Konstruktor                                ║
     // ╚══════════════════════════════════════════════════════════════════╝
 
-    PC486CDAudio() {
-    }
+    PC486CDAudio() {}
 
     void setCdrom(PC486CDRom cdrom) {
         this.cdrom = cdrom;
@@ -120,8 +123,8 @@ final class PC486CDAudio {
     // ╚══════════════════════════════════════════════════════════════════╝
 
     /**
-     * Startet die Audio-Wiedergabe ab startLba bis endLba (exklusiv).
-     * Der Bereich muss innerhalb eines Audio-Tracks liegen.
+     * Startet die Audio-Wiedergabe ab startLba bis endLba (exklusiv). Der Bereich muss innerhalb
+     * eines Audio-Tracks liegen.
      */
     synchronized void play(int startLba, int endLba) {
         // Laufende Wiedergabe stoppen
@@ -146,22 +149,31 @@ final class PC486CDAudio {
         audioStatus = STATUS_PLAYING;
 
         // Wiedergabe-Thread starten
-        playbackThread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                runPlayback();
-            }
-        }, "CD-Audio-Playback");
+        playbackThread =
+                new Thread(
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                runPlayback();
+                            }
+                        },
+                        "CD-Audio-Playback");
         playbackThread.setDaemon(true);
         playbackThread.start();
 
-        System.out.println("[CDAudio] Play LBA " + startLba + " - " + endLba
-                + " (" + lbaToTimeString(startLba) + " - " + lbaToTimeString(endLba) + ")");
+        System.out.println(
+                "[CDAudio] Play LBA "
+                        + startLba
+                        + " - "
+                        + endLba
+                        + " ("
+                        + lbaToTimeString(startLba)
+                        + " - "
+                        + lbaToTimeString(endLba)
+                        + ")");
     }
 
-    /**
-     * Stoppt die Audio-Wiedergabe.
-     */
+    /** Stoppt die Audio-Wiedergabe. */
     synchronized void stop() {
         if (playing || paused) {
             stopInternal();
@@ -170,9 +182,7 @@ final class PC486CDAudio {
         }
     }
 
-    /**
-     * Pausiert die Audio-Wiedergabe.
-     */
+    /** Pausiert die Audio-Wiedergabe. */
     synchronized void pause() {
         if (playing && !paused) {
             paused = true;
@@ -181,9 +191,7 @@ final class PC486CDAudio {
         }
     }
 
-    /**
-     * Setzt die Audio-Wiedergabe nach Pause fort.
-     */
+    /** Setzt die Audio-Wiedergabe nach Pause fort. */
     synchronized void resume() {
         if (playing && paused) {
             paused = false;
@@ -195,45 +203,33 @@ final class PC486CDAudio {
         }
     }
 
-    /**
-     * Gibt den aktuellen Audio-Status zurueck (SCSI/MMC Audio Status Codes).
-     */
+    /** Gibt den aktuellen Audio-Status zurueck (SCSI/MMC Audio Status Codes). */
     int getAudioStatus() {
         return audioStatus;
     }
 
-    /**
-     * Gibt die aktuelle Spielposition als LBA zurueck.
-     */
+    /** Gibt die aktuelle Spielposition als LBA zurueck. */
     int getCurrentLba() {
         return currentLba;
     }
 
-    /**
-     * Gibt true zurueck wenn gerade Audio abgespielt wird.
-     */
+    /** Gibt true zurueck wenn gerade Audio abgespielt wird. */
     boolean isPlaying() {
         return playing && !paused;
     }
 
-    /**
-     * Gibt true zurueck wenn die Wiedergabe pausiert ist.
-     */
+    /** Gibt true zurueck wenn die Wiedergabe pausiert ist. */
     boolean isPaused() {
         return playing && paused;
     }
 
-    /**
-     * Setzt die Lautstaerke (0.0 = stumm, 1.0 = volle Lautstaerke).
-     */
+    /** Setzt die Lautstaerke (0.0 = stumm, 1.0 = volle Lautstaerke). */
     void setVolume(float vol) {
         volume = Math.max(0.0f, Math.min(1.0f, vol));
         applyVolume();
     }
 
-    /**
-     * Raeumt alle Ressourcen auf.
-     */
+    /** Raeumt alle Ressourcen auf. */
     synchronized void dispose() {
         stopInternal();
         audioStatus = STATUS_NO_STATUS;
@@ -303,8 +299,8 @@ final class PC486CDAudio {
                     int lba = currentLba + i;
                     if (!readAudioSector(lba, audioChunk, i * SECTOR_SIZE)) {
                         // Leseefehler - Stille einfuegen
-                        java.util.Arrays.fill(audioChunk, i * SECTOR_SIZE,
-                                (i + 1) * SECTOR_SIZE, (byte) 0);
+                        java.util.Arrays.fill(
+                                audioChunk, i * SECTOR_SIZE, (i + 1) * SECTOR_SIZE, (byte) 0);
                     }
                     bytesWritten += SECTOR_SIZE;
                 }
@@ -340,9 +336,7 @@ final class PC486CDAudio {
         }
     }
 
-    /**
-     * Liest einen Raw-Audio-Sektor (2352 Bytes) vom CD-Image.
-     */
+    /** Liest einen Raw-Audio-Sektor (2352 Bytes) vom CD-Image. */
     private boolean readAudioSector(int lba, byte[] dest, int destOffset) {
         if (imageFile == null || cdrom == null) {
             return false;
@@ -398,18 +392,19 @@ final class PC486CDAudio {
     private boolean openAudioLine() {
         try {
             // CD-DA Format: 44100 Hz, 16-Bit, Stereo, Little-Endian, Signed
-            AudioFormat format = new AudioFormat(
-                    AudioFormat.Encoding.PCM_SIGNED,
-                    SAMPLE_RATE,    // Sample Rate
-                    16,             // Sample Size in Bits
-                    2,              // Channels (Stereo)
-                    4,              // Frame Size (2 channels * 2 bytes)
-                    SAMPLE_RATE,    // Frame Rate
-                    false           // Little-Endian (CD-DA Standard)
-            );
+            AudioFormat format =
+                    new AudioFormat(
+                            AudioFormat.Encoding.PCM_SIGNED,
+                            SAMPLE_RATE, // Sample Rate
+                            16, // Sample Size in Bits
+                            2, // Channels (Stereo)
+                            4, // Frame Size (2 channels * 2 bytes)
+                            SAMPLE_RATE, // Frame Rate
+                            false // Little-Endian (CD-DA Standard)
+                            );
 
-            DataLine.Info info = new DataLine.Info(SourceDataLine.class, format,
-                    AUDIO_BUFFER_SIZE * 4);
+            DataLine.Info info =
+                    new DataLine.Info(SourceDataLine.class, format, AUDIO_BUFFER_SIZE * 4);
 
             audioLine = (SourceDataLine) AudioSystem.getLine(info);
             audioLine.open(format, AUDIO_BUFFER_SIZE * 4);
@@ -448,8 +443,8 @@ final class PC486CDAudio {
         if (line != null && line.isOpen()) {
             try {
                 if (line.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
-                    FloatControl gain = (FloatControl) line.getControl(
-                            FloatControl.Type.MASTER_GAIN);
+                    FloatControl gain =
+                            (FloatControl) line.getControl(FloatControl.Type.MASTER_GAIN);
                     if (volume <= 0.001f) {
                         gain.setValue(gain.getMinimum());
                     } else {
@@ -464,8 +459,8 @@ final class PC486CDAudio {
     }
 
     /**
-     * Wendet die aktuelle Lautstaerke auf den Audio-Puffer an (Software-Mixing).
-     * Fuer den Fall dass Hardware-Gain-Control nicht verfuegbar ist.
+     * Wendet die aktuelle Lautstaerke auf den Audio-Puffer an (Software-Mixing). Fuer den Fall dass
+     * Hardware-Gain-Control nicht verfuegbar ist.
      */
     private void applyVolumeToBuffer(byte[] buffer, int length) {
         float vol = volume;
@@ -490,9 +485,7 @@ final class PC486CDAudio {
     // ║                    Hilfsroutinen                                 ║
     // ╚══════════════════════════════════════════════════════════════════╝
 
-    /**
-     * Konvertiert einen LBA-Wert in einen lesbaren Zeit-String (MM:SS:FF).
-     */
+    /** Konvertiert einen LBA-Wert in einen lesbaren Zeit-String (MM:SS:FF). */
     static String lbaToTimeString(int lba) {
         int adjusted = lba + 150;
         int f = adjusted % 75;

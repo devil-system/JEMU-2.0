@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates video with background and sprite processing for Super Nintendo.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.snes;
 
 import java.awt.*;
@@ -7,17 +17,48 @@ import jemu.core.renderer.*;
 import jemu.ui.*;
 
 public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient SNESBoardBus boardBus=new SNESBoardBus();
-    public SNESBoardBus getBoardBus(){return boardBus;}
-    private int boardReadVRAM(int address){boardBus.transfer(SNESBoardBus.VRAM,false,0);return vram[address];}
-    private void boardWriteVRAM(int address,int value){vram[address]=value;boardBus.transfer(SNESBoardBus.VRAM,true,0);}
-    private int boardReadCGRAM(int address){boardBus.transfer(SNESBoardBus.CGRAM,false,0);return cgram[address];}
-    private void boardWriteCGRAM(int address,int value){cgram[address]=value;boardBus.transfer(SNESBoardBus.CGRAM,true,0);}
-    private byte boardReadOAM(int address){boardBus.transfer(SNESBoardBus.OAM,false,0);return oam[address];}
-    private void boardWriteOAM(int address,int value){oam[address]=(byte)value;boardBus.transfer(SNESBoardBus.OAM,true,0);}
+    private final transient SNESBoardBus boardBus = new SNESBoardBus();
 
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters=new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+    public SNESBoardBus getBoardBus() {
+        return boardBus;
+    }
+
+    private int boardReadVRAM(int address) {
+        boardBus.transfer(SNESBoardBus.VRAM, false, 0);
+        return vram[address];
+    }
+
+    private void boardWriteVRAM(int address, int value) {
+        vram[address] = value;
+        boardBus.transfer(SNESBoardBus.VRAM, true, 0);
+    }
+
+    private int boardReadCGRAM(int address) {
+        boardBus.transfer(SNESBoardBus.CGRAM, false, 0);
+        return cgram[address];
+    }
+
+    private void boardWriteCGRAM(int address, int value) {
+        cgram[address] = value;
+        boardBus.transfer(SNESBoardBus.CGRAM, true, 0);
+    }
+
+    private byte boardReadOAM(int address) {
+        boardBus.transfer(SNESBoardBus.OAM, false, 0);
+        return oam[address];
+    }
+
+    private void boardWriteOAM(int address, int value) {
+        oam[address] = (byte) value;
+        boardBus.transfer(SNESBoardBus.OAM, true, 0);
+    }
+
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int SCREEN_WIDTH = 256;
     public static final int SCREEN_HEIGHT_NTSC = 224;
@@ -30,10 +71,10 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
 
     protected static boolean USE_HIRES = false;
     protected static final boolean DEBUG = false;
-    protected static final Dimension DISPLAY_SIZE
-            = new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT_MAX - 1);
-    protected static final Dimension DISPLAY_SIZE_HIRES
-            = new Dimension(SCREEN_WIDTH_HIRES, SCREEN_HEIGHT_MAX - 1);
+    protected static final Dimension DISPLAY_SIZE =
+            new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT_MAX - 1);
+    protected static final Dimension DISPLAY_SIZE_HIRES =
+            new Dimension(SCREEN_WIDTH_HIRES, SCREEN_HEIGHT_MAX - 1);
 
     protected int[] vram = new int[0x8000];
     protected static final int VRAM_MASK = 0x7FFF;
@@ -163,7 +204,7 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
     protected int[][] bgPriorities = new int[4][2];
     protected int[] objPriorities = new int[4];
 
-    protected boolean[] debugBGEnabled = new boolean[]{true, true, true, true};
+    protected boolean[] debugBGEnabled = new boolean[] {true, true, true, true};
     protected boolean debugOBJEnabled = true;
 
     protected static final int[][] OBJ_WIDTH = {
@@ -207,10 +248,11 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
 
     public void openDebugger() {
         if (debugger == null) {
-            SwingUtilities.invokeLater(() -> {
-                debugger = new SNESPPUDebugger(this);
-                debugger.setVisible(true);
-            });
+            SwingUtilities.invokeLater(
+                    () -> {
+                        debugger = new SNESPPUDebugger(this);
+                        debugger.setVisible(true);
+                    });
         } else {
             debugger.startUpdateTimer();
             debugger.setVisible(true);
@@ -245,67 +287,67 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
         }
         switch (bgMode) {
             case 0:
-                bgPriorities[0] = new int[]{11, 8};
-                bgPriorities[1] = new int[]{10, 7};
-                bgPriorities[2] = new int[]{5, 2};
-                bgPriorities[3] = new int[]{4, 1};
-                objPriorities = new int[]{3, 6, 9, 12};
+                bgPriorities[0] = new int[] {11, 8};
+                bgPriorities[1] = new int[] {10, 7};
+                bgPriorities[2] = new int[] {5, 2};
+                bgPriorities[3] = new int[] {4, 1};
+                objPriorities = new int[] {3, 6, 9, 12};
                 break;
             case 1:
-                bgPriorities[0] = new int[]{9, 6};
-                bgPriorities[1] = new int[]{8, 5};
-                bgPriorities[2] = new int[]{bgPriority ? 13 : 3, 1};
-                bgPriorities[3] = new int[]{0, 0};
-                objPriorities = new int[]{2, 4, 7, 10};
+                bgPriorities[0] = new int[] {9, 6};
+                bgPriorities[1] = new int[] {8, 5};
+                bgPriorities[2] = new int[] {bgPriority ? 13 : 3, 1};
+                bgPriorities[3] = new int[] {0, 0};
+                objPriorities = new int[] {2, 4, 7, 10};
                 break;
             case 2:
-                bgPriorities[0] = new int[]{7, 3};
-                bgPriorities[1] = new int[]{5, 1};
-                bgPriorities[2] = new int[]{0, 0};
-                bgPriorities[3] = new int[]{0, 0};
-                objPriorities = new int[]{2, 4, 6, 8};
+                bgPriorities[0] = new int[] {7, 3};
+                bgPriorities[1] = new int[] {5, 1};
+                bgPriorities[2] = new int[] {0, 0};
+                bgPriorities[3] = new int[] {0, 0};
+                objPriorities = new int[] {2, 4, 6, 8};
                 break;
             case 3:
-                bgPriorities[0] = new int[]{7, 3};
-                bgPriorities[1] = new int[]{5, 1};
-                bgPriorities[2] = new int[]{0, 0};
-                bgPriorities[3] = new int[]{0, 0};
-                objPriorities = new int[]{2, 4, 6, 8};
+                bgPriorities[0] = new int[] {7, 3};
+                bgPriorities[1] = new int[] {5, 1};
+                bgPriorities[2] = new int[] {0, 0};
+                bgPriorities[3] = new int[] {0, 0};
+                objPriorities = new int[] {2, 4, 6, 8};
                 break;
             case 4:
-                bgPriorities[0] = new int[]{7, 3};
-                bgPriorities[1] = new int[]{5, 1};
-                bgPriorities[2] = new int[]{0, 0};
-                bgPriorities[3] = new int[]{0, 0};
-                objPriorities = new int[]{2, 4, 6, 8};
+                bgPriorities[0] = new int[] {7, 3};
+                bgPriorities[1] = new int[] {5, 1};
+                bgPriorities[2] = new int[] {0, 0};
+                bgPriorities[3] = new int[] {0, 0};
+                objPriorities = new int[] {2, 4, 6, 8};
                 break;
             case 5:
-                bgPriorities[0] = new int[]{7, 3};
-                bgPriorities[1] = new int[]{5, 1};
-                bgPriorities[2] = new int[]{0, 0};
-                bgPriorities[3] = new int[]{0, 0};
-                objPriorities = new int[]{2, 4, 6, 8};
+                bgPriorities[0] = new int[] {7, 3};
+                bgPriorities[1] = new int[] {5, 1};
+                bgPriorities[2] = new int[] {0, 0};
+                bgPriorities[3] = new int[] {0, 0};
+                objPriorities = new int[] {2, 4, 6, 8};
                 break;
             case 6:
-                bgPriorities[0] = new int[]{5, 2};
-                bgPriorities[1] = new int[]{0, 0};
-                bgPriorities[2] = new int[]{0, 0};
-                bgPriorities[3] = new int[]{0, 0};
-                objPriorities = new int[]{1, 3, 4, 6};
+                bgPriorities[0] = new int[] {5, 2};
+                bgPriorities[1] = new int[] {0, 0};
+                bgPriorities[2] = new int[] {0, 0};
+                bgPriorities[3] = new int[] {0, 0};
+                objPriorities = new int[] {1, 3, 4, 6};
                 break;
             case 7:
                 if (!extBG) {
-                    bgPriorities[0] = new int[]{2, 2};
-                    bgPriorities[1] = new int[]{0, 0};
-                    bgPriorities[2] = new int[]{0, 0};
-                    bgPriorities[3] = new int[]{0, 0};
-                    objPriorities = new int[]{1, 3, 4, 5};
+                    bgPriorities[0] = new int[] {2, 2};
+                    bgPriorities[1] = new int[] {0, 0};
+                    bgPriorities[2] = new int[] {0, 0};
+                    bgPriorities[3] = new int[] {0, 0};
+                    objPriorities = new int[] {1, 3, 4, 5};
                 } else {
-                    bgPriorities[0] = new int[]{3, 3};
-                    bgPriorities[1] = new int[]{5, 1};
-                    bgPriorities[2] = new int[]{0, 0};
-                    bgPriorities[3] = new int[]{0, 0};
-                    objPriorities = new int[]{2, 4, 6, 7};
+                    bgPriorities[0] = new int[] {3, 3};
+                    bgPriorities[1] = new int[] {5, 1};
+                    bgPriorities[2] = new int[] {0, 0};
+                    bgPriorities[3] = new int[] {0, 0};
+                    objPriorities = new int[] {2, 4, 6, 7};
                 }
                 break;
         }
@@ -412,9 +454,9 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
     }
 
     /**
-     * SETINI can switch between 224-line and interlaced 448-line output while
-     * a cartridge is running. Keep the Display's backing buffer in lockstep
-     * with that PPU mode; otherwise the second field is silently clipped.
+     * SETINI can switch between 224-line and interlaced 448-line output while a cartridge is
+     * running. Keep the Display's backing buffer in lockstep with that PPU mode; otherwise the
+     * second field is silently clipped.
      */
     protected void reconfigureDisplayForVideoMode() {
         if (display == null) {
@@ -442,9 +484,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
     }
 
     /**
-     * Returns the PPU's source line. In interlace mode, the two fields fetch
-     * alternating tile rows instead of both repeatedly fetching the first
-     * 224 rows.
+     * Returns the PPU's source line. In interlace mode, the two fields fetch alternating tile rows
+     * instead of both repeatedly fetching the first 224 rows.
      */
     protected int getRenderY(int scanline) {
         // Only true HiRes Modes 5/6 use vertically interlaced source rows.
@@ -626,115 +667,127 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
     public int readRegister(int address) {
         boardRegisters.transfer(1);
         switch (address & 0xFFFF) {
-            case 0x2134: {
-                updateMPY();
-                ppu1Mdr = mpyResult & 0xFF;
-                return ppu1Mdr;
-            }
-            case 0x2135: {
-                updateMPY();
-                ppu1Mdr = (mpyResult >> 8) & 0xFF;
-                return ppu1Mdr;
-            }
-            case 0x2136: {
-                updateMPY();
-                ppu1Mdr = (mpyResult >> 16) & 0xFF;
-                return ppu1Mdr;
-            }
-            case 0x2137: {
-                latchCounters();
-                return snes.getOpenBus();
-            }
-            case 0x2138: {
-                int result = readOAMByte(oamAddress);
-                oamAddress = (oamAddress + 1) & 0x3FF;
-                ppu1Mdr = result;
-                return result;
-            }
-            case 0x2139: {
-                int result = vramPrefetch & 0xFF;
-                if (vramIncrementMode == 0) {
-                    vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
-                    vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+            case 0x2134:
+                {
+                    updateMPY();
+                    ppu1Mdr = mpyResult & 0xFF;
+                    return ppu1Mdr;
                 }
-                ppu1Mdr = result;
-                return result;
-            }
-            case 0x213A: {
-                int result = (vramPrefetch >> 8) & 0xFF;
-                if (vramIncrementMode != 0) {
-                    vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
-                    vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+            case 0x2135:
+                {
+                    updateMPY();
+                    ppu1Mdr = (mpyResult >> 8) & 0xFF;
+                    return ppu1Mdr;
                 }
-                ppu1Mdr = result;
-                return result;
-            }
-            case 0x213B: {
-                int result;
-                if (!cgramLatchFull) {
-                    result = boardReadCGRAM(cgramAddress) & 0xFF;
-                } else {
-                    result = (boardReadCGRAM(cgramAddress) >> 8) & 0x7F;
-                    result |= (ppu2Mdr & 0x80);
-                    cgramAddress = (cgramAddress + 1) & 0xFF;
+            case 0x2136:
+                {
+                    updateMPY();
+                    ppu1Mdr = (mpyResult >> 16) & 0xFF;
+                    return ppu1Mdr;
                 }
-                cgramLatchFull = !cgramLatchFull;
-                ppu2Mdr = result;
-                return result;
-            }
-            case 0x213C: {
-                int result;
-                if (!hcounterSecond) {
-                    result = hcounterLatch & 0xFF;
-                } else {
-                    result = ((hcounterLatch >> 8) & 0x01) | (ppu2Mdr & 0xFE);
+            case 0x2137:
+                {
+                    latchCounters();
+                    return snes.getOpenBus();
                 }
-                hcounterSecond = !hcounterSecond;
-                ppu2Mdr = result;
-                return result;
-            }
-            case 0x213D: {
-                int result;
-                if (!vcounterSecond) {
-                    result = vcounterLatch & 0xFF;
-                } else {
-                    result = ((vcounterLatch >> 8) & 0x01) | (ppu2Mdr & 0xFE);
+            case 0x2138:
+                {
+                    int result = readOAMByte(oamAddress);
+                    oamAddress = (oamAddress + 1) & 0x3FF;
+                    ppu1Mdr = result;
+                    return result;
                 }
-                vcounterSecond = !vcounterSecond;
-                ppu2Mdr = result;
-                return result;
-            }
-            case 0x213E: {
-                int result = 0x01;
-                if (timeOver) {
-                    result |= 0x80;
+            case 0x2139:
+                {
+                    int result = vramPrefetch & 0xFF;
+                    if (vramIncrementMode == 0) {
+                        vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
+                        vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+                    }
+                    ppu1Mdr = result;
+                    return result;
                 }
-                if (rangeOver) {
-                    result |= 0x40;
+            case 0x213A:
+                {
+                    int result = (vramPrefetch >> 8) & 0xFF;
+                    if (vramIncrementMode != 0) {
+                        vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
+                        vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+                    }
+                    ppu1Mdr = result;
+                    return result;
                 }
-                result |= (ppu1Mdr & 0x10);
-                ppu1Mdr = result;
-                return result;
-            }
-            case 0x213F: {
-                // FIX: Nur Bit 0 setzen (PPU2 Version=1), nicht 0x03
-                int result = 0x01;
-                if (countersLatched) {
-                    result |= 0x40;
+            case 0x213B:
+                {
+                    int result;
+                    if (!cgramLatchFull) {
+                        result = boardReadCGRAM(cgramAddress) & 0xFF;
+                    } else {
+                        result = (boardReadCGRAM(cgramAddress) >> 8) & 0x7F;
+                        result |= (ppu2Mdr & 0x80);
+                        cgramAddress = (cgramAddress + 1) & 0xFF;
+                    }
+                    cgramLatchFull = !cgramLatchFull;
+                    ppu2Mdr = result;
+                    return result;
                 }
-                if (isPAL) {
-                    result |= 0x10;
+            case 0x213C:
+                {
+                    int result;
+                    if (!hcounterSecond) {
+                        result = hcounterLatch & 0xFF;
+                    } else {
+                        result = ((hcounterLatch >> 8) & 0x01) | (ppu2Mdr & 0xFE);
+                    }
+                    hcounterSecond = !hcounterSecond;
+                    ppu2Mdr = result;
+                    return result;
                 }
-                if (interlaceField) {
-                    result |= 0x80;
+            case 0x213D:
+                {
+                    int result;
+                    if (!vcounterSecond) {
+                        result = vcounterLatch & 0xFF;
+                    } else {
+                        result = ((vcounterLatch >> 8) & 0x01) | (ppu2Mdr & 0xFE);
+                    }
+                    vcounterSecond = !vcounterSecond;
+                    ppu2Mdr = result;
+                    return result;
                 }
-                hcounterSecond = false;
-                vcounterSecond = false;
-                countersLatched = false;
-                result |= (ppu2Mdr & 0x20);
-                ppu2Mdr = result;
-                return result;
-            }
+            case 0x213E:
+                {
+                    int result = 0x01;
+                    if (timeOver) {
+                        result |= 0x80;
+                    }
+                    if (rangeOver) {
+                        result |= 0x40;
+                    }
+                    result |= (ppu1Mdr & 0x10);
+                    ppu1Mdr = result;
+                    return result;
+                }
+            case 0x213F:
+                {
+                    // FIX: Nur Bit 0 setzen (PPU2 Version=1), nicht 0x03
+                    int result = 0x01;
+                    if (countersLatched) {
+                        result |= 0x40;
+                    }
+                    if (isPAL) {
+                        result |= 0x10;
+                    }
+                    if (interlaceField) {
+                        result |= 0x80;
+                    }
+                    hcounterSecond = false;
+                    vcounterSecond = false;
+                    countersLatched = false;
+                    result |= (ppu2Mdr & 0x20);
+                    ppu2Mdr = result;
+                    return result;
+                }
         }
         return snes.getOpenBus();
     }
@@ -763,398 +816,455 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
         address &= 0xFFFF;
         value &= 0xFF;
         switch (address) {
-            case 0x2100: {
-                displayDisable = (value & 0x80) != 0;
-                displayBrightness = value & 0x0F;
-                return;
-            }
-            case 0x2101: {
-                objTiledataAddress = (value & 0x07) << 13;
-                objNameSelect2 = (value >> 3) & 0x03;
-                objBaseSize = (value >> 5) & 0x07;
-                return;
-            }
-            case 0x2102: {
-                // Original-Logik beibehalten (funktioniert korrekt)
-                oamBaseAddress = (oamBaseAddress & 0x200) | (value << 1);
-                oamAddress = oamBaseAddress;
-                oamLatchFull = false;
-                return;
-            }
-            case 0x2103: {
-                // Original-Logik beibehalten
-                oamBaseAddress = (oamBaseAddress & 0x1FE) | ((value & 0x01) << 9);
-                oamPriority = (value & 0x80) != 0;
-                oamAddress = oamBaseAddress;
-                oamLatchFull = false;
-                return;
-            }
-            case 0x2104: {
-                if ((oamAddress & 0x200) != 0) {
-                    int byteAddr = 0x200 | (oamAddress & 0x1F);
-                    writeOAMByte(byteAddr, value);
-                    parseOAMHighByte(byteAddr);
-                } else {
-                    if ((oamAddress & 1) == 0) {
-                        oamLatchByte = value;
+            case 0x2100:
+                {
+                    displayDisable = (value & 0x80) != 0;
+                    displayBrightness = value & 0x0F;
+                    return;
+                }
+            case 0x2101:
+                {
+                    objTiledataAddress = (value & 0x07) << 13;
+                    objNameSelect2 = (value >> 3) & 0x03;
+                    objBaseSize = (value >> 5) & 0x07;
+                    return;
+                }
+            case 0x2102:
+                {
+                    // Original-Logik beibehalten (funktioniert korrekt)
+                    oamBaseAddress = (oamBaseAddress & 0x200) | (value << 1);
+                    oamAddress = oamBaseAddress;
+                    oamLatchFull = false;
+                    return;
+                }
+            case 0x2103:
+                {
+                    // Original-Logik beibehalten
+                    oamBaseAddress = (oamBaseAddress & 0x1FE) | ((value & 0x01) << 9);
+                    oamPriority = (value & 0x80) != 0;
+                    oamAddress = oamBaseAddress;
+                    oamLatchFull = false;
+                    return;
+                }
+            case 0x2104:
+                {
+                    if ((oamAddress & 0x200) != 0) {
+                        int byteAddr = 0x200 | (oamAddress & 0x1F);
+                        writeOAMByte(byteAddr, value);
+                        parseOAMHighByte(byteAddr);
                     } else {
-                        int wordAddr = oamAddress & 0x1FE;
-                        writeOAMByte(wordAddr, oamLatchByte);
-                        writeOAMByte(wordAddr | 1, value);
-                        parseOAMLowEntry(wordAddr >> 2);
+                        if ((oamAddress & 1) == 0) {
+                            oamLatchByte = value;
+                        } else {
+                            int wordAddr = oamAddress & 0x1FE;
+                            writeOAMByte(wordAddr, oamLatchByte);
+                            writeOAMByte(wordAddr | 1, value);
+                            parseOAMLowEntry(wordAddr >> 2);
+                        }
                     }
+                    oamAddress = (oamAddress + 1) & 0x3FF;
+                    return;
                 }
-                oamAddress = (oamAddress + 1) & 0x3FF;
-                return;
-            }
-            case 0x2105: {
-                int oldMode = bgMode;
-                boolean oldPriority = bgPriority;
-                bgMode = value & 0x07;
-                bgPriority = (value & 0x08) != 0;
-                bgTileSize[0] = (value & 0x10) != 0;
-                bgTileSize[1] = (value & 0x20) != 0;
-                bgTileSize[2] = (value & 0x40) != 0;
-                bgTileSize[3] = (value & 0x80) != 0;
-                if (bgMode != oldMode || bgPriority != oldPriority) {
-                    updateVideoMode();
-                    reconfigureDisplayForVideoMode();
+            case 0x2105:
+                {
+                    int oldMode = bgMode;
+                    boolean oldPriority = bgPriority;
+                    bgMode = value & 0x07;
+                    bgPriority = (value & 0x08) != 0;
+                    bgTileSize[0] = (value & 0x10) != 0;
+                    bgTileSize[1] = (value & 0x20) != 0;
+                    bgTileSize[2] = (value & 0x40) != 0;
+                    bgTileSize[3] = (value & 0x80) != 0;
+                    if (bgMode != oldMode || bgPriority != oldPriority) {
+                        updateVideoMode();
+                        reconfigureDisplayForVideoMode();
+                    }
+                    return;
                 }
-                return;
-            }
-            case 0x2106: {
-                mosaicSize = ((value >> 4) & 0x0F) + 1;
-                mosaicEnable[0] = (value & 0x01) != 0;
-                mosaicEnable[1] = (value & 0x02) != 0;
-                mosaicEnable[2] = (value & 0x04) != 0;
-                mosaicEnable[3] = (value & 0x08) != 0;
-                return;
-            }
+            case 0x2106:
+                {
+                    mosaicSize = ((value >> 4) & 0x0F) + 1;
+                    mosaicEnable[0] = (value & 0x01) != 0;
+                    mosaicEnable[1] = (value & 0x02) != 0;
+                    mosaicEnable[2] = (value & 0x04) != 0;
+                    mosaicEnable[3] = (value & 0x08) != 0;
+                    return;
+                }
             case 0x2107:
             case 0x2108:
             case 0x2109:
-            case 0x210A: {
-                int bg = address - 0x2107;
-                bgScreenAddress[bg] = (value & 0xFC) << 8;
-                bgScreenSize[bg] = value & 0x03;
-                return;
-            }
-            case 0x210B: {
-                // BG12NBA: each background has a four-bit character-data
-                // base in 4 KiB units.  The upper bit is significant: games
-                // such as Yoshi's Island place tiles in the upper half of
-                // VRAM.
-                bgTiledataAddress[0] = (value & 0x0F) << 12;
-                bgTiledataAddress[1] = (value & 0xF0) << 8;
-                return;
-            }
-            case 0x210C: {
-                // BG34NBA uses the same four-bit layout as BG12NBA.
-                bgTiledataAddress[2] = (value & 0x0F) << 12;
-                bgTiledataAddress[3] = (value & 0xF0) << 8;
-                return;
-            }
+            case 0x210A:
+                {
+                    int bg = address - 0x2107;
+                    bgScreenAddress[bg] = (value & 0xFC) << 8;
+                    bgScreenSize[bg] = value & 0x03;
+                    return;
+                }
+            case 0x210B:
+                {
+                    // BG12NBA: each background has a four-bit character-data
+                    // base in 4 KiB units.  The upper bit is significant: games
+                    // such as Yoshi's Island place tiles in the upper half of
+                    // VRAM.
+                    bgTiledataAddress[0] = (value & 0x0F) << 12;
+                    bgTiledataAddress[1] = (value & 0xF0) << 8;
+                    return;
+                }
+            case 0x210C:
+                {
+                    // BG34NBA uses the same four-bit layout as BG12NBA.
+                    bgTiledataAddress[2] = (value & 0x0F) << 12;
+                    bgTiledataAddress[3] = (value & 0xF0) << 8;
+                    return;
+                }
 
-            // Scrolling
-            // HOffset writes both PPU latches.
-            case 0x210D: {
-                bgHOffset[0] = ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7)) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                bgScrollLatchPPU2 = value;
-                hoffsetMode7 = signExtend13((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            case 0x210E: {
-                bgVOffset[0] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                voffsetMode7 = signExtend13((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            case 0x210F: {
-                bgHOffset[1] = ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7)) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                bgScrollLatchPPU2 = value;
-                return;
-            }
-            case 0x2110: {
-                bgVOffset[1] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                return;
-            }
-            case 0x2111: {
-                bgHOffset[2] = ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7)) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                bgScrollLatchPPU2 = value;
-                return;
-            }
-            case 0x2112: {
-                bgVOffset[2] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                return;
-            }
-            case 0x2113: {
-                bgHOffset[3] = ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7)) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                bgScrollLatchPPU2 = value;
-                return;
-            }
-            case 0x2114: {
-                bgVOffset[3] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
-                bgScrollLatchPPU1 = value;
-                return;
-            }
+                // Scrolling
+                // HOffset writes both PPU latches.
+            case 0x210D:
+                {
+                    bgHOffset[0] =
+                            ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7))
+                                    & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    bgScrollLatchPPU2 = value;
+                    hoffsetMode7 = signExtend13((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
+                }
+            case 0x210E:
+                {
+                    bgVOffset[0] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    voffsetMode7 = signExtend13((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
+                }
+            case 0x210F:
+                {
+                    bgHOffset[1] =
+                            ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7))
+                                    & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    bgScrollLatchPPU2 = value;
+                    return;
+                }
+            case 0x2110:
+                {
+                    bgVOffset[1] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    return;
+                }
+            case 0x2111:
+                {
+                    bgHOffset[2] =
+                            ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7))
+                                    & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    bgScrollLatchPPU2 = value;
+                    return;
+                }
+            case 0x2112:
+                {
+                    bgVOffset[2] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    return;
+                }
+            case 0x2113:
+                {
+                    bgHOffset[3] =
+                            ((value << 8) | (bgScrollLatchPPU1 & ~7) | (bgScrollLatchPPU2 & 7))
+                                    & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    bgScrollLatchPPU2 = value;
+                    return;
+                }
+            case 0x2114:
+                {
+                    bgVOffset[3] = ((value << 8) | bgScrollLatchPPU1) & 0x3FF;
+                    bgScrollLatchPPU1 = value;
+                    return;
+                }
 
-            //
-            case 0x2115: {
-                vramIncrementMode = (value >> 7) & 1;
-                vramMapping = (value >> 2) & 0x03;
-                switch (value & 0x03) {
-                    case 0:
-                        vramIncrementSize = 1;
-                        break;
-                    case 1:
-                        vramIncrementSize = 32;
-                        break;
-                    case 2:
-                    case 3:
-                        vramIncrementSize = 128;
-                        break;
+                //
+            case 0x2115:
+                {
+                    vramIncrementMode = (value >> 7) & 1;
+                    vramMapping = (value >> 2) & 0x03;
+                    switch (value & 0x03) {
+                        case 0:
+                            vramIncrementSize = 1;
+                            break;
+                        case 1:
+                            vramIncrementSize = 32;
+                            break;
+                        case 2:
+                        case 3:
+                            vramIncrementSize = 128;
+                            break;
+                    }
+                    return;
                 }
-                return;
-            }
-            case 0x2116: {
-                vramAddress = (vramAddress & 0xFF00) | value;
-                vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
-                return;
-            }
-            case 0x2117: {
-                vramAddress = (vramAddress & 0x00FF) | (value << 8);
-                vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
-                return;
-            }
-            case 0x2118: {
-                int addr = translateVRAMAddress(vramAddress);
-                // CPU VRAM access is also available during HBlank.  Restricting
-                // it to VBlank/forced blank drops raster DMA used by demos such
-                // as DSR/STNICCC and leaves a stale copy of the upper picture
-                // in the lower half of the frame.  A rejected data write still
-                // advances VMADD when this is the configured increment port.
-                if (isVRAMWriteAllowed()) {
-                    boardWriteVRAM(addr, (boardReadVRAM(addr) & 0xFF00) | value);
+            case 0x2116:
+                {
+                    vramAddress = (vramAddress & 0xFF00) | value;
+                    vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
+                    return;
                 }
-                if (vramIncrementMode == 0) {
-                    vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+            case 0x2117:
+                {
+                    vramAddress = (vramAddress & 0x00FF) | (value << 8);
+                    vramPrefetch = boardReadVRAM(translateVRAMAddress(vramAddress));
+                    return;
                 }
-                return;
-            }
-            case 0x2119: {
-                int addr = translateVRAMAddress(vramAddress);
-                if (isVRAMWriteAllowed()) {
-                    boardWriteVRAM(addr, (boardReadVRAM(addr) & 0x00FF) | (value << 8));
+            case 0x2118:
+                {
+                    int addr = translateVRAMAddress(vramAddress);
+                    // CPU VRAM access is also available during HBlank.  Restricting
+                    // it to VBlank/forced blank drops raster DMA used by demos such
+                    // as DSR/STNICCC and leaves a stale copy of the upper picture
+                    // in the lower half of the frame.  A rejected data write still
+                    // advances VMADD when this is the configured increment port.
+                    if (isVRAMWriteAllowed()) {
+                        boardWriteVRAM(addr, (boardReadVRAM(addr) & 0xFF00) | value);
+                    }
+                    if (vramIncrementMode == 0) {
+                        vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+                    }
+                    return;
                 }
-                if (vramIncrementMode != 0) {
-                    vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+            case 0x2119:
+                {
+                    int addr = translateVRAMAddress(vramAddress);
+                    if (isVRAMWriteAllowed()) {
+                        boardWriteVRAM(addr, (boardReadVRAM(addr) & 0x00FF) | (value << 8));
+                    }
+                    if (vramIncrementMode != 0) {
+                        vramAddress = (vramAddress + vramIncrementSize) & 0xFFFF;
+                    }
+                    return;
                 }
-                return;
-            }
-            case 0x211A: {
-                repeatMode7 = (value >> 6) & 0x03;
-                vflipMode7 = (value & 0x02) != 0;
-                hflipMode7 = (value & 0x01) != 0;
-                return;
-            }
-            case 0x211B: {
-                m7a = (short) ((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            // FIX: m7b8b = value (das aktuell geschriebene Byte, für MPY)
-            case 0x211C: {
-                m7b8b = value; // Referenz: m7b_8b = val (das neue Byte)
-                m7b = (short) ((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            case 0x211D: {
-                m7c = (short) ((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            case 0x211E: {
-                m7d = (short) ((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            case 0x211F: {
-                m7x = signExtend13((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            case 0x2120: {
-                m7y = signExtend13((value << 8) | m7Latch);
-                m7Latch = value;
-                return;
-            }
-            case 0x2121: {
-                cgramAddress = value;
-                cgramLatchFull = false;
-                return;
-            }
-            case 0x2122: {
-                if (!cgramLatchFull) {
-                    cgramLatchByte = value;
-                } else {
-                    boardWriteCGRAM(cgramAddress, cgramLatchByte | ((value & 0x7F) << 8));
-                    cgramAddress = (cgramAddress + 1) & 0xFF;
+            case 0x211A:
+                {
+                    repeatMode7 = (value >> 6) & 0x03;
+                    vflipMode7 = (value & 0x02) != 0;
+                    hflipMode7 = (value & 0x01) != 0;
+                    return;
                 }
-                cgramLatchFull = !cgramLatchFull;
-                return;
-            }
-            case 0x2123: {
-                windowInvert[0][0] = (value & 0x01) != 0;
-                windowEnable[0][0] = (value & 0x02) != 0;
-                windowInvert[0][1] = (value & 0x04) != 0;
-                windowEnable[0][1] = (value & 0x08) != 0;
-                windowInvert[1][0] = (value & 0x10) != 0;
-                windowEnable[1][0] = (value & 0x20) != 0;
-                windowInvert[1][1] = (value & 0x40) != 0;
-                windowEnable[1][1] = (value & 0x80) != 0;
-                return;
-            }
-            case 0x2124: {
-                windowInvert[2][0] = (value & 0x01) != 0;
-                windowEnable[2][0] = (value & 0x02) != 0;
-                windowInvert[2][1] = (value & 0x04) != 0;
-                windowEnable[2][1] = (value & 0x08) != 0;
-                windowInvert[3][0] = (value & 0x10) != 0;
-                windowEnable[3][0] = (value & 0x20) != 0;
-                windowInvert[3][1] = (value & 0x40) != 0;
-                windowEnable[3][1] = (value & 0x80) != 0;
-                return;
-            }
-            case 0x2125: {
-                windowInvert[4][0] = (value & 0x01) != 0;
-                windowEnable[4][0] = (value & 0x02) != 0;
-                windowInvert[4][1] = (value & 0x04) != 0;
-                windowEnable[4][1] = (value & 0x08) != 0;
-                windowInvert[5][0] = (value & 0x10) != 0;
-                windowEnable[5][0] = (value & 0x20) != 0;
-                windowInvert[5][1] = (value & 0x40) != 0;
-                windowEnable[5][1] = (value & 0x80) != 0;
-                return;
-            }
-            case 0x2126: {
-                window1Left = value;
-                return;
-            }
-            case 0x2127: {
-                window1Right = value;
-                return;
-            }
-            case 0x2128: {
-                window2Left = value;
-                return;
-            }
-            case 0x2129: {
-                window2Right = value;
-                return;
-            }
-            case 0x212A: {
-                windowMaskLogic[0] = value & 0x03;
-                windowMaskLogic[1] = (value >> 2) & 0x03;
-                windowMaskLogic[2] = (value >> 4) & 0x03;
-                windowMaskLogic[3] = (value >> 6) & 0x03;
-                return;
-            }
-            case 0x212B: {
-                windowMaskLogic[4] = value & 0x03;
-                windowMaskLogic[5] = (value >> 2) & 0x03;
-                return;
-            }
-            case 0x212C: {
-                mainScreenEnable[0] = (value & 0x01) != 0;
-                mainScreenEnable[1] = (value & 0x02) != 0;
-                mainScreenEnable[2] = (value & 0x04) != 0;
-                mainScreenEnable[3] = (value & 0x08) != 0;
-                mainScreenEnable[4] = (value & 0x10) != 0;
-                return;
-            }
-            case 0x212D: {
-                subScreenEnable[0] = (value & 0x01) != 0;
-                subScreenEnable[1] = (value & 0x02) != 0;
-                subScreenEnable[2] = (value & 0x04) != 0;
-                subScreenEnable[3] = (value & 0x08) != 0;
-                subScreenEnable[4] = (value & 0x10) != 0;
-                return;
-            }
-            case 0x212E: {
-                mainScreenWindowEnable[0] = (value & 0x01) != 0;
-                mainScreenWindowEnable[1] = (value & 0x02) != 0;
-                mainScreenWindowEnable[2] = (value & 0x04) != 0;
-                mainScreenWindowEnable[3] = (value & 0x08) != 0;
-                mainScreenWindowEnable[4] = (value & 0x10) != 0;
-                return;
-            }
-            case 0x212F: {
-                subScreenWindowEnable[0] = (value & 0x01) != 0;
-                subScreenWindowEnable[1] = (value & 0x02) != 0;
-                subScreenWindowEnable[2] = (value & 0x04) != 0;
-                subScreenWindowEnable[3] = (value & 0x08) != 0;
-                subScreenWindowEnable[4] = (value & 0x10) != 0;
-                return;
-            }
-            case 0x2130: {
-                directColorMode = (value & 0x01) != 0;
-                addSubscreen = (value & 0x02) != 0;
-                preventColorMathMode = (value >> 4) & 0x03;
-                clipToBlackMode = (value >> 6) & 0x03;
-                return;
-            }
-            case 0x2131: {
-                colorMathLayer[0] = (value & 0x01) != 0;
-                colorMathLayer[1] = (value & 0x02) != 0;
-                colorMathLayer[2] = (value & 0x04) != 0;
-                colorMathLayer[3] = (value & 0x08) != 0;
-                colorMathLayer[4] = (value & 0x10) != 0;
-                colorMathLayer[5] = (value & 0x20) != 0;
-                halfColorMath = (value & 0x40) != 0;
-                subtractColor = (value & 0x80) != 0;
-                return;
-            }
-            case 0x2132: {
-                if ((value & 0x20) != 0) {
-                    fixedColorR = value & 0x1F;
+            case 0x211B:
+                {
+                    m7a = (short) ((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
                 }
-                if ((value & 0x40) != 0) {
-                    fixedColorG = value & 0x1F;
+                // FIX: m7b8b = value (das aktuell geschriebene Byte, für MPY)
+            case 0x211C:
+                {
+                    m7b8b = value; // Referenz: m7b_8b = val (das neue Byte)
+                    m7b = (short) ((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
                 }
-                if ((value & 0x80) != 0) {
-                    fixedColorB = value & 0x1F;
+            case 0x211D:
+                {
+                    m7c = (short) ((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
                 }
-                return;
-            }
-            case 0x2133: {
-                boolean oldExtBG = extBG;
-                boolean oldInterlace = interlace;
-                boolean oldOverscan = overscan;
-                boolean oldPseudoHires = pseudoHires;
-                interlace = (value & 0x01) != 0;
-                objInterlace = (value & 0x02) != 0;
-                overscan = (value & 0x04) != 0;
-                pseudoHires = (value & 0x08) != 0;
-                extBG = (value & 0x40) != 0;
-                if (extBG != oldExtBG && bgMode == 7) {
-                    updateVideoMode();
+            case 0x211E:
+                {
+                    m7d = (short) ((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
                 }
-                // Frame geometry is latched at startFrame(). Reconfiguring it
-                // here would reinterpret a mid-frame Mode 7 segment.
-                if (overscan != oldOverscan || pseudoHires != oldPseudoHires) {
-                    reconfigureDisplayForVideoMode();
+            case 0x211F:
+                {
+                    m7x = signExtend13((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
                 }
-                return;
-            }
+            case 0x2120:
+                {
+                    m7y = signExtend13((value << 8) | m7Latch);
+                    m7Latch = value;
+                    return;
+                }
+            case 0x2121:
+                {
+                    cgramAddress = value;
+                    cgramLatchFull = false;
+                    return;
+                }
+            case 0x2122:
+                {
+                    if (!cgramLatchFull) {
+                        cgramLatchByte = value;
+                    } else {
+                        boardWriteCGRAM(cgramAddress, cgramLatchByte | ((value & 0x7F) << 8));
+                        cgramAddress = (cgramAddress + 1) & 0xFF;
+                    }
+                    cgramLatchFull = !cgramLatchFull;
+                    return;
+                }
+            case 0x2123:
+                {
+                    windowInvert[0][0] = (value & 0x01) != 0;
+                    windowEnable[0][0] = (value & 0x02) != 0;
+                    windowInvert[0][1] = (value & 0x04) != 0;
+                    windowEnable[0][1] = (value & 0x08) != 0;
+                    windowInvert[1][0] = (value & 0x10) != 0;
+                    windowEnable[1][0] = (value & 0x20) != 0;
+                    windowInvert[1][1] = (value & 0x40) != 0;
+                    windowEnable[1][1] = (value & 0x80) != 0;
+                    return;
+                }
+            case 0x2124:
+                {
+                    windowInvert[2][0] = (value & 0x01) != 0;
+                    windowEnable[2][0] = (value & 0x02) != 0;
+                    windowInvert[2][1] = (value & 0x04) != 0;
+                    windowEnable[2][1] = (value & 0x08) != 0;
+                    windowInvert[3][0] = (value & 0x10) != 0;
+                    windowEnable[3][0] = (value & 0x20) != 0;
+                    windowInvert[3][1] = (value & 0x40) != 0;
+                    windowEnable[3][1] = (value & 0x80) != 0;
+                    return;
+                }
+            case 0x2125:
+                {
+                    windowInvert[4][0] = (value & 0x01) != 0;
+                    windowEnable[4][0] = (value & 0x02) != 0;
+                    windowInvert[4][1] = (value & 0x04) != 0;
+                    windowEnable[4][1] = (value & 0x08) != 0;
+                    windowInvert[5][0] = (value & 0x10) != 0;
+                    windowEnable[5][0] = (value & 0x20) != 0;
+                    windowInvert[5][1] = (value & 0x40) != 0;
+                    windowEnable[5][1] = (value & 0x80) != 0;
+                    return;
+                }
+            case 0x2126:
+                {
+                    window1Left = value;
+                    return;
+                }
+            case 0x2127:
+                {
+                    window1Right = value;
+                    return;
+                }
+            case 0x2128:
+                {
+                    window2Left = value;
+                    return;
+                }
+            case 0x2129:
+                {
+                    window2Right = value;
+                    return;
+                }
+            case 0x212A:
+                {
+                    windowMaskLogic[0] = value & 0x03;
+                    windowMaskLogic[1] = (value >> 2) & 0x03;
+                    windowMaskLogic[2] = (value >> 4) & 0x03;
+                    windowMaskLogic[3] = (value >> 6) & 0x03;
+                    return;
+                }
+            case 0x212B:
+                {
+                    windowMaskLogic[4] = value & 0x03;
+                    windowMaskLogic[5] = (value >> 2) & 0x03;
+                    return;
+                }
+            case 0x212C:
+                {
+                    mainScreenEnable[0] = (value & 0x01) != 0;
+                    mainScreenEnable[1] = (value & 0x02) != 0;
+                    mainScreenEnable[2] = (value & 0x04) != 0;
+                    mainScreenEnable[3] = (value & 0x08) != 0;
+                    mainScreenEnable[4] = (value & 0x10) != 0;
+                    return;
+                }
+            case 0x212D:
+                {
+                    subScreenEnable[0] = (value & 0x01) != 0;
+                    subScreenEnable[1] = (value & 0x02) != 0;
+                    subScreenEnable[2] = (value & 0x04) != 0;
+                    subScreenEnable[3] = (value & 0x08) != 0;
+                    subScreenEnable[4] = (value & 0x10) != 0;
+                    return;
+                }
+            case 0x212E:
+                {
+                    mainScreenWindowEnable[0] = (value & 0x01) != 0;
+                    mainScreenWindowEnable[1] = (value & 0x02) != 0;
+                    mainScreenWindowEnable[2] = (value & 0x04) != 0;
+                    mainScreenWindowEnable[3] = (value & 0x08) != 0;
+                    mainScreenWindowEnable[4] = (value & 0x10) != 0;
+                    return;
+                }
+            case 0x212F:
+                {
+                    subScreenWindowEnable[0] = (value & 0x01) != 0;
+                    subScreenWindowEnable[1] = (value & 0x02) != 0;
+                    subScreenWindowEnable[2] = (value & 0x04) != 0;
+                    subScreenWindowEnable[3] = (value & 0x08) != 0;
+                    subScreenWindowEnable[4] = (value & 0x10) != 0;
+                    return;
+                }
+            case 0x2130:
+                {
+                    directColorMode = (value & 0x01) != 0;
+                    addSubscreen = (value & 0x02) != 0;
+                    preventColorMathMode = (value >> 4) & 0x03;
+                    clipToBlackMode = (value >> 6) & 0x03;
+                    return;
+                }
+            case 0x2131:
+                {
+                    colorMathLayer[0] = (value & 0x01) != 0;
+                    colorMathLayer[1] = (value & 0x02) != 0;
+                    colorMathLayer[2] = (value & 0x04) != 0;
+                    colorMathLayer[3] = (value & 0x08) != 0;
+                    colorMathLayer[4] = (value & 0x10) != 0;
+                    colorMathLayer[5] = (value & 0x20) != 0;
+                    halfColorMath = (value & 0x40) != 0;
+                    subtractColor = (value & 0x80) != 0;
+                    return;
+                }
+            case 0x2132:
+                {
+                    if ((value & 0x20) != 0) {
+                        fixedColorR = value & 0x1F;
+                    }
+                    if ((value & 0x40) != 0) {
+                        fixedColorG = value & 0x1F;
+                    }
+                    if ((value & 0x80) != 0) {
+                        fixedColorB = value & 0x1F;
+                    }
+                    return;
+                }
+            case 0x2133:
+                {
+                    boolean oldExtBG = extBG;
+                    boolean oldInterlace = interlace;
+                    boolean oldOverscan = overscan;
+                    boolean oldPseudoHires = pseudoHires;
+                    interlace = (value & 0x01) != 0;
+                    objInterlace = (value & 0x02) != 0;
+                    overscan = (value & 0x04) != 0;
+                    pseudoHires = (value & 0x08) != 0;
+                    extBG = (value & 0x40) != 0;
+                    if (extBG != oldExtBG && bgMode == 7) {
+                        updateVideoMode();
+                    }
+                    // Frame geometry is latched at startFrame(). Reconfiguring it
+                    // here would reinterpret a mid-frame Mode 7 segment.
+                    if (overscan != oldOverscan || pseudoHires != oldPseudoHires) {
+                        reconfigureDisplayForVideoMode();
+                    }
+                    return;
+                }
         }
     }
 
@@ -1233,12 +1343,11 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
         }
     }
 
-    public void dot(int scanline, int dot) {
-    }
+    public void dot(int scanline, int dot) {}
 
     protected void updateMosaic(int scanline) {
-        boolean anyMosaicEnabled = mosaicEnable[0] || mosaicEnable[1]
-                || mosaicEnable[2] || mosaicEnable[3];
+        boolean anyMosaicEnabled =
+                mosaicEnable[0] || mosaicEnable[1] || mosaicEnable[2] || mosaicEnable[3];
         if (scanline == 1) {
             mosaicVCounter = anyMosaicEnabled ? mosaicSize + 1 : 0;
         }
@@ -1389,7 +1498,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
                     subColor = fixedColor;
                     subScreenOpaque = false;
                 }
-                finalColor = performColorMath(mainColor, subColor, halfColorMath && subScreenOpaque);
+                finalColor =
+                        performColorMath(mainColor, subColor, halfColorMath && subScreenOpaque);
             }
             int rgb32;
             if (hiresBlend && !layerEnablesMath) {
@@ -1433,7 +1543,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
                     subColor = fixedColor;
                     subScreenOpaque = false;
                 }
-                finalColor = performColorMath(mainColor, subColor, halfColorMath && subScreenOpaque);
+                finalColor =
+                        performColorMath(mainColor, subColor, halfColorMath && subScreenOpaque);
             }
             int rgb32 = applyBrightness(finalColor, brightness);
             int hx = x * 2;
@@ -1487,7 +1598,9 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
                         subColor = fixedColor;
                         subScreenOpaque = false;
                     }
-                    pixelColor = performColorMath(pixelColor, subColor, halfColorMath && subScreenOpaque);
+                    pixelColor =
+                            performColorMath(
+                                    pixelColor, subColor, halfColorMath && subScreenOpaque);
                 }
             }
             int rgb32 = applyBrightness(pixelColor, brightness);
@@ -1737,7 +1850,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
         }
     }
 
-    protected void applyBGPixelMode5Lores(int hiresX, int snesColor, int priority, int bg, int palette) {
+    protected void applyBGPixelMode5Lores(
+            int hiresX, int snesColor, int priority, int bg, int palette) {
         int outputX = hiresX >> 1;
         if (outputX < 0 || outputX >= 256) {
             return;
@@ -1765,7 +1879,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
         }
     }
 
-    protected void applyBGPixelMode5Hires(int hiresX, int snesColor, int priority, int bg, int palette) {
+    protected void applyBGPixelMode5Hires(
+            int hiresX, int snesColor, int priority, int bg, int palette) {
         if (hiresX < 0 || hiresX >= 512) {
             return;
         }
@@ -1817,14 +1932,16 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
 
     protected int computePalette(int bg, int bpp, int palGroup, int colorIndex) {
         switch (bpp) {
-            case 2: {
-                int paletteBase = (bgMode == 0) ? (bg * 32) : 0;
-                return paletteBase + palGroup * 4 + colorIndex;
-            }
-            case 4: {
-                int paletteBase = (bgMode == 0) ? (bg * 32) : 0;
-                return paletteBase + palGroup * 16 + colorIndex;
-            }
+            case 2:
+                {
+                    int paletteBase = (bgMode == 0) ? (bg * 32) : 0;
+                    return paletteBase + palGroup * 4 + colorIndex;
+                }
+            case 4:
+                {
+                    int paletteBase = (bgMode == 0) ? (bg * 32) : 0;
+                    return paletteBase + palGroup * 16 + colorIndex;
+                }
             case 8:
                 return colorIndex;
             default:
@@ -2133,10 +2250,12 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
             if (effectiveX >= firstOffsetPixel) {
                 int offsetTile = (effectiveX - firstOffsetPixel) >> 3;
                 int optValid = 1 << (13 + bg);
-                int optH = fetchBG3OPTWord(bg3ScreenAddr, bg3ScreenSz,
-                        offsetTile, bg3HScroll, bg3VScroll, 0);
-                int optV = fetchBG3OPTWord(bg3ScreenAddr, bg3ScreenSz,
-                        offsetTile, bg3HScroll, bg3VScroll, 8);
+                int optH =
+                        fetchBG3OPTWord(
+                                bg3ScreenAddr, bg3ScreenSz, offsetTile, bg3HScroll, bg3VScroll, 0);
+                int optV =
+                        fetchBG3OPTWord(
+                                bg3ScreenAddr, bg3ScreenSz, offsetTile, bg3HScroll, bg3VScroll, 8);
 
                 if (bgMode == 4) {
                     // Mode 4: Ein einzelnes OPT-Wort, Bit 15 entscheidet H oder V
@@ -2244,8 +2363,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
         }
     }
 
-    protected int fetchBG3OPTWord(int screenAddr, int screenSize, int column,
-            int hscroll, int vscroll, int yOffset) {
+    protected int fetchBG3OPTWord(
+            int screenAddr, int screenSize, int column, int hscroll, int vscroll, int yOffset) {
         // H-Koordinate: Tile-Spalte * 8 + obere Bits des BG3-HScrolls
         int hoffset = column * 8 + (hscroll & ~7);
         // In Modes 2/4/6 the BG3 entries are an offset table, not a visible
@@ -2331,24 +2450,31 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
                         break;
                     case 2:
                         continue;
-                    case 3: {
-                        int fxp = pixelX & 7, fyp = pixelY & 7;
-                        int pa = (boardReadVRAM(((fyp << 3) | fxp) & VRAM_MASK) >> 8) & 0xFF;
-                        if (bg == 1) {
-                            boolean pb = (pa & 0x80) != 0;
-                            pa &= 0x7F;
-                            if (pa == 0) {
-                                continue;
+                    case 3:
+                        {
+                            int fxp = pixelX & 7, fyp = pixelY & 7;
+                            int pa = (boardReadVRAM(((fyp << 3) | fxp) & VRAM_MASK) >> 8) & 0xFF;
+                            if (bg == 1) {
+                                boolean pb = (pa & 0x80) != 0;
+                                pa &= 0x7F;
+                                if (pa == 0) {
+                                    continue;
+                                }
+                                applyBGPixel(
+                                        x,
+                                        boardReadCGRAM(pa & 0xFF) & 0x7FFF,
+                                        bgPrio[pb ? 0 : 1],
+                                        bg,
+                                        pa);
+                            } else {
+                                if (pa == 0) {
+                                    continue;
+                                }
+                                applyBGPixel(
+                                        x, boardReadCGRAM(pa & 0xFF) & 0x7FFF, bgPrio[0], bg, pa);
                             }
-                            applyBGPixel(x, boardReadCGRAM(pa & 0xFF) & 0x7FFF, bgPrio[pb ? 0 : 1], bg, pa);
-                        } else {
-                            if (pa == 0) {
-                                continue;
-                            }
-                            applyBGPixel(x, boardReadCGRAM(pa & 0xFF) & 0x7FFF, bgPrio[0], bg, pa);
+                            continue;
                         }
-                        continue;
-                    }
                     default:
                         continue;
                 }
@@ -2364,12 +2490,20 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
                 if (palette == 0) {
                     continue;
                 }
-                applyBGPixel(x, boardReadCGRAM(palette & 0xFF) & 0x7FFF, bgPrio[pb ? 0 : 1], bg, palette);
+                applyBGPixel(
+                        x,
+                        boardReadCGRAM(palette & 0xFF) & 0x7FFF,
+                        bgPrio[pb ? 0 : 1],
+                        bg,
+                        palette);
             } else {
                 if (palette == 0) {
                     continue;
                 }
-                int sc = directColorMode ? directColor(0, palette) : (boardReadCGRAM(palette & 0xFF) & 0x7FFF);
+                int sc =
+                        directColorMode
+                                ? directColor(0, palette)
+                                : (boardReadCGRAM(palette & 0xFF) & 0x7FFF);
                 applyBGPixel(x, sc, bgPrio[0], bg, palette);
             }
         }
@@ -2401,7 +2535,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
             int sprHeight = getObjHeight(sprite);
             int effectiveHeight = objInterlace ? (sprHeight >> 1) : sprHeight;
             int sprY = objY[sprite];
-            // FIX: Sprite erscheint eine Zeile nach Y-Koordinate (Referenz: y in [sprY, sprY+height))
+            // FIX: Sprite erscheint eine Zeile nach Y-Koordinate (Referenz: y in [sprY,
+            // sprY+height))
             // scanline ist 1-basiert, Referenz verwendet 0-basiertes scanline-1
             int dy = ((y - 1) - sprY) & 0xFF;
             if (dy >= effectiveHeight) {
@@ -2474,10 +2609,11 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
                         continue;
                     }
                     int shift = hflip ? px : (7 - px);
-                    int color = ((dataLo >> shift) & 1)
-                            | (((dataLo >> (shift + 8)) & 1) << 1)
-                            | (((dataHi >> shift) & 1) << 2)
-                            | (((dataHi >> (shift + 8)) & 1) << 3);
+                    int color =
+                            ((dataLo >> shift) & 1)
+                                    | (((dataLo >> (shift + 8)) & 1) << 1)
+                                    | (((dataHi >> shift) & 1) << 2)
+                                    | (((dataHi >> (shift + 8)) & 1) << 3);
                     if (color == 0) {
                         continue;
                     }
@@ -2644,7 +2780,10 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
         int r = (adjusted) & 0x1F;
         int g = (adjusted >> 5) & 0x1F;
         int b = (adjusted >> 10) & 0x1F;
-        return 0xFF000000 | ((r << 3 | r >> 2) << 16) | ((g << 3 | g >> 2) << 8) | (b << 3 | b >> 2);
+        return 0xFF000000
+                | ((r << 3 | r >> 2) << 16)
+                | ((g << 3 | g >> 2) << 8)
+                | (b << 3 | b >> 2);
     }
 
     public int getFixedColor() {
@@ -2672,9 +2811,8 @@ public class SNESPPU extends Renderer implements jemu.core.device.RegisterBusAct
     }
 
     /**
-     * Temporary video-path probe for cartridges that leave INIDISP blanked.
-     * This deliberately bypasses only the final display gate; it does not
-     * change VRAM, CGRAM, or Super FX state.
+     * Temporary video-path probe for cartridges that leave INIDISP blanked. This deliberately
+     * bypasses only the final display gate; it does not change VRAM, CGRAM, or Super FX state.
      */
     public void forceDisplayOnForDebug() {
         displayDisable = false;

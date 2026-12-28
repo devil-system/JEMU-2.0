@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements MC68000 CPU execution and machine integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.cpu;
 
 import jemu.core.device.*;
@@ -5,13 +15,9 @@ import jemu.core.device.*;
 /**
  * Motorola 68000 Processor Emulation
  *
- * Features:
- * - 8 Data registers (D0-D7), 8 Address registers (A0-A7)
- * - 16-bit external data bus, 24-bit address bus
- * - Supervisor/User mode with separate stack pointers
- * - Full condition code register (X, N, Z, V, C)
- * - All standard 68000 addressing modes
- * - Exception/interrupt processing
+ * <p>Features: - 8 Data registers (D0-D7), 8 Address registers (A0-A7) - 16-bit external data bus,
+ * 24-bit address bus - Supervisor/User mode with separate stack pointers - Full condition code
+ * register (X, N, Z, V, C) - All standard 68000 addressing modes - Exception/interrupt processing
  */
 public class MC68000 extends Processor {
     public static final class BusError extends RuntimeException {
@@ -55,27 +61,27 @@ public class MC68000 extends Processor {
     public static final int SR_CCR_MASK = 0x001F;
 
     public static final int SR_IPM = 0x0700;
-    public static final int SR_S   = 0x2000;
-    public static final int SR_T   = 0x8000;
+    public static final int SR_S = 0x2000;
+    public static final int SR_T = 0x8000;
 
     // ========================================================================
     // Exception vectors
     // ========================================================================
-    public static final int VEC_RESET_SSP        = 0x000;
-    public static final int VEC_RESET_PC         = 0x004;
-    public static final int VEC_BUS_ERROR        = 0x008;
-    public static final int VEC_ADDRESS_ERROR    = 0x00C;
-    public static final int VEC_ILLEGAL          = 0x010;
-    public static final int VEC_DIVZERO          = 0x014;
-    public static final int VEC_CHK              = 0x018;
-    public static final int VEC_TRAPV            = 0x01C;
-    public static final int VEC_PRIVILEGE        = 0x020;
-    public static final int VEC_TRACE            = 0x024;
-    public static final int VEC_LINE_A           = 0x028;
-    public static final int VEC_LINE_F           = 0x02C;
-    public static final int VEC_SPURIOUS         = 0x060;
-    public static final int VEC_AUTOVECTOR_BASE  = 0x064;
-    public static final int VEC_TRAP_BASE        = 0x080;
+    public static final int VEC_RESET_SSP = 0x000;
+    public static final int VEC_RESET_PC = 0x004;
+    public static final int VEC_BUS_ERROR = 0x008;
+    public static final int VEC_ADDRESS_ERROR = 0x00C;
+    public static final int VEC_ILLEGAL = 0x010;
+    public static final int VEC_DIVZERO = 0x014;
+    public static final int VEC_CHK = 0x018;
+    public static final int VEC_TRAPV = 0x01C;
+    public static final int VEC_PRIVILEGE = 0x020;
+    public static final int VEC_TRACE = 0x024;
+    public static final int VEC_LINE_A = 0x028;
+    public static final int VEC_LINE_F = 0x02C;
+    public static final int VEC_SPURIOUS = 0x060;
+    public static final int VEC_AUTOVECTOR_BASE = 0x064;
+    public static final int VEC_TRAP_BASE = 0x080;
 
     // ========================================================================
     // Size constants
@@ -111,23 +117,25 @@ public class MC68000 extends Processor {
     // ========================================================================
     // EA mode constants
     // ========================================================================
-    protected static final int EA_DN   = 0;
-    protected static final int EA_AN   = 1;
-    protected static final int EA_IND  = 2;
+    protected static final int EA_DN = 0;
+    protected static final int EA_AN = 1;
+    protected static final int EA_IND = 2;
     protected static final int EA_POST = 3;
-    protected static final int EA_PRE  = 4;
+    protected static final int EA_PRE = 4;
     protected static final int EA_DISP = 5;
-    protected static final int EA_IDX  = 6;
-    protected static final int EA_ABS  = 7;
+    protected static final int EA_IDX = 6;
+    protected static final int EA_ABS = 7;
 
     private int boardReadMemoryByte(int address) {
-        boardMemoryAccess(address,false);
+        boardMemoryAccess(address, false);
         return memory.readByte(address);
     }
-    private int boardWriteMemoryByte(int address,int value) {
-        boardMemoryAccess(address,true);
-        return memory.writeByte(address,value);
+
+    private int boardWriteMemoryByte(int address, int value) {
+        boardMemoryAccess(address, true);
+        return memory.writeByte(address, value);
     }
+
     public MC68000(long cyclesPerSecond) {
         super("Motorola 68000", cyclesPerSecond);
     }
@@ -251,15 +259,17 @@ public class MC68000 extends Processor {
         return (sr & SR_S) != 0;
     }
 
-protected void setSupervisorMode(boolean s) {
-    if (s && (sr & SR_S) == 0) {
-        usp = a[7]; a[7] = ssp;
-        sr |= SR_S;
-    } else if (!s && (sr & SR_S) != 0) {
-        ssp = a[7]; a[7] = usp;
-        sr &= ~SR_S;
+    protected void setSupervisorMode(boolean s) {
+        if (s && (sr & SR_S) == 0) {
+            usp = a[7];
+            a[7] = ssp;
+            sr |= SR_S;
+        } else if (!s && (sr & SR_S) != 0) {
+            ssp = a[7];
+            a[7] = usp;
+            sr &= ~SR_S;
+        }
     }
-}
 
     protected int getInterruptMask() {
         return (sr & SR_IPM) >> 8;
@@ -287,26 +297,41 @@ protected void setSupervisorMode(boolean s) {
         sr = (sr & ~SR_CCR_MASK) | (value & SR_CCR_MASK);
     }
 
-    protected boolean flagC() { return (sr & SR_C) != 0; }
-    protected boolean flagV() { return (sr & SR_V) != 0; }
-    protected boolean flagZ() { return (sr & SR_Z) != 0; }
-    protected boolean flagN() { return (sr & SR_N) != 0; }
-    protected boolean flagX() { return (sr & SR_X) != 0; }
+    protected boolean flagC() {
+        return (sr & SR_C) != 0;
+    }
+
+    protected boolean flagV() {
+        return (sr & SR_V) != 0;
+    }
+
+    protected boolean flagZ() {
+        return (sr & SR_Z) != 0;
+    }
+
+    protected boolean flagN() {
+        return (sr & SR_N) != 0;
+    }
+
+    protected boolean flagX() {
+        return (sr & SR_X) != 0;
+    }
 
     protected void setFlag(int flag, boolean set) {
-        if (set) sr |= flag; else sr &= ~flag;
+        if (set) sr |= flag;
+        else sr &= ~flag;
     }
 
     // ========================================================================
     // Condition code computation
     // ========================================================================
-protected void setFlagsLogical(int size, int result) {
-    sr &= ~(SR_N | SR_Z | SR_V | SR_C); // V und C werden bei MOVE/AND/OR/EOR IMMER gelöscht
-    int mask = sizeMask(size);
-    result &= mask;
-    if (result == 0) sr |= SR_Z;
-    if ((result & sizeSignBit(size)) != 0) sr |= SR_N;
-}
+    protected void setFlagsLogical(int size, int result) {
+        sr &= ~(SR_N | SR_Z | SR_V | SR_C); // V und C werden bei MOVE/AND/OR/EOR IMMER gelöscht
+        int mask = sizeMask(size);
+        result &= mask;
+        if (result == 0) sr |= SR_Z;
+        if ((result & sizeSignBit(size)) != 0) sr |= SR_N;
+    }
 
     protected void setFlagsAdd(int size, int src, int dst, int result) {
         sr &= ~(SR_X | SR_N | SR_Z | SR_V | SR_C);
@@ -326,28 +351,29 @@ protected void setFlagsLogical(int size, int result) {
         }
     }
 
-protected void setFlagsSub(int size, int src, int dst, int result) {
-    sr &= ~(SR_X | SR_N | SR_Z | SR_V | SR_C);
-    int mask = sizeMask(size);
-    int signBit = sizeSignBit(size);
-    int r = result & mask;
-    int s = src & mask;
-    int dv = dst & mask;
+    protected void setFlagsSub(int size, int src, int dst, int result) {
+        sr &= ~(SR_X | SR_N | SR_Z | SR_V | SR_C);
+        int mask = sizeMask(size);
+        int signBit = sizeSignBit(size);
+        int r = result & mask;
+        int s = src & mask;
+        int dv = dst & mask;
 
-    if (r == 0) sr |= SR_Z;
-    if ((r & signBit) != 0) sr |= SR_N;
-    
-    // Carry/Extend: Stimmt meistens
-    if (((s & ~dv) | (r & ~dv) | (s & r)) != 0 && ((((s & ~dv) | (r & ~dv) | (s & r)) & signBit) != 0)) {
-        sr |= SR_C | SR_X;
+        if (r == 0) sr |= SR_Z;
+        if ((r & signBit) != 0) sr |= SR_N;
+
+        // Carry/Extend: Stimmt meistens
+        if (((s & ~dv) | (r & ~dv) | (s & r)) != 0
+                && ((((s & ~dv) | (r & ~dv) | (s & r)) & signBit) != 0)) {
+            sr |= SR_C | SR_X;
+        }
+
+        // OVERFLOW (V): Hier liegt oft der Fehler!
+        // V = (SrcSign != DstSign) AND (ResultSign != DstSign)
+        if ((((s ^ dv) & (r ^ dv)) & signBit) != 0) {
+            sr |= SR_V;
+        }
     }
-    
-    // OVERFLOW (V): Hier liegt oft der Fehler!
-    // V = (SrcSign != DstSign) AND (ResultSign != DstSign)
-    if ((( (s ^ dv) & (r ^ dv) ) & signBit) != 0) {
-        sr |= SR_V;
-    }
-}
 
     protected void setFlagsCmp(int size, int src, int dst, int result) {
         sr &= ~(SR_N | SR_Z | SR_V | SR_C);
@@ -402,34 +428,46 @@ protected void setFlagsSub(int size, int src, int dst, int result) {
             sr |= SR_V;
         }
     }
-    
+
     // ========================================================================
     // Size helpers
     // ========================================================================
     protected int sizeMask(int size) {
         switch (size) {
-            case SIZE_BYTE: return 0xFF;
-            case SIZE_WORD: return 0xFFFF;
-            case SIZE_LONG: return 0xFFFFFFFF;
-            default: return 0xFFFFFFFF;
+            case SIZE_BYTE:
+                return 0xFF;
+            case SIZE_WORD:
+                return 0xFFFF;
+            case SIZE_LONG:
+                return 0xFFFFFFFF;
+            default:
+                return 0xFFFFFFFF;
         }
     }
 
     protected int sizeSignBit(int size) {
         switch (size) {
-            case SIZE_BYTE: return 0x80;
-            case SIZE_WORD: return 0x8000;
-            case SIZE_LONG: return 0x80000000;
-            default: return 0x80000000;
+            case SIZE_BYTE:
+                return 0x80;
+            case SIZE_WORD:
+                return 0x8000;
+            case SIZE_LONG:
+                return 0x80000000;
+            default:
+                return 0x80000000;
         }
     }
 
     protected int sizeBytes(int size) {
         switch (size) {
-            case SIZE_BYTE: return 1;
-            case SIZE_WORD: return 2;
-            case SIZE_LONG: return 4;
-            default: return 2;
+            case SIZE_BYTE:
+                return 1;
+            case SIZE_WORD:
+                return 2;
+            case SIZE_LONG:
+                return 4;
+            default:
+                return 2;
         }
     }
 
@@ -456,7 +494,8 @@ protected void setFlagsSub(int size, int src, int dst, int result) {
         if (v) sr |= SR_V;
         if (c) sr |= SR_C;
         if (updateX) {
-            if (c) sr |= SR_X; else sr &= ~SR_X;
+            if (c) sr |= SR_X;
+            else sr &= ~SR_X;
         }
     }
 
@@ -479,84 +518,94 @@ protected void setFlagsSub(int size, int src, int dst, int result) {
                 cl += 4;
                 return busAddress(a[reg]);
 
-            case EA_POST: {
-                int addr = a[reg];
-                int inc = sizeBytes(size);
-                if (inc == 1 && reg == 7) inc = 2;
-                a[reg] += inc;
-                cl += 4;
-                return busAddress(addr);
-            }
-
-            case EA_PRE: {
-                int dec = sizeBytes(size);
-                if (dec == 1 && reg == 7) dec = 2;
-                a[reg] -= dec;
-                cl += 6;
-                return busAddress(a[reg]);
-            }
-
-            case EA_DISP: {
-                int disp = signExtendWord(fetchWord());
-                cl += 4;
-                return busAddress(a[reg] + disp);
-            }
-
-            case EA_IDX: {
-                int ext = fetchWord();
-                int disp = signExtendByte(ext & 0xFF);
-                int xn = (ext >> 12) & 7;
-                boolean isAddr = (ext & 0x8000) != 0;
-                boolean isLong = (ext & 0x0800) != 0;
-                int xval = isAddr ? a[xn] : d[xn];
-                if (!isLong) xval = signExtendWord(xval);
-                cl += 6;
-                return busAddress(a[reg] + disp + xval);
-            }
-
-            case EA_ABS: {
-                switch (reg) {
-                    case 0: {
-                        int addr = signExtendWord(fetchWord());
-                        cl += 4;
-                        return busAddress(addr);
-                    }
-                    case 1: {
-                        int addr = fetchLong();
-                        cl += 4;
-                        return busAddress(addr);
-                    }
-                    case 2: {
-                        int base = pc;
-                        int disp = signExtendWord(fetchWord());
-                        cl += 4;
-                        return busAddress(base + disp);
-                    }
-                    case 3: {
-                        int base = pc;
-                        int ext = fetchWord();
-                        int disp = signExtendByte(ext & 0xFF);
-                        int xn = (ext >> 12) & 7;
-                        boolean isAddr = (ext & 0x8000) != 0;
-                        boolean isLong = (ext & 0x0800) != 0;
-                        int xval = isAddr ? a[xn] : d[xn];
-                        if (!isLong) xval = signExtendWord(xval);
-                        cl += 6;
-                        return busAddress(base + disp + xval);
-                    }
-                    case 4: {
-                        int addr = pc;
-                        if (size == SIZE_LONG) {
-                            fetchLong();
-                        } else {
-                            fetchWord();
-                        }
-                        return addr;
-                    }
-                    default:
-                        return 0;
+            case EA_POST:
+                {
+                    int addr = a[reg];
+                    int inc = sizeBytes(size);
+                    if (inc == 1 && reg == 7) inc = 2;
+                    a[reg] += inc;
+                    cl += 4;
+                    return busAddress(addr);
                 }
-            }
+
+            case EA_PRE:
+                {
+                    int dec = sizeBytes(size);
+                    if (dec == 1 && reg == 7) dec = 2;
+                    a[reg] -= dec;
+                    cl += 6;
+                    return busAddress(a[reg]);
+                }
+
+            case EA_DISP:
+                {
+                    int disp = signExtendWord(fetchWord());
+                    cl += 4;
+                    return busAddress(a[reg] + disp);
+                }
+
+            case EA_IDX:
+                {
+                    int ext = fetchWord();
+                    int disp = signExtendByte(ext & 0xFF);
+                    int xn = (ext >> 12) & 7;
+                    boolean isAddr = (ext & 0x8000) != 0;
+                    boolean isLong = (ext & 0x0800) != 0;
+                    int xval = isAddr ? a[xn] : d[xn];
+                    if (!isLong) xval = signExtendWord(xval);
+                    cl += 6;
+                    return busAddress(a[reg] + disp + xval);
+                }
+
+            case EA_ABS:
+                {
+                    switch (reg) {
+                        case 0:
+                            {
+                                int addr = signExtendWord(fetchWord());
+                                cl += 4;
+                                return busAddress(addr);
+                            }
+                        case 1:
+                            {
+                                int addr = fetchLong();
+                                cl += 4;
+                                return busAddress(addr);
+                            }
+                        case 2:
+                            {
+                                int base = pc;
+                                int disp = signExtendWord(fetchWord());
+                                cl += 4;
+                                return busAddress(base + disp);
+                            }
+                        case 3:
+                            {
+                                int base = pc;
+                                int ext = fetchWord();
+                                int disp = signExtendByte(ext & 0xFF);
+                                int xn = (ext >> 12) & 7;
+                                boolean isAddr = (ext & 0x8000) != 0;
+                                boolean isLong = (ext & 0x0800) != 0;
+                                int xval = isAddr ? a[xn] : d[xn];
+                                if (!isLong) xval = signExtendWord(xval);
+                                cl += 6;
+                                return busAddress(base + disp + xval);
+                            }
+                        case 4:
+                            {
+                                int addr = pc;
+                                if (size == SIZE_LONG) {
+                                    fetchLong();
+                                } else {
+                                    fetchWord();
+                                }
+                                return addr;
+                            }
+                        default:
+                            return 0;
+                    }
+                }
 
             default:
                 return 0;
@@ -575,84 +624,94 @@ protected void setFlagsSub(int size, int src, int dst, int result) {
                 cl += 4;
                 return a[reg];
 
-            case EA_POST: {
-                int addr = a[reg];
-                int inc = sizeBytes(size);
-                if (inc == 1 && reg == 7) inc = 2;
-                a[reg] += inc;
-                cl += 4;
-                return addr;
-            }
-
-            case EA_PRE: {
-                int dec = sizeBytes(size);
-                if (dec == 1 && reg == 7) dec = 2;
-                a[reg] -= dec;
-                cl += 6;
-                return a[reg];
-            }
-
-            case EA_DISP: {
-                int disp = signExtendWord(fetchWord());
-                cl += 4;
-                return a[reg] + disp;
-            }
-
-            case EA_IDX: {
-                int ext = fetchWord();
-                int disp = signExtendByte(ext & 0xFF);
-                int xn = (ext >> 12) & 7;
-                boolean isAddr = (ext & 0x8000) != 0;
-                boolean isLong = (ext & 0x0800) != 0;
-                int xval = isAddr ? a[xn] : d[xn];
-                if (!isLong) xval = signExtendWord(xval);
-                cl += 6;
-                return a[reg] + disp + xval;
-            }
-
-            case EA_ABS: {
-                switch (reg) {
-                    case 0: {
-                        int addr = signExtendWord(fetchWord());
-                        cl += 4;
-                        return addr;
-                    }
-                    case 1: {
-                        int addr = fetchLong();
-                        cl += 4;
-                        return addr;
-                    }
-                    case 2: {
-                        int base = pc;
-                        int disp = signExtendWord(fetchWord());
-                        cl += 4;
-                        return base + disp;
-                    }
-                    case 3: {
-                        int base = pc;
-                        int ext = fetchWord();
-                        int disp = signExtendByte(ext & 0xFF);
-                        int xn = (ext >> 12) & 7;
-                        boolean isAddr = (ext & 0x8000) != 0;
-                        boolean isLong = (ext & 0x0800) != 0;
-                        int xval = isAddr ? a[xn] : d[xn];
-                        if (!isLong) xval = signExtendWord(xval);
-                        cl += 6;
-                        return base + disp + xval;
-                    }
-                    case 4: {
-                        int addr = pc;
-                        if (size == SIZE_LONG) {
-                            fetchLong();
-                        } else {
-                            fetchWord();
-                        }
-                        return addr;
-                    }
-                    default:
-                        return 0;
+            case EA_POST:
+                {
+                    int addr = a[reg];
+                    int inc = sizeBytes(size);
+                    if (inc == 1 && reg == 7) inc = 2;
+                    a[reg] += inc;
+                    cl += 4;
+                    return addr;
                 }
-            }
+
+            case EA_PRE:
+                {
+                    int dec = sizeBytes(size);
+                    if (dec == 1 && reg == 7) dec = 2;
+                    a[reg] -= dec;
+                    cl += 6;
+                    return a[reg];
+                }
+
+            case EA_DISP:
+                {
+                    int disp = signExtendWord(fetchWord());
+                    cl += 4;
+                    return a[reg] + disp;
+                }
+
+            case EA_IDX:
+                {
+                    int ext = fetchWord();
+                    int disp = signExtendByte(ext & 0xFF);
+                    int xn = (ext >> 12) & 7;
+                    boolean isAddr = (ext & 0x8000) != 0;
+                    boolean isLong = (ext & 0x0800) != 0;
+                    int xval = isAddr ? a[xn] : d[xn];
+                    if (!isLong) xval = signExtendWord(xval);
+                    cl += 6;
+                    return a[reg] + disp + xval;
+                }
+
+            case EA_ABS:
+                {
+                    switch (reg) {
+                        case 0:
+                            {
+                                int addr = signExtendWord(fetchWord());
+                                cl += 4;
+                                return addr;
+                            }
+                        case 1:
+                            {
+                                int addr = fetchLong();
+                                cl += 4;
+                                return addr;
+                            }
+                        case 2:
+                            {
+                                int base = pc;
+                                int disp = signExtendWord(fetchWord());
+                                cl += 4;
+                                return base + disp;
+                            }
+                        case 3:
+                            {
+                                int base = pc;
+                                int ext = fetchWord();
+                                int disp = signExtendByte(ext & 0xFF);
+                                int xn = (ext >> 12) & 7;
+                                boolean isAddr = (ext & 0x8000) != 0;
+                                boolean isLong = (ext & 0x0800) != 0;
+                                int xval = isAddr ? a[xn] : d[xn];
+                                if (!isLong) xval = signExtendWord(xval);
+                                cl += 6;
+                                return base + disp + xval;
+                            }
+                        case 4:
+                            {
+                                int addr = pc;
+                                if (size == SIZE_LONG) {
+                                    fetchLong();
+                                } else {
+                                    fetchWord();
+                                }
+                                return addr;
+                            }
+                        default:
+                            return 0;
+                    }
+                }
 
             default:
                 return 0;
@@ -854,29 +913,30 @@ protected void setFlagsSub(int size, int src, int dst, int result) {
         }
     }
 
-protected void processInterrupt(int level) {
-    int oldSR = sr;
-    // Erst Stack-Umschaltung, dann Push!
-    setSupervisorMode(true); 
-    sr &= ~SR_T;
-    setInterruptMask(level);
-    
-    // WICHTIG: Der Amiga 68000 pusht den PC, dann das SR
-    pushLong(pc);
-    pushWord(oldSR);
-    
-    int vectorNumber = -1;
-    if (interruptDevice instanceof InterruptAcknowledgeDevice) {
-        vectorNumber = ((InterruptAcknowledgeDevice) interruptDevice)
-                .acknowledgeInterrupt(level);
-    }
+    protected void processInterrupt(int level) {
+        int oldSR = sr;
+        // Erst Stack-Umschaltung, dann Push!
+        setSupervisorMode(true);
+        sr &= ~SR_T;
+        setInterruptMask(level);
 
-    int vector = vectorNumber >= 0
-            ? (vectorNumber & 0xFF) * 4
-            : VEC_AUTOVECTOR_BASE + (level - 1) * 4;
-    pc = read32(vector) & 0x00FFFFFF;
-    cl += 44;
-}
+        // WICHTIG: Der Amiga 68000 pusht den PC, dann das SR
+        pushLong(pc);
+        pushWord(oldSR);
+
+        int vectorNumber = -1;
+        if (interruptDevice instanceof InterruptAcknowledgeDevice) {
+            vectorNumber =
+                    ((InterruptAcknowledgeDevice) interruptDevice).acknowledgeInterrupt(level);
+        }
+
+        int vector =
+                vectorNumber >= 0
+                        ? (vectorNumber & 0xFF) * 4
+                        : VEC_AUTOVECTOR_BASE + (level - 1) * 4;
+        pc = read32(vector) & 0x00FFFFFF;
+        cl += 44;
+    }
 
     // ========================================================================
     // Exception processing
@@ -906,7 +966,8 @@ protected void processInterrupt(int level) {
         if (inBusErrorHandler) {
             // Double Bus Fault → CPU halten
             cpuStopped = true;
-            System.err.printf("[68000] DOUBLE BUS FAULT at PC=%06X addr=%06X%n",
+            System.err.printf(
+                    "[68000] DOUBLE BUS FAULT at PC=%06X addr=%06X%n",
                     currentOpcodePC, error.address);
             inBusErrorHandler = false;
             return;
@@ -925,15 +986,16 @@ protected void processInterrupt(int level) {
 
         // Function-Code (FC2-FC0) ist hier vereinfacht: bit 0 = R/W,
         // bit 1 = Instruction/Data (immer Data hier), bit 2 = FC2 (Supervisor=1).
-        int functionCode = (error.read ? 0x10 : 0x00)
-                         | 0x02                              // I/N: Data access
-                         | (isSupervisor() ? 0x04 : 0x00);   // Supervisor flag
+        int functionCode =
+                (error.read ? 0x10 : 0x00)
+                        | 0x02 // I/N: Data access
+                        | (isSupervisor() ? 0x04 : 0x00); // Supervisor flag
         a[7] -= 14;
-        write16(a[7],     functionCode);
+        write16(a[7], functionCode);
         write16(a[7] + 2, (error.address >>> 16) & 0xFFFF);
-        write16(a[7] + 4,  error.address & 0xFFFF);
-        write16(a[7] + 6,  currentOpcode);
-        write16(a[7] + 8,  oldSR);
+        write16(a[7] + 4, error.address & 0xFFFF);
+        write16(a[7] + 6, currentOpcode);
+        write16(a[7] + 8, oldSR);
         write32(a[7] + 10, stackedPC);
 
         pc = read32(vec) & 0x00FFFFFF;
@@ -942,7 +1004,10 @@ protected void processInterrupt(int level) {
     }
 
     private int exceptionStackPC(int vector) {
-        if (vector == VEC_ILLEGAL || vector == VEC_LINE_A || vector == VEC_LINE_F || vector == VEC_PRIVILEGE) {
+        if (vector == VEC_ILLEGAL
+                || vector == VEC_LINE_A
+                || vector == VEC_LINE_F
+                || vector == VEC_PRIVILEGE) {
             return currentOpcodePC;
         }
         return pc & 0x00FFFFFF;
@@ -963,22 +1028,54 @@ protected void processInterrupt(int level) {
         int top4 = (opcode >> 12) & 0xF;
 
         switch (top4) {
-            case 0x0: decode0(opcode); break;
-            case 0x1: decodeMOVE(opcode, SIZE_BYTE); break;
-            case 0x2: decodeMOVE(opcode, SIZE_LONG); break;
-            case 0x3: decodeMOVE(opcode, SIZE_WORD); break;
-            case 0x4: decode4(opcode); break;
-            case 0x5: decode5(opcode); break;
-            case 0x6: decode6(opcode); break;
-            case 0x7: decodeMOVEQ(opcode); break;
-            case 0x8: decode8(opcode); break;
-            case 0x9: decode9(opcode); break;
-            case 0xA: raiseException(VEC_LINE_A); break;
-            case 0xB: decodeB(opcode); break;
-            case 0xC: decodeC(opcode); break;
-            case 0xD: decodeD(opcode); break;
-            case 0xE: decodeE(opcode); break;
-            case 0xF: raiseException(VEC_LINE_F); break;
+            case 0x0:
+                decode0(opcode);
+                break;
+            case 0x1:
+                decodeMOVE(opcode, SIZE_BYTE);
+                break;
+            case 0x2:
+                decodeMOVE(opcode, SIZE_LONG);
+                break;
+            case 0x3:
+                decodeMOVE(opcode, SIZE_WORD);
+                break;
+            case 0x4:
+                decode4(opcode);
+                break;
+            case 0x5:
+                decode5(opcode);
+                break;
+            case 0x6:
+                decode6(opcode);
+                break;
+            case 0x7:
+                decodeMOVEQ(opcode);
+                break;
+            case 0x8:
+                decode8(opcode);
+                break;
+            case 0x9:
+                decode9(opcode);
+                break;
+            case 0xA:
+                raiseException(VEC_LINE_A);
+                break;
+            case 0xB:
+                decodeB(opcode);
+                break;
+            case 0xC:
+                decodeC(opcode);
+                break;
+            case 0xD:
+                decodeD(opcode);
+                break;
+            case 0xE:
+                decodeE(opcode);
+                break;
+            case 0xF:
+                raiseException(VEC_LINE_F);
+                break;
         }
     }
 
@@ -996,30 +1093,60 @@ protected void processInterrupt(int level) {
             int bit = d[bitReg];
 
             switch ((opcode >> 6) & 3) {
-                case 0: opBTST(bit, srcMode, srcReg); break;
-                case 1: opBCHG(bit, srcMode, srcReg); break;
-                case 2: opBCLR(bit, srcMode, srcReg); break;
-                case 3: opBSET(bit, srcMode, srcReg); break;
+                case 0:
+                    opBTST(bit, srcMode, srcReg);
+                    break;
+                case 1:
+                    opBCHG(bit, srcMode, srcReg);
+                    break;
+                case 2:
+                    opBCLR(bit, srcMode, srcReg);
+                    break;
+                case 3:
+                    opBSET(bit, srcMode, srcReg);
+                    break;
             }
         } else if ((opcode & 0x0E00) == 0x0800) {
             int bit = fetchWord() & 0xFF;
 
             switch ((opcode >> 6) & 3) {
-                case 0: opBTST(bit, srcMode, srcReg); break;
-                case 1: opBCHG(bit, srcMode, srcReg); break;
-                case 2: opBCLR(bit, srcMode, srcReg); break;
-                case 3: opBSET(bit, srcMode, srcReg); break;
+                case 0:
+                    opBTST(bit, srcMode, srcReg);
+                    break;
+                case 1:
+                    opBCHG(bit, srcMode, srcReg);
+                    break;
+                case 2:
+                    opBCLR(bit, srcMode, srcReg);
+                    break;
+                case 3:
+                    opBSET(bit, srcMode, srcReg);
+                    break;
             }
         } else {
             int size = (opcode >> 6) & 3;
             switch ((opcode >> 9) & 7) {
-                case 0: opORi(size, srcMode, srcReg); break;
-                case 1: opANDi(size, srcMode, srcReg); break;
-                case 2: opSUBi(size, srcMode, srcReg); break;
-                case 3: opADDi(size, srcMode, srcReg); break;
-                case 5: opEORi(size, srcMode, srcReg); break;
-                case 6: opCMPi(size, srcMode, srcReg); break;
-                default: raiseException(VEC_ILLEGAL); break;
+                case 0:
+                    opORi(size, srcMode, srcReg);
+                    break;
+                case 1:
+                    opANDi(size, srcMode, srcReg);
+                    break;
+                case 2:
+                    opSUBi(size, srcMode, srcReg);
+                    break;
+                case 3:
+                    opADDi(size, srcMode, srcReg);
+                    break;
+                case 5:
+                    opEORi(size, srcMode, srcReg);
+                    break;
+                case 6:
+                    opCMPi(size, srcMode, srcReg);
+                    break;
+                default:
+                    raiseException(VEC_ILLEGAL);
+                    break;
             }
         }
     }
@@ -1160,7 +1287,7 @@ protected void processInterrupt(int level) {
     protected void decode6(int opcode) {
         int cond = (opcode >> 8) & 0xF;
         int disp8 = opcode & 0xFF;
-        int basePC = pc;  // PC after opcode word
+        int basePC = pc; // PC after opcode word
         int offset;
 
         if (disp8 == 0) {
@@ -1350,15 +1477,21 @@ protected void processInterrupt(int level) {
             opABCD(opcode);
         } else if ((opcode & 0xF1F8) == 0xC140) {
             // EXG Dn,Dn
-            int tmp = d[reg]; d[reg] = d[srcReg]; d[srcReg] = tmp;
+            int tmp = d[reg];
+            d[reg] = d[srcReg];
+            d[srcReg] = tmp;
             cl += 6;
         } else if ((opcode & 0xF1F8) == 0xC148) {
             // EXG An,An
-            int tmp = a[reg]; a[reg] = a[srcReg]; a[srcReg] = tmp;
+            int tmp = a[reg];
+            a[reg] = a[srcReg];
+            a[srcReg] = tmp;
             cl += 6;
         } else if ((opcode & 0xF1F8) == 0xC188) {
             // EXG Dn,An
-            int tmp = d[reg]; d[reg] = a[srcReg]; a[srcReg] = tmp;
+            int tmp = d[reg];
+            d[reg] = a[srcReg];
+            a[srcReg] = tmp;
             cl += 6;
         } else if ((opcode & 0xF1C0) == 0xC0C0) {
             opMULU(reg, mode, srcReg);
@@ -1617,23 +1750,40 @@ protected void processInterrupt(int level) {
     // ========================================================================
     protected boolean testCondition(int cond) {
         switch (cond) {
-            case 0x0: return true;                                    // T
-            case 0x1: return false;                                   // F
-            case 0x2: return !flagC() && !flagZ();                    // HI
-            case 0x3: return flagC() || flagZ();                      // LS
-            case 0x4: return !flagC();                                // CC
-            case 0x5: return flagC();                                 // CS
-            case 0x6: return !flagZ();                                // NE
-            case 0x7: return flagZ();                                 // EQ
-            case 0x8: return !flagV();                                // VC
-            case 0x9: return flagV();                                 // VS
-            case 0xA: return !flagN();                                // PL
-            case 0xB: return flagN();                                 // MI
-            case 0xC: return flagN() == flagV();                      // GE
-            case 0xD: return flagN() != flagV();                      // LT
-            case 0xE: return !flagZ() && (flagN() == flagV());        // GT
-            case 0xF: return flagZ() || (flagN() != flagV());         // LE
-            default: return false;
+            case 0x0:
+                return true; // T
+            case 0x1:
+                return false; // F
+            case 0x2:
+                return !flagC() && !flagZ(); // HI
+            case 0x3:
+                return flagC() || flagZ(); // LS
+            case 0x4:
+                return !flagC(); // CC
+            case 0x5:
+                return flagC(); // CS
+            case 0x6:
+                return !flagZ(); // NE
+            case 0x7:
+                return flagZ(); // EQ
+            case 0x8:
+                return !flagV(); // VC
+            case 0x9:
+                return flagV(); // VS
+            case 0xA:
+                return !flagN(); // PL
+            case 0xB:
+                return flagN(); // MI
+            case 0xC:
+                return flagN() == flagV(); // GE
+            case 0xD:
+                return flagN() != flagV(); // LT
+            case 0xE:
+                return !flagZ() && (flagN() == flagV()); // GT
+            case 0xF:
+                return flagZ() || (flagN() != flagV()); // LE
+            default:
+                return false;
         }
     }
 
@@ -1643,7 +1793,10 @@ protected void processInterrupt(int level) {
     protected void opORi(int size, int mode, int reg) {
         int imm;
         if (size == SIZE_LONG) imm = fetchLong();
-        else { imm = fetchWord(); if (size == SIZE_BYTE) imm &= 0xFF; }
+        else {
+            imm = fetchWord();
+            if (size == SIZE_BYTE) imm &= 0xFF;
+        }
 
         // ORI to CCR
         if (mode == 7 && reg == 4 && size == SIZE_BYTE) {
@@ -1653,7 +1806,10 @@ protected void processInterrupt(int level) {
         }
         // ORI to SR
         if (mode == 7 && reg == 4 && size == SIZE_WORD) {
-            if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+            if (!isSupervisor()) {
+                raisePrivilegeViolation();
+                return;
+            }
             setSR(sr | imm);
             cl += 20;
             return;
@@ -1670,7 +1826,10 @@ protected void processInterrupt(int level) {
     protected void opANDi(int size, int mode, int reg) {
         int imm;
         if (size == SIZE_LONG) imm = fetchLong();
-        else { imm = fetchWord(); if (size == SIZE_BYTE) imm &= 0xFF; }
+        else {
+            imm = fetchWord();
+            if (size == SIZE_BYTE) imm &= 0xFF;
+        }
 
         if (mode == 7 && reg == 4 && size == SIZE_BYTE) {
             setCCR(sr & imm);
@@ -1678,7 +1837,10 @@ protected void processInterrupt(int level) {
             return;
         }
         if (mode == 7 && reg == 4 && size == SIZE_WORD) {
-            if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+            if (!isSupervisor()) {
+                raisePrivilegeViolation();
+                return;
+            }
             setSR(sr & imm);
             cl += 20;
             return;
@@ -1695,7 +1857,10 @@ protected void processInterrupt(int level) {
     protected void opSUBi(int size, int mode, int reg) {
         int imm;
         if (size == SIZE_LONG) imm = fetchLong();
-        else { imm = fetchWord(); if (size == SIZE_BYTE) imm &= 0xFF; }
+        else {
+            imm = fetchWord();
+            if (size == SIZE_BYTE) imm &= 0xFF;
+        }
 
         int ea = calcEA(mode, reg, size);
         int dst = readEA(ea, size);
@@ -1708,7 +1873,10 @@ protected void processInterrupt(int level) {
     protected void opADDi(int size, int mode, int reg) {
         int imm;
         if (size == SIZE_LONG) imm = fetchLong();
-        else { imm = fetchWord(); if (size == SIZE_BYTE) imm &= 0xFF; }
+        else {
+            imm = fetchWord();
+            if (size == SIZE_BYTE) imm &= 0xFF;
+        }
 
         int ea = calcEA(mode, reg, size);
         int dst = readEA(ea, size);
@@ -1721,7 +1889,10 @@ protected void processInterrupt(int level) {
     protected void opEORi(int size, int mode, int reg) {
         int imm;
         if (size == SIZE_LONG) imm = fetchLong();
-        else { imm = fetchWord(); if (size == SIZE_BYTE) imm &= 0xFF; }
+        else {
+            imm = fetchWord();
+            if (size == SIZE_BYTE) imm &= 0xFF;
+        }
 
         if (mode == 7 && reg == 4 && size == SIZE_BYTE) {
             setCCR(sr ^ imm);
@@ -1729,7 +1900,10 @@ protected void processInterrupt(int level) {
             return;
         }
         if (mode == 7 && reg == 4 && size == SIZE_WORD) {
-            if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+            if (!isSupervisor()) {
+                raisePrivilegeViolation();
+                return;
+            }
             setSR(sr ^ imm);
             cl += 20;
             return;
@@ -1746,7 +1920,10 @@ protected void processInterrupt(int level) {
     protected void opCMPi(int size, int mode, int reg) {
         int imm;
         if (size == SIZE_LONG) imm = fetchLong();
-        else { imm = fetchWord(); if (size == SIZE_BYTE) imm &= 0xFF; }
+        else {
+            imm = fetchWord();
+            if (size == SIZE_BYTE) imm &= 0xFF;
+        }
 
         int ea = calcEA(mode, reg, size);
         int dst = readEA(ea, size);
@@ -1851,15 +2028,15 @@ protected void processInterrupt(int level) {
                 // eigentlich schon nach 0xFF maskiert, aber wenn jemand die
                 // Schnittstelle erweitert (Bus-Snooping, Open-Bus-Werte) und
                 // signed liefert, wäre der OR-Ausdruck oben falsch.
-                value = ((readByte(addr) & 0xFF) << 24)
-                        | ((readByte((addr + 2) & 0x00FFFFFF) & 0xFF) << 16)
-                        | ((readByte((addr + 4) & 0x00FFFFFF) & 0xFF) << 8)
-                        |  (readByte((addr + 6) & 0x00FFFFFF) & 0xFF);
+                value =
+                        ((readByte(addr) & 0xFF) << 24)
+                                | ((readByte((addr + 2) & 0x00FFFFFF) & 0xFF) << 16)
+                                | ((readByte((addr + 4) & 0x00FFFFFF) & 0xFF) << 8)
+                                | (readByte((addr + 6) & 0x00FFFFFF) & 0xFF);
                 d[dataReg] = value;
                 cl += 24;
             } else {
-                value = ((readByte(addr) & 0xFF) << 8)
-                        |  (readByte((addr + 2) & 0x00FFFFFF) & 0xFF);
+                value = ((readByte(addr) & 0xFF) << 8) | (readByte((addr + 2) & 0x00FFFFFF) & 0xFF);
                 d[dataReg] = (d[dataReg] & 0xFFFF0000) | (value & 0xFFFF);
                 cl += 16;
             }
@@ -1927,14 +2104,14 @@ protected void processInterrupt(int level) {
         // das ohnehin, aber wir dokumentieren das Manual-Verhalten hier
         // einmal direkt am Opcode für späteres Refactoring).
         int low8 = d[reg] & 0xFF;
-        int extended = (byte) low8;          // sign-extend Byte → Int
+        int extended = (byte) low8; // sign-extend Byte → Int
         d[reg] = (d[reg] & 0xFFFF0000) | (extended & 0xFFFF);
         setFlagsLogical(SIZE_WORD, d[reg] & 0xFFFF);
         cl += 4;
     }
 
     protected void opEXTL(int reg) {
-        d[reg] = (short) d[reg];             // sign-extend Word → Long
+        d[reg] = (short) d[reg]; // sign-extend Word → Long
         setFlagsLogical(SIZE_LONG, d[reg]);
         cl += 4;
     }
@@ -1952,7 +2129,10 @@ protected void processInterrupt(int level) {
 
         int lo = -(val & 0x0F) - x;
         int hi = -((val >> 4) & 0x0F);
-        if (lo < 0) { lo += 10; hi--; }
+        if (lo < 0) {
+            lo += 10;
+            hi--;
+        }
         if (hi < 0) {
             hi += 10;
             sr |= SR_C | SR_X;
@@ -1989,20 +2169,29 @@ protected void processInterrupt(int level) {
     }
 
     protected void opMOVEtoSR(int mode, int reg) {
-        if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+        if (!isSupervisor()) {
+            raisePrivilegeViolation();
+            return;
+        }
         int val = readOperand(mode, reg, SIZE_WORD);
         setSR(val);
         cl += 12;
     }
 
     protected void opMOVEtoUSP(int reg) {
-        if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+        if (!isSupervisor()) {
+            raisePrivilegeViolation();
+            return;
+        }
         usp = a[reg];
         cl += 4;
     }
 
     protected void opMOVEfromUSP(int reg) {
-        if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+        if (!isSupervisor()) {
+            raisePrivilegeViolation();
+            return;
+        }
         a[reg] = usp;
         cl += 4;
     }
@@ -2032,12 +2221,18 @@ protected void processInterrupt(int level) {
     }
 
     protected void opRESET() {
-        if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+        if (!isSupervisor()) {
+            raisePrivilegeViolation();
+            return;
+        }
         cl += 132;
     }
 
     protected void opSTOP() {
-        if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+        if (!isSupervisor()) {
+            raisePrivilegeViolation();
+            return;
+        }
         int newSR = fetchWord();
         // FIX 2.1: Wenn das neue SR das S-Bit löscht, ist das laut
         // M68000UM "Privilege Violation". STOP darf NICHT in den User-Mode
@@ -2057,7 +2252,10 @@ protected void processInterrupt(int level) {
     }
 
     protected void opRTE() {
-        if (!isSupervisor()) { raisePrivilegeViolation(); return; }
+        if (!isSupervisor()) {
+            raisePrivilegeViolation();
+            return;
+        }
         int newSR = popWord();
         pc = popLong() & 0x00FFFFFF;
         setSR(newSR);
@@ -2145,12 +2343,14 @@ protected void processInterrupt(int level) {
                 if ((mask & (1 << i)) != 0) {
                     if (size == SIZE_WORD) {
                         int val = signExtendWord(read16(addr));
-                        if (i < 8) d[i] = val; else a[i - 8] = val;
+                        if (i < 8) d[i] = val;
+                        else a[i - 8] = val;
                         addr += 2;
                         cl += 4;
                     } else {
                         int val = read32(addr);
-                        if (i < 8) d[i] = val; else a[i - 8] = val;
+                        if (i < 8) d[i] = val;
+                        else a[i - 8] = val;
                         addr += 4;
                         cl += 8;
                     }
@@ -2446,9 +2646,15 @@ protected void processInterrupt(int level) {
         int lo = (src & 0x0F) + (dst & 0x0F) + x;
         int hi = ((src >> 4) & 0x0F) + ((dst >> 4) & 0x0F);
 
-        if (lo > 9) { lo -= 10; hi++; }
+        if (lo > 9) {
+            lo -= 10;
+            hi++;
+        }
         sr &= ~(SR_C | SR_X);
-        if (hi > 9) { hi -= 10; sr |= SR_C | SR_X; }
+        if (hi > 9) {
+            hi -= 10;
+            sr |= SR_C | SR_X;
+        }
 
         int result = ((hi & 0xF) << 4) | (lo & 0xF);
         if (result != 0) sr &= ~SR_Z;
@@ -2485,9 +2691,15 @@ protected void processInterrupt(int level) {
         int lo = (dst & 0x0F) - (src & 0x0F) - x;
         int hi = ((dst >> 4) & 0x0F) - ((src >> 4) & 0x0F);
 
-        if (lo < 0) { lo += 10; hi--; }
+        if (lo < 0) {
+            lo += 10;
+            hi--;
+        }
         sr &= ~(SR_C | SR_X);
-        if (hi < 0) { hi += 10; sr |= SR_C | SR_X; }
+        if (hi < 0) {
+            hi += 10;
+            sr |= SR_C | SR_X;
+        }
 
         int result = ((hi & 0xF) << 4) | (lo & 0xF);
         if (result != 0) sr &= ~SR_Z;
@@ -2510,8 +2722,8 @@ protected void processInterrupt(int level) {
             interruptPending |= (1 << level);
         }
     }
-    
-    public int getIPL(){
+
+    public int getIPL() {
         return interruptPending;
     }
 
@@ -2533,8 +2745,9 @@ protected void processInterrupt(int level) {
         for (int i = 0; i < 8; i++) {
             sb.append(String.format("A%d=%08X ", i, a[i]));
         }
-        sb.append(String.format("\nPC=%06X SR=%04X USP=%08X SSP=%08X",
-                pc & 0x00FFFFFF, sr, usp, ssp));
+        sb.append(
+                String.format(
+                        "\nPC=%06X SR=%04X USP=%08X SSP=%08X", pc & 0x00FFFFFF, sr, usp, ssp));
         sb.append(" [");
         sb.append((sr & SR_T) != 0 ? 'T' : '.');
         sb.append((sr & SR_S) != 0 ? 'S' : '.');
@@ -2549,17 +2762,26 @@ protected void processInterrupt(int level) {
     }
 
     protected static final Register[] REGISTERS = {
-        new Register("D0", 32), new Register("D1", 32),
-        new Register("D2", 32), new Register("D3", 32),
-        new Register("D4", 32), new Register("D5", 32),
-        new Register("D6", 32), new Register("D7", 32),
-        new Register("A0", 32), new Register("A1", 32),
-        new Register("A2", 32), new Register("A3", 32),
-        new Register("A4", 32), new Register("A5", 32),
-        new Register("A6", 32), new Register("A7", 32),
+        new Register("D0", 32),
+        new Register("D1", 32),
+        new Register("D2", 32),
+        new Register("D3", 32),
+        new Register("D4", 32),
+        new Register("D5", 32),
+        new Register("D6", 32),
+        new Register("D7", 32),
+        new Register("A0", 32),
+        new Register("A1", 32),
+        new Register("A2", 32),
+        new Register("A3", 32),
+        new Register("A4", 32),
+        new Register("A5", 32),
+        new Register("A6", 32),
+        new Register("A7", 32),
         new Register("PC", 32),
         new Register("SR", 16, "T.S..III...XNZVC"),
-        new Register("USP", 32), new Register("SSP", 32)
+        new Register("USP", 32),
+        new Register("SSP", 32)
     };
 
     @Override
@@ -2572,51 +2794,118 @@ protected void processInterrupt(int level) {
         if (index < 8) return d[index];
         if (index < 16) return a[index - 8];
         switch (index) {
-            case 16: return pc;
-            case 17: return sr;
-            case 18: return usp;
-            case 19: return ssp;
-            default: return 0;
+            case 16:
+                return pc;
+            case 17:
+                return sr;
+            case 18:
+                return usp;
+            case 19:
+                return ssp;
+            default:
+                return 0;
         }
     }
 
     // ========================================================================
     // Public getters/setters
     // ========================================================================
-    public int getD(int reg) { return d[reg & 7]; }
-    public int getA(int reg) { return a[reg & 7]; }
-    public int getPC() { return pc & 0x00FFFFFF; }
-    public int getSR() { return sr; }
-    public int getLastExceptionVector() { return lastExceptionVector; }
-    public int getLastExceptionPC() { return lastExceptionPC; }
-    public int getUSP() { return usp; }
-    public int getSSP() { return ssp; }
+    public int getD(int reg) {
+        return d[reg & 7];
+    }
 
-    /** Complete instruction-boundary state for boards with versioned snapshots.
-     * The board owns the outer format/version and must pause execution first. */
+    public int getA(int reg) {
+        return a[reg & 7];
+    }
+
+    public int getPC() {
+        return pc & 0x00FFFFFF;
+    }
+
+    public int getSR() {
+        return sr;
+    }
+
+    public int getLastExceptionVector() {
+        return lastExceptionVector;
+    }
+
+    public int getLastExceptionPC() {
+        return lastExceptionPC;
+    }
+
+    public int getUSP() {
+        return usp;
+    }
+
+    public int getSSP() {
+        return ssp;
+    }
+
+    /**
+     * Complete instruction-boundary state for boards with versioned snapshots. The board owns the
+     * outer format/version and must pause execution first.
+     */
     protected final void saveExecutionState(java.io.DataOutput out) throws java.io.IOException {
         for (int v : d) out.writeInt(v);
         for (int v : a) out.writeInt(v);
-        int[] values = {pc, sr, usp, ssp, cl, interruptPending, lastExceptionVector,
-            lastExceptionPC, currentOpcodePC, currentOpcode, lastIPL};
+        int[] values = {
+            pc,
+            sr,
+            usp,
+            ssp,
+            cl,
+            interruptPending,
+            lastExceptionVector,
+            lastExceptionPC,
+            currentOpcodePC,
+            currentOpcode,
+            lastIPL
+        };
         for (int v : values) out.writeInt(v);
-        out.writeBoolean(cpuStopped); out.writeBoolean(inBusErrorHandler); out.writeLong(cycles);
+        out.writeBoolean(cpuStopped);
+        out.writeBoolean(inBusErrorHandler);
+        out.writeLong(cycles);
     }
 
     protected final void loadExecutionState(java.io.DataInput in) throws java.io.IOException {
-        for (int i=0;i<8;i++) d[i]=in.readInt();
-        for (int i=0;i<8;i++) a[i]=in.readInt();
-        pc=in.readInt();sr=in.readInt();usp=in.readInt();ssp=in.readInt();cl=in.readInt();
-        interruptPending=in.readInt();lastExceptionVector=in.readInt();lastExceptionPC=in.readInt();
-        currentOpcodePC=in.readInt();currentOpcode=in.readInt();lastIPL=in.readInt();
-        cpuStopped=in.readBoolean();inBusErrorHandler=in.readBoolean();cycles=in.readLong();
-        if ((pc & ~0xffffff)!=0 || (sr & ~0xffff)!=0 || lastIPL<0 || lastIPL>7)
+        for (int i = 0; i < 8; i++) d[i] = in.readInt();
+        for (int i = 0; i < 8; i++) a[i] = in.readInt();
+        pc = in.readInt();
+        sr = in.readInt();
+        usp = in.readInt();
+        ssp = in.readInt();
+        cl = in.readInt();
+        interruptPending = in.readInt();
+        lastExceptionVector = in.readInt();
+        lastExceptionPC = in.readInt();
+        currentOpcodePC = in.readInt();
+        currentOpcode = in.readInt();
+        lastIPL = in.readInt();
+        cpuStopped = in.readBoolean();
+        inBusErrorHandler = in.readBoolean();
+        cycles = in.readLong();
+        if ((pc & ~0xffffff) != 0 || (sr & ~0xffff) != 0 || lastIPL < 0 || lastIPL > 7)
             throw new java.io.IOException("Invalid 68000 snapshot registers");
     }
 
-    public void setD(int reg, int value) { d[reg & 7] = value; }
-    public void setA(int reg, int value) { a[reg & 7] = value; }
-    public void setPC(int value) { pc = value & 0x00FFFFFF; }
-    public void setUSP(int value) { usp = value; }
-    public void setSSP(int value) { ssp = value; }
+    public void setD(int reg, int value) {
+        d[reg & 7] = value;
+    }
+
+    public void setA(int reg, int value) {
+        a[reg & 7] = value;
+    }
+
+    public void setPC(int value) {
+        pc = value & 0x00FFFFFF;
+    }
+
+    public void setUSP(int value) {
+        usp = value;
+    }
+
+    public void setSSP(int value) {
+        ssp = value;
+    }
 }

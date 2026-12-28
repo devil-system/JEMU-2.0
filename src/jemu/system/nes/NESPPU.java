@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates NES background and sprite graphics with PPU timing and registers.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
 import java.awt.*;
@@ -6,52 +16,55 @@ import jemu.core.renderer.*;
 import jemu.ui.*;
 
 /**
- * NES Picture Processing Unit (PPU) - 2C02 (NTSC) / 2C07 (PAL)
- * Cycle-accurate implementation based on reference analysis.
+ * NES Picture Processing Unit (PPU) - 2C02 (NTSC) / 2C07 (PAL) Cycle-accurate implementation based
+ * on reference analysis.
  */
 public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
-    public static final int SCREEN_WIDTH  = 256;
+    public static final int SCREEN_WIDTH = 256;
     public static final int SCREEN_HEIGHT = 240;
-    protected static final Dimension DISPLAY_SIZE =
-            new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT);
+    protected static final Dimension DISPLAY_SIZE = new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT);
 
     // ?? Timing constants ????????????????????????????????????????????????????
-    protected static final int CYCLES_PER_SCANLINE_NTSC  = 341;
-    protected static final int SCANLINES_PER_FRAME_NTSC  = 262;
-    protected static final int VBLANK_SCANLINE_NTSC       = 241;
-    protected static final int PRERENDER_SCANLINE_NTSC    = 261;
+    protected static final int CYCLES_PER_SCANLINE_NTSC = 341;
+    protected static final int SCANLINES_PER_FRAME_NTSC = 262;
+    protected static final int VBLANK_SCANLINE_NTSC = 241;
+    protected static final int PRERENDER_SCANLINE_NTSC = 261;
 
-    protected static final int CYCLES_PER_SCANLINE_PAL   = 341;
-    protected static final int SCANLINES_PER_FRAME_PAL   = 312;
-    protected static final int VBLANK_SCANLINE_PAL        = 241;
-    protected static final int PRERENDER_SCANLINE_PAL     = 311;
+    protected static final int CYCLES_PER_SCANLINE_PAL = 341;
+    protected static final int SCANLINES_PER_FRAME_PAL = 312;
+    protected static final int VBLANK_SCANLINE_PAL = 241;
+    protected static final int PRERENDER_SCANLINE_PAL = 311;
 
     // Active timing
-    protected final int  cyclesPerScanline;
-    protected final int  scanlinesPerFrame;
-    protected final int  vblankScanline;
-    protected final int  prerenderScanline;
+    protected final int cyclesPerScanline;
+    protected final int scanlinesPerFrame;
+    protected final int vblankScanline;
+    protected final int prerenderScanline;
     protected final boolean isPAL;
 
     // ?? PPU Memory ???????????????????????????????????????????????????????????
     /** 2 KB internal VRAM (nametable RAM). */
-    protected byte[] vram      = new byte[0x800];
+    protected byte[] vram = new byte[0x800];
+
     protected byte[] paletteRAM = new byte[0x20];
-    protected byte[] oam        = new byte[0x100];
+    protected byte[] oam = new byte[0x100];
     /** Secondary OAM (8 sprites for next scanline). */
-    protected byte[] oam2       = new byte[0x20];
+    protected byte[] oam2 = new byte[0x20];
 
     // ?? Sprite data for current scanline ????????????????????????????????????
-    protected int[]  spriteIndex      = new int[8];
-    protected int[]  spritePatternLo  = new int[8];
-    protected int[]  spritePatternHi  = new int[8];
-    protected int[]  spriteAttrib     = new int[8];
-    protected int[]  spriteX          = new int[8];
-    protected int    spriteCount      = 0;
+    protected int[] spriteIndex = new int[8];
+    protected int[] spritePatternLo = new int[8];
+    protected int[] spritePatternHi = new int[8];
+    protected int[] spriteAttrib = new int[8];
+    protected int[] spriteX = new int[8];
+    protected int spriteCount = 0;
     protected boolean sprite0OnCurrentLine = false;
 
     // ?? Mapper / mirroring ??????????????????????????????????????????????????
@@ -59,40 +72,40 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
     protected int mirroring = 0;
 
     // ?? PPU Registers ????????????????????????????????????????????????????????
-    protected int  ppuCtrl   = 0;   // $2000
-    protected int  ppuMask   = 0;   // $2001
-    protected int  ppuStatus = 0;   // $2002  (bits 7-5 meaningful)
-    protected int  oamAddr   = 0;   // $2003
+    protected int ppuCtrl = 0; // $2000
+    protected int ppuMask = 0; // $2001
+    protected int ppuStatus = 0; // $2002  (bits 7-5 meaningful)
+    protected int oamAddr = 0; // $2003
 
     /** Last value placed on the PPU data bus (for open-bus behaviour). */
     protected int lastReadValue = 0;
 
     // ?? Loopy internal registers ?????????????????????????????????????????????
-    protected int     v      = 0;   // current VRAM address  (15 bit)
-    protected int     t      = 0;   // temporary VRAM address (15 bit)
-    protected int     fineX  = 0;   // fine X scroll (3 bit)
-    protected boolean w      = false; // write toggle
+    protected int v = 0; // current VRAM address  (15 bit)
+    protected int t = 0; // temporary VRAM address (15 bit)
+    protected int fineX = 0; // fine X scroll (3 bit)
+    protected boolean w = false; // write toggle
 
     // ?? Read buffer ??????????????????????????????????????????????????????????
     protected int ppuDataBuffer = 0;
 
     // ?? Timing ???????????????????????????????????????????????????????????????
-    protected int     scanline   = 0;
-    protected int     cycle      = 0;
-    protected long    frameCount = 0;
-    protected boolean oddFrame   = false;
+    protected int scanline = 0;
+    protected int cycle = 0;
+    protected long frameCount = 0;
+    protected boolean oddFrame = false;
 
     // ?? Background tile fetch pipeline ???????????????????????????????????????
-    protected int bgNextTileId     = 0;
+    protected int bgNextTileId = 0;
     protected int bgNextTileAttrib = 0;
-    protected int bgNextTileLsb    = 0;
-    protected int bgNextTileMsb    = 0;
+    protected int bgNextTileLsb = 0;
+    protected int bgNextTileMsb = 0;
 
     // ?? Background shift registers ????????????????????????????????????????????
     protected int bgShiftPatternLo = 0;
     protected int bgShiftPatternHi = 0;
-    protected int bgShiftAttribLo  = 0;
-    protected int bgShiftAttribHi  = 0;
+    protected int bgShiftAttribLo = 0;
+    protected int bgShiftAttribHi = 0;
 
     // ?? Misc ?????????????????????????????????????????????????????????????????
     protected boolean rendering = true;
@@ -103,7 +116,7 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
 
     // ?? NMI internal state ????????????????????????????????????????????????????
     protected boolean nmiOccurred = false;
-    protected boolean nmiOutput   = false;
+    protected boolean nmiOutput = false;
 
     // ?? NTSC Palette ?????????????????????????????????????????????????????????
     protected static final int[] PALETTE_NTSC = {
@@ -134,23 +147,23 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
 
     public NESPPU(Computer computer, int frameEvent, int nmiEvent, boolean pal) {
         super("NES PPU " + (pal ? "2C07" : "2C02"));
-        this.computer  = computer;
+        this.computer = computer;
         this.frameEvent = frameEvent;
-        this.nmiEvent   = nmiEvent;
-        this.isPAL      = pal;
+        this.nmiEvent = nmiEvent;
+        this.isPAL = pal;
 
         if (pal) {
             cyclesPerScanline = CYCLES_PER_SCANLINE_PAL;
             scanlinesPerFrame = SCANLINES_PER_FRAME_PAL;
-            vblankScanline    = VBLANK_SCANLINE_PAL;
+            vblankScanline = VBLANK_SCANLINE_PAL;
             prerenderScanline = PRERENDER_SCANLINE_PAL;
-            PALETTE           = PALETTE_PAL;
+            PALETTE = PALETTE_PAL;
         } else {
             cyclesPerScanline = CYCLES_PER_SCANLINE_NTSC;
             scanlinesPerFrame = SCANLINES_PER_FRAME_NTSC;
-            vblankScanline    = VBLANK_SCANLINE_NTSC;
+            vblankScanline = VBLANK_SCANLINE_NTSC;
             prerenderScanline = PRERENDER_SCANLINE_NTSC;
-            PALETTE           = PALETTE_NTSC;
+            PALETTE = PALETTE_NTSC;
         }
 
         pixels = new int[SCREEN_WIDTH * SCREEN_HEIGHT];
@@ -167,11 +180,21 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
     //  Setup
     // ????????????????????????????????????????????????????????????????????????
 
-    public void setMapper(NESMapper mapper)     { this.mapper    = mapper;     }
-    public void setMirroring(int mirroring)    { this.mirroring = mirroring;  }
-    public void setRendering(boolean value)    { rendering      = value;      }
+    public void setMapper(NESMapper mapper) {
+        this.mapper = mapper;
+    }
 
-    public Dimension getDisplaySize(boolean large) { return DISPLAY_SIZE; }
+    public void setMirroring(int mirroring) {
+        this.mirroring = mirroring;
+    }
+
+    public void setRendering(boolean value) {
+        rendering = value;
+    }
+
+    public Dimension getDisplaySize(boolean large) {
+        return DISPLAY_SIZE;
+    }
 
     // ????????????????????????????????????????????????????????????????????????
     //  Reset
@@ -179,35 +202,42 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
 
     @Override
     public void reset() {
-        ppuCtrl   = 0;
-        ppuMask   = 0;
+        ppuCtrl = 0;
+        ppuMask = 0;
         ppuStatus = 0;
-        oamAddr   = 0;
+        oamAddr = 0;
         lastReadValue = 0;
 
-        v = 0; t = 0; fineX = 0; w = false;
+        v = 0;
+        t = 0;
+        fineX = 0;
+        w = false;
         ppuDataBuffer = 0;
 
         nmiOccurred = false;
-        nmiOutput   = false;
+        nmiOutput = false;
 
-        scanline   = 0;
-        cycle      = 0;
+        scanline = 0;
+        cycle = 0;
         frameCount = 0;
-        oddFrame   = false;
+        oddFrame = false;
 
-        bgShiftPatternLo = 0; bgShiftPatternHi = 0;
-        bgShiftAttribLo  = 0; bgShiftAttribHi  = 0;
-        bgNextTileId     = 0; bgNextTileAttrib  = 0;
-        bgNextTileLsb    = 0; bgNextTileMsb     = 0;
+        bgShiftPatternLo = 0;
+        bgShiftPatternHi = 0;
+        bgShiftAttribLo = 0;
+        bgShiftAttribHi = 0;
+        bgNextTileId = 0;
+        bgNextTileAttrib = 0;
+        bgNextTileLsb = 0;
+        bgNextTileMsb = 0;
 
-        spriteCount          = 0;
+        spriteCount = 0;
         sprite0OnCurrentLine = false;
 
-        for (int i = 0; i < vram.length;       i++) vram[i]       = 0;
+        for (int i = 0; i < vram.length; i++) vram[i] = 0;
         for (int i = 0; i < paletteRAM.length; i++) paletteRAM[i] = 0;
-        for (int i = 0; i < oam.length;        i++) oam[i]        = (byte)0xFF;
-        for (int i = 0; i < oam2.length;       i++) oam2[i]       = (byte)0xFF;
+        for (int i = 0; i < oam.length; i++) oam[i] = (byte) 0xFF;
+        for (int i = 0; i < oam2.length; i++) oam2[i] = (byte) 0xFF;
 
         clearScreen();
     }
@@ -248,16 +278,15 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
 
     // ?? $2002 PPUSTATUS ??????????????????????????????????????????????????????
     /**
-     * Read $2002.  Returns bits 7-5 from internal flags plus the lower 5 bits
-     * of the last value on the PPU bus (open bus).
-     * Clears VBlank flag and resets address latch.
+     * Read $2002. Returns bits 7-5 from internal flags plus the lower 5 bits of the last value on
+     * the PPU bus (open bus). Clears VBlank flag and resets address latch.
      */
     public int readStatus() {
         boardRegisters.transfer(1);
         int result = lastReadValue & 0x1F;
-        if (nmiOccurred)               result |= 0x80;
-        if ((ppuStatus & 0x40) != 0)   result |= 0x40;  // sprite-0 hit
-        if ((ppuStatus & 0x20) != 0)   result |= 0x20;  // sprite overflow
+        if (nmiOccurred) result |= 0x80;
+        if ((ppuStatus & 0x40) != 0) result |= 0x40; // sprite-0 hit
+        if ((ppuStatus & 0x20) != 0) result |= 0x20; // sprite overflow
 
         // Reading status on the exact cycle VBlank is set suppresses it
         if (scanline == vblankScanline && cycle == 0) {
@@ -294,7 +323,7 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
         }
         // Byte 2 of each sprite has unused bits that are always read as 0
         if ((oamAddr & 0x03) == 0x02) value &= 0xE3;
-        oam[oamAddr] = (byte)value;
+        oam[oamAddr] = (byte) value;
         oamAddr = (oamAddr + 1) & 0xFF;
     }
 
@@ -329,17 +358,17 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
     // ?? $2007 PPUDATA (read) ?????????????????????????????????????????????????
     public int readData() {
         boardRegisters.transfer(1);
-        int addr   = v & 0x3FFF;
+        int addr = v & 0x3FFF;
         int result;
 
         if (addr >= 0x3F00) {
             // Palette read: data is returned immediately; buffer gets mirrored NT byte
-            result          = readPaletteRAM(addr);
-            ppuDataBuffer   = readVRAM(addr & 0x2FFF);
+            result = readPaletteRAM(addr);
+            ppuDataBuffer = readVRAM(addr & 0x2FFF);
             // Open-bus: upper 2 bits come from last read value
-            result         |= (lastReadValue & 0xC0);
+            result |= (lastReadValue & 0xC0);
         } else {
-            result        = ppuDataBuffer;
+            result = ppuDataBuffer;
             ppuDataBuffer = readVRAM(addr);
         }
 
@@ -363,13 +392,11 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
     }
 
     /**
-     * Increment V after a $2007 read or write.
-     * During active rendering the increment is "corrupted" (both X and Y are
-     * incremented), matching real hardware behaviour.
+     * Increment V after a $2007 read or write. During active rendering the increment is "corrupted"
+     * (both X and Y are incremented), matching real hardware behaviour.
      */
     protected void incrementVRAMAddress() {
-        if (isRenderingEnabled()
-                && (scanline < 240 || scanline == prerenderScanline)) {
+        if (isRenderingEnabled() && (scanline < 240 || scanline == prerenderScanline)) {
             // Hardware glitch: both coarse-X and Y are incremented
             incrementScrollX();
             incrementScrollY();
@@ -382,44 +409,44 @@ public class NESPPU extends Renderer implements jemu.core.device.RegisterBusActi
     //  VRAM Access
     // ????????????????????????????????????????????????????????????????????????
 
-protected int readVRAM(int addr) {
-    addr &= 0x3FFF;
-    if (addr < 0x2000) {
-        return mapper != null ? mapper.readCHR(addr) : 0;
-    } else if (addr < 0x3F00) {
-        // Let mapper handle nametables if it needs per-quadrant control
-        if (mapper != null && mapper.handlesNametables()) {
-            return mapper.readNametable(addr);
+    protected int readVRAM(int addr) {
+        addr &= 0x3FFF;
+        if (addr < 0x2000) {
+            return mapper != null ? mapper.readCHR(addr) : 0;
+        } else if (addr < 0x3F00) {
+            // Let mapper handle nametables if it needs per-quadrant control
+            if (mapper != null && mapper.handlesNametables()) {
+                return mapper.readNametable(addr);
+            }
+            return vram[mirrorNametable(addr)] & 0xFF;
+        } else {
+            return readPaletteRAM(addr);
         }
-        return vram[mirrorNametable(addr)] & 0xFF;
-    } else {
-        return readPaletteRAM(addr);
     }
-}
 
-protected void writeVRAM(int addr, int value) {
-    addr &= 0x3FFF;
-    if (addr < 0x2000) {
-        if (mapper != null) mapper.writeCHR(addr, value);
-    } else if (addr < 0x3F00) {
-        // Let mapper handle nametables if it needs per-quadrant control
-        if (mapper != null && mapper.handlesNametables()) {
-            mapper.writeNametable(addr, value);
-            return;
+    protected void writeVRAM(int addr, int value) {
+        addr &= 0x3FFF;
+        if (addr < 0x2000) {
+            if (mapper != null) mapper.writeCHR(addr, value);
+        } else if (addr < 0x3F00) {
+            // Let mapper handle nametables if it needs per-quadrant control
+            if (mapper != null && mapper.handlesNametables()) {
+                mapper.writeNametable(addr, value);
+                return;
+            }
+            vram[mirrorNametable(addr)] = (byte) value;
+        } else {
+            writePaletteRAM(addr, value);
         }
-        vram[mirrorNametable(addr)] = (byte) value;
-    } else {
-        writePaletteRAM(addr, value);
     }
-}
 
     /**
-     * Mirror a nametable address into the 2 KB internal VRAM (0x000–0x7FF).
-     * Four-screen mirroring is handled by the mapper and should never reach here,
-     * but we fall back to vertical mirroring safely.
+     * Mirror a nametable address into the 2 KB internal VRAM (0x000–0x7FF). Four-screen mirroring
+     * is handled by the mapper and should never reach here, but we fall back to vertical mirroring
+     * safely.
      */
     protected int mirrorNametable(int addr) {
-        addr = (addr - 0x2000) & 0x0FFF;   // 0x000–0xFFF
+        addr = (addr - 0x2000) & 0x0FFF; // 0x000–0xFFF
         switch (mirroring) {
             case NESCartridge.MIRROR_VERTICAL:
                 // NT0 & NT2 ? 0x000–0x3FF,  NT1 & NT3 ? 0x400–0x7FF
@@ -442,8 +469,8 @@ protected void writeVRAM(int addr, int value) {
     // ?? Palette RAM ??????????????????????????????????????????????????????????
 
     /**
-     * Read from palette RAM with correct mirroring.
-     * Addresses $3F10 / $3F14 / $3F18 / $3F1C mirror $3F00 / $3F04 / $3F08 / $3F0C.
+     * Read from palette RAM with correct mirroring. Addresses $3F10 / $3F14 / $3F18 / $3F1C mirror
+     * $3F00 / $3F04 / $3F08 / $3F0C.
      */
     protected int readPaletteRAM(int addr) {
         addr &= 0x1F;
@@ -454,17 +481,17 @@ protected void writeVRAM(int addr, int value) {
     }
 
     /**
-     * Write to palette RAM with correct mirroring.
-     * $3F10/$3F14/$3F18/$3F1C ? $3F00/$3F04/$3F08/$3F0C are kept in sync.
+     * Write to palette RAM with correct mirroring. $3F10/$3F14/$3F18/$3F1C ?
+     * $3F00/$3F04/$3F08/$3F0C are kept in sync.
      */
     protected void writePaletteRAM(int addr, int value) {
-        addr  &= 0x1F;
+        addr &= 0x1F;
         value &= 0x3F;
         if ((addr & 0x13) == 0x10) addr &= 0x0F;
-        paletteRAM[addr] = (byte)value;
+        paletteRAM[addr] = (byte) value;
         // Keep the mirror in sync (reference uses XOR 0x10 to toggle the mirror)
         if ((addr & 0x03) == 0) {
-            paletteRAM[addr ^ 0x10] = (byte)value;
+            paletteRAM[addr ^ 0x10] = (byte) value;
         }
     }
 
@@ -472,12 +499,29 @@ protected void writeVRAM(int addr, int value) {
     //  Rendering helpers
     // ????????????????????????????????????????????????????????????????????????
 
-    public  int  getBackgroundColor()   { return PALETTE[paletteRAM[0] & 0x3F]; }
-    protected boolean isRenderingEnabled()  { return (ppuMask & 0x18) != 0; }
-    protected boolean showBackground()      { return (ppuMask & 0x08) != 0; }
-    protected boolean showSprites()         { return (ppuMask & 0x10) != 0; }
-    protected boolean showLeftBackground()  { return (ppuMask & 0x02) != 0; }
-    protected boolean showLeftSprites()     { return (ppuMask & 0x04) != 0; }
+    public int getBackgroundColor() {
+        return PALETTE[paletteRAM[0] & 0x3F];
+    }
+
+    protected boolean isRenderingEnabled() {
+        return (ppuMask & 0x18) != 0;
+    }
+
+    protected boolean showBackground() {
+        return (ppuMask & 0x08) != 0;
+    }
+
+    protected boolean showSprites() {
+        return (ppuMask & 0x10) != 0;
+    }
+
+    protected boolean showLeftBackground() {
+        return (ppuMask & 0x02) != 0;
+    }
+
+    protected boolean showLeftSprites() {
+        return (ppuMask & 0x04) != 0;
+    }
 
     // ????????????????????????????????????????????????????????????????????????
     //  Main PPU cycle
@@ -491,7 +535,7 @@ protected void writeVRAM(int addr, int value) {
 
             if (cycle == 1) {
                 // Clear VBlank, Sprite-0 Hit, Sprite Overflow
-                ppuStatus  &= 0x1F;
+                ppuStatus &= 0x1F;
                 nmiOccurred = false;
             }
 
@@ -551,7 +595,7 @@ protected void writeVRAM(int addr, int value) {
 
         // ?? VBlank start ($2002 bit 7 set on scanline 241, cycle 1) ??????????
         if (scanline == vblankScanline && cycle == 1) {
-            ppuStatus  |= 0x80;
+            ppuStatus |= 0x80;
             nmiOccurred = true;
             if (nmiOutput) {
                 computer.event(nmiEvent);
@@ -564,9 +608,9 @@ protected void writeVRAM(int addr, int value) {
             cycle = 0;
             scanline++;
             if (scanline >= scanlinesPerFrame) {
-                scanline   = 0;
+                scanline = 0;
                 frameCount++;
-                oddFrame   = !oddFrame;
+                oddFrame = !oddFrame;
                 computer.event(frameEvent);
             }
         }
@@ -593,7 +637,7 @@ protected void writeVRAM(int addr, int value) {
         if (!isRenderingEnabled()) return;
         if ((v & 0x001F) == 31) {
             v &= ~0x001F;
-            v ^= 0x0400;   // toggle horizontal nametable
+            v ^= 0x0400; // toggle horizontal nametable
         } else {
             v++;
         }
@@ -603,9 +647,9 @@ protected void writeVRAM(int addr, int value) {
     protected void incrementScrollY() {
         if (!isRenderingEnabled()) return;
         if ((v & 0x7000) != 0x7000) {
-            v += 0x1000;   // increment fine Y
+            v += 0x1000; // increment fine Y
         } else {
-            v &= ~0x7000;  // fine Y wraps to 0
+            v &= ~0x7000; // fine Y wraps to 0
             int coarseY = (v & 0x03E0) >> 5;
             if (coarseY == 29) {
                 coarseY = 0;
@@ -624,9 +668,8 @@ protected void writeVRAM(int addr, int value) {
     // ????????????????????????????????????????????????????????????????????????
 
     /**
-     * 8-cycle background tile fetch pipeline.
-     * Called for cycles 1–256 and 321–336.
-     * The cycle modulo 8 determines which step executes.
+     * 8-cycle background tile fetch pipeline. Called for cycles 1–256 and 321–336. The cycle modulo
+     * 8 determines which step executes.
      */
     protected void fetchBackgroundTile() {
         switch (cycle & 0x07) {
@@ -636,36 +679,36 @@ protected void writeVRAM(int addr, int value) {
                 bgNextTileId = readVRAM(0x2000 | (v & 0x0FFF));
                 break;
 
-            case 3: {
-                // Attribute byte fetch
-                int attrAddr = 0x23C0
-                        | (v & 0x0C00)
-                        | ((v >> 4) & 0x38)
-                        | ((v >> 2) & 0x07);
-                int attrData = readVRAM(attrAddr);
-                // Select the 2-bit palette field for this tile's quadrant
-                if ((v & 0x0002) != 0) attrData >>= 2;
-                if ((v & 0x0040) != 0) attrData >>= 4;
-                bgNextTileAttrib = attrData & 0x03;
-                break;
-            }
+            case 3:
+                {
+                    // Attribute byte fetch
+                    int attrAddr = 0x23C0 | (v & 0x0C00) | ((v >> 4) & 0x38) | ((v >> 2) & 0x07);
+                    int attrData = readVRAM(attrAddr);
+                    // Select the 2-bit palette field for this tile's quadrant
+                    if ((v & 0x0002) != 0) attrData >>= 2;
+                    if ((v & 0x0040) != 0) attrData >>= 4;
+                    bgNextTileAttrib = attrData & 0x03;
+                    break;
+                }
 
-            case 5: {
-                // Pattern table low byte
-                int bgBase = (ppuCtrl & 0x10) != 0 ? 0x1000 : 0x0000;
-                int fY     = (v >> 12) & 0x07;
-                bgNextTileLsb = readVRAM(bgBase + (bgNextTileId << 4) + fY);
-                break;
-            }
+            case 5:
+                {
+                    // Pattern table low byte
+                    int bgBase = (ppuCtrl & 0x10) != 0 ? 0x1000 : 0x0000;
+                    int fY = (v >> 12) & 0x07;
+                    bgNextTileLsb = readVRAM(bgBase + (bgNextTileId << 4) + fY);
+                    break;
+                }
 
-            case 7: {
-                // Pattern table high byte, then increment coarse X
-                int bgBase = (ppuCtrl & 0x10) != 0 ? 0x1000 : 0x0000;
-                int fY     = (v >> 12) & 0x07;
-                bgNextTileMsb = readVRAM(bgBase + (bgNextTileId << 4) + fY + 8);
-                incrementScrollX();
-                break;
-            }
+            case 7:
+                {
+                    // Pattern table high byte, then increment coarse X
+                    int bgBase = (ppuCtrl & 0x10) != 0 ? 0x1000 : 0x0000;
+                    int fY = (v >> 12) & 0x07;
+                    bgNextTileMsb = readVRAM(bgBase + (bgNextTileId << 4) + fY + 8);
+                    incrementScrollX();
+                    break;
+                }
         }
     }
 
@@ -673,10 +716,10 @@ protected void writeVRAM(int addr, int value) {
     protected void loadBackgroundShifters() {
         bgShiftPatternLo = (bgShiftPatternLo & 0xFF00) | (bgNextTileLsb & 0xFF);
         bgShiftPatternHi = (bgShiftPatternHi & 0xFF00) | (bgNextTileMsb & 0xFF);
-        bgShiftAttribLo  = (bgShiftAttribLo  & 0xFF00)
-                | ((bgNextTileAttrib & 0x01) != 0 ? 0xFF : 0x00);
-        bgShiftAttribHi  = (bgShiftAttribHi  & 0xFF00)
-                | ((bgNextTileAttrib & 0x02) != 0 ? 0xFF : 0x00);
+        bgShiftAttribLo =
+                (bgShiftAttribLo & 0xFF00) | ((bgNextTileAttrib & 0x01) != 0 ? 0xFF : 0x00);
+        bgShiftAttribHi =
+                (bgShiftAttribHi & 0xFF00) | ((bgNextTileAttrib & 0x02) != 0 ? 0xFF : 0x00);
     }
 
     /** Shift background shift registers left by one every visible cycle. */
@@ -684,8 +727,8 @@ protected void writeVRAM(int addr, int value) {
         if (showBackground()) {
             bgShiftPatternLo <<= 1;
             bgShiftPatternHi <<= 1;
-            bgShiftAttribLo  <<= 1;
-            bgShiftAttribHi  <<= 1;
+            bgShiftAttribLo <<= 1;
+            bgShiftAttribHi <<= 1;
         }
     }
 
@@ -694,24 +737,24 @@ protected void writeVRAM(int addr, int value) {
     // ????????????????????????????????????????????????????????????????????????
 
     /**
-     * Evaluate which sprites appear on the NEXT scanline and fetch their
-     * pattern data.  Called at cycle 257 of both visible and pre-render scanlines.
+     * Evaluate which sprites appear on the NEXT scanline and fetch their pattern data. Called at
+     * cycle 257 of both visible and pre-render scanlines.
      *
-     * This implementation is logically accurate (it produces the correct sprite
-     * data) but does not replicate the cycle-by-cycle OAM read/write timing of
-     * the real hardware.  The hardware sprite-overflow bug is approximated.
+     * <p>This implementation is logically accurate (it produces the correct sprite data) but does
+     * not replicate the cycle-by-cycle OAM read/write timing of the real hardware. The hardware
+     * sprite-overflow bug is approximated.
      */
     protected void evaluateSpritesForNextScanline() {
         // Reset secondary OAM and counters
-        spriteCount          = 0;
+        spriteCount = 0;
         sprite0OnCurrentLine = false;
 
         for (int i = 0; i < 8; i++) {
             spritePatternLo[i] = 0;
             spritePatternHi[i] = 0;
-            spriteAttrib[i]    = 0xFF;
-            spriteX[i]         = 0xFF;
-            spriteIndex[i]     = 0xFF;
+            spriteAttrib[i] = 0xFF;
+            spriteX[i] = 0xFF;
+            spriteIndex[i] = 0xFF;
         }
 
         boolean spriteOverflow = false;
@@ -727,8 +770,8 @@ protected void writeVRAM(int addr, int value) {
         if (nextScanline >= 240) return;
 
         for (int i = 0; i < 64; i++) {
-            int sprY       = (oam[i * 4]     & 0xFF) + 1; // sprites appear one line late
-            int diff       = nextScanline - sprY;
+            int sprY = (oam[i * 4] & 0xFF) + 1; // sprites appear one line late
+            int diff = nextScanline - sprY;
 
             if (diff < 0 || diff >= spriteHeight) continue;
 
@@ -737,12 +780,12 @@ protected void writeVRAM(int addr, int value) {
 
                 spriteIndex[spriteCount] = i;
 
-                int tileIdx    = oam[i * 4 + 1] & 0xFF;
+                int tileIdx = oam[i * 4 + 1] & 0xFF;
                 int attributes = oam[i * 4 + 2] & 0xFF;
-                int xPos       = oam[i * 4 + 3] & 0xFF;
+                int xPos = oam[i * 4 + 3] & 0xFF;
 
-                boolean flipV  = (attributes & 0x80) != 0;
-                boolean flipH  = (attributes & 0x40) != 0;
+                boolean flipV = (attributes & 0x80) != 0;
+                boolean flipH = (attributes & 0x40) != 0;
 
                 int row = diff;
                 if (flipV) row = spriteHeight - 1 - row;
@@ -752,7 +795,10 @@ protected void writeVRAM(int addr, int value) {
                     // 8×16 sprites: bit 0 of tile index selects CHR bank
                     int bank = (tileIdx & 0x01) << 12;
                     int tile = tileIdx & 0xFE;
-                    if (row >= 8) { tile++; row -= 8; }
+                    if (row >= 8) {
+                        tile++;
+                        row -= 8;
+                    }
                     patternAddr = bank + (tile << 4) + row;
                 } else {
                     // 8×8 sprites: PPUCTRL bit 3 selects CHR bank
@@ -770,8 +816,8 @@ protected void writeVRAM(int addr, int value) {
 
                 spritePatternLo[spriteCount] = lo;
                 spritePatternHi[spriteCount] = hi;
-                spriteAttrib[spriteCount]    = attributes;
-                spriteX[spriteCount]         = xPos;
+                spriteAttrib[spriteCount] = attributes;
+                spriteX[spriteCount] = xPos;
                 spriteCount++;
 
             } else {
@@ -798,48 +844,48 @@ protected void writeVRAM(int addr, int value) {
     // ????????????????????????????????????????????????????????????????????????
 
     protected void renderPixel() {
-        int x = cycle - 1;   // cycle 1 ? pixel 0
+        int x = cycle - 1; // cycle 1 ? pixel 0
         int y = scanline;
 
         if (x < 0 || x >= SCREEN_WIDTH || y >= SCREEN_HEIGHT) return;
         if (pixels == null) return;
 
         // ?? Background pixel ?????????????????????????????????????????????????
-        int bgPixel   = 0;
+        int bgPixel = 0;
         int bgPalette = 0;
 
         if (showBackground() && (x >= 8 || showLeftBackground())) {
             int mux = 0x8000 >> fineX;
-            int p0  = (bgShiftPatternLo & mux) != 0 ? 1 : 0;
-            int p1  = (bgShiftPatternHi & mux) != 0 ? 2 : 0;
+            int p0 = (bgShiftPatternLo & mux) != 0 ? 1 : 0;
+            int p1 = (bgShiftPatternHi & mux) != 0 ? 2 : 0;
             bgPixel = p0 | p1;
 
-            int a0  = (bgShiftAttribLo & mux) != 0 ? 1 : 0;
-            int a1  = (bgShiftAttribHi & mux) != 0 ? 2 : 0;
+            int a0 = (bgShiftAttribLo & mux) != 0 ? 1 : 0;
+            int a1 = (bgShiftAttribHi & mux) != 0 ? 2 : 0;
             bgPalette = a0 | a1;
         }
 
         // ?? Sprite pixel ?????????????????????????????????????????????????????
-        int     sprPixel    = 0;
-        int     sprPalette  = 0;
+        int sprPixel = 0;
+        int sprPalette = 0;
         boolean sprPriority = false; // true = sprite in front of background
-        boolean sprIsZero   = false;
+        boolean sprIsZero = false;
 
         if (showSprites() && (x >= 8 || showLeftSprites())) {
             for (int i = 0; i < spriteCount; i++) {
                 int offset = x - spriteX[i];
                 if (offset < 0 || offset >= 8) continue;
 
-                int bit    = 7 - offset;
-                int p0     = (spritePatternLo[i] >> bit) & 0x01;
-                int p1     = (spritePatternHi[i] >> bit) & 0x01;
-                int pixel  = p0 | (p1 << 1);
+                int bit = 7 - offset;
+                int p0 = (spritePatternLo[i] >> bit) & 0x01;
+                int p1 = (spritePatternHi[i] >> bit) & 0x01;
+                int pixel = p0 | (p1 << 1);
 
                 if (pixel != 0) {
-                    sprPixel    = pixel;
-                    sprPalette  = (spriteAttrib[i] & 0x03) + 4; // palettes 4–7
+                    sprPixel = pixel;
+                    sprPalette = (spriteAttrib[i] & 0x03) + 4; // palettes 4–7
                     sprPriority = (spriteAttrib[i] & 0x20) == 0; // bit5=0 ? in front
-                    sprIsZero   = (spriteIndex[i] == 0) && sprite0OnCurrentLine;
+                    sprIsZero = (spriteIndex[i] == 0) && sprite0OnCurrentLine;
                     break;
                 }
             }
@@ -849,7 +895,7 @@ protected void writeVRAM(int addr, int value) {
         // Hit is registered when both BG and sprite-0 pixels are non-transparent,
         // x < 255, and the relevant clipping bits are satisfied.
         if (sprIsZero && bgPixel != 0 && sprPixel != 0) {
-            if (x < 255) {  // never at x == 255
+            if (x < 255) { // never at x == 255
                 if (x >= 8 || (showLeftBackground() && showLeftSprites())) {
                     ppuStatus |= 0x40;
                 }
@@ -861,21 +907,21 @@ protected void writeVRAM(int addr, int value) {
         int finalPalette;
 
         if (bgPixel == 0 && sprPixel == 0) {
-            finalPixel   = 0;
+            finalPixel = 0;
             finalPalette = 0;
         } else if (bgPixel == 0) {
-            finalPixel   = sprPixel;
+            finalPixel = sprPixel;
             finalPalette = sprPalette;
         } else if (sprPixel == 0) {
-            finalPixel   = bgPixel;
+            finalPixel = bgPixel;
             finalPalette = bgPalette;
         } else {
             // Both opaque: priority bit decides
             if (sprPriority) {
-                finalPixel   = sprPixel;
+                finalPixel = sprPixel;
                 finalPalette = sprPalette;
             } else {
-                finalPixel   = bgPixel;
+                finalPixel = bgPixel;
                 finalPalette = bgPalette;
             }
         }
@@ -883,7 +929,7 @@ protected void writeVRAM(int addr, int value) {
         // ?? Colour lookup ?????????????????????????????????????????????????????
         // Transparent pixels (finalPixel == 0) always show the universal backdrop
         int paletteAddr = (finalPixel == 0) ? 0x00 : ((finalPalette << 2) | finalPixel);
-        int colorIndex  = paletteRAM[paletteAddr & 0x1F] & 0x3F;
+        int colorIndex = paletteRAM[paletteAddr & 0x1F] & 0x3F;
 
         // Greyscale mode: keep only the luminance bits
         if ((ppuMask & 0x01) != 0) colorIndex &= 0x30;
@@ -901,29 +947,79 @@ protected void writeVRAM(int addr, int value) {
     //  Public getters
     // ????????????????????????????????????????????????????????????????????????
 
-    public boolean inVBlank()            { return nmiOccurred; }
-    public int     getScanline()         { return scanline;    }
-    public int     getCycle()            { return cycle;       }
-    public long    getFrameCount()       { return frameCount;  }
-    public byte[]  getOAM()             { return oam;         }
-    public byte[]  getVRAM()            { return vram;        }
-    public byte[]  getPaletteRAM()      { return paletteRAM;  }
-    public int     getV()               { return v;           }
-    public int     getT()               { return t;           }
-    public int     getFineX()           { return fineX;       }
-    public int     getPpuCtrl()         { return ppuCtrl;     }
-    public int     getPpuMask()         { return ppuMask;     }
-    public int     getPpuStatus()       {
+    public boolean inVBlank() {
+        return nmiOccurred;
+    }
+
+    public int getScanline() {
+        return scanline;
+    }
+
+    public int getCycle() {
+        return cycle;
+    }
+
+    public long getFrameCount() {
+        return frameCount;
+    }
+
+    public byte[] getOAM() {
+        return oam;
+    }
+
+    public byte[] getVRAM() {
+        return vram;
+    }
+
+    public byte[] getPaletteRAM() {
+        return paletteRAM;
+    }
+
+    public int getV() {
+        return v;
+    }
+
+    public int getT() {
+        return t;
+    }
+
+    public int getFineX() {
+        return fineX;
+    }
+
+    public int getPpuCtrl() {
+        return ppuCtrl;
+    }
+
+    public int getPpuMask() {
+        return ppuMask;
+    }
+
+    public int getPpuStatus() {
         int s = lastReadValue & 0x1F;
-        if (nmiOccurred)             s |= 0x80;
+        if (nmiOccurred) s |= 0x80;
         if ((ppuStatus & 0x40) != 0) s |= 0x40;
         if ((ppuStatus & 0x20) != 0) s |= 0x20;
         return s;
     }
-    public boolean isPAL()               { return isPAL;           }
-    public int     getScanlinesPerFrame(){ return scanlinesPerFrame;}
-    public int     getCyclesPerScanline(){ return cyclesPerScanline;}
 
-    public void setDebug(boolean debug)  { this.debug = debug; }
-    public void setPalette(int index)    { /* reserved for future use */ }
+    public boolean isPAL() {
+        return isPAL;
+    }
+
+    public int getScanlinesPerFrame() {
+        return scanlinesPerFrame;
+    }
+
+    public int getCyclesPerScanline() {
+        return cyclesPerScanline;
+    }
+
+    public void setDebug(boolean debug) {
+        this.debug = debug;
+    }
+
+    public void setPalette(int index) {
+        /* reserved for future use */
+    }
 }

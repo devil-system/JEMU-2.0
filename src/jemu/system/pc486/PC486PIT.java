@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation des Intel 8254 Programmable Interval Timer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import jemu.core.device.Device;
@@ -5,20 +15,16 @@ import jemu.core.device.Device;
 /**
  * Emulation des Intel 8254 Programmable Interval Timer.
  *
- * Drei unabhaengige Kanaele:
- *   Kanal 0 -> IRQ 0 (System-Timer, ~18.2 Hz bei Divisor 0)
- *   Kanal 1 -> DRAM-Refresh (ignoriert)
- *   Kanal 2 -> PC-Speaker
+ * <p>Drei unabhaengige Kanaele: Kanal 0 -> IRQ 0 (System-Timer, ~18.2 Hz bei Divisor 0) Kanal 1 ->
+ * DRAM-Refresh (ignoriert) Kanal 2 -> PC-Speaker
  *
- * cycle() wird einmal pro CPU-Zyklus aufgerufen.
- * Intern arbeitet der PIT mit 1.193182 MHz (PIT_CLOCK).
+ * <p>cycle() wird einmal pro CPU-Zyklus aufgerufen. Intern arbeitet der PIT mit 1.193182 MHz
+ * (PIT_CLOCK).
  *
- * Korrekturen:
- * - Akkumulator-basiertes Timing mit 64-Bit-Praezision
- * - IRQ 0 wird korrekt nur einmal pro Ablauf ausgeloest (nicht dauerhaft)
- * - Mode 2 (Rate Generator) und Mode 3 (Square Wave) korrekt unterschieden
- * - Speaker-Port Bit 5 (Refresh-Toggle) wird periodisch umgeschaltet
- * - Counter-Latch funktioniert korrekt fuer Zeitmessung (CPU-Speed-Erkennung)
+ * <p>Korrekturen: - Akkumulator-basiertes Timing mit 64-Bit-Praezision - IRQ 0 wird korrekt nur
+ * einmal pro Ablauf ausgeloest (nicht dauerhaft) - Mode 2 (Rate Generator) und Mode 3 (Square Wave)
+ * korrekt unterschieden - Speaker-Port Bit 5 (Refresh-Toggle) wird periodisch umgeschaltet -
+ * Counter-Latch funktioniert korrekt fuer Zeitmessung (CPU-Speed-Erkennung)
  */
 final class PC486PIT extends Device {
 
@@ -49,7 +55,7 @@ final class PC486PIT extends Device {
     // 64-Bit-Akkumulator fuer praezises Timing
     private int cpuClock = 33_000_000;
     private long pitAccum; // Gemeinsamer Akkumulator
-    private long pitStep;  // PIT-Ticks pro CPU-Zyklus (Fixpunkt 32.32)
+    private long pitStep; // PIT-Ticks pro CPU-Zyklus (Fixpunkt 32.32)
     private static final long FRAC_SCALE = 0x100000000L; // 2^32
 
     // Refresh-Toggle fuer Port 0x61 Bit 4
@@ -98,9 +104,7 @@ final class PC486PIT extends Device {
         updatePitStep();
     }
 
-    /**
-     * Wird einmal pro CPU-Zyklus aufgerufen.
-     */
+    /** Wird einmal pro CPU-Zyklus aufgerufen. */
     @Override
     public void cycle() {
         advanceCycles(1);

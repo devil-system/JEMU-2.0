@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      VZ Floppy Disk Controller emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.storage.floppy;
 
 import jemu.core.device.storage.floppy.Drive;
@@ -7,13 +17,12 @@ import jemu.system.vz.VZDiskImage;
 /**
  * VZ Floppy Disk Controller emulation.
  *
- * The raw DSK bytes are FM-encoded into a bitstream buffer. When VZDOS writes,
- * it changes the bitstream directly via the latch logic.
+ * <p>The raw DSK bytes are FM-encoded into a bitstream buffer. When VZDOS writes, it changes the
+ * bitstream directly via the latch logic.
  *
- * Important: Decoding written data back to raw DSK bytes must not assume that
- * the second transition of a '1' bit is always exactly at CLK_BIT. Real writes
- * may differ slightly in timing. Therefore decoding is done by scanning for
- * actual transitions.
+ * <p>Important: Decoding written data back to raw DSK bytes must not assume that the second
+ * transition of a '1' bit is always exactly at CLK_BIT. Real writes may differ slightly in timing.
+ * Therefore decoding is done by scanning for actual transitions.
  */
 public class DD20 extends Drive {
 
@@ -29,14 +38,16 @@ public class DD20 extends Drive {
     public static final int FD_TRACK_LEN = 2500000;
 
     private static final int DRIVES = 2;
-    private int driveCount=2;
-    public void setDriveCount(int n){if(n<0||n>2)throw new IllegalArgumentException("Drive count");driveCount=n;fdCtLatch&=n==0?0x6f:n==1?0x7f:0xff;updateDriveActiveState();}
+    private int driveCount = 2;
 
+    public void setDriveCount(int n) {
+        if (n < 0 || n > 2) throw new IllegalArgumentException("Drive count");
+        driveCount = n;
+        fdCtLatch &= n == 0 ? 0x6f : n == 1 ? 0x7f : 0xff;
+        updateDriveActiveState();
+    }
 
-    /**
-     * Erst speichern, wenn wirklich Ruhe ist und das Laufwerk nicht mehr aktiv
-     * ist.
-     */
+    /** Erst speichern, wenn wirklich Ruhe ist und das Laufwerk nicht mehr aktiv ist. */
     private static final long WRITE_SETTLE_CYCLES = 1000000L;
 
     Drive[] drives = new Drive[DRIVES];
@@ -128,11 +139,18 @@ public class DD20 extends Drive {
 
             verifyEncoding(driveIndex, image.getRawData(), buf, trackSizeInfo[0], trackSizeInfo[1]);
 
-            System.out.println("VZFloppyController: Disk inserted in drive " + driveIndex
-                    + ": " + image.getName()
-                    + " (raw=" + image.getRawData().length + " bytes)"
-                    + " trackSize=" + trackSizeInfo[0]
-                    + ", lastTrackSize=" + trackSizeInfo[1]);
+            System.out.println(
+                    "VZFloppyController: Disk inserted in drive "
+                            + driveIndex
+                            + ": "
+                            + image.getName()
+                            + " (raw="
+                            + image.getRawData().length
+                            + " bytes)"
+                            + " trackSize="
+                            + trackSizeInfo[0]
+                            + ", lastTrackSize="
+                            + trackSizeInfo[1]);
         } else {
             drives[driveIndex].removeDisc();
             byte[] buf = (driveIndex == 0) ? fdBufD1 : fdBufD2;
@@ -181,9 +199,8 @@ public class DD20 extends Drive {
     }
 
     /**
-     * Nur speichern wenn: - überhaupt Änderungen vorliegen - write gate gerade
-     * nicht aktiv ist - das Laufwerk nicht mehr aktiv ist - seit dem letzten
-     * Schreibzugriff genug Zeit vergangen ist
+     * Nur speichern wenn: - überhaupt Änderungen vorliegen - write gate gerade nicht aktiv ist -
+     * das Laufwerk nicht mehr aktiv ist - seit dem letzten Schreibzugriff genug Zeit vergangen ist
      */
     public boolean shouldSaveNow(int driveIndex) {
         if (driveIndex == 0) {
@@ -325,8 +342,8 @@ public class DD20 extends Drive {
 
     // ========== Robustes FM Decoding ==========
     /**
-     * Sucht den nächsten echten Flux-Wechsel ab pos. Rückgabe ist die Distanz
-     * in Positionen, oder -1 wenn keiner gefunden wurde.
+     * Sucht den nächsten echten Flux-Wechsel ab pos. Rückgabe ist die Distanz in Positionen, oder
+     * -1 wenn keiner gefunden wurde.
      */
     private int findNextTransition(byte[] buf, int trackOffset, int pos, int maxDistance) {
         int start = pos % FD_TRACK_LEN;
@@ -345,20 +362,18 @@ public class DD20 extends Drive {
     /**
      * Dekodiert genau 1 Bit ab der aktuellen Bitzellen-Startposition.
      *
-     * Rückgabe: [0] = Bitwert (0/1) [1] = nächste Bitzellen-Startposition
+     * <p>Rückgabe: [0] = Bitwert (0/1) [1] = nächste Bitzellen-Startposition
      *
-     * Logik: - Bei Bit 0 kommt der nächste Wechsel erst ungefähr nach 115
-     * Positionen - Bei Bit 1 kommt ein zusätzlicher Wechsel schon ungefähr nach
-     * 28 Positionen
+     * <p>Logik: - Bei Bit 0 kommt der nächste Wechsel erst ungefähr nach 115 Positionen - Bei Bit 1
+     * kommt ein zusätzlicher Wechsel schon ungefähr nach 28 Positionen
      *
-     * Da VZDOS beim Schreiben leicht andere Abstände produzieren kann, wird
-     * hier nicht starr auf exakt 28/87 geprüft, sondern auf echte Übergänge und
-     * deren grobe Lage.
+     * <p>Da VZDOS beim Schreiben leicht andere Abstände produzieren kann, wird hier nicht starr auf
+     * exakt 28/87 geprüft, sondern auf echte Übergänge und deren grobe Lage.
      */
     private int[] decodeBitAtPos(byte[] buf, int trackOffset, int pos) {
         int d1 = findNextTransition(buf, trackOffset, pos, BIT_CELL + 64);
         if (d1 < 0) {
-            return new int[]{0, (pos + BIT_CELL) % FD_TRACK_LEN};
+            return new int[] {0, (pos + BIT_CELL) % FD_TRACK_LEN};
         }
 
         // Liegt der erste Wechsel "früh", ist das ein Bit 1.
@@ -380,7 +395,7 @@ public class DD20 extends Drive {
                     nextPos = (pos + BIT_CELL) % FD_TRACK_LEN;
                 }
             }
-            return new int[]{1, nextPos};
+            return new int[] {1, nextPos};
         } else {
             // Bit 0: nächster Wechsel ist schon der nächste Clock-Wechsel
             int nextPos;
@@ -389,7 +404,7 @@ public class DD20 extends Drive {
             } else {
                 nextPos = (pos + BIT_CELL) % FD_TRACK_LEN;
             }
-            return new int[]{0, nextPos};
+            return new int[] {0, nextPos};
         }
     }
 
@@ -455,8 +470,12 @@ public class DD20 extends Drive {
         return output;
     }
 
-    private void verifyEncoding(int driveIndex, byte[] originalData, byte[] encodedBuf,
-            int szDskTrack, int szDskTrack39) {
+    private void verifyEncoding(
+            int driveIndex,
+            byte[] originalData,
+            byte[] encodedBuf,
+            int szDskTrack,
+            int szDskTrack39) {
         int totalErrors = 0;
         int firstErrorTrack = -1;
         int firstErrorByte = -1;
@@ -488,21 +507,33 @@ public class DD20 extends Drive {
         }
 
         if (totalErrors == 0) {
-            System.out.println("VZFloppyController: Round-trip PASSED for drive "
-                    + driveIndex + " (" + originalData.length + " bytes)");
+            System.out.println(
+                    "VZFloppyController: Round-trip PASSED for drive "
+                            + driveIndex
+                            + " ("
+                            + originalData.length
+                            + " bytes)");
         } else {
-            System.out.println("VZFloppyController: Round-trip FAILED for drive "
-                    + driveIndex + " - " + totalErrors + " errors, first track="
-                    + firstErrorTrack + " byte=" + firstErrorByte
-                    + " expected=0x" + Integer.toHexString(firstExpected)
-                    + " got=0x" + Integer.toHexString(firstGot));
+            System.out.println(
+                    "VZFloppyController: Round-trip FAILED for drive "
+                            + driveIndex
+                            + " - "
+                            + totalErrors
+                            + " errors, first track="
+                            + firstErrorTrack
+                            + " byte="
+                            + firstErrorByte
+                            + " expected=0x"
+                            + Integer.toHexString(firstExpected)
+                            + " got=0x"
+                            + Integer.toHexString(firstGot));
         }
     }
 
     // ========== I/O Port Handling ==========
     @Override
     public int readPort(int port) {
-        if(driveCount==0)return 0xff;
+        if (driveCount == 0) return 0xff;
         int p = port & 0xFF;
 
         switch (p) {
@@ -522,8 +553,8 @@ public class DD20 extends Drive {
 
     @Override
     public void writePort(int port, int value) {
-        if(driveCount==0)return;
-        if(driveCount<2)value&=0x7f;
+        if (driveCount == 0) return;
+        if (driveCount < 2) value &= 0x7f;
         int p = port & 0xFF;
         value &= 0xFF;
 
@@ -606,10 +637,12 @@ public class DD20 extends Drive {
 
         if (!wasWriting && nowWriting) {
             if ((ct & 0x10) != 0) {
-                System.out.println("VZFloppyController: WRITE GATE OPENED drive 0, track=" + (fdTrackD1 / 2));
+                System.out.println(
+                        "VZFloppyController: WRITE GATE OPENED drive 0, track=" + (fdTrackD1 / 2));
             }
             if ((ct & 0x80) != 0) {
-                System.out.println("VZFloppyController: WRITE GATE OPENED drive 1, track=" + (fdTrackD2 / 2));
+                System.out.println(
+                        "VZFloppyController: WRITE GATE OPENED drive 1, track=" + (fdTrackD2 / 2));
             }
         }
 
@@ -617,14 +650,20 @@ public class DD20 extends Drive {
             if ((fdCtLatch & 0x10) != 0) {
                 d1PendingSave = true;
                 lastWriteCycleD1 = totalCycles;
-                System.out.println("VZFloppyController: WRITE GATE CLOSED drive 0, track="
-                        + (fdTrackD1 / 2) + ", writeOps=" + writeCountD1);
+                System.out.println(
+                        "VZFloppyController: WRITE GATE CLOSED drive 0, track="
+                                + (fdTrackD1 / 2)
+                                + ", writeOps="
+                                + writeCountD1);
             }
             if ((fdCtLatch & 0x80) != 0) {
                 d2PendingSave = true;
                 lastWriteCycleD2 = totalCycles;
-                System.out.println("VZFloppyController: WRITE GATE CLOSED drive 1, track="
-                        + (fdTrackD2 / 2) + ", writeOps=" + writeCountD2);
+                System.out.println(
+                        "VZFloppyController: WRITE GATE CLOSED drive 1, track="
+                                + (fdTrackD2 / 2)
+                                + ", writeOps="
+                                + writeCountD2);
             }
         }
 
@@ -642,7 +681,8 @@ public class DD20 extends Drive {
             drive1Active = newDrive1Active;
             drives[0].setActive(drive1Active);
             if (traceCount < MAX_TRACE) {
-                System.out.println("VZFloppyController: Drive 0 " + (drive1Active ? "ACTIVE" : "INACTIVE"));
+                System.out.println(
+                        "VZFloppyController: Drive 0 " + (drive1Active ? "ACTIVE" : "INACTIVE"));
             }
         }
 
@@ -650,7 +690,8 @@ public class DD20 extends Drive {
             drive2Active = newDrive2Active;
             drives[1].setActive(drive2Active);
             if (traceCount < MAX_TRACE) {
-                System.out.println("VZFloppyController: Drive 1 " + (drive2Active ? "ACTIVE" : "INACTIVE"));
+                System.out.println(
+                        "VZFloppyController: Drive 1 " + (drive2Active ? "ACTIVE" : "INACTIVE"));
             }
         }
 
@@ -689,7 +730,7 @@ public class DD20 extends Drive {
     private static final int DSK_SECTORS_PER_TRACK = 16;
     private static final int TRACK_DATA_START = 200;
     private static final int ENCODED_BYTE_LEN = 8 * BIT_CELL; // 8 * 115 = 920
-    
+
     protected int lastD1Sector = -1;
     protected int lastD2Sector = -1;
 
@@ -744,11 +785,11 @@ public class DD20 extends Drive {
         }
 
         int sector = rawByteIndex / DSK_SECTOR_SIZE;
-        
-        if (driveIndex == 0 && drives[0].isActive()){
+
+        if (driveIndex == 0 && drives[0].isActive()) {
             lastD1Sector = sector;
         }
-        if (driveIndex == 1 && drives[1].isActive()){
+        if (driveIndex == 1 && drives[1].isActive()) {
             lastD2Sector = sector;
         }
 
@@ -787,8 +828,12 @@ public class DD20 extends Drive {
             if ((ct & 0x10) != 0 && fdTrackD1 > 0) {
                 fdTrackD1--;
                 if (traceCount < MAX_TRACE) {
-                    System.out.println("FDC: Drive1 step OUT, half-track=" + fdTrackD1
-                            + " (track=" + (fdTrackD1 / 2) + ")");
+                    System.out.println(
+                            "FDC: Drive1 step OUT, half-track="
+                                    + fdTrackD1
+                                    + " (track="
+                                    + (fdTrackD1 / 2)
+                                    + ")");
                     traceCount++;
                 }
             }
@@ -806,8 +851,12 @@ public class DD20 extends Drive {
             if ((ct & 0x10) != 0 && fdTrackD1 < 79) {
                 fdTrackD1++;
                 if (traceCount < MAX_TRACE) {
-                    System.out.println("FDC: Drive1 step IN, half-track=" + fdTrackD1
-                            + " (track=" + (fdTrackD1 / 2) + ")");
+                    System.out.println(
+                            "FDC: Drive1 step IN, half-track="
+                                    + fdTrackD1
+                                    + " (track="
+                                    + (fdTrackD1 / 2)
+                                    + ")");
                     traceCount++;
                 }
             }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Paula hardware component for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.util.Arrays;
@@ -9,8 +19,7 @@ final class Paula {
 
     // FIX 7.0: temporäres Debug-Flag für Disk-Diagnose. Auf false setzen
     // sobald der Floppy-Loader läuft.
-    private static final boolean DEBUG_DISK =
-            Boolean.getBoolean("jemu.amiga500.diskTrace");
+    private static final boolean DEBUG_DISK = Boolean.getBoolean("jemu.amiga500.diskTrace");
 
     static final int INT_DSKBLK = 0x0002;
     static final int INT_AUD0 = 0x0080;
@@ -40,7 +49,10 @@ final class Paula {
     private final AmigaMachine amiga;
     private final Agnus agnus;
     private AmigaFloppyDrive[] floppies;
-    void setFloppyDrives(AmigaFloppyDrive[] value){floppies=value;}
+
+    void setFloppyDrives(AmigaFloppyDrive[] value) {
+        floppies = value;
+    }
 
     /* Per-channel location / length registers (set by CPU/Copper) */
     private final int[] audLCptr = new int[4];
@@ -64,7 +76,7 @@ final class Paula {
     /* Internal state */
     private final int[] audState = new int[4];
     private final int[] audPerCounter = new int[4];
-    private final int[] audBytePhase = new int[4];    // 0 = hi byte next, 1 = lo byte next
+    private final int[] audBytePhase = new int[4]; // 0 = hi byte next, 1 = lo byte next
     private final int[] audOutput = new int[4];
     private final boolean[] audDatValid = new boolean[4];
     private final boolean[] audDmaOn = new boolean[4];
@@ -143,7 +155,8 @@ final class Paula {
         player = SoundUtil.getSoundPlayer(true);
         if (player != null) {
             player.setFormat(SoundUtil.UPCM8);
-            audioAdd = player.getClockAdder(AmigaMachine.AUDIO_TEST, AmigaMachine.CHIPSET_CLOCK / 2);
+            audioAdd =
+                    player.getClockAdder(AmigaMachine.AUDIO_TEST, AmigaMachine.CHIPSET_CLOCK / 2);
         }
     }
 
@@ -292,17 +305,17 @@ final class Paula {
         }
         switch (reg) {
             case 0x010:
-            case 0x09E: {
-                int oldAdk = adkcon;
-                adkcon = setClear(adkcon, value);
-                if (DEBUG_DISK && (oldAdk & 0x0400) != (adkcon & 0x0400)) {
-                    System.out.printf(
-                        "[PAULA] ADKCON.WORDSYNC %s (adkcon=$%04X, write=$%04X)%n",
-                        (adkcon & 0x0400) != 0 ? "ENABLED" : "disabled",
-                        adkcon, value);
+            case 0x09E:
+                {
+                    int oldAdk = adkcon;
+                    adkcon = setClear(adkcon, value);
+                    if (DEBUG_DISK && (oldAdk & 0x0400) != (adkcon & 0x0400)) {
+                        System.out.printf(
+                                "[PAULA] ADKCON.WORDSYNC %s (adkcon=$%04X, write=$%04X)%n",
+                                (adkcon & 0x0400) != 0 ? "ENABLED" : "disabled", adkcon, value);
+                    }
+                    return true;
                 }
-                return true;
-            }
             case 0x020:
                 dskpt = (dskpt & 0x0000FFFF) | (value << 16);
                 return true;
@@ -367,8 +380,7 @@ final class Paula {
                  * lost the tail of every retriggered sample and made some
                  * custom replay routines sound like a note was struck twice.
                  */
-                if (audState[ch] == AUD_WAIT_DMA
-                        || audState[ch] == AUD_STARTUP_SECOND) {
+                if (audState[ch] == AUD_WAIT_DMA || audState[ch] == AUD_STARTUP_SECOND) {
                     audState[ch] = AUD_IDLE;
                     audOutput[ch] = 0;
                     audDatValid[ch] = false;
@@ -417,19 +429,31 @@ final class Paula {
                 debugLastHeartbeatLog = debugHeartbeatCounter;
                 AmigaFloppyDrive sel = getSelectedFloppy();
                 System.out.printf(
-                    "[PAULA hb] dskActive=%s waitSync=%s wordsLeft=%d transferred=%d dsklen=$%04X dsksync=$%04X adkcon=$%04X dskpt=$%06X dmacon=$%04X intreq=$%04X intena=$%04X selDF=%s%n",
-                    diskDmaActive, diskWaitForSync, diskWordsLeft & 0xFFFF,
-                    diskWordsTransferred,
-                    dsklen & 0xFFFF, dsksync & 0xFFFF, adkcon & 0xFFFF,
-                    dskpt & dmaAddressMask,
-                    agnus.getDmacon() & 0xFFFF,
-                    /* intreq/intena are not directly accessible here, leave blank */
-                    0, 0,
-                    sel != null ? ("DF" + sel.getUnitNumber()
-                        + " sel=" + sel.isSelected()
-                        + " mtr=" + sel.isSpinning()
-                        + " cyl=" + sel.getCylinder()
-                        + " side=" + sel.getSide()) : "none");
+                        "[PAULA hb] dskActive=%s waitSync=%s wordsLeft=%d transferred=%d dsklen=$%04X dsksync=$%04X adkcon=$%04X dskpt=$%06X dmacon=$%04X intreq=$%04X intena=$%04X selDF=%s%n",
+                        diskDmaActive,
+                        diskWaitForSync,
+                        diskWordsLeft & 0xFFFF,
+                        diskWordsTransferred,
+                        dsklen & 0xFFFF,
+                        dsksync & 0xFFFF,
+                        adkcon & 0xFFFF,
+                        dskpt & dmaAddressMask,
+                        agnus.getDmacon() & 0xFFFF,
+                        /* intreq/intena are not directly accessible here, leave blank */
+                        0,
+                        0,
+                        sel != null
+                                ? ("DF"
+                                        + sel.getUnitNumber()
+                                        + " sel="
+                                        + sel.isSelected()
+                                        + " mtr="
+                                        + sel.isSpinning()
+                                        + " cyl="
+                                        + sel.getCylinder()
+                                        + " side="
+                                        + sel.getSide())
+                                : "none");
             }
         }
     }
@@ -460,26 +484,42 @@ final class Paula {
     String getDiskDebugState() {
         return String.format(
                 "PaulaDisk start=%d words=%d active=%s waitSync=%s syncSeen=%s "
-                + "left=%04x dsklen=%04x dskpt=%06x dsksync=%04x lastDrive=%d "
-                + "lastCyl=%d lastSide=%d lastPtr=%06x lastLen=%04x",
-                diskDmaStarts, diskWordsTransferred,
-                diskDmaActive, diskWaitForSync, diskSyncSeen,
-                diskWordsLeft & 0xFFFF, dsklen & 0xFFFF, dskpt & dmaAddressMask,
-                dsksync & 0xFFFF, lastDiskDmaDrive,
-                lastDiskDmaCylinder, lastDiskDmaSide,
-                lastDiskDmaPointer & dmaAddressMask, lastDiskDmaLength & 0xFFFF);
+                        + "left=%04x dsklen=%04x dskpt=%06x dsksync=%04x lastDrive=%d "
+                        + "lastCyl=%d lastSide=%d lastPtr=%06x lastLen=%04x",
+                diskDmaStarts,
+                diskWordsTransferred,
+                diskDmaActive,
+                diskWaitForSync,
+                diskSyncSeen,
+                diskWordsLeft & 0xFFFF,
+                dsklen & 0xFFFF,
+                dskpt & dmaAddressMask,
+                dsksync & 0xFFFF,
+                lastDiskDmaDrive,
+                lastDiskDmaCylinder,
+                lastDiskDmaSide,
+                lastDiskDmaPointer & dmaAddressMask,
+                lastDiskDmaLength & 0xFFFF);
     }
 
     String getAudioDebugState() {
         StringBuilder out = new StringBuilder("PaulaAudio");
         for (int ch = 0; ch < 4; ch++) {
-            out.append(String.format(
-                    " ch%d{dma=%s st=%d lc=%06x len=%04x cur=%06x left=%04x per=%04x vol=%02x dat=%04x out=%d irq=%s}",
-                    ch, audDmaOn[ch], audState[ch],
-                    audLCptr[ch] & dmaAddressMask, audLClen[ch] & 0xFFFF,
-                    audCurPtr[ch] & dmaAddressMask, audLenCounter[ch] & 0xFFFF,
-                    audPer[ch] & 0xFFFF, audVol[ch] & 0x7F,
-                    audDat[ch] & 0xFFFF, audOutput[ch], audIrqPending[ch]));
+            out.append(
+                    String.format(
+                            " ch%d{dma=%s st=%d lc=%06x len=%04x cur=%06x left=%04x per=%04x vol=%02x dat=%04x out=%d irq=%s}",
+                            ch,
+                            audDmaOn[ch],
+                            audState[ch],
+                            audLCptr[ch] & dmaAddressMask,
+                            audLClen[ch] & 0xFFFF,
+                            audCurPtr[ch] & dmaAddressMask,
+                            audLenCounter[ch] & 0xFFFF,
+                            audPer[ch] & 0xFFFF,
+                            audVol[ch] & 0x7F,
+                            audDat[ch] & 0xFFFF,
+                            audOutput[ch],
+                            audIrqPending[ch]));
         }
         return out.toString();
     }
@@ -720,7 +760,6 @@ final class Paula {
     private void tickAudio() {
         for (int ch = 0; ch < 4; ch++) {
             switch (audState[ch]) {
-
                 case AUD_IDLE:
                     break;
 
@@ -898,12 +937,16 @@ final class Paula {
         dsklen = value & 0xFFFF;
         if (DEBUG_DISK) {
             System.out.printf(
-                "[PAULA] DSKLEN write: $%04X (old=$%04X) DMA=%s WRITE=%s len=%d ARMcount=%d ADKCON=$%04X dsksync=$%04X dskpt=$%06X%n",
-                dsklen, old,
-                (dsklen & 0x8000) != 0 ? "ON" : "off",
-                (dsklen & 0x4000) != 0 ? "WR" : "rd",
-                dsklen & 0x3FFF, diskDmaEnableWrites,
-                adkcon, dsksync, dskpt & dmaAddressMask);
+                    "[PAULA] DSKLEN write: $%04X (old=$%04X) DMA=%s WRITE=%s len=%d ARMcount=%d ADKCON=$%04X dsksync=$%04X dskpt=$%06X%n",
+                    dsklen,
+                    old,
+                    (dsklen & 0x8000) != 0 ? "ON" : "off",
+                    (dsklen & 0x4000) != 0 ? "WR" : "rd",
+                    dsklen & 0x3FFF,
+                    diskDmaEnableWrites,
+                    adkcon,
+                    dsksync,
+                    dskpt & dmaAddressMask);
         }
         if ((dsklen & 0x8000) == 0) {
             diskDmaArmed = false;
@@ -942,8 +985,8 @@ final class Paula {
 
         AmigaFloppyDrive floppy = getSelectedFloppy();
 
-        boolean streamActive = floppy != null && floppy.isSelected()
-                && floppy.isSpinning() && floppy.hasDisk();
+        boolean streamActive =
+                floppy != null && floppy.isSelected() && floppy.isSpinning() && floppy.hasDisk();
 
         if (!streamActive) {
             if (diskStreamActive) {
@@ -980,8 +1023,8 @@ final class Paula {
             if (foundSync && (adkcon & 0x0400) != 0) {
                 if (DEBUG_DISK) {
                     System.out.printf(
-                        "[PAULA] DSKSYN IRQ -> Agnus (word=$%04X dsksync=$%04X dmaActive=%s)%n",
-                        diskShifter, dsksync, diskDmaActive);
+                            "[PAULA] DSKSYN IRQ -> Agnus (word=$%04X dsksync=$%04X dmaActive=%s)%n",
+                            diskShifter, dsksync, diskDmaActive);
                 }
                 agnus.requestInterrupt(INT_DSKSYN);
             }
@@ -1135,12 +1178,17 @@ final class Paula {
         diskDmaDelay = 0;
         if (DEBUG_DISK) {
             System.out.printf(
-                "[PAULA] >>> DMA START: drive=DF%d cyl=%d side=%d %s words=%d ptr=$%06X waitSync=%s dsksync=$%04X selected=%s spinning=%s%n",
-                lastDiskDmaDrive, lastDiskDmaCylinder, lastDiskDmaSide,
-                diskWriteMode ? "WRITE" : "READ", diskWordsLeft,
-                lastDiskDmaPointer, diskWaitForSync, dsksync,
-                selected != null && selected.isSelected(),
-                selected != null && selected.isSpinning());
+                    "[PAULA] >>> DMA START: drive=DF%d cyl=%d side=%d %s words=%d ptr=$%06X waitSync=%s dsksync=$%04X selected=%s spinning=%s%n",
+                    lastDiskDmaDrive,
+                    lastDiskDmaCylinder,
+                    lastDiskDmaSide,
+                    diskWriteMode ? "WRITE" : "READ",
+                    diskWordsLeft,
+                    lastDiskDmaPointer,
+                    diskWaitForSync,
+                    dsksync,
+                    selected != null && selected.isSelected(),
+                    selected != null && selected.isSpinning());
         }
         if (diskWordsLeft == 0) {
             finishDiskDma();
@@ -1149,9 +1197,10 @@ final class Paula {
 
     private void finishDiskDma() {
         boolean wasWrite = diskWriteMode;
-        AmigaFloppyDrive floppy = (lastDiskDmaDrive >= 0 && lastDiskDmaDrive < floppies.length)
-                ? floppies[lastDiskDmaDrive]
-                : getSelectedFloppy();
+        AmigaFloppyDrive floppy =
+                (lastDiskDmaDrive >= 0 && lastDiskDmaDrive < floppies.length)
+                        ? floppies[lastDiskDmaDrive]
+                        : getSelectedFloppy();
         if (floppy != null) {
             floppy.flushTrack();
         }
@@ -1161,8 +1210,8 @@ final class Paula {
         diskWriteMode = false;
         if (DEBUG_DISK) {
             System.out.printf(
-                "[PAULA] <<< DMA DONE: words transferred=%d remaining=%d -> INT_DSKBLK%n",
-                diskWordsTransferred, diskWordsLeft);
+                    "[PAULA] <<< DMA DONE: words transferred=%d remaining=%d -> INT_DSKBLK%n",
+                    diskWordsTransferred, diskWordsLeft);
         }
         diskDmaArmed = false;
         diskDmaActive = false;
@@ -1249,8 +1298,7 @@ final class Paula {
 
     private boolean hasReadableDiskStream() {
         AmigaFloppyDrive floppy = getSelectedFloppy();
-        return floppy != null && floppy.isSelected()
-                && floppy.isSpinning() && floppy.hasDisk();
+        return floppy != null && floppy.isSelected() && floppy.isSpinning() && floppy.hasDisk();
     }
 
     /* ================================================================
@@ -1258,9 +1306,7 @@ final class Paula {
      * ================================================================ */
     private int setClear(int current, int value) {
         int mask = value & 0x7FFF;
-        return (value & 0x8000) != 0
-                ? (current | mask)
-                : (current & ~mask);
+        return (value & 0x8000) != 0 ? (current | mask) : (current & ~mask);
     }
 
     private static int signedByte(int v) {

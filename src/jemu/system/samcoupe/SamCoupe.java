@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates SAM Coupe hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.samcoupe;
 
 import java.awt.Dimension;
@@ -12,15 +22,14 @@ import jemu.util.diss.Disassembler;
 import jemu.util.diss.DissZ80;
 
 /**
- * SAM Coupé (Miles Gordon Technology, 1989): Z80B at 6 MHz, ASIC video
- * (4 modes, 128-colour palette through 16 CLUT registers), 512 KB RAM in
- * 16K pages banked through LMPR/HMPR, 32 KB ROM.  Reference is Simon
- * Owen's SimCoupe (SAM.h/SAMIO.cpp/Memory.cpp/Frame.cpp/Keyboard.cpp);
- * ported constants and semantics live in {@link SamAsic} and below.
+ * SAM Coupé (Miles Gordon Technology, 1989): Z80B at 6 MHz, ASIC video (4 modes, 128-colour palette
+ * through 16 CLUT registers), 512 KB RAM in 16K pages banked through LMPR/HMPR, 32 KB ROM.
+ * Reference is Simon Owen's SimCoupe (SAM.h/SAMIO.cpp/Memory.cpp/Frame.cpp/Keyboard.cpp); ported
+ * constants and semantics live in {@link SamAsic} and below.
  *
- * v1 scope: boot to SAM BASIC, all four screen modes, keyboard, frame
- * interrupt and ASIC startup delay.  Not yet: SAA1099 sound (writes are
- * accepted and ignored), contention wait states, floppy/MIDI/etc.
+ * <p>v1 scope: boot to SAM BASIC, all four screen modes, keyboard, frame interrupt and ASIC startup
+ * delay. Not yet: SAA1099 sound (writes are accepted and ignored), contention wait states,
+ * floppy/MIDI/etc.
  */
 public class SamCoupe extends Computer {
 
@@ -30,6 +39,7 @@ public class SamCoupe extends Computer {
     private static final int CYCLES_PER_FRAME = CYCLES_PER_LINE * LINES_PER_FRAME;
     /** CPU cycles after power-on before the ASIC answers I/O (~49 ms). */
     private static final long ASIC_STARTUP_CYCLES = 291675;
+
     private static final int INT_ACTIVE_CYCLES = 128;
 
     private static final int PAGE_SIZE = 0x4000;
@@ -73,7 +83,7 @@ public class SamCoupe extends Computer {
      * "Loading error" (0x13).  Like SimCoupe's Rst8Hook/dosboot option we
      * catch that trap once when a disk is inserted and re-enter the ROM's
      * own boot executor BOOTEX (samrom.map), which then drives our FDC. */
-    private final Drive[] floppies = { new Drive(2), new Drive(2) };
+    private final Drive[] floppies = {new Drive(2), new Drive(2)};
     private final SamFdc fdcA = new SamFdc();
     private final SamFdc fdcB = new SamFdc();
     private boolean bootHookArmed;
@@ -141,17 +151,22 @@ public class SamCoupe extends Computer {
     @Override
     public void initialise() {
         byte[] rom = getRom(romPath + "samcoupe.rom");
-        System.out.println("SAM ROM: " + (rom == null ? "NOT FOUND" : rom.length + " bytes loaded"));
-        byte[] vox = hasRom(romPath + "sp0256-al2.bin")
-                ? getRom(romPath + "sp0256-al2.bin") : null;
+        System.out.println(
+                "SAM ROM: " + (rom == null ? "NOT FOUND" : rom.length + " bytes loaded"));
+        byte[] vox = hasRom(romPath + "sp0256-al2.bin") ? getRom(romPath + "sp0256-al2.bin") : null;
         if (vox != null) {
             speech.loadRom(0x1000, vox);
         }
-        System.out.println("VoiceBox: " + (vox == null ? "sp0256-al2.bin NOT FOUND" : "SP0256-AL2 loaded"));
+        System.out.println(
+                "VoiceBox: " + (vox == null ? "sp0256-al2.bin NOT FOUND" : "SP0256-AL2 loaded"));
         if (rom != null) {
             System.arraycopy(rom, 0, pages[ROM0], 0, Math.min(rom.length, PAGE_SIZE));
             if (rom.length > PAGE_SIZE) {
-                System.arraycopy(rom, PAGE_SIZE, pages[ROM1], 0,
+                System.arraycopy(
+                        rom,
+                        PAGE_SIZE,
+                        pages[ROM1],
+                        0,
                         Math.min(rom.length - PAGE_SIZE, PAGE_SIZE));
             }
         }
@@ -162,8 +177,7 @@ public class SamCoupe extends Computer {
         String dump = System.getProperty("samcoupe.audiodump");
         if (dump != null) {
             try {
-                audioDump = new java.io.BufferedOutputStream(
-                        new java.io.FileOutputStream(dump));
+                audioDump = new java.io.BufferedOutputStream(new java.io.FileOutputStream(dump));
             } catch (java.io.FileNotFoundException ex) {
                 System.err.println("audiodump: " + ex);
             }
@@ -213,13 +227,12 @@ public class SamCoupe extends Computer {
         /* BOOTEX expects the fresh-boot state of these sysvars */
         memory.writeByte(0x511e, 0);
         memory.writeByte(0x511f, 0);
-        z80.setPC(0xD8E5);                  /* BOOTEX */
+        z80.setPC(0xD8E5); /* BOOTEX */
     }
 
     /** ROM boot check: 4 bytes at sector+0x100 vs "BOOT" (bits 5/7 ignored). */
     private boolean diskHasBootBlock() {
-        jemu.core.device.storage.floppy.DiscImage disc =
-                floppies[0].getDisc(Drive.HEAD_0);
+        jemu.core.device.storage.floppy.DiscImage disc = floppies[0].getDisc(Drive.HEAD_0);
         if (disc == null) {
             return false;
         }
@@ -227,7 +240,7 @@ public class SamCoupe extends Computer {
         if (s == null || s.length < 0x104) {
             return false;
         }
-        int[] magic = { 0x42, 0x4f, 0x4f, 0xd4 };
+        int[] magic = {0x42, 0x4f, 0x4f, 0xd4};
         for (int i = 0; i < 4; i++) {
             if ((((s[0x100 + i] & 0xff) ^ magic[i]) & 0x5f) != 0) {
                 return false;
@@ -246,8 +259,10 @@ public class SamCoupe extends Computer {
         section[0] = (asic.lmpr & 0x20) == 0 ? ROM0 : (asic.lmpr & 0x1f);
         section[1] = (asic.lmpr + 1) & 0x1f;
         section[2] = (asic.hmpr & 0x80) != 0 ? (asic.hmpr & 0x1f) : (asic.hmpr & 0x1f);
-        section[3] = (asic.hmpr & 0x80) != 0 ? (asic.hmpr & 0x1f)
-                : (asic.lmpr & 0x40) != 0 ? ROM1 : (asic.hmpr + 1) & 0x1f;
+        section[3] =
+                (asic.hmpr & 0x80) != 0
+                        ? (asic.hmpr & 0x1f)
+                        : (asic.lmpr & 0x40) != 0 ? ROM1 : (asic.hmpr + 1) & 0x1f;
     }
 
     /** SAM internal RAM shares the ASIC bus (SimCoupe Memory::WaitStates). */
@@ -257,8 +272,10 @@ public class SamCoupe extends Computer {
         int waitTime = (frameCycles + 2) % CYCLES_PER_FRAME;
         int line = waitTime / CYCLES_PER_LINE;
         int x = (waitTime + 4) % CYCLES_PER_LINE;
-        boolean screen = line >= SamAsic.TOP_BORDER
-                && line < SamAsic.TOP_BORDER + SamAsic.SCREEN_LINES && x >= 128;
+        boolean screen =
+                line >= SamAsic.TOP_BORDER
+                        && line < SamAsic.TOP_BORDER + SamAsic.SCREEN_LINES
+                        && x >= 128;
         int mask = 3;
         if (asic.mode() == 1) {
             if (screen || (x & 64) == 0) mask = 7;
@@ -287,7 +304,7 @@ public class SamCoupe extends Computer {
         public int writeByte(int address, int value) {
             int s = section[(address >> 14) & 3];
             if (s >= ROM0) {
-                return value;                        /* ROM is write protected */
+                return value; /* ROM is write protected */
             }
             int visible = asic.visibleScreenPage();
             if (s == visible || s == ((visible + 1) & 31)) flushRaster();
@@ -297,10 +314,9 @@ public class SamCoupe extends Computer {
     }
 
     /**
-     * The SAM screen is a 32K block spanning the visible page and its
-     * successor (modes 3/4 need up to 24K of pixel data), exactly like
-     * SimCoupe's linear display_mem.  Callers that only inspect the first
-     * 16K still see the visible page.
+     * The SAM screen is a 32K block spanning the visible page and its successor (modes 3/4 need up
+     * to 24K of pixel data), exactly like SimCoupe's linear display_mem. Callers that only inspect
+     * the first 16K still see the visible page.
      */
     byte[] displayPage() {
         int p = asic.visibleScreenPage() & 0x1f;
@@ -356,17 +372,23 @@ public class SamCoupe extends Computer {
             /* ROM error convention: RST 8 followed by a DEFB error code;
              * the return address on the stack points at that byte. */
             int sp = z80.getSP();
-            int err = memory.readByte((memory.readByte(sp)
-                    | (memory.readByte(sp + 1) << 8)) & 0xffff);
+            int err =
+                    memory.readByte(
+                            (memory.readByte(sp) | (memory.readByte(sp + 1) << 8)) & 0xffff);
             if (System.getProperty("samcoupe.bootlog") != null) {
                 int sp0 = sp;
-                int caller = (memory.readByte(sp0)
-                        | (memory.readByte(sp0 + 1) << 8)) & 0xffff;
-                System.err.println("RST8 err=" + Integer.toHexString(err)
-                        + " caller=" + Integer.toHexString(caller)
-                        + " gt=" + String.format("%.4f",
-                            (double) z80.getCycles() / 6000000.0)
-                        + " armed=" + bootHookArmed + " active=" + dosBootActive);
+                int caller = (memory.readByte(sp0) | (memory.readByte(sp0 + 1) << 8)) & 0xffff;
+                System.err.println(
+                        "RST8 err="
+                                + Integer.toHexString(err)
+                                + " caller="
+                                + Integer.toHexString(caller)
+                                + " gt="
+                                + String.format("%.4f", (double) z80.getCycles() / 6000000.0)
+                                + " armed="
+                                + bootHookArmed
+                                + " active="
+                                + dosBootActive);
             }
             /* SimCoupe Rst8Hook: a boot drive is cleaned up on every RST 8,
              * whether or not the attempt worked.  The bundled DOS is fully
@@ -387,8 +409,7 @@ public class SamCoupe extends Computer {
                     byte[] sbt = getRom(romPath + "samdos2.sbt");
                     if (sbt != null) {
                         realDisc = floppies[0].getDisc(Drive.HEAD_0);
-                        floppies[0].setDisc(Drive.BOTH_HEADS,
-                                new SamFileDisk("samdos2.sbt", sbt));
+                        floppies[0].setDisc(Drive.BOTH_HEADS, new SamFileDisk("samdos2.sbt", sbt));
                         dosBootActive = true;
                         for (int i = 0; i < ROM0; i++) {
                             java.util.Arrays.fill(pages[i], (byte) 0);
@@ -418,8 +439,10 @@ public class SamCoupe extends Computer {
             int sp = speech.nextSample() >> 5;
             int left = saaOut[0] + speakerOn + sp;
             int right = saaOut[1] + speakerOn + sp;
-            if (left < 0) left = 0; else if (left > 255) left = 255;
-            if (right < 0) right = 0; else if (right > 255) right = 255;
+            if (left < 0) left = 0;
+            else if (left > 255) left = 255;
+            if (right < 0) right = 0;
+            else if (right > 255) right = 255;
             beeper.writeStereo(left, right);
             if (audioDump != null) {
                 try {
@@ -464,8 +487,10 @@ public class SamCoupe extends Computer {
         }
     }
 
-    /** Frame complete: publish the raster-line-drawn image and pace the CPU
-     *  (Enterprise vSync pattern). */
+    /**
+     * Frame complete: publish the raster-line-drawn image and pace the CPU (Enterprise vSync
+     * pattern).
+     */
     public void vSync() {
         fdcA.frameEnd();
         fdcB.frameEnd();
@@ -504,8 +529,13 @@ public class SamCoupe extends Computer {
         while (renderedCycles < end) {
             int line = renderedCycles / CYCLES_PER_LINE;
             int next = Math.min(end, (line + 1) * CYCLES_PER_LINE);
-            asic.renderSpan(pixels, pages, line, (renderedCycles % CYCLES_PER_LINE) * 2,
-                    (next - line * CYCLES_PER_LINE) * 2, (frameCount / 16 & 1) == 1);
+            asic.renderSpan(
+                    pixels,
+                    pages,
+                    line,
+                    (renderedCycles % CYCLES_PER_LINE) * 2,
+                    (next - line * CYCLES_PER_LINE) * 2,
+                    (frameCount / 16 & 1) == 1);
             renderedCycles = next;
         }
     }
@@ -529,7 +559,8 @@ public class SamCoupe extends Computer {
             SamFdc f = (low & 0xf8) == 0xe0 ? fdcA : fdcB;
             int v = f.in(low);
             if (Boolean.getBoolean("samcoupe.portlog")) {
-                System.out.printf("PORTLOG t=%.4f in %04X=%02X%n",
+                System.out.printf(
+                        "PORTLOG t=%.4f in %04X=%02X%n",
                         (double) z80.getCycles() / CLOCK_HZ, port & 0xffff, v);
             }
             return v;
@@ -538,43 +569,47 @@ public class SamCoupe extends Computer {
             return 0x00;
         }
         switch (low) {
-            case 0xfe: {                            /* keyboard / tape in */
-                int keys = 0x1f;
-                if (high == 0xff) {
-                    keys &= keyboard.rowValue(8);
-                    /* SAM mouse nibbles are wired-AND onto the F-key row */
-                    keys &= mouse.in(totalCycles);
-                } else {
-                    for (int row = 0; row < 8; row++) {
-                        if ((high & (1 << row)) == 0) {
-                            keys &= keyboard.rowValue(row);
+            case 0xfe:
+                {
+                    /* keyboard / tape in */
+                    int keys = 0x1f;
+                    if (high == 0xff) {
+                        keys &= keyboard.rowValue(8);
+                        /* SAM mouse nibbles are wired-AND onto the F-key row */
+                        keys &= mouse.in(totalCycles);
+                    } else {
+                        for (int row = 0; row < 8; row++) {
+                            if ((high & (1 << row)) == 0) {
+                                keys &= keyboard.rowValue(row);
+                            }
                         }
                     }
+                    return (keys & 0x1f) | 0x40 | (asic.border & 0x80);
                 }
-                return (keys & 0x1f) | 0x40 | (asic.border & 0x80);
-            }
-            case 0xf9: {                            /* status port */
-                /* bits 5-7: extra keys of the SELECTED rows (row 8 never
-                 * reaches F9); no row selected -> all inactive (0xff) */
-                int keys = 0xff;
-                if (high != 0xff) {
-                    for (int row = 0; row < 8; row++) {
-                        if ((high & (1 << row)) == 0) {
-                            keys &= keyboard.rowValue(row);
+            case 0xf9:
+                {
+                    /* status port */
+                    /* bits 5-7: extra keys of the SELECTED rows (row 8 never
+                     * reaches F9); no row selected -> all inactive (0xff) */
+                    int keys = 0xff;
+                    if (high != 0xff) {
+                        for (int row = 0; row < 8; row++) {
+                            if ((high & (1 << row)) == 0) {
+                                keys &= keyboard.rowValue(row);
+                            }
                         }
                     }
+                    /* Bit=1 means inactive; the bit is cleared while its
+                     * 128-cycle INT pulse is running (SimCoupe Events.cpp). */
+                    int status = 0x1f;
+                    if (framePulse) {
+                        status &= ~0x08;
+                    }
+                    if (linePulse) {
+                        status &= ~0x01;
+                    }
+                    return (keys & 0xe0) | status;
                 }
-                /* Bit=1 means inactive; the bit is cleared while its
-                 * 128-cycle INT pulse is running (SimCoupe Events.cpp). */
-                int status = 0x1f;
-                if (framePulse) {
-                    status &= ~0x08;
-                }
-                if (linePulse) {
-                    status &= ~0x01;
-                }
-                return (keys & 0xe0) | status;
-            }
             case 0xf8:
                 return asic.readPen(port, frameCycles, pages, (frameCount / 16 & 1) == 1);
             case 0xfa:
@@ -591,8 +626,10 @@ public class SamCoupe extends Computer {
     @Override
     public void writePort(int port, int value) {
         int low = port & 0xff;
-        if (Boolean.getBoolean("samcoupe.portlog") && (low >= 0xe0 || Boolean.getBoolean("samcoupe.portlogAll"))) {
-            System.out.printf("PORTLOG t=%.4f out %04X=%02X%n",
+        if (Boolean.getBoolean("samcoupe.portlog")
+                && (low >= 0xe0 || Boolean.getBoolean("samcoupe.portlogAll"))) {
+            System.out.printf(
+                    "PORTLOG t=%.4f out %04X=%02X%n",
                     (double) z80.getCycles() / CLOCK_HZ, port & 0xffff, value & 0xff);
         }
         /* Blue Alpha VoiceBox: byte = allophone address (SP0256 ALD). */
@@ -603,7 +640,8 @@ public class SamCoupe extends Computer {
         if ((low & 0xf8) == 0xe0 || (low & 0xf8) == 0xf0) {
             SamFdc f = (low & 0xf8) == 0xe0 ? fdcA : fdcB;
             if (Boolean.getBoolean("samcoupe.portlog")) {
-                System.out.printf("PORTLOG t=%.4f out %04X=%02X%n",
+                System.out.printf(
+                        "PORTLOG t=%.4f out %04X=%02X%n",
                         (double) z80.getCycles() / CLOCK_HZ, port & 0xffff, value & 0xff);
             }
             f.out(low, value);
@@ -635,10 +673,10 @@ public class SamCoupe extends Computer {
                 }
                 asic.border = value;
                 break;
-            case 0xf8:                              /* CLUT write (LPEN is read-only) */
+            case 0xf8: /* CLUT write (LPEN is read-only) */
                 asic.clut[(port >> 8) & 15] = value & 0x7f;
                 break;
-            case 0xf9:                              /* LINE: raster-interrupt line */
+            case 0xf9: /* LINE: raster-interrupt line */
                 lineReg = value;
                 break;
             case 0xfa:
@@ -667,12 +705,13 @@ public class SamCoupe extends Computer {
                     asic.vmpr = value & 0x7f;
                 }
                 break;
-            case 0xff:                              /* SAA1099 data (v1: stub) */
+            case 0xff: /* SAA1099 data (v1: stub) */
                 break;
             default:
                 break;
         }
-        if (port == 0x1ff) {                        /* SAA1099 address (stub) */
+        if (port == 0x1ff) {
+            /* SAA1099 address (stub) */
         }
     }
 
@@ -700,8 +739,11 @@ public class SamCoupe extends Computer {
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String lower = name.toLowerCase(java.util.Locale.ROOT);
-        if (lower.endsWith(".mgt") || lower.endsWith(".sdf") || lower.endsWith(".dsk")
-                || lower.endsWith(".zip") || lower.endsWith(".gz")) {
+        if (lower.endsWith(".mgt")
+                || lower.endsWith(".sdf")
+                || lower.endsWith(".dsk")
+                || lower.endsWith(".zip")
+                || lower.endsWith(".gz")) {
             byte[] data = getFile(name);
             if (data == null || data.length == 0) {
                 throw new java.io.IOException("Cannot read SAM disk image: " + name);
@@ -710,39 +752,46 @@ public class SamCoupe extends Computer {
              * the content instead of trusting the name; a zip without any
              * disk inside falls through to the generic loader */
             data = unpackDiskImage(data);
-            if (lower.endsWith(".zip") && !SamEdskImage.isEdsk(data)
-                    && !isRawSamImage(data)) {
+            if (lower.endsWith(".zip") && !SamEdskImage.isEdsk(data) && !isRawSamImage(data)) {
                 super.loadFileImpl(type, name);
                 return;
             }
-            jemu.core.device.storage.floppy.DiscImage disc = SamEdskImage.isEdsk(data)
-                    ? new SamEdskImage(name, data)
-                    : new SamDiskImage(name, data);
+            jemu.core.device.storage.floppy.DiscImage disc =
+                    SamEdskImage.isEdsk(data)
+                            ? new SamEdskImage(name, data)
+                            : new SamDiskImage(name, data);
             floppies[0].setDisc(Drive.BOTH_HEADS, disc);
             bootHookArmed = true;
-            System.out.println("SAM disk inserted: " + name + " (" + data.length
-                    + " bytes, " + disc.getClass().getSimpleName() + ")");
+            System.out.println(
+                    "SAM disk inserted: "
+                            + name
+                            + " ("
+                            + data.length
+                            + " bytes, "
+                            + disc.getClass().getSimpleName()
+                            + ")");
             return;
         }
         super.loadFileImpl(type, name);
     }
 
     private static boolean isRawSamImage(byte[] d) {
-        return d.length > 0 && d.length % (80 * 2 * 512) == 0
-                && d.length / (80 * 2 * 512) <= 16;
+        return d.length > 0 && d.length % (80 * 2 * 512) == 0 && d.length / (80 * 2 * 512) <= 16;
     }
 
     /** Archives are identified by magic bytes, including disguised .dsk files. */
     static byte[] unpackDiskImage(byte[] data) throws java.io.IOException {
         for (int depth = 0; depth < 4; depth++) {
-            if (data.length >= 4 && data[0] == 'P' && data[1] == 'K'
-                    && data[2] == 3 && data[3] == 4) {
+            if (data.length >= 4
+                    && data[0] == 'P'
+                    && data[1] == 'K'
+                    && data[2] == 3
+                    && data[3] == 4) {
                 data = unzipDiskEntry(data);
                 if (data == null) throw new java.io.IOException("No readable disk in ZIP archive");
-            } else if (data.length >= 2 && (data[0] & 255) == 0x1f
-                    && (data[1] & 255) == 0x8b) {
-                try (java.io.InputStream in = new java.util.zip.GZIPInputStream(
-                        new java.io.ByteArrayInputStream(data))) {
+            } else if (data.length >= 2 && (data[0] & 255) == 0x1f && (data[1] & 255) == 0x8b) {
+                try (java.io.InputStream in =
+                        new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(data))) {
                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
                     byte[] buffer = new byte[8192];
                     int count;
@@ -774,8 +823,11 @@ public class SamCoupe extends Computer {
                 }
                 byte[] content = bos.toByteArray();
                 String el = e.getName().toLowerCase(java.util.Locale.ROOT);
-                if (el.endsWith(".dsk") || el.endsWith(".mgt") || el.endsWith(".sdf")
-                        || el.endsWith(".sbt") || SamEdskImage.isEdsk(content)) {
+                if (el.endsWith(".dsk")
+                        || el.endsWith(".mgt")
+                        || el.endsWith(".sdf")
+                        || el.endsWith(".sbt")
+                        || SamEdskImage.isEdsk(content)) {
                     return content;
                 }
                 if (first == null) {
@@ -799,8 +851,7 @@ public class SamCoupe extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public int getBorderColor() {

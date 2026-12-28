@@ -1,12 +1,25 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the ANTIC hardware component for Atari XL/XE.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.axl;
 
 import javax.swing.*;
 import jemu.core.device.Device;
 
 public class ANTIC extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int IO_DMACTL = 0xD400;
     public static final int IO_CHACTL = 0xD401;
@@ -24,15 +37,15 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
     public static final int IO_NMIRES_NMIST = 0xD40F;
 
     // DLI wird bei Cycle 14 der Scanline getriggert
-    protected   int DLI_CYCLE_OFFSET = 72;
+    protected int DLI_CYCLE_OFFSET = 72;
 
     // Display List Instruction Konstanten
-    protected static final int DL_JMP = 0x01;      // Jump
-    protected static final int DL_JVB = 0x41;      // Jump and wait for Vertical Blank
-    protected static final int DL_DLI = 0x80;      // DLI bit
-    protected static final int DL_LMS = 0x40;      // Load Memory Scan bit
-    protected static final int DL_VSCROL = 0x20;   // Vertical Scroll bit
-    protected static final int DL_HSCROL = 0x10;   // Horizontal Scroll bit
+    protected static final int DL_JMP = 0x01; // Jump
+    protected static final int DL_JVB = 0x41; // Jump and wait for Vertical Blank
+    protected static final int DL_DLI = 0x80; // DLI bit
+    protected static final int DL_LMS = 0x40; // Load Memory Scan bit
+    protected static final int DL_VSCROL = 0x20; // Vertical Scroll bit
+    protected static final int DL_HSCROL = 0x10; // Horizontal Scroll bit
     protected static final int DL_MODE_MASK = 0x0F;
     protected static final int DL_BLANK_MASK = 0x70;
 
@@ -42,7 +55,8 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
 
     protected static final int[][] MODE_INFO = {
         {0, 0}, {0, 0}, {8, 8}, {10, 8}, {8, 8}, {16, 8}, {8, 16}, {16, 16},
-        {8, 32}, {4, 32}, {4, 16}, {2, 16}, {1, 16}, {2, 8}, {1, 8}, {1, 8},};
+        {8, 32}, {4, 32}, {4, 16}, {2, 16}, {1, 16}, {2, 8}, {1, 8}, {1, 8},
+    };
 
     protected Atari800XL atari;
     protected int displayListAddress;
@@ -54,18 +68,18 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
     protected int lastBytesPerLine;
     protected int rendermode;
 
-//        JSlider slid = new JSlider();
+    //        JSlider slid = new JSlider();
     public ANTIC(Atari800XL atari) {
         super("ANTIC");
         this.atari = atari;
-//        JFrame fram = new JFrame();
-//        slid.setMinimum(-200);
-//        slid.setMaximum(200);
-//        slid.setValue(0);
-//        slid.setPreferredSize(new java.awt.Dimension(320,32));
-//        fram.add(slid);
-//        fram.setAlwaysOnTop(true);
-//        fram.setVisible(true);
+        //        JFrame fram = new JFrame();
+        //        slid.setMinimum(-200);
+        //        slid.setMaximum(200);
+        //        slid.setValue(0);
+        //        slid.setPreferredSize(new java.awt.Dimension(320,32));
+        //        fram.add(slid);
+        //        fram.setAlwaysOnTop(true);
+        //        fram.setVisible(true);
     }
 
     public int getCurrentDLCommand() {
@@ -102,10 +116,10 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
      * @param scanlineStartCycle CPU-Cycle am Beginn dieser Scanline
      */
     public void fetchDisplayList(int scanLine, long scanlineStartCycle) {
-//        if (DLI_CYCLE_OFFSET != (slid.getValue())){
-//            System.out.println("DLI:"+slid.getValue());
-//        DLI_CYCLE_OFFSET = slid.getValue();
-//        }
+        //        if (DLI_CYCLE_OFFSET != (slid.getValue())){
+        //            System.out.println("DLI:"+slid.getValue());
+        //        DLI_CYCLE_OFFSET = slid.getValue();
+        //        }
         AtariMemory mem = atari.getAtariMemory();
         byte[] ram = mem.getRam();
 
@@ -157,7 +171,7 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
             }
 
             // JVB (Jump and wait for Vertical Blank)
-            if ((cmd & DL_LMS) != 0) {  // Bit 6 = JVB
+            if ((cmd & DL_LMS) != 0) { // Bit 6 = JVB
                 nextDLLine = 8;
                 return;
             }
@@ -200,7 +214,7 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
 
         // DLI Timing setzen
         if (dli) {
-            int cmdMasked = cmd & 0x4F;  // Maske für JMP/JVB Erkennung
+            int cmdMasked = cmd & 0x4F; // Maske für JMP/JVB Erkennung
 
             if (cmdMasked == 0x41) {
                 // JVB: DLI wird SOFORT in dieser Scanline getriggert
@@ -214,9 +228,10 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
                     scanlinesToDli = 0;
                 }
 
-                dliCycle = scanlineStartCycle
-                        + (long) scanlinesToDli * Atari800XL.CYCLES_PER_LINE
-                        + DLI_CYCLE_OFFSET;
+                dliCycle =
+                        scanlineStartCycle
+                                + (long) scanlinesToDli * Atari800XL.CYCLES_PER_LINE
+                                + DLI_CYCLE_OFFSET;
             }
         }
     }
@@ -351,7 +366,8 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
                 dispAddr = renderModeF(mem, gtia, destIndex, bytesPerLine, lineDelta, dispAddr);
                 break;
             default:
-                gtia.fillLine(scanLine, destIndex - base, bytesPerLine * ppb, bkgColor, GTIA.PRIO_BKG);
+                gtia.fillLine(
+                        scanLine, destIndex - base, bytesPerLine * ppb, bkgColor, GTIA.PRIO_BKG);
                 break;
         }
 
@@ -364,12 +380,14 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
             gtia.fillLine(scanLine, 0, leftBorder, bkgColor, GTIA.PRIO_BKG);
         }
         if (rightBorder > 0) {
-            gtia.fillLine(scanLine, visiblePixels + leftBorder, rightBorder, bkgColor, GTIA.PRIO_BKG);
+            gtia.fillLine(
+                    scanLine, visiblePixels + leftBorder, rightBorder, bkgColor, GTIA.PRIO_BKG);
         }
     }
 
     // === Render-Methoden (unverändert) ===
-    protected int renderMode2(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
+    protected int renderMode2(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
         byte[] ram = mem.getRam();
         int vso = 8 - ld - vertScrollOffset;
         int chactl = ram[IO_CHACTL] & 0x03;
@@ -401,7 +419,8 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
                 int p0 = inv ? GTIA.PRIO_PF1 : GTIA.PRIO_BKG;
                 int p1 = inv ? GTIA.PRIO_BKG : GTIA.PRIO_PF1;
                 for (int b = 0; b < 8; b++) {
-                    gtia.putPixel(dstIdx++, (glyph & 0x80) != 0 ? c1 : c0, (glyph & 0x80) != 0 ? p1 : p0);
+                    gtia.putPixel(
+                            dstIdx++, (glyph & 0x80) != 0 ? c1 : c0, (glyph & 0x80) != 0 ? p1 : p0);
                     glyph = (glyph << 1) & 0xFF;
                 }
             } else if (priorMode == 1) {
@@ -449,7 +468,8 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMode3(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
+    protected int renderMode3(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
         byte[] ram = mem.getRam();
         int chactl = ram[IO_CHACTL] & 0x03;
         int colPf1 = ram[GTIA.IO_COLPF1] & 0xFE;
@@ -499,15 +519,24 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMode4(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
+    protected int renderMode4(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
         byte[] ram = mem.getRam();
         int vso = 8 - ld - vertScrollOffset;
         int chBase = ((ram[IO_CHBASE] & 0xFF) << 8) & 0xFC00;
 
-        int[] ctA = {ram[GTIA.IO_COLBK] & 0xFE, ram[GTIA.IO_COLPF0] & 0xFE,
-            ram[GTIA.IO_COLPF1] & 0xFE, ram[GTIA.IO_COLPF2] & 0xFE};
-        int[] ctB = {ram[GTIA.IO_COLBK] & 0xFE, ram[GTIA.IO_COLPF0] & 0xFE,
-            ram[GTIA.IO_COLPF1] & 0xFE, ram[GTIA.IO_COLPF3] & 0xFE};
+        int[] ctA = {
+            ram[GTIA.IO_COLBK] & 0xFE,
+            ram[GTIA.IO_COLPF0] & 0xFE,
+            ram[GTIA.IO_COLPF1] & 0xFE,
+            ram[GTIA.IO_COLPF2] & 0xFE
+        };
+        int[] ctB = {
+            ram[GTIA.IO_COLBK] & 0xFE,
+            ram[GTIA.IO_COLPF0] & 0xFE,
+            ram[GTIA.IO_COLPF1] & 0xFE,
+            ram[GTIA.IO_COLPF3] & 0xFE
+        };
         int[] pA = {GTIA.PRIO_BKG, GTIA.PRIO_PF0, GTIA.PRIO_PF1, GTIA.PRIO_PF2};
         int[] pB = {GTIA.PRIO_BKG, GTIA.PRIO_PF0, GTIA.PRIO_PF1, GTIA.PRIO_PF3};
 
@@ -529,15 +558,24 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMode5(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
+    protected int renderMode5(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
         byte[] ram = mem.getRam();
         int vso = ((16 - ld - vertScrollOffset) >> 1) & 0xFF;
         int chBase = ((ram[IO_CHBASE] & 0xFF) << 8) & 0xFC00;
 
-        int[] ctA = {ram[GTIA.IO_COLBK] & 0xFE, ram[GTIA.IO_COLPF0] & 0xFE,
-            ram[GTIA.IO_COLPF1] & 0xFE, ram[GTIA.IO_COLPF2] & 0xFE};
-        int[] ctB = {ram[GTIA.IO_COLBK] & 0xFE, ram[GTIA.IO_COLPF0] & 0xFE,
-            ram[GTIA.IO_COLPF1] & 0xFE, ram[GTIA.IO_COLPF3] & 0xFE};
+        int[] ctA = {
+            ram[GTIA.IO_COLBK] & 0xFE,
+            ram[GTIA.IO_COLPF0] & 0xFE,
+            ram[GTIA.IO_COLPF1] & 0xFE,
+            ram[GTIA.IO_COLPF2] & 0xFE
+        };
+        int[] ctB = {
+            ram[GTIA.IO_COLBK] & 0xFE,
+            ram[GTIA.IO_COLPF0] & 0xFE,
+            ram[GTIA.IO_COLPF1] & 0xFE,
+            ram[GTIA.IO_COLPF3] & 0xFE
+        };
         int[] pA = {GTIA.PRIO_BKG, GTIA.PRIO_PF0, GTIA.PRIO_PF1, GTIA.PRIO_PF2};
         int[] pB = {GTIA.PRIO_BKG, GTIA.PRIO_PF0, GTIA.PRIO_PF1, GTIA.PRIO_PF3};
 
@@ -559,11 +597,16 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMode6(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
+    protected int renderMode6(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
         byte[] ram = mem.getRam();
         int vso = 8 - ld - vertScrollOffset;
-        int[] colorTable = {ram[GTIA.IO_COLPF0] & 0xFE, ram[GTIA.IO_COLPF1] & 0xFE,
-            ram[GTIA.IO_COLPF2] & 0xFE, ram[GTIA.IO_COLPF3] & 0xFE};
+        int[] colorTable = {
+            ram[GTIA.IO_COLPF0] & 0xFE,
+            ram[GTIA.IO_COLPF1] & 0xFE,
+            ram[GTIA.IO_COLPF2] & 0xFE,
+            ram[GTIA.IO_COLPF3] & 0xFE
+        };
         int[] prioTable = {GTIA.PRIO_PF0, GTIA.PRIO_PF1, GTIA.PRIO_PF2, GTIA.PRIO_PF3};
         int bkgC = ram[GTIA.IO_COLBK] & 0xFE;
         int chBase = ((ram[IO_CHBASE] & 0xFF) << 8) & 0xFE00;
@@ -590,11 +633,16 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMode7(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
+    protected int renderMode7(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
         byte[] ram = mem.getRam();
         int vso = ((16 - ld - vertScrollOffset) >> 1) & 0xFF;
-        int[] colorTable = {ram[GTIA.IO_COLPF0] & 0xFE, ram[GTIA.IO_COLPF1] & 0xFE,
-            ram[GTIA.IO_COLPF2] & 0xFE, ram[GTIA.IO_COLPF3] & 0xFE};
+        int[] colorTable = {
+            ram[GTIA.IO_COLPF0] & 0xFE,
+            ram[GTIA.IO_COLPF1] & 0xFE,
+            ram[GTIA.IO_COLPF2] & 0xFE,
+            ram[GTIA.IO_COLPF3] & 0xFE
+        };
         int[] prioTable = {GTIA.PRIO_PF0, GTIA.PRIO_PF1, GTIA.PRIO_PF2, GTIA.PRIO_PF3};
         int bkgC = ram[GTIA.IO_COLBK] & 0xFE;
         int chBase = ((ram[IO_CHBASE] & 0xFF) << 8) & 0xFE00;
@@ -621,10 +669,15 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMapMode4Color(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int dispAddr, int pixelWidth) {
+    protected int renderMapMode4Color(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int dispAddr, int pixelWidth) {
         byte[] ram = mem.getRam();
-        int[] ct = {ram[GTIA.IO_COLBK] & 0xFE, ram[GTIA.IO_COLPF0] & 0xFE,
-            ram[GTIA.IO_COLPF1] & 0xFE, ram[GTIA.IO_COLPF2] & 0xFE};
+        int[] ct = {
+            ram[GTIA.IO_COLBK] & 0xFE,
+            ram[GTIA.IO_COLPF0] & 0xFE,
+            ram[GTIA.IO_COLPF1] & 0xFE,
+            ram[GTIA.IO_COLPF2] & 0xFE
+        };
         int[] pt = {GTIA.PRIO_BKG, GTIA.PRIO_PF0, GTIA.PRIO_PF1, GTIA.PRIO_PF2};
 
         for (int i = 0; i < bpl; i++) {
@@ -640,7 +693,8 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMapMode2Color(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int dispAddr) {
+    protected int renderMapMode2Color(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int dispAddr) {
         byte[] ram = mem.getRam();
         int pf0 = ram[GTIA.IO_COLPF0] & 0xFE;
         int bkg = ram[GTIA.IO_COLBK] & 0xFE;
@@ -659,8 +713,8 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderMapMode2ColorWide(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int dispAddr,
-            int pixelWidth) {
+    protected int renderMapMode2ColorWide(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int dispAddr, int pixelWidth) {
         byte[] ram = mem.getRam();
         int pf0 = ram[GTIA.IO_COLPF0] & 0xFE;
         int bkg = ram[GTIA.IO_COLBK] & 0xFE;
@@ -680,7 +734,8 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
         return dispAddr;
     }
 
-    protected int renderModeF(AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
+    protected int renderModeF(
+            AtariMemory mem, GTIA gtia, int dstIdx, int bpl, int ld, int dispAddr) {
         byte[] ram = mem.getRam();
         int priorMode = (ram[GTIA.IO_PRIOR] >> 6) & 3;
         int colPf1 = ram[GTIA.IO_COLPF1] & 0xFE;
@@ -695,7 +750,9 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
                     int data = mem.readByte(dispAddr);
                     dispAddr = fixedAdd(dispAddr, 0x0FFF, 1);
                     for (int x = 0; x < 8; x++) {
-                        gtia.putPixel(dstIdx++, (data & 0x80) != 0 ? c1 : c0,
+                        gtia.putPixel(
+                                dstIdx++,
+                                (data & 0x80) != 0 ? c1 : c0,
                                 (data & 0x80) != 0 ? GTIA.PRIO_PF1 : GTIA.PRIO_BKG);
                         data = (data << 1) & 0xFF;
                     }
@@ -826,7 +883,12 @@ public class ANTIC extends Device implements jemu.core.device.RegisterBusActivit
                 atari.triggerWSYNC();
                 break;
             case 0x0E:
-                ram[IO_NMIEN] = (byte) (value & (Atari800XL.NMI_DLI | Atari800XL.NMI_VBI | Atari800XL.NMI_RESET));
+                ram[IO_NMIEN] =
+                        (byte)
+                                (value
+                                        & (Atari800XL.NMI_DLI
+                                                | Atari800XL.NMI_VBI
+                                                | Atari800XL.NMI_RESET));
                 break;
             case 0x0F:
                 ram[IO_NMIRES_NMIST] = 0x00;

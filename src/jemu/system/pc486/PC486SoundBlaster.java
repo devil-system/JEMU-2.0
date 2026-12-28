@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Sound Blaster 16 emulation for the PC/486 system.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.util.Arrays;
@@ -9,31 +19,26 @@ import jemu.core.device.sound.SoundUtil;
 /**
  * Sound Blaster 16 emulation for the PC/486 system.
  *
- * Implemented areas:
- * - DSP command handling (version 4.05)
- * - 8-bit and 16-bit DMA playback (single-cycle and auto-init)
- * - Creative ADPCM decoding (2-bit, 2.6-bit, 4-bit)
- * - Direct DAC output (command 0x10)
- * - Mixer register emulation with volume scaling
- * - DSP IRQ handling (8-bit and 16-bit latches)
- * - MPU-401 UART MIDI forwarding through Java Sound
- * - OPL2 FM synthesis with OPL timer/status emulation
- * - Audio recording stub (input DMA commands accepted)
- * - Final audio mix with the PIT speaker output
- * - Bass/Treble tone control approximation
- * - Stereo mixer with independent left/right volume
+ * <p>Implemented areas: - DSP command handling (version 4.05) - 8-bit and 16-bit DMA playback
+ * (single-cycle and auto-init) - Creative ADPCM decoding (2-bit, 2.6-bit, 4-bit) - Direct DAC
+ * output (command 0x10) - Mixer register emulation with volume scaling - DSP IRQ handling (8-bit
+ * and 16-bit latches) - MPU-401 UART MIDI forwarding through Java Sound - OPL2 FM synthesis with
+ * OPL timer/status emulation - Audio recording stub (input DMA commands accepted) - Final audio mix
+ * with the PIT speaker output - Bass/Treble tone control approximation - Stereo mixer with
+ * independent left/right volume
  */
 final class PC486SoundBlaster extends SoundDevice {
 
     /**
-     * Host audio/MIDI is optional for headless boot diagnostics.  The virtual
-     * SB16 continues to answer I/O even when this is false; only Java Sound is
-     * skipped, which also avoids opening a native audio device during probes.
+     * Host audio/MIDI is optional for headless boot diagnostics. The virtual SB16 continues to
+     * answer I/O even when this is false; only Java Sound is skipped, which also avoids opening a
+     * native audio device during probes.
      */
-    private static final boolean HOST_AUDIO_ENABLED = Boolean.parseBoolean(
-            System.getProperty("jemu.pc486.hostAudio", "true"));
-    private static final boolean HOST_MIDI_ENABLED = Boolean.parseBoolean(
-            System.getProperty("jemu.pc486.hostMidi", "true"));
+    private static final boolean HOST_AUDIO_ENABLED =
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.hostAudio", "true"));
+
+    private static final boolean HOST_MIDI_ENABLED =
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.hostMidi", "true"));
 
     // ========================================================================
     // Trace flags (activated via system properties)
@@ -85,8 +90,8 @@ final class PC486SoundBlaster extends SoundDevice {
     // ========================================================================
 
     /**
-     * Fixed-point carry bit used by the audio output scheduler.
-     * audioCount accumulates player clock steps until this bit is set.
+     * Fixed-point carry bit used by the audio output scheduler. audioCount accumulates player clock
+     * steps until this bit is set.
      */
     private static final int AUDIO_TEST = 0x40000000;
 
@@ -158,27 +163,36 @@ final class PC486SoundBlaster extends SoundDevice {
     private final int[][] audioOplRegisters = new int[2][256];
     private transient PC486AudioWorker audioWorker;
 
-    void synchronizeAudio() { if (audioWorker != null) audioWorker.drain(); }
-    void setAsyncSynthesisEnabled(boolean enabled) {
-        if (audioWorker != null) { audioWorker.close(); audioWorker = null; }
-        if (enabled && player != null) audioWorker = new PC486AudioWorker(this);
-    }
-    private void syncAudioRegisters() {
-        System.arraycopy(mixer,0,audioMixer,0,256);
-        for(int bank=0;bank<2;bank++)System.arraycopy(oplRegisters[bank],0,audioOplRegisters[bank],0,256);
-    }
-    private void queueAudioEvent(int type,int a,int b,int c) {
-        if(audioWorker!=null)audioWorker.append(type,a,b,c);
-        else renderAudioEvent(type,a,b,c);
-    }
-    void renderAudioEvent(int type,int a,int b,int c) {
-        if(type==PC486AudioWorker.OPL) {
-            audioOplRegisters[a][b]=c;
-            if(a==0)handleOplSynthRegisterWrite(b,c);
-        } else if(type==PC486AudioWorker.MIXER)audioMixer[a]=b;
-        else renderOutputSample(a,b,c);
+    void synchronizeAudio() {
+        if (audioWorker != null) audioWorker.drain();
     }
 
+    void setAsyncSynthesisEnabled(boolean enabled) {
+        if (audioWorker != null) {
+            audioWorker.close();
+            audioWorker = null;
+        }
+        if (enabled && player != null) audioWorker = new PC486AudioWorker(this);
+    }
+
+    private void syncAudioRegisters() {
+        System.arraycopy(mixer, 0, audioMixer, 0, 256);
+        for (int bank = 0; bank < 2; bank++)
+            System.arraycopy(oplRegisters[bank], 0, audioOplRegisters[bank], 0, 256);
+    }
+
+    private void queueAudioEvent(int type, int a, int b, int c) {
+        if (audioWorker != null) audioWorker.append(type, a, b, c);
+        else renderAudioEvent(type, a, b, c);
+    }
+
+    void renderAudioEvent(int type, int a, int b, int c) {
+        if (type == PC486AudioWorker.OPL) {
+            audioOplRegisters[a][b] = c;
+            if (a == 0) handleOplSynthRegisterWrite(b, c);
+        } else if (type == PC486AudioWorker.MIXER) audioMixer[a] = b;
+        else renderOutputSample(a, b, c);
+    }
 
     /** Currently selected mixer register index. */
     private int mixerIndex;
@@ -226,6 +240,7 @@ final class PC486SoundBlaster extends SoundDevice {
 
     /** SB16 ASP/CSP internal RAM and mode state. */
     private final int[] aspRam = new int[2048];
+
     private final int[] dsp8051Ram = new int[256];
     private int aspMode;
     private int aspRamIndex;
@@ -319,8 +334,8 @@ final class PC486SoundBlaster extends SoundDevice {
     // ========================================================================
 
     /**
-     * Stereo samples are consumed one channel at a time.
-     * This flag tracks whether the next sample belongs to the left channel.
+     * Stereo samples are consumed one channel at a time. This flag tracks whether the next sample
+     * belongs to the left channel.
      */
     private boolean nextStereoLeft = true;
 
@@ -377,10 +392,10 @@ final class PC486SoundBlaster extends SoundDevice {
 
     /** E2 identification table. */
     private static final int[][] SBE2DAT = {
-        {  0x01, -0x02, -0x04,  0x08, -0x10,  0x20,  0x40, -0x80, -106 },
-        { -0x01,  0x02, -0x04,  0x08,  0x10, -0x20,  0x40, -0x80,  165 },
-        { -0x01,  0x02,  0x04, -0x08,  0x10, -0x20, -0x40,  0x80, -151 },
-        {  0x01, -0x02,  0x04, -0x08, -0x10,  0x20, -0x40,  0x80,  90  }
+        {0x01, -0x02, -0x04, 0x08, -0x10, 0x20, 0x40, -0x80, -106},
+        {-0x01, 0x02, -0x04, 0x08, 0x10, -0x20, 0x40, -0x80, 165},
+        {-0x01, 0x02, 0x04, -0x08, 0x10, -0x20, -0x40, 0x80, -151},
+        {0x01, -0x02, 0x04, -0x08, -0x10, 0x20, -0x40, 0x80, 90}
     };
 
     /** E2 identification value. */
@@ -436,14 +451,10 @@ final class PC486SoundBlaster extends SoundDevice {
     private static final int OPL_ENV_RELEASE = 4;
 
     /** Maps channel number to the corresponding modulator slot index. */
-    private static final int[] OPL_CHANNEL_MODULATOR = {
-        0, 1, 2, 6, 7, 8, 12, 13, 14
-    };
+    private static final int[] OPL_CHANNEL_MODULATOR = {0, 1, 2, 6, 7, 8, 12, 13, 14};
 
     /** Maps channel number to the corresponding carrier slot index. */
-    private static final int[] OPL_CHANNEL_CARRIER = {
-        3, 4, 5, 9, 10, 11, 15, 16, 17
-    };
+    private static final int[] OPL_CHANNEL_CARRIER = {3, 4, 5, 9, 10, 11, 15, 16, 17};
 
     /** Reverse mapping from operator slot index to channel number. */
     private static final int[] OPL_SLOT_TO_CHANNEL = {
@@ -476,9 +487,7 @@ final class PC486SoundBlaster extends SoundDevice {
     };
 
     /** Feedback strength table: larger values mean weaker feedback. */
-    private static final int[] OPL_FEEDBACK_SHIFT = {
-        31, 8, 7, 6, 5, 4, 3, 2
-    };
+    private static final int[] OPL_FEEDBACK_SHIFT = {31, 8, 7, 6, 5, 4, 3, 2};
 
     /** Fast sine lookup table. */
     private static final int[] OPL_SINE_TABLE = createOplSineTable();
@@ -711,18 +720,20 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Creates the virtual device and optionally opens the host audio/MIDI
-     * backends.  PC486 still keeps a dormant SB object for the memory/I/O
-     * dispatcher when the card is disabled; that object must not open native
-     * JavaSound resources.
+     * Creates the virtual device and optionally opens the host audio/MIDI backends. PC486 still
+     * keeps a dormant SB object for the memory/I/O dispatcher when the card is disabled; that
+     * object must not open native JavaSound resources.
      */
-    PC486SoundBlaster(PC486PIC pic, PC486DMA dma, PC486PIT pit,
-            boolean hostAudioRequested) {
+    PC486SoundBlaster(PC486PIC pic, PC486DMA dma, PC486PIT pit, boolean hostAudioRequested) {
         this(pic, dma, pit, hostAudioRequested, false);
     }
 
-    PC486SoundBlaster(PC486PIC pic, PC486DMA dma, PC486PIT pit,
-            boolean hostAudioRequested, boolean threadedAudio) {
+    PC486SoundBlaster(
+            PC486PIC pic,
+            PC486DMA dma,
+            PC486PIT pit,
+            boolean hostAudioRequested,
+            boolean threadedAudio) {
         super("Sound Blaster 16");
         this.pic = pic;
         this.dma = dma;
@@ -734,8 +745,10 @@ final class PC486SoundBlaster extends SoundDevice {
                 // 256 stereo frames (~5.8 ms at 44.1 kHz) greatly reduce native
                 // SourceDataLine calls versus the legacy 44-frame/1-ms buffer,
                 // while remaining well below perceptible interactive latency.
-                player = threadedAudio ? new jemu.core.device.sound.ThreadedJavaSound(256)
-                        : SoundUtil.getSoundPlayer(256, true);
+                player =
+                        threadedAudio
+                                ? new jemu.core.device.sound.ThreadedJavaSound(256)
+                                : SoundUtil.getSoundPlayer(256, true);
                 player.setFormat(SoundUtil.UPCM8);
             }
             // General MIDI is part of the normal interactive PC configuration.
@@ -746,8 +759,8 @@ final class PC486SoundBlaster extends SoundDevice {
             }
         }
         reset();
-        setAsyncSynthesisEnabled(Boolean.parseBoolean(
-                System.getProperty("jemu.pc486.asyncSynthesis", "true")));
+        setAsyncSynthesisEnabled(
+                Boolean.parseBoolean(System.getProperty("jemu.pc486.asyncSynthesis", "true")));
     }
 
     // ========================================================================
@@ -826,8 +839,8 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Resets all MPU/MIDI state and sends a GM System On message
-     * to bring the host synthesizer into a well-defined state.
+     * Resets all MPU/MIDI state and sends a GM System On message to bring the host synthesizer into
+     * a well-defined state.
      */
     private void resetMidi() {
         mpuUartMode = false;
@@ -867,9 +880,7 @@ final class PC486SoundBlaster extends SoundDevice {
         sendGmSystemOn();
     }
 
-    /**
-     * Sends the General MIDI System On SysEx to the host synth.
-     */
+    /** Sends the General MIDI System On SysEx to the host synth. */
     private void sendGmSystemOn() {
         DeferredMidi output = midiReceiver;
         if (output == null) {
@@ -889,20 +900,17 @@ final class PC486SoundBlaster extends SoundDevice {
     // Configuration
     // ========================================================================
 
-    /**
-     * Updates internal timing helpers when the CPU clock changes.
-     */
+    /** Updates internal timing helpers when the CPU clock changes. */
     void setCpuClock(int cpuClock) {
         synchronizeAudio();
         this.cpuClock = Math.max(1, cpuClock);
-        audioAdd = player != null
-                ? player.getClockAdder(AUDIO_TEST, this.cpuClock) : 0;
+        audioAdd = player != null ? player.getClockAdder(AUDIO_TEST, this.cpuClock) : 0;
         refreshHostSampleRate();
     }
 
     /**
-     * Reconstructs the host output sample rate from the player's fixed-point
-     * clock adder so the OPL synthesizer can render at the same rate.
+     * Reconstructs the host output sample rate from the player's fixed-point clock adder so the OPL
+     * synthesizer can render at the same rate.
      */
     private void refreshHostSampleRate() {
         if (player == null || cpuClock <= 0 || audioAdd <= 0) {
@@ -910,8 +918,7 @@ final class PC486SoundBlaster extends SoundDevice {
             updateOplTiming();
             return;
         }
-        long rate = ((long) audioAdd * (long) cpuClock + (AUDIO_TEST / 2L))
-                / AUDIO_TEST;
+        long rate = ((long) audioAdd * (long) cpuClock + (AUDIO_TEST / 2L)) / AUDIO_TEST;
         if (rate < 8000L) {
             rate = 44100L;
         } else if (rate > 192000L) {
@@ -922,8 +929,8 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Applies externally configured hardware options (IRQ, DMA channels).
-     * Only valid Sound Blaster 16 combinations are accepted.
+     * Applies externally configured hardware options (IRQ, DMA channels). Only valid Sound Blaster
+     * 16 combinations are accepted.
      */
     void configureHardwareOptions(int irq, int dma8, int dma16) {
         if (irq == 2 || irq == 5 || irq == 7 || irq == 10) {
@@ -946,9 +953,7 @@ final class PC486SoundBlaster extends SoundDevice {
         updateDspIrqLine();
     }
 
-    /**
-     * Re-synchronizes derived register values after emulator state restore.
-     */
+    /** Re-synchronizes derived register values after emulator state restore. */
     void afterStateRestore() {
         synchronizeAudio();
         syncAudioRegisters();
@@ -962,8 +967,7 @@ final class PC486SoundBlaster extends SoundDevice {
         if (emptyAspRam) {
             Arrays.fill(aspRam, 0xFF);
         }
-        if (dsp8051Ram[0x0E] == 0 && dsp8051Ram[0x0F] == 0
-                && dsp8051Ram[0x37] == 0) {
+        if (dsp8051Ram[0x0E] == 0 && dsp8051Ram[0x0F] == 0 && dsp8051Ram[0x37] == 0) {
             dsp8051Ram[0x0E] = 0xFF;
             dsp8051Ram[0x0F] = 0x07;
             dsp8051Ram[0x37] = 0x38;
@@ -976,8 +980,12 @@ final class PC486SoundBlaster extends SoundDevice {
                 executeCommand(command);
             }
         }
-        if (!dmaActive && !irq8Pending && !irq16Pending
-                && !irqRequested && pendingCommand < 0 && readCount == 0) {
+        if (!dmaActive
+                && !irq8Pending
+                && !irq16Pending
+                && !irqRequested
+                && pendingCommand < 0
+                && readCount == 0) {
             irqNumber = DEFAULT_IRQ;
             dma8Channel = DEFAULT_DMA8;
             dma16Channel = DEFAULT_DMA16;
@@ -992,9 +1000,7 @@ final class PC486SoundBlaster extends SoundDevice {
     // Full device reset
     // ========================================================================
 
-    /**
-     * Performs a full device reset including mixer, DSP, OPL and MIDI.
-     */
+    /** Performs a full device reset including mixer, DSP, OPL and MIDI. */
     @Override
     public void reset() {
         synchronizeAudio();
@@ -1009,37 +1015,37 @@ final class PC486SoundBlaster extends SoundDevice {
 
         // Initialize mixer to SB16 power-on defaults.
         Arrays.fill(mixer, 0);
-        mixer[0x04] = 0xCC;   // Voice volume L/R
-        mixer[0x0A] = 0x00;   // Mic volume
-        mixer[0x0E] = 0x00;   // Output control (mono, no filter)
-        mixer[0x22] = 0xCC;   // Master volume L/R
-        mixer[0x26] = 0xCC;   // FM volume L/R
-        mixer[0x28] = 0xCC;   // CD volume L/R
-        mixer[0x2E] = 0xCC;   // Line volume L/R
-        mixer[0x30] = 0xC0;   // Master left  (SB16 style)
-        mixer[0x31] = 0xC0;   // Master right (SB16 style)
-        mixer[0x32] = 0xC0;   // Voice left
-        mixer[0x33] = 0xC0;   // Voice right
-        mixer[0x34] = 0xC0;   // FM left
-        mixer[0x35] = 0xC0;   // FM right
-        mixer[0x36] = 0xC0;   // CD left
-        mixer[0x37] = 0xC0;   // CD right
-        mixer[0x38] = 0xC0;   // Line left
-        mixer[0x39] = 0xC0;   // Line right
-        mixer[0x3A] = 0x00;   // Mic volume (SB16)
-        mixer[0x3B] = 0x80;   // PC speaker volume
-        mixer[0x3C] = 0xDF;   // Output switches
-        mixer[0x3D] = 0xDF;   // Input switches left
-        mixer[0x3E] = 0xDF;   // Input switches right
-        mixer[0x3F] = 0x00;   // Input gain left
-        mixer[0x40] = 0x00;   // Input gain right
-        mixer[0x41] = 0x00;   // Output gain left
-        mixer[0x42] = 0x00;   // Output gain right
-        mixer[0x43] = 0x00;   // AGC
-        mixer[0x44] = 0x80;   // Treble left
-        mixer[0x45] = 0x80;   // Treble right
-        mixer[0x46] = 0x80;   // Bass left
-        mixer[0x47] = 0x80;   // Bass right
+        mixer[0x04] = 0xCC; // Voice volume L/R
+        mixer[0x0A] = 0x00; // Mic volume
+        mixer[0x0E] = 0x00; // Output control (mono, no filter)
+        mixer[0x22] = 0xCC; // Master volume L/R
+        mixer[0x26] = 0xCC; // FM volume L/R
+        mixer[0x28] = 0xCC; // CD volume L/R
+        mixer[0x2E] = 0xCC; // Line volume L/R
+        mixer[0x30] = 0xC0; // Master left  (SB16 style)
+        mixer[0x31] = 0xC0; // Master right (SB16 style)
+        mixer[0x32] = 0xC0; // Voice left
+        mixer[0x33] = 0xC0; // Voice right
+        mixer[0x34] = 0xC0; // FM left
+        mixer[0x35] = 0xC0; // FM right
+        mixer[0x36] = 0xC0; // CD left
+        mixer[0x37] = 0xC0; // CD right
+        mixer[0x38] = 0xC0; // Line left
+        mixer[0x39] = 0xC0; // Line right
+        mixer[0x3A] = 0x00; // Mic volume (SB16)
+        mixer[0x3B] = 0x80; // PC speaker volume
+        mixer[0x3C] = 0xDF; // Output switches
+        mixer[0x3D] = 0xDF; // Input switches left
+        mixer[0x3E] = 0xDF; // Input switches right
+        mixer[0x3F] = 0x00; // Input gain left
+        mixer[0x40] = 0x00; // Input gain right
+        mixer[0x41] = 0x00; // Output gain left
+        mixer[0x42] = 0x00; // Output gain right
+        mixer[0x43] = 0x00; // AGC
+        mixer[0x44] = 0x80; // Treble left
+        mixer[0x45] = 0x80; // Treble right
+        mixer[0x46] = 0x80; // Bass left
+        mixer[0x47] = 0x80; // Bass right
         mixer[0x80] = irqRegisterValue();
         mixer[0x81] = dmaRegisterValue();
 
@@ -1118,10 +1124,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Main per-cycle update entry point called at CPU clock rate.
      *
-     * Responsibilities:
-     * - Advance OPL timers
-     * - Advance DSP sample consumption according to CPU time
-     * - Periodically emit a stereo sample to the host audio player
+     * <p>Responsibilities: - Advance OPL timers - Advance DSP sample consumption according to CPU
+     * time - Periodically emit a stereo sample to the host audio player
      */
     @Override
     public void cycle() {
@@ -1140,18 +1144,20 @@ final class PC486SoundBlaster extends SoundDevice {
             return;
         }
 
-        long nextAudioCount = (audioCount & (AUDIO_TEST - 1))
-                + (long) audioAdd * cycles;
+        long nextAudioCount = (audioCount & (AUDIO_TEST - 1)) + (long) audioAdd * cycles;
         while (nextAudioCount >= AUDIO_TEST) {
             nextAudioCount -= AUDIO_TEST;
 
-            queueAudioEvent(PC486AudioWorker.SAMPLE,currentLeft,currentRight,
+            queueAudioEvent(
+                    PC486AudioWorker.SAMPLE,
+                    currentLeft,
+                    currentRight,
                     pit != null ? pit.getSpeakerSample() : 128);
         }
         audioCount = (int) nextAudioCount;
     }
 
-    private void renderOutputSample(int left,int right,int speaker) {
+    private void renderOutputSample(int left, int right, int speaker) {
         // Render one OPL sample at the host output rate.
         int fmCentered = synthesizeOplSampleCentered();
 
@@ -1168,9 +1174,7 @@ final class PC486SoundBlaster extends SoundDevice {
         outRight = applyToneControl(outRight, false);
 
         // Mix DSP/OPL output with PC speaker and write to host player.
-        player.writeStereo(
-                mixUnsigned8(outLeft, speaker),
-                mixUnsigned8(outRight, speaker));
+        player.writeStereo(mixUnsigned8(outLeft, speaker), mixUnsigned8(outRight, speaker));
     }
 
     // ========================================================================
@@ -1180,10 +1184,10 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Applies master and voice volume scaling from mixer registers.
      *
-     * The SB16 mixer uses 5-bit volume fields (bits 7..3) for most registers.
+     * <p>The SB16 mixer uses 5-bit volume fields (bits 7..3) for most registers.
      *
-     * @param sample  unsigned 8-bit input sample (0..255)
-     * @param isLeft  true for left channel, false for right
+     * @param sample unsigned 8-bit input sample (0..255)
+     * @param isLeft true for left channel, false for right
      * @return scaled unsigned 8-bit sample
      */
     private int applyMixerVolume(int sample, boolean isLeft) {
@@ -1193,17 +1197,15 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Applies the dedicated FM mixer path (registers 0x34 / 0x35) and the
-     * master/output gain controls to a centered signed OPL sample.
+     * Applies the dedicated FM mixer path (registers 0x34 / 0x35) and the master/output gain
+     * controls to a centered signed OPL sample.
      */
     private int applyFmMixerVolume(int centeredSample, boolean isLeft) {
         int fmReg = isLeft ? 0x34 : 0x35;
         return clamp8u(applySourceAndMasterVolume(centeredSample, fmReg, isLeft) + 128);
     }
 
-    /**
-     * Shared mixer helper used by the DSP voice and FM paths.
-     */
+    /** Shared mixer helper used by the DSP voice and FM paths. */
     private int applySourceAndMasterVolume(int centered, int sourceReg, boolean isLeft) {
         int masterReg = isLeft ? 0x30 : 0x31;
         int outputGainReg = isLeft ? 0x41 : 0x42;
@@ -1223,9 +1225,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Applies a simple bass/treble tone control approximation.
      *
-     * The SB16 mixer registers 0x44-0x47 define treble/bass for each channel.
-     * This uses a first-order IIR filter to approximate the effect:
-     * - Bass boost/cut  = low-pass filter emphasis
+     * <p>The SB16 mixer registers 0x44-0x47 define treble/bass for each channel. This uses a
+     * first-order IIR filter to approximate the effect: - Bass boost/cut = low-pass filter emphasis
      * - Treble boost/cut = high-pass filter emphasis
      *
      * @param sample unsigned 8-bit input sample
@@ -1269,9 +1270,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return clamp8u(result + 128);
     }
 
-    /**
-     * Mixes two unsigned 8-bit mono samples with saturation (additive around center).
-     */
+    /** Mixes two unsigned 8-bit mono samples with saturation (additive around center). */
     private int mixUnsigned8(int pcm, int speaker) {
         int mixed = 128 + (pcm - 128) + (speaker - 128);
         if (mixed < 0) return 0;
@@ -1284,8 +1283,8 @@ final class PC486SoundBlaster extends SoundDevice {
     // ========================================================================
 
     /**
-     * Advances the DSP playback engine proportionally to the CPU clock.
-     * Converts CPU cycles into consumed DSP samples at the configured rate.
+     * Advances the DSP playback engine proportionally to the CPU clock. Converts CPU cycles into
+     * consumed DSP samples at the configured rate.
      */
     private void clockDspToCpuTime(int cpuCycles) {
         // Im Leerlauf nicht pro CPU-Tick sampleRate/cpuClock verrechnen.
@@ -1300,8 +1299,7 @@ final class PC486SoundBlaster extends SoundDevice {
         dspPhase += rate * (cpuCycles > 0 ? cpuCycles : 1);
         while (dspPhase >= clock) {
             dspPhase -= clock;
-            boolean stereoFrame = sb16Dma && stereoMode && dmaActive
-                    && silenceRemaining <= 0;
+            boolean stereoFrame = sb16Dma && stereoMode && dmaActive && silenceRemaining <= 0;
             consumeDspSample();
             if (stereoFrame && dmaActive) {
                 consumeDspSample();
@@ -1316,13 +1314,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Consumes one logical DSP sample step.
      *
-     * Handles:
-     * - pause state
-     * - silence blocks
-     * - 8-bit / 16-bit DMA fetch
-     * - ADPCM decoding
-     * - mono / stereo sample routing
-     * - block completion with IRQ generation
+     * <p>Handles: - pause state - silence blocks - 8-bit / 16-bit DMA fetch - ADPCM decoding - mono
+     * / stereo sample routing - block completion with IRQ generation
      */
     private void consumeDspSample() {
         if (paused) {
@@ -1364,8 +1357,10 @@ final class PC486SoundBlaster extends SoundDevice {
             if (lo < 0 || hi < 0) {
                 dmaFailCount++;
                 if (DMA_TRACE) {
-                    System.out.printf("[SB16-DMA] 16-bit DMA read FAILED on ch%d "
-                            + "(samplesRemaining=%d)%n", dmaChannel, samplesRemaining);
+                    System.out.printf(
+                            "[SB16-DMA] 16-bit DMA read FAILED on ch%d "
+                                    + "(samplesRemaining=%d)%n",
+                            dmaChannel, samplesRemaining);
                     if (dma != null) {
                         System.out.println("[SB16-DMA]   " + dma.getChannelState(dmaChannel));
                     }
@@ -1435,7 +1430,7 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Consumes one ADPCM-encoded sample from DMA and decodes it to unsigned 8-bit.
      *
-     * Supports Creative ADPCM 4-bit, 2.6-bit (3-bit) and 2-bit modes.
+     * <p>Supports Creative ADPCM 4-bit, 2.6-bit (3-bit) and 2-bit modes.
      *
      * @return unsigned 8-bit decoded sample
      */
@@ -1467,7 +1462,7 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Decodes one 4-bit Creative ADPCM sample.
      *
-     * Each DMA byte contains two 4-bit nibbles (high nibble first).
+     * <p>Each DMA byte contains two 4-bit nibbles (high nibble first).
      */
     private int decodeAdpcm4bit() {
         int nibble;
@@ -1498,9 +1493,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return adpcmReference;
     }
 
-    /**
-     * Returns the scale factor for the current 4-bit ADPCM step index.
-     */
+    /** Returns the scale factor for the current 4-bit ADPCM step index. */
     private int adpcmScaleFor4bit() {
         // Simple exponential step sizes matching Creative's 4-bit ADPCM.
         int[] scales = {1, 1, 2, 4, 8, 16, 32, 64};
@@ -1510,8 +1503,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Decodes one 2.6-bit (3-bit) Creative ADPCM sample.
      *
-     * Each DMA byte contains three 2.6-bit samples packed in various bit positions.
-     * The encoding packs 3 samples per byte in groups of 3+3+2 bits.
+     * <p>Each DMA byte contains three 2.6-bit samples packed in various bit positions. The encoding
+     * packs 3 samples per byte in groups of 3+3+2 bits.
      */
     private int decodeAdpcm26bit() {
         int nibble;
@@ -1547,9 +1540,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return adpcmReference;
     }
 
-    /**
-     * Returns the scale factor for 2.6-bit ADPCM.
-     */
+    /** Returns the scale factor for 2.6-bit ADPCM. */
     private int adpcmScaleFor26bit() {
         int[] scales = {1, 1, 2, 4, 8, 16};
         return scales[Math.min(adpcmStep, scales.length - 1)];
@@ -1558,7 +1549,7 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Decodes one 2-bit Creative ADPCM sample.
      *
-     * Each DMA byte contains four 2-bit samples (MSB first).
+     * <p>Each DMA byte contains four 2-bit samples (MSB first).
      */
     private int decodeAdpcm2bit() {
         int nibble;
@@ -1595,17 +1586,13 @@ final class PC486SoundBlaster extends SoundDevice {
         return adpcmReference;
     }
 
-    /**
-     * Returns the scale factor for 2-bit ADPCM.
-     */
+    /** Returns the scale factor for 2-bit ADPCM. */
     private int adpcmScaleFor2bit() {
         int[] scales = {1, 2, 4, 8, 16, 32};
         return scales[Math.min(adpcmStep, scales.length - 1)];
     }
 
-    /**
-     * Resets ADPCM decoder state to initial values.
-     */
+    /** Resets ADPCM decoder state to initial values. */
     private void resetAdpcm() {
         adpcmMode = 0;
         adpcmReference = 128;
@@ -1622,8 +1609,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Consumes one recording sample by writing silence to guest memory via DMA.
      *
-     * Real SB16 hardware would feed ADC input here; this stub writes
-     * the unsigned 8-bit center value (128 / 0x80) or signed zero.
+     * <p>Real SB16 hardware would feed ADC input here; this stub writes the unsigned 8-bit center
+     * value (128 / 0x80) or signed zero.
      */
     private void consumeRecordSample() {
         if (dma == null || dmaChannel < 0) {
@@ -1674,19 +1661,22 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Finalizes a DMA block, raises the appropriate DSP IRQ, and either
-     * restarts auto-init playback or stops the DMA engine.
+     * Finalizes a DMA block, raises the appropriate DSP IRQ, and either restarts auto-init playback
+     * or stops the DMA engine.
      */
     private void finishDmaBlock() {
         dmaIrqCount++;
         if (DMA_TRACE) {
-            System.out.printf("[SB16-DMA] Block finished: ch=%d %s, raising %s IRQ%d "
+            System.out.printf(
+                    "[SB16-DMA] Block finished: ch=%d %s, raising %s IRQ%d "
                             + "(starts=%d irqs=%d fails=%d)%n",
                     dmaChannel,
                     sixteenBitMode ? "16-bit" : "8-bit",
                     sixteenBitMode ? "16-bit" : "8-bit",
                     irqNumber,
-                    dmaStartCount, dmaIrqCount, dmaFailCount);
+                    dmaStartCount,
+                    dmaIrqCount,
+                    dmaFailCount);
         }
 
         raiseDspIrq();
@@ -1707,9 +1697,7 @@ final class PC486SoundBlaster extends SoundDevice {
     // OPL2 / OPL3 (FM synthesis)
     // ========================================================================
 
-    /**
-     * Resets all OPL timer, register and synthesis state.
-     */
+    /** Resets all OPL timer, register and synthesis state. */
     private void resetOpl() {
         oplIndex = 0;
         oplBank = 0;
@@ -1755,16 +1743,12 @@ final class PC486SoundBlaster extends SoundDevice {
         updateOplTiming();
     }
 
-    /**
-     * Advances OPL timers and sets overflow status bits when they expire.
-     */
+    /** Advances OPL timers and sets overflow status bits when they expire. */
     private void clockOplTimers() {
         clockOplTimers(1);
     }
 
-    /**
-     * Advances OPL timers by a batch of CPU cycles.
-     */
+    /** Advances OPL timers by a batch of CPU cycles. */
     private void clockOplTimers(int cycles) {
         if (cycles <= 0) {
             return;
@@ -1785,25 +1769,19 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Reads the OPL status register.
-     */
+    /** Reads the OPL status register. */
     private int readOplStatus() {
         clockOplTimers();
         return oplStatus & 0xE0;
     }
 
-    /**
-     * Selects the OPL register index for bank 0.
-     */
+    /** Selects the OPL register index for bank 0. */
     private void writeOplAddress(int value) {
         oplIndex = value & 0xFF;
         oplBank = 0;
     }
 
-    /**
-     * Selects the OPL register index for bank 1 (OPL3 secondary register set).
-     */
+    /** Selects the OPL register index for bank 1 (OPL3 secondary register set). */
     private void writeOplAddressHigh(int value) {
         oplIndex = value & 0xFF;
         oplBank = 1;
@@ -1812,8 +1790,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Writes OPL register data.
      *
-     * Timer-related registers (0x02, 0x03, 0x04) are fully handled.
-     * Bank 0 additionally drives an optimized OPL2 synthesizer.
+     * <p>Timer-related registers (0x02, 0x03, 0x04) are fully handled. Bank 0 additionally drives
+     * an optimized OPL2 synthesizer.
      */
     private void writeOplData(int value) {
         value &= 0xFF;
@@ -1822,15 +1800,15 @@ final class PC486SoundBlaster extends SoundDevice {
 
         if (oplBank == 1 && reg == 0x05) {
             opl3Enabled = (value & 0x01) != 0;
-            queueAudioEvent(PC486AudioWorker.OPL,oplBank,reg,value);
+            queueAudioEvent(PC486AudioWorker.OPL, oplBank, reg, value);
             return;
         }
         if (oplBank != 0) {
-            queueAudioEvent(PC486AudioWorker.OPL,oplBank,reg,value);
+            queueAudioEvent(PC486AudioWorker.OPL, oplBank, reg, value);
             return;
         }
 
-        queueAudioEvent(PC486AudioWorker.OPL,oplBank,reg,value);
+        queueAudioEvent(PC486AudioWorker.OPL, oplBank, reg, value);
 
         switch (reg) {
             case 0x02:
@@ -1860,16 +1838,14 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Applies bank-0 OPL2 register writes to the cached synthesis state.
-     */
+    /** Applies bank-0 OPL2 register writes to the cached synthesis state. */
     private void handleOplSynthRegisterWrite(int reg, int value) {
         switch (reg) {
             case 0x01:
                 oplWaveformSelectEnabled = (value & 0x20) != 0;
                 for (int slot = 0; slot < OPL_OPERATORS; slot++) {
-                    oplWaveform[slot] = oplWaveformSelectEnabled
-                            ? (getOplSlotRegister(0xE0, slot) & 0x03) : 0;
+                    oplWaveform[slot] =
+                            oplWaveformSelectEnabled ? (getOplSlotRegister(0xE0, slot) & 0x03) : 0;
                 }
                 break;
 
@@ -1911,9 +1887,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Recomputes the effective key-on routing for melodic and rhythm mode.
-     */
+    /** Recomputes the effective key-on routing for melodic and rhythm mode. */
     private void updateOplKeyStateRouting() {
         boolean rhythmMode = (audioOplRegisters[0][0xBD] & 0x20) != 0;
         for (int channel = 0; channel < OPL_CHANNELS; channel++) {
@@ -1937,9 +1911,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Changes the effective key-on state of one operator.
-     */
+    /** Changes the effective key-on state of one operator. */
     private void setOplOperatorKeyOn(int slot, boolean keyOn) {
         if (slot < 0 || slot >= OPL_OPERATORS || oplOperatorKeyOn[slot] == keyOn) {
             return;
@@ -1959,9 +1931,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Renders one centered signed OPL sample in host sample-rate domain.
-     */
+    /** Renders one centered signed OPL sample in host sample-rate domain. */
     private int synthesizeOplSampleCentered() {
         if (oplActiveOperators <= 0) {
             oplHeldSample = 0;
@@ -1981,9 +1951,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return oplHeldSample;
     }
 
-    /**
-     * Renders one internal OPL sample.
-     */
+    /** Renders one internal OPL sample. */
     private int renderOplSample() {
         advanceOplLfo();
         stepOplNoise();
@@ -2010,14 +1978,13 @@ final class PC486SoundBlaster extends SoundDevice {
         return mix >> 5;
     }
 
-    /**
-     * Renders one standard 2-operator melodic OPL channel.
-     */
+    /** Renders one standard 2-operator melodic OPL channel. */
     private int renderOplChannel(int channel, int tremolo, int vibrato) {
         int modSlot = OPL_CHANNEL_MODULATOR[channel];
         int carSlot = OPL_CHANNEL_CARRIER[channel];
 
-        if (!oplOperatorKeyOn[modSlot] && !oplOperatorKeyOn[carSlot]
+        if (!oplOperatorKeyOn[modSlot]
+                && !oplOperatorKeyOn[carSlot]
                 && oplEnvelopeState[modSlot] == OPL_ENV_OFF
                 && oplEnvelopeState[carSlot] == OPL_ENV_OFF) {
             return 0;
@@ -2040,9 +2007,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return renderOplOperator(carSlot, mod >> 3, tremolo, vibrato);
     }
 
-    /**
-     * Renders the OPL2 rhythm-mode voices (channels 6..8).
-     */
+    /** Renders the OPL2 rhythm-mode voices (channels 6..8). */
     private int renderOplRhythm(int tremolo, int vibrato) {
         int noisePhase = ((oplNoise >>> 3) & 1) != 0 ? 48 : -48;
         int mix = (renderOplChannel(6, tremolo, vibrato) * 5) >> 2;
@@ -2053,9 +2018,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return mix;
     }
 
-    /**
-     * Renders one OPL operator with cached parameters.
-     */
+    /** Renders one OPL operator with cached parameters. */
     private int renderOplOperator(int slot, int phaseModIndex, int tremolo, int vibrato) {
         int env = advanceOplEnvelope(slot);
         if (env <= 0) {
@@ -2089,9 +2052,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return (wave * gain) >> 8;
     }
 
-    /**
-     * Advances one operator envelope and returns the current amplitude.
-     */
+    /** Advances one operator envelope and returns the current amplitude. */
     private int advanceOplEnvelope(int slot) {
         int oldState = oplEnvelopeState[slot];
         int state = oldState;
@@ -2127,8 +2088,10 @@ final class PC486SoundBlaster extends SoundDevice {
                         }
                     }
                 } else {
-                    state = oplSustainEnabled[slot] && oplOperatorKeyOn[slot]
-                            ? OPL_ENV_SUSTAIN : (level > 0 ? OPL_ENV_RELEASE : OPL_ENV_OFF);
+                    state =
+                            oplSustainEnabled[slot] && oplOperatorKeyOn[slot]
+                                    ? OPL_ENV_SUSTAIN
+                                    : (level > 0 ? OPL_ENV_RELEASE : OPL_ENV_OFF);
                 }
                 if (!oplOperatorKeyOn[slot]) {
                     state = OPL_ENV_RELEASE;
@@ -2164,9 +2127,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return level;
     }
 
-    /**
-     * Updates all cached parameters for one operator slot.
-     */
+    /** Updates all cached parameters for one operator slot. */
     private void updateOplSlotParams(int slot) {
         int channel = OPL_SLOT_TO_CHANNEL[slot];
         int reg20 = getOplSlotRegister(0x20, slot);
@@ -2176,8 +2137,7 @@ final class PC486SoundBlaster extends SoundDevice {
         oplSustainEnabled[slot] = (reg20 & 0x20) != 0;
         oplVibratoEnabled[slot] = (reg20 & 0x40) != 0;
         oplTremoloEnabled[slot] = (reg20 & 0x80) != 0;
-        oplWaveform[slot] = oplWaveformSelectEnabled
-                ? (getOplSlotRegister(0xE0, slot) & 0x03) : 0;
+        oplWaveform[slot] = oplWaveformSelectEnabled ? (getOplSlotRegister(0xE0, slot) & 0x03) : 0;
         oplSustainLevel[slot] = OPL_SUSTAIN_TABLE[(reg80 >> 4) & 0x0F];
 
         boolean ksr = (reg20 & 0x10) != 0;
@@ -2189,9 +2149,7 @@ final class PC486SoundBlaster extends SoundDevice {
         updateOplSlotLevel(slot);
     }
 
-    /**
-     * Updates cached phase and level information for both operators of a channel.
-     */
+    /** Updates cached phase and level information for both operators of a channel. */
     private void updateOplChannelParams(int channel) {
         updateOplChannelMixing(channel);
         updateOplSlotPhaseStep(OPL_CHANNEL_MODULATOR[channel]);
@@ -2200,9 +2158,7 @@ final class PC486SoundBlaster extends SoundDevice {
         updateOplSlotLevel(OPL_CHANNEL_CARRIER[channel]);
     }
 
-    /**
-     * Updates feedback / additive routing for one channel.
-     */
+    /** Updates feedback / additive routing for one channel. */
     private void updateOplChannelMixing(int channel) {
         int reg = audioOplRegisters[0][0xC0 + channel] & 0xFF;
         int feedback = (reg >> 1) & 0x07;
@@ -2210,9 +2166,7 @@ final class PC486SoundBlaster extends SoundDevice {
         oplChannelFeedbackShift[channel] = OPL_FEEDBACK_SHIFT[feedback];
     }
 
-    /**
-     * Updates the cached phase increment for one operator slot.
-     */
+    /** Updates the cached phase increment for one operator slot. */
     private void updateOplSlotPhaseStep(int slot) {
         int channel = OPL_SLOT_TO_CHANNEL[slot];
         int a0 = audioOplRegisters[0][0xA0 + channel] & 0xFF;
@@ -2237,17 +2191,16 @@ final class PC486SoundBlaster extends SoundDevice {
         oplOperatorPhaseStep[slot] = (int) step;
     }
 
-    /**
-     * Updates the cached output level for one operator slot.
-     */
+    /** Updates the cached output level for one operator slot. */
     private void updateOplSlotLevel(int slot) {
         int channel = OPL_SLOT_TO_CHANNEL[slot];
         int reg40 = getOplSlotRegister(0x40, slot);
         int totalLevel = reg40 & 0x3F;
         int keyScaleLevel = (reg40 >> 6) & 0x03;
         int block = (audioOplRegisters[0][0xB0 + channel] >> 2) & 0x07;
-        int fnum = (audioOplRegisters[0][0xA0 + channel] & 0xFF)
-                | ((audioOplRegisters[0][0xB0 + channel] & 0x03) << 8);
+        int fnum =
+                (audioOplRegisters[0][0xA0 + channel] & 0xFF)
+                        | ((audioOplRegisters[0][0xB0 + channel] & 0x03) << 8);
 
         double attenuationDb = totalLevel * 0.75;
         if (keyScaleLevel != 0) {
@@ -2263,9 +2216,7 @@ final class PC486SoundBlaster extends SoundDevice {
         oplOutputLevel[slot] = level;
     }
 
-    /**
-     * Approximates the OPL envelope-generator speed with linear increments.
-     */
+    /** Approximates the OPL envelope-generator speed with linear increments. */
     private int computeOplEnvelopeStep(int rate, int channel, boolean attack, boolean ksr) {
         int block = (audioOplRegisters[0][0xB0 + channel] >> 2) & 0x07;
         int effective = Math.max(0, Math.min(31, rate + (ksr ? block : (block >> 1))));
@@ -2287,17 +2238,13 @@ final class PC486SoundBlaster extends SoundDevice {
         return Math.max(1, step);
     }
 
-    /**
-     * Advances the shared OPL tremolo / vibrato LFOs.
-     */
+    /** Advances the shared OPL tremolo / vibrato LFOs. */
     private void advanceOplLfo() {
         oplTremoloPhase += oplTremoloStep;
         oplVibratoPhase += oplVibratoStep;
     }
 
-    /**
-     * Updates the pseudo-random rhythm noise generator.
-     */
+    /** Updates the pseudo-random rhythm noise generator. */
     private void stepOplNoise() {
         oplNoise ^= (oplNoise << 13);
         oplNoise ^= (oplNoise >>> 17);
@@ -2307,27 +2254,21 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Returns the current tremolo amount (0..roughly 64).
-     */
+    /** Returns the current tremolo amount (0..roughly 64). */
     private int currentOplTremolo() {
         int depth = ((audioOplRegisters[0][0xBD] & 0x80) != 0) ? 64 : 24;
         int value = OPL_TREMOLO_TABLE[(oplTremoloPhase >>> 16) & 0xFF];
         return (value * depth) >> 6;
     }
 
-    /**
-     * Returns the current vibrato amount as a signed 10-bit fraction.
-     */
+    /** Returns the current vibrato amount as a signed 10-bit fraction. */
     private int currentOplVibrato() {
         int depth = ((audioOplRegisters[0][0xBD] & 0x40) != 0) ? 16 : 8;
         int value = OPL_VIBRATO_TABLE[(oplVibratoPhase >>> 16) & 0xFF];
         return (value * depth) >> 4;
     }
 
-    /**
-     * Rebuilds timing-dependent OPL cached state after host-rate changes.
-     */
+    /** Rebuilds timing-dependent OPL cached state after host-rate changes. */
     private void updateOplTiming() {
         oplRenderRate = Math.min(Math.max(8000, hostSampleRate), OPL_MAX_RENDER_RATE);
         oplTremoloStep = computeLfoStep(3.7, oplRenderRate, OPL_TREMOLO_TABLE.length);
@@ -2340,9 +2281,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Computes a 16.16 fixed-point LFO phase increment.
-     */
+    /** Computes a 16.16 fixed-point LFO phase increment. */
     private static int computeLfoStep(double hz, int sampleRate, int tableSize) {
         if (sampleRate <= 0) {
             return 0;
@@ -2350,9 +2289,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return (int) Math.round(hz * tableSize * 65536.0 / sampleRate);
     }
 
-    /**
-     * Reads one bank-0 OPL operator register by slot index.
-     */
+    /** Reads one bank-0 OPL operator register by slot index. */
     private int getOplSlotRegister(int base, int slot) {
         if (slot < 0 || slot >= OPL_OPERATORS) {
             return 0;
@@ -2360,17 +2297,13 @@ final class PC486SoundBlaster extends SoundDevice {
         return oplRegisters[0][base + OPL_SLOT_REGISTER_OFFSET[slot]] & 0xFF;
     }
 
-    /**
-     * Decodes an OPL register number into an operator slot index.
-     */
+    /** Decodes an OPL register number into an operator slot index. */
     private static int decodeOplSlot(int reg) {
         int offset = reg & 0x1F;
         return offset < OPL_OFFSET_TO_SLOT.length ? OPL_OFFSET_TO_SLOT[offset] : -1;
     }
 
-    /**
-     * Looks up a waveform sample for one operator.
-     */
+    /** Looks up a waveform sample for one operator. */
     private int lookupOplWave(int slot, int phase, int phaseModIndex) {
         int index = ((phase >>> (32 - OPL_SINE_BITS)) + phaseModIndex) & OPL_SINE_MASK;
         int sine = OPL_SINE_TABLE[index];
@@ -2378,8 +2311,7 @@ final class PC486SoundBlaster extends SoundDevice {
             case 1:
                 return sine > 0 ? sine : 0;
             case 2:
-                return sine >= 0 ? (sine << 1) - OPL_WAVE_SCALE
-                        : ((-sine) << 1) - OPL_WAVE_SCALE;
+                return sine >= 0 ? (sine << 1) - OPL_WAVE_SCALE : ((-sine) << 1) - OPL_WAVE_SCALE;
             case 3:
                 return sine >= 0 ? OPL_WAVE_SCALE : -OPL_WAVE_SCALE;
             default:
@@ -2387,53 +2319,46 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Builds the fast sine lookup table.
-     */
+    /** Builds the fast sine lookup table. */
     private static int[] createOplSineTable() {
         int[] table = new int[OPL_SINE_SIZE];
         for (int i = 0; i < table.length; i++) {
-            table[i] = (int) Math.round(Math.sin(i * Math.PI * 2.0 / table.length)
-                    * OPL_WAVE_SCALE);
+            table[i] =
+                    (int) Math.round(Math.sin(i * Math.PI * 2.0 / table.length) * OPL_WAVE_SCALE);
         }
         return table;
     }
 
-    /**
-     * Builds the tremolo LFO lookup table.
-     */
+    /** Builds the tremolo LFO lookup table. */
     private static int[] createOplTremoloTable() {
         int[] table = new int[256];
         for (int i = 0; i < table.length; i++) {
-            table[i] = (int) Math.round((0.5 - 0.5
-                    * Math.cos(i * Math.PI * 2.0 / table.length)) * 64.0);
+            table[i] =
+                    (int)
+                            Math.round(
+                                    (0.5 - 0.5 * Math.cos(i * Math.PI * 2.0 / table.length))
+                                            * 64.0);
         }
         return table;
     }
 
-    /**
-     * Builds the vibrato LFO lookup table.
-     */
+    /** Builds the vibrato LFO lookup table. */
     private static int[] createOplVibratoTable() {
         int[] table = new int[256];
         for (int i = 0; i < table.length; i++) {
-            table[i] = (int) Math.round(Math.sin(i * Math.PI * 2.0 / table.length)
-                    * 16.0);
+            table[i] = (int) Math.round(Math.sin(i * Math.PI * 2.0 / table.length) * 16.0);
         }
         return table;
     }
 
-    /**
-     * Builds the sustain level table.
-     */
+    /** Builds the sustain level table. */
     private static int[] createOplSustainTable() {
         int[] table = new int[16];
         for (int i = 0; i < table.length; i++) {
             if (i >= 15) {
                 table[i] = 0;
             } else {
-                table[i] = (int) Math.round(OPL_LEVEL_MAX
-                        * Math.pow(10.0, -(i * 3.0) / 20.0));
+                table[i] = (int) Math.round(OPL_LEVEL_MAX * Math.pow(10.0, -(i * 3.0) / 20.0));
             }
         }
         return table;
@@ -2443,9 +2368,7 @@ final class PC486SoundBlaster extends SoundDevice {
     // I/O port dispatch
     // ========================================================================
 
-    /**
-     * Reads from Sound Blaster, MPU-401 or OPL ports.
-     */
+    /** Reads from Sound Blaster, MPU-401 or OPL ports. */
     @Override
     public int readPort(int port) {
         port &= 0xFFFF;
@@ -2501,9 +2424,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Writes to Sound Blaster, MPU-401 or OPL ports.
-     */
+    /** Writes to Sound Blaster, MPU-401 or OPL ports. */
     @Override
     public void writePort(int port, int value) {
         port &= 0xFFFF;
@@ -2568,8 +2489,8 @@ final class PC486SoundBlaster extends SoundDevice {
                 writeOplData(value);
                 break;
             case 0x0C: // DSP write data / command
-                tracePort("OUT %03X <- %02X cmd=%02X pc=%d",
-                        port, value, pendingCommand, paramCount);
+                tracePort(
+                        "OUT %03X <- %02X cmd=%02X pc=%d", port, value, pendingCommand, paramCount);
                 writeDsp(value);
                 break;
             default:
@@ -2582,23 +2503,21 @@ final class PC486SoundBlaster extends SoundDevice {
     // ========================================================================
 
     /**
-     * Returns the current MPU-401 status value.
-     * This implementation always reports write-ready (DRR cleared).
+     * Returns the current MPU-401 status value. This implementation always reports write-ready (DRR
+     * cleared).
      */
     private int readMpuStatus() {
         int status = 0;
         if (mpuReadCount > 0) {
-            status &= ~MPU_STATUS_DSR;  // Data available
+            status &= ~MPU_STATUS_DSR; // Data available
         } else {
-            status |= MPU_STATUS_DSR;   // No data
+            status |= MPU_STATUS_DSR; // No data
         }
-        status &= ~MPU_STATUS_DRR;      // Always ready to receive
+        status &= ~MPU_STATUS_DRR; // Always ready to receive
         return status & 0xFF;
     }
 
-    /**
-     * Reads one byte from the MPU response FIFO.
-     */
+    /** Reads one byte from the MPU response FIFO. */
     private int readMpuData() {
         if (mpuReadCount > 0) {
             int value = mpuReadQueue[mpuReadPos] & 0xFF;
@@ -2609,9 +2528,7 @@ final class PC486SoundBlaster extends SoundDevice {
         return 0xFF;
     }
 
-    /**
-     * Queues one byte for subsequent MPU data reads.
-     */
+    /** Queues one byte for subsequent MPU data reads. */
     private void enqueueMpuRead(int value) {
         if (mpuReadCount >= mpuReadQueue.length) {
             // Drop oldest byte on overflow.
@@ -2624,9 +2541,8 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Handles MPU-401 command writes.
-     * Only reset and UART mode are explicitly implemented.
-     * All other commands receive an ACK for compatibility.
+     * Handles MPU-401 command writes. Only reset and UART mode are explicitly implemented. All
+     * other commands receive an ACK for compatibility.
      */
     private void writeMpuCommand(int value) {
         switch (value & 0xFF) {
@@ -2651,9 +2567,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Handles MPU-401 data writes in UART mode.
-     */
+    /** Handles MPU-401 data writes in UART mode. */
     private void writeMpuData(int value) {
         if (!mpuUartMode) {
             return;
@@ -2666,11 +2580,8 @@ final class PC486SoundBlaster extends SoundDevice {
     // ========================================================================
 
     /**
-     * MIDI byte stream parser with support for:
-     * - running status
-     * - channel voice/mode messages
-     * - realtime messages
-     * - SysEx buffering and forwarding
+     * MIDI byte stream parser with support for: - running status - channel voice/mode messages -
+     * realtime messages - SysEx buffering and forwarding
      */
     private void processMidiByte(int b) {
         // Handle active SysEx reception.
@@ -2748,9 +2659,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Returns the number of data bytes required for a MIDI channel status byte.
-     */
+    /** Returns the number of data bytes required for a MIDI channel status byte. */
     private int midiDataLength(int status) {
         switch (status & 0xF0) {
             case 0x80: // Note Off
@@ -2768,18 +2677,17 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Dispatches a completed MIDI channel message to the host synthesizer.
-     * Uses direct MidiChannel access when available, otherwise falls back
-     * to the generic Receiver interface.
+     * Dispatches a completed MIDI channel message to the host synthesizer. Uses direct MidiChannel
+     * access when available, otherwise falls back to the generic Receiver interface.
      */
     private void dispatchMidiMessage() {
         int status = midiMessageBuffer[0] & 0xFF;
         int cmd = status & 0xF0;
         int ch = status & 0x0F;
 
-        if (midiChannels == null || ch >= midiChannels.length
-                || midiChannels[ch] == null) {
-            sendShortMessage(status,
+        if (midiChannels == null || ch >= midiChannels.length || midiChannels[ch] == null) {
+            sendShortMessage(
+                    status,
                     midiExpectedBytes >= 1 ? midiMessageBuffer[1] : 0,
                     midiExpectedBytes >= 2 ? midiMessageBuffer[2] : 0);
             return;
@@ -2824,19 +2732,17 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Handles MIDI Control Change messages and mirrors selected state locally.
-     */
+    /** Handles MIDI Control Change messages and mirrors selected state locally. */
     private void handleControlChange(MidiChannel mc, int ch, int cc, int value) {
         mc.controlChange(cc, value);
         switch (cc) {
-            case 7:   // Volume
+            case 7: // Volume
                 channelVolume[ch] = value;
                 break;
-            case 10:  // Pan
+            case 10: // Pan
                 channelPan[ch] = value;
                 break;
-            case 64:  // Sustain Pedal
+            case 64: // Sustain Pedal
                 channelSustain[ch] = value >= 64;
                 break;
             case 120: // All Sound Off
@@ -2855,9 +2761,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Sends a short MIDI message through the generic receiver.
-     */
+    /** Sends a short MIDI message through the generic receiver. */
     private void sendShortMessage(int status, int data1, int data2) {
         DeferredMidi output = midiReceiver;
         if (output == null) {
@@ -2879,9 +2783,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Sends the buffered SysEx message to the backend.
-     */
+    /** Sends the buffered SysEx message to the backend. */
     private void sendSysEx() {
         DeferredMidi output = midiReceiver;
         if (output == null || sysexLen <= 0) {
@@ -2898,9 +2800,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Sends a MIDI realtime message (0xF8..0xFF).
-     */
+    /** Sends a MIDI realtime message (0xF8..0xFF). */
     private void sendRealtime(int status) {
         DeferredMidi output = midiReceiver;
         if (output == null) {
@@ -2919,9 +2819,7 @@ final class PC486SoundBlaster extends SoundDevice {
     // Mixer register access
     // ========================================================================
 
-    /**
-     * Writes the currently selected mixer register.
-     */
+    /** Writes the currently selected mixer register. */
     private void writeMixer(int value) {
         int reg = mixerIndex & 0xFF;
 
@@ -2956,7 +2854,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
 
         mixer[reg] = value & 0xFF;
-        queueAudioEvent(PC486AudioWorker.MIXER,reg,value & 255,0);
+        queueAudioEvent(PC486AudioWorker.MIXER, reg, value & 255, 0);
 
         // Keep runtime flags in sync with mixer register writes.
         if (reg == 0x0E) {
@@ -2969,8 +2867,8 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Reads the currently selected mixer register.
-     * Some registers are dynamically synthesized from runtime state.
+     * Reads the currently selected mixer register. Some registers are dynamically synthesized from
+     * runtime state.
      */
     private int readMixer() {
         switch (mixerIndex & 0xFF) {
@@ -2979,16 +2877,13 @@ final class PC486SoundBlaster extends SoundDevice {
             case 0x81: // DMA select
                 return dmaRegisterValue();
             case 0x82: // IRQ status
-                return (irq8Pending ? 0x01 : 0x00)
-                        | (irq16Pending ? 0x02 : 0x00);
+                return (irq8Pending ? 0x01 : 0x00) | (irq16Pending ? 0x02 : 0x00);
             default:
                 return mixer[mixerIndex & 0xFF] & 0xFF;
         }
     }
 
-    /**
-     * Decodes and applies an IRQ configuration written through mixer register 0x80.
-     */
+    /** Decodes and applies an IRQ configuration written through mixer register 0x80. */
     private void configureIrq(int value) {
         int newIrq = decodeIrq(value);
         if (newIrq < 0) {
@@ -3010,13 +2905,12 @@ final class PC486SoundBlaster extends SoundDevice {
         updateDspIrqLine();
     }
 
-    /**
-     * Decodes and applies DMA channel settings from mixer register 0x81.
-     */
+    /** Decodes and applies DMA channel settings from mixer register 0x81. */
     private void configureDma(int value) {
         int newDma8 = decodeDma8(value);
         int newDma16 = decodeDma16(value);
-        trace("mixer dma %02X -> DMA8=%d DMA16=%d (was DMA8=%d DMA16=%d)",
+        trace(
+                "mixer dma %02X -> DMA8=%d DMA16=%d (was DMA8=%d DMA16=%d)",
                 value, newDma8, newDma16, dma8Channel, dma16Channel);
         dma8Channel = newDma8;
         dma16Channel = newDma16;
@@ -3050,11 +2944,16 @@ final class PC486SoundBlaster extends SoundDevice {
     /** Encodes the current IRQ configuration into mixer register 0x80 form. */
     private int irqRegisterValue() {
         switch (irqNumber) {
-            case 2:  return 0x01;
-            case 5:  return 0x02;
-            case 7:  return 0x04;
-            case 10: return 0x08;
-            default: return 0x00;
+            case 2:
+                return 0x01;
+            case 5:
+                return 0x02;
+            case 7:
+                return 0x04;
+            case 10:
+                return 0x08;
+            default:
+                return 0x00;
         }
     }
 
@@ -3062,14 +2961,26 @@ final class PC486SoundBlaster extends SoundDevice {
     private int dmaRegisterValue() {
         int value = 0;
         switch (dma8Channel) {
-            case 0: value |= 0x01; break;
-            case 1: value |= 0x02; break;
-            case 3: value |= 0x08; break;
+            case 0:
+                value |= 0x01;
+                break;
+            case 1:
+                value |= 0x02;
+                break;
+            case 3:
+                value |= 0x08;
+                break;
         }
         switch (dma16Channel) {
-            case 5: value |= 0x20; break;
-            case 6: value |= 0x40; break;
-            case 7: value |= 0x80; break;
+            case 5:
+                value |= 0x20;
+                break;
+            case 6:
+                value |= 0x40;
+                break;
+            case 7:
+                value |= 0x80;
+                break;
         }
         return value;
     }
@@ -3079,9 +2990,8 @@ final class PC486SoundBlaster extends SoundDevice {
     // ========================================================================
 
     /**
-     * Handles writes to the DSP reset port (base+6).
-     * A falling edge (1->0 transition) reinitializes the DSP core
-     * and queues the standard 0xAA ready byte.
+     * Handles writes to the DSP reset port (base+6). A falling edge (1->0 transition) reinitializes
+     * the DSP core and queues the standard 0xAA ready byte.
      */
     private void writeDspReset(int value) {
         boolean asserted = (value & 0x01) != 0;
@@ -3092,9 +3002,7 @@ final class PC486SoundBlaster extends SoundDevice {
         resetLine = asserted;
     }
 
-    /**
-     * Resets the DSP core without affecting device-level mixer or MIDI state.
-     */
+    /** Resets the DSP core without affecting device-level mixer or MIDI state. */
     private void resetDspCore() {
         readPos = 0;
         readCount = 0;
@@ -3127,9 +3035,7 @@ final class PC486SoundBlaster extends SoundDevice {
     // DSP command processing
     // ========================================================================
 
-    /**
-     * Accepts one DSP command or parameter byte.
-     */
+    /** Accepts one DSP command or parameter byte. */
     private void writeDsp(int value) {
         if (pendingCommand >= 0) {
             params[paramCount++] = value & 0xFF;
@@ -3156,12 +3062,10 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Returns the number of parameter bytes expected for a given DSP command.
-     */
+    /** Returns the number of parameter bytes expected for a given DSP command. */
     private int commandParamCount(int command) {
         switch (command & 0xFF) {
-            // 1-parameter commands
+                // 1-parameter commands
             case 0x04: // DSP status (SBPro)
             case 0x08: // CSP version check
             case 0x0F: // ASP get register
@@ -3172,7 +3076,7 @@ final class PC486SoundBlaster extends SoundDevice {
             case 0xF9: // SB16 misc sub-commands
                 return 1;
 
-            // 2-parameter commands
+                // 2-parameter commands
             case 0x01: // ASP data length
             case 0x05: // Reserved
             case 0x0E: // ASP set register
@@ -3192,18 +3096,42 @@ final class PC486SoundBlaster extends SoundDevice {
             case 0x80: // Silence block
                 return 2;
 
-            // 3-parameter commands (SB16 DMA modes)
-            case 0xB0: case 0xB1: case 0xB2: case 0xB3:
-            case 0xB4: case 0xB5: case 0xB6: case 0xB7:
-            case 0xB8: case 0xB9: case 0xBA: case 0xBB:
-            case 0xBC: case 0xBD: case 0xBE: case 0xBF:
-            case 0xC0: case 0xC1: case 0xC2: case 0xC3:
-            case 0xC4: case 0xC5: case 0xC6: case 0xC7:
-            case 0xC8: case 0xC9: case 0xCA: case 0xCB:
-            case 0xCC: case 0xCD: case 0xCE: case 0xCF:
+                // 3-parameter commands (SB16 DMA modes)
+            case 0xB0:
+            case 0xB1:
+            case 0xB2:
+            case 0xB3:
+            case 0xB4:
+            case 0xB5:
+            case 0xB6:
+            case 0xB7:
+            case 0xB8:
+            case 0xB9:
+            case 0xBA:
+            case 0xBB:
+            case 0xBC:
+            case 0xBD:
+            case 0xBE:
+            case 0xBF:
+            case 0xC0:
+            case 0xC1:
+            case 0xC2:
+            case 0xC3:
+            case 0xC4:
+            case 0xC5:
+            case 0xC6:
+            case 0xC7:
+            case 0xC8:
+            case 0xC9:
+            case 0xCA:
+            case 0xCB:
+            case 0xCC:
+            case 0xCD:
+            case 0xCE:
+            case 0xCF:
                 return 3;
 
-            // 0-parameter commands
+                // 0-parameter commands
             default:
                 return 0;
         }
@@ -3212,18 +3140,23 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Executes a fully received DSP command.
      *
-     * This implements the full documented SB/SBPro/SB16 DSP command set
-     * including ADPCM modes, recording commands and identification.
+     * <p>This implements the full documented SB/SBPro/SB16 DSP command set including ADPCM modes,
+     * recording commands and identification.
      */
     private void executeCommand(int command) {
-        trace("cmd %02X params=%02X,%02X,%02X irq=%d dma8=%d dma16=%d",
+        trace(
+                "cmd %02X params=%02X,%02X,%02X irq=%d dma8=%d dma16=%d",
                 command & 0xFF,
-                params[0] & 0xFF, params[1] & 0xFF, params[2] & 0xFF,
-                irqNumber, dma8Channel, dma16Channel);
+                params[0] & 0xFF,
+                params[1] & 0xFF,
+                params[2] & 0xFF,
+                irqNumber,
+                dma8Channel,
+                dma16Channel);
 
         switch (command & 0xFF) {
 
-            // ---- Direct DAC / Direct ADC ----
+                // ---- Direct DAC / Direct ADC ----
 
             case 0x10: // Direct DAC 8-bit output
                 setCurrentSample(params[0]);
@@ -3233,7 +3166,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 enqueueReadData(0x80);
                 break;
 
-            // ---- Legacy 8-bit DMA output ----
+                // ---- Legacy 8-bit DMA output ----
 
             case 0x14: // DMA DAC 8-bit, single-cycle
                 startDma8(false, lengthFromParams(0), 0, false);
@@ -3248,7 +3181,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 startDma8(command == 0x90, blockSize, 0, false);
                 break;
 
-            // ---- ADPCM DMA output ----
+                // ---- ADPCM DMA output ----
 
             case 0x16: // DMA 2-bit ADPCM, single-cycle
                 startDma8(false, lengthFromParams(0), ADPCM_2BIT, false);
@@ -3286,7 +3219,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 startDma8(true, blockSize, ADPCM_26BIT, true);
                 break;
 
-            // ---- Legacy 8-bit DMA input (recording) ----
+                // ---- Legacy 8-bit DMA input (recording) ----
 
             case 0x24: // DMA ADC 8-bit, single-cycle
                 startDmaRecord8(false, lengthFromParams(0));
@@ -3301,54 +3234,77 @@ final class PC486SoundBlaster extends SoundDevice {
                 startDmaRecord8(command == 0x98, blockSize);
                 break;
 
-            // ---- SB16 extended DMA commands ----
+                // ---- SB16 extended DMA commands ----
 
-            // 16-bit DMA playback, single-cycle
-            case 0xB0: case 0xB2: case 0xB4:
+                // 16-bit DMA playback, single-cycle
+            case 0xB0:
+            case 0xB2:
+            case 0xB4:
                 startSb16Dma(false, true, false);
                 break;
 
-            // 16-bit DMA playback, auto-init
-            case 0xB6: case 0xB8: case 0xBA: case 0xBC: case 0xBE:
+                // 16-bit DMA playback, auto-init
+            case 0xB6:
+            case 0xB8:
+            case 0xBA:
+            case 0xBC:
+            case 0xBE:
                 startSb16Dma(true, true, false);
                 break;
 
-            // 16-bit DMA recording, single-cycle
-            case 0xB1: case 0xB3: case 0xB5:
+                // 16-bit DMA recording, single-cycle
+            case 0xB1:
+            case 0xB3:
+            case 0xB5:
                 startSb16Dma(false, true, true);
                 break;
 
-            // 16-bit DMA recording, auto-init
-            case 0xB7: case 0xB9: case 0xBB: case 0xBD: case 0xBF:
+                // 16-bit DMA recording, auto-init
+            case 0xB7:
+            case 0xB9:
+            case 0xBB:
+            case 0xBD:
+            case 0xBF:
                 startSb16Dma(true, true, true);
                 break;
 
-            // 8-bit DMA playback, single-cycle (SB16 style)
-            case 0xC0: case 0xC2: case 0xC4:
+                // 8-bit DMA playback, single-cycle (SB16 style)
+            case 0xC0:
+            case 0xC2:
+            case 0xC4:
                 startSb16Dma(false, false, false);
                 break;
 
-            // 8-bit DMA playback, auto-init (SB16 style)
-            case 0xC6: case 0xC8: case 0xCA: case 0xCC: case 0xCE:
+                // 8-bit DMA playback, auto-init (SB16 style)
+            case 0xC6:
+            case 0xC8:
+            case 0xCA:
+            case 0xCC:
+            case 0xCE:
                 startSb16Dma(true, false, false);
                 break;
 
-            // 8-bit DMA recording, single-cycle (SB16 style)
-            case 0xC1: case 0xC3: case 0xC5:
+                // 8-bit DMA recording, single-cycle (SB16 style)
+            case 0xC1:
+            case 0xC3:
+            case 0xC5:
                 startSb16Dma(false, false, true);
                 break;
 
-            // 8-bit DMA recording, auto-init (SB16 style)
-            case 0xC7: case 0xC9: case 0xCB: case 0xCD: case 0xCF:
+                // 8-bit DMA recording, auto-init (SB16 style)
+            case 0xC7:
+            case 0xC9:
+            case 0xCB:
+            case 0xCD:
+            case 0xCF:
                 startSb16Dma(true, false, true);
                 break;
 
-            // ---- Sample rate and timing ----
+                // ---- Sample rate and timing ----
 
             case 0x40: // Set time constant
                 timeConstant = params[0] & 0xFF;
-                sampleRate = Math.max(4000,
-                        1000000 / Math.max(1, 256 - timeConstant));
+                sampleRate = Math.max(4000, 1000000 / Math.max(1, 256 - timeConstant));
                 break;
 
             case 0x41: // Set output sample rate (SB16)
@@ -3357,23 +3313,22 @@ final class PC486SoundBlaster extends SoundDevice {
                 if (sampleRate <= 0) sampleRate = 22050;
                 break;
 
-            // ---- Block size ----
+                // ---- Block size ----
 
             case 0x48: // Set DMA block transfer size
                 blockSize = lengthFromParams(0);
                 break;
 
-            // ---- Silence ----
+                // ---- Silence ----
 
             case 0x80: // Silence DAC for a specified number of samples
                 startSilence(lengthFromParams(0));
                 break;
 
-            // ---- ASP / CSP ----
+                // ---- ASP / CSP ----
 
             case 0x01: // ASP data length
-                aspDataLength = (params[0] & 0xFF)
-                        | ((params[1] & 0xFF) << 8);
+                aspDataLength = (params[0] & 0xFF) | ((params[1] & 0xFF) << 8);
                 aspDataLength++;
                 break;
 
@@ -3399,8 +3354,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 int writeRegister = params[0] & 0xFF;
                 int writeValue = params[1] & 0xFF;
                 aspRegisters[writeRegister] = writeValue;
-                if (writeRegister == 0x83
-                        && (aspMode & 0x88) == 0x88) {
+                if (writeRegister == 0x83 && (aspMode & 0x88) == 0x88) {
                     if ((aspMode & 0x08) != 0) {
                         aspRamIndex = 0;
                     }
@@ -3413,8 +3367,7 @@ final class PC486SoundBlaster extends SoundDevice {
 
             case 0x0F: // ASP get register
                 int readRegister = params[0] & 0xFF;
-                if (readRegister == 0x83
-                        && (aspMode & 0x88) == 0x88) {
+                if (readRegister == 0x83 && (aspMode & 0x88) == 0x88) {
                     if ((aspMode & 0x08) != 0) {
                         aspRamIndex = 0;
                     }
@@ -3428,7 +3381,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 enqueueReadData(aspRegisters[readRegister]);
                 break;
 
-            // ---- Pause / Resume ----
+                // ---- Pause / Resume ----
 
             case 0xD0: // Pause 8-bit DMA
                 paused = true;
@@ -3446,7 +3399,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 paused = false;
                 break;
 
-            // ---- Speaker control ----
+                // ---- Speaker control ----
 
             case 0xD1: // Turn on speaker
                 speakerEnabled = true;
@@ -3460,7 +3413,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 enqueueReadData(speakerEnabled ? 0xFF : 0x00);
                 break;
 
-            // ---- Exit auto-init ----
+                // ---- Exit auto-init ----
 
             case 0xD9: // Exit 16-bit auto-init DMA
             case 0xDA: // Exit 8-bit auto-init DMA
@@ -3469,7 +3422,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 raiseDspIrq();
                 break;
 
-            // ---- Identification ----
+                // ---- Identification ----
 
             case 0xE0: // DSP identification (returns bitwise NOT of parameter)
                 enqueueReadData((~params[0]) & 0xFF);
@@ -3496,7 +3449,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 enqueueReadData(testRegister);
                 break;
 
-            // ---- IRQ requests ----
+                // ---- IRQ requests ----
 
             case 0xF2: // Force 8-bit IRQ
                 raiseDspIrq(true);
@@ -3506,7 +3459,7 @@ final class PC486SoundBlaster extends SoundDevice {
                 raiseDspIrq(false);
                 break;
 
-            // ---- Miscellaneous ----
+                // ---- Miscellaneous ----
 
             case 0xF8: // Undocumented (returns 0x00)
                 enqueueReadData(0x00);
@@ -3530,8 +3483,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Handles the E2 DMA identification handshake.
      *
-     * This is used by some initialization routines to verify
-     * that the DSP is connected to a working DMA channel.
+     * <p>This is used by some initialization routines to verify that the DSP is connected to a
+     * working DMA channel.
      */
     private void handleE2Identification(int param) {
         // XOR-based identification algorithm used by Creative's CTCM driver.
@@ -3553,16 +3506,14 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Handles DSP sub-command F9 (SB16-specific queries).
-     */
+    /** Handles DSP sub-command F9 (SB16-specific queries). */
     private void handleF9SubCommand(int subCmd) {
         enqueueReadData(dsp8051Ram[subCmd & 0xFF]);
     }
 
     /**
-     * Decodes a little-endian 16-bit length parameter pair and converts it
-     * from SB block-length encoding (N-1) to a real sample count.
+     * Decodes a little-endian 16-bit length parameter pair and converts it from SB block-length
+     * encoding (N-1) to a real sample count.
      */
     private int lengthFromParams(int offset) {
         return (((params[offset + 1] & 0xFF) << 8) | (params[offset] & 0xFF)) + 1;
@@ -3575,10 +3526,10 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Starts legacy 8-bit DMA playback with optional ADPCM mode.
      *
-     * @param auto      true for auto-init mode
-     * @param length    block length in samples
-     * @param adpcm     ADPCM mode constant (0 = PCM)
-     * @param useRef    true if the first byte is an ADPCM reference byte
+     * @param auto true for auto-init mode
+     * @param length block length in samples
+     * @param adpcm ADPCM mode constant (0 = PCM)
+     * @param useRef true if the first byte is an ADPCM reference byte
      */
     private void startDma8(boolean auto, int length, int adpcm, boolean useRef) {
         sb16Dma = false;
@@ -3617,7 +3568,8 @@ final class PC486SoundBlaster extends SoundDevice {
         dmaStartCount++;
 
         if (DMA_TRACE) {
-            System.out.printf("[SB16-DMA] startDma8: ch=%d auto=%b len=%d rate=%d adpcm=%d ref=%b%n",
+            System.out.printf(
+                    "[SB16-DMA] startDma8: ch=%d auto=%b len=%d rate=%d adpcm=%d ref=%b%n",
                     dmaChannel, auto, blockSize, sampleRate, adpcm, useRef);
         }
     }
@@ -3625,7 +3577,7 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Starts legacy 8-bit DMA recording (input).
      *
-     * @param auto   true for auto-init mode
+     * @param auto true for auto-init mode
      * @param length block length in samples
      */
     private void startDmaRecord8(boolean auto, int length) {
@@ -3652,7 +3604,8 @@ final class PC486SoundBlaster extends SoundDevice {
         dmaStartCount++;
 
         if (DMA_TRACE) {
-            System.out.printf("[SB16-DMA] startDmaRecord8: ch=%d auto=%b len=%d rate=%d%n",
+            System.out.printf(
+                    "[SB16-DMA] startDmaRecord8: ch=%d auto=%b len=%d rate=%d%n",
                     dmaChannel, auto, blockSize, sampleRate);
         }
     }
@@ -3660,9 +3613,9 @@ final class PC486SoundBlaster extends SoundDevice {
     /**
      * Starts SB16-style DMA playback or recording.
      *
-     * @param auto       true for auto-init mode
+     * @param auto true for auto-init mode
      * @param sixteenBit true for 16-bit, false for 8-bit
-     * @param record     true for recording (input), false for playback (output)
+     * @param record true for recording (input), false for playback (output)
      */
     private void startSb16Dma(boolean auto, boolean sixteenBit, boolean record) {
         sb16Dma = true;
@@ -3671,7 +3624,8 @@ final class PC486SoundBlaster extends SoundDevice {
         int channel = sixteenBit ? dma16Channel : dma8Channel;
 
         if (channel < 0) {
-            trace("startSb16Dma ABORT: no %s DMA channel configured",
+            trace(
+                    "startSb16Dma ABORT: no %s DMA channel configured",
                     sixteenBit ? "16-bit" : "8-bit");
             raiseDspIrq(!sixteenBit);
             return;
@@ -3694,30 +3648,31 @@ final class PC486SoundBlaster extends SoundDevice {
         dmaStartCount++;
 
         if (DMA_TRACE) {
-            System.out.printf("[SB16-DMA] startSb16Dma: ch=%d %s auto=%b len=%d "
+            System.out.printf(
+                    "[SB16-DMA] startSb16Dma: ch=%d %s auto=%b len=%d "
                             + "rate=%d signed=%b stereo=%b record=%b%n",
                     dmaChannel,
                     sixteenBit ? "16-bit" : "8-bit",
-                    auto, blockSize, sampleRate,
-                    signedMode, stereoMode, recordMode);
+                    auto,
+                    blockSize,
+                    sampleRate,
+                    signedMode,
+                    stereoMode,
+                    recordMode);
             if (dma != null) {
                 System.out.println("[SB16-DMA]   DMA state: " + dma.getChannelState(channel));
             }
         }
     }
 
-    /**
-     * Starts a block of silence output for DSP command 0x80.
-     */
+    /** Starts a block of silence output for DSP command 0x80. */
     private void startSilence(int length) {
         silenceRemaining = Math.max(1, length);
         currentLeft = 128;
         currentRight = 128;
     }
 
-    /**
-     * Immediately updates the current DAC output sample (Direct DAC, command 0x10).
-     */
+    /** Immediately updates the current DAC output sample (Direct DAC, command 0x10). */
     private void setCurrentSample(int value) {
         value &= 0xFF;
         currentLeft = value;
@@ -3728,9 +3683,7 @@ final class PC486SoundBlaster extends SoundDevice {
     // DSP read FIFO
     // ========================================================================
 
-    /**
-     * Enqueues a zero-terminated ASCII string into the DSP read FIFO.
-     */
+    /** Enqueues a zero-terminated ASCII string into the DSP read FIFO. */
     private void enqueueString(String text) {
         for (int i = 0; i < text.length(); i++) {
             enqueueReadData(text.charAt(i));
@@ -3739,8 +3692,8 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     /**
-     * Pushes one byte into the DSP response FIFO.
-     * The queue uses power-of-two size for efficient wrapping.
+     * Pushes one byte into the DSP response FIFO. The queue uses power-of-two size for efficient
+     * wrapping.
      */
     private void enqueueReadData(int value) {
         if (readCount >= readQueue.length) {
@@ -3772,16 +3725,14 @@ final class PC486SoundBlaster extends SoundDevice {
     // IRQ management
     // ========================================================================
 
-    /**
-     * Raises a DSP IRQ matching the current playback bit-width.
-     */
+    /** Raises a DSP IRQ matching the current playback bit-width. */
     private void raiseDspIrq() {
         raiseDspIrq(!sixteenBitMode);
     }
 
     /**
-     * Raises either the 8-bit or 16-bit DSP IRQ latch and requests
-     * the configured IRQ line from the PIC.
+     * Raises either the 8-bit or 16-bit DSP IRQ latch and requests the configured IRQ line from the
+     * PIC.
      *
      * @param eightBit true for the 8-bit latch, false for the 16-bit latch
      */
@@ -3823,9 +3774,7 @@ final class PC486SoundBlaster extends SoundDevice {
         updateDspIrqLine();
     }
 
-    /**
-     * Synchronizes the PIC interrupt line with the internal pending IRQ latches.
-     */
+    /** Synchronizes the PIC interrupt line with the internal pending IRQ latches. */
     private void updateDspIrqLine() {
         boolean requested = irq8Pending || irq16Pending;
         if (!requested && pic != null && irqRequested) {
@@ -3846,9 +3795,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Stops host-side audio playback and clears active DSP playback state.
-     */
+    /** Stops host-side audio playback and clears active DSP playback state. */
     void stop() {
         synchronizeAudio();
         if (player != null) {
@@ -3861,20 +3808,19 @@ final class PC486SoundBlaster extends SoundDevice {
         stopAllMidiNotes();
     }
 
-    /**
-     * Releases the sound player and MIDI backend resources.
-     */
+    /** Releases the sound player and MIDI backend resources. */
     void disposePlayer() {
-        if(audioWorker!=null){audioWorker.close();audioWorker=null;}
+        if (audioWorker != null) {
+            audioWorker.close();
+            audioWorker = null;
+        }
         if (player != null) {
             player.dispose();
         }
         disposeMidi();
     }
 
-    /**
-     * Sends All Notes Off / All Sound Off to every available MIDI channel.
-     */
+    /** Sends All Notes Off / All Sound Off to every available MIDI channel. */
     private void stopAllMidiNotes() {
         if (midiChannels != null) {
             for (int ch = 0; ch < midiChannels.length && ch < 16; ch++) {
@@ -3886,9 +3832,7 @@ final class PC486SoundBlaster extends SoundDevice {
         }
     }
 
-    /**
-     * Closes all MIDI-related resources (receiver, synthesizer).
-     */
+    /** Closes all MIDI-related resources (receiver, synthesizer). */
     private void disposeMidi() {
         stopAllMidiNotes();
         if (midiReceiver != null) {
@@ -3909,8 +3853,7 @@ final class PC486SoundBlaster extends SoundDevice {
     /** @return true if a Java Sound MIDI output is available */
     boolean isMidiAvailable() {
         DeferredMidi output = midiReceiver;
-        return (output != null && output.ready())
-                || (midiSynth != null && midiSynth.isOpen());
+        return (output != null && output.ready()) || (midiSynth != null && midiSynth.isOpen());
     }
 
     /** @return true if MPU-401 UART mode is currently active */
@@ -3949,13 +3892,24 @@ final class PC486SoundBlaster extends SoundDevice {
     }
 
     String getDebugState() {
-        String dmaState = dma != null && dmaChannel >= 0
-                ? dma.getChannelState(dmaChannel) : "no active DMA channel";
-        return String.format("irq=%d pending8=%b pending16=%b dmaActive=%b "
+        String dmaState =
+                dma != null && dmaChannel >= 0
+                        ? dma.getChannelState(dmaChannel)
+                        : "no active DMA channel";
+        return String.format(
+                "irq=%d pending8=%b pending16=%b dmaActive=%b "
                         + "dmaChannel=%d remaining=%d block=%d starts=%d irqs=%d fails=%d %s",
-                irqNumber, irq8Pending, irq16Pending, dmaActive,
-                dmaChannel, samplesRemaining, blockSize,
-                dmaStartCount, dmaIrqCount, dmaFailCount, dmaState);
+                irqNumber,
+                irq8Pending,
+                irq16Pending,
+                dmaActive,
+                dmaChannel,
+                samplesRemaining,
+                blockSize,
+                dmaStartCount,
+                dmaIrqCount,
+                dmaFailCount,
+                dmaState);
     }
 
     // ========================================================================
@@ -3972,7 +3926,8 @@ final class PC486SoundBlaster extends SoundDevice {
     /** Helper for traced port reads. */
     private int tracePortValue(int port, int value) {
         if (PORT_TRACE) {
-            System.out.printf("[PC486/SB/PORT] IN  %03X -> %02X rc=%d cmd=%02X pc=%d%n",
+            System.out.printf(
+                    "[PC486/SB/PORT] IN  %03X -> %02X rc=%d cmd=%02X pc=%d%n",
                     port & 0xFFFF, value & 0xFF, readCount, pendingCommand, paramCount);
         }
         return value & 0xFF;
@@ -3994,9 +3949,7 @@ final class PC486SoundBlaster extends SoundDevice {
     // Utility
     // ========================================================================
 
-    /**
-     * Clamps an integer to unsigned 8-bit range (0..255).
-     */
+    /** Clamps an integer to unsigned 8-bit range (0..255). */
     private static int clamp8u(int value) {
         if (value < 0) return 0;
         if (value > 255) return 255;

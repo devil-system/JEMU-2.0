@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation des Motorola MC146818 CMOS/RTC.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.io.*;
@@ -7,65 +17,61 @@ import jemu.core.device.Device;
 /**
  * Emulation des Motorola MC146818 CMOS/RTC.
  *
- * Adressraum: 128 Byte (Index 0x00-0x7F).
- * Port 0x70: Index-Register (Bit 7 = NMI-Disable).
- * Port 0x71: Daten-Register (Lesen/Schreiben).
+ * <p>Adressraum: 128 Byte (Index 0x00-0x7F). Port 0x70: Index-Register (Bit 7 = NMI-Disable). Port
+ * 0x71: Daten-Register (Lesen/Schreiben).
  *
- * Wichtige Register:
- *   0x00 Sekunden, 0x02 Minuten, 0x04 Stunden (BCD)
- *   0x06 Wochentag, 0x07 Tag, 0x08 Monat, 0x09 Jahr (BCD)
- *   0x0A Status A (Oszillator / Update-Flag)
- *   0x0B Status B (Format-Flags)
- *   0x0C Status C (IRQ-Flags, Read-Clear)
- *   0x0D Status D (Valid RAM / Battery)
- *   0x10 Floppy-Typen
- *   0x12 Festplatten-Typen
- *   0x14 Equipment-Byte
- *   0x15/0x16 Base Memory (KB, little-endian)
- *   0x17/0x18 Extended Memory (KB, little-endian)
- *   0x30/0x31 Extended Memory (Kopie)
- *   0x32 Jahrhundert (BCD)
+ * <p>Wichtige Register: 0x00 Sekunden, 0x02 Minuten, 0x04 Stunden (BCD) 0x06 Wochentag, 0x07 Tag,
+ * 0x08 Monat, 0x09 Jahr (BCD) 0x0A Status A (Oszillator / Update-Flag) 0x0B Status B (Format-Flags)
+ * 0x0C Status C (IRQ-Flags, Read-Clear) 0x0D Status D (Valid RAM / Battery) 0x10 Floppy-Typen 0x12
+ * Festplatten-Typen 0x14 Equipment-Byte 0x15/0x16 Base Memory (KB, little-endian) 0x17/0x18
+ * Extended Memory (KB, little-endian) 0x30/0x31 Extended Memory (Kopie) 0x32 Jahrhundert (BCD)
  *
- * Die NVRAM-Daten werden in BIOS.MEM gespeichert/geladen,
- * um BIOS-Einstellungen persistent zu halten.
+ * <p>Die NVRAM-Daten werden in BIOS.MEM gespeichert/geladen, um BIOS-Einstellungen persistent zu
+ * halten.
  */
 final class PC486CMOS extends Device {
 
-    
     protected static final boolean DEBUG = false;
     private boolean ami386Profile;
-    void configureAmi386() { ami386Profile = true; }
-    /** AMI OPTi-495SX setup defaults, separate from Award's CMOS layout.
-     * Only setup bytes: date, memory, checksums and disk geometry are filled
-     * by the RTC and attached hardware. No firmware code is embedded here. */
+
+    void configureAmi386() {
+        ami386Profile = true;
+    }
+    /**
+     * AMI OPTi-495SX setup defaults, separate from Award's CMOS layout. Only setup bytes: date,
+     * memory, checksums and disk geometry are filled by the RTC and attached hardware. No firmware
+     * code is embedded here.
+     */
     static byte[] ami386Defaults() {
         byte[] data = new byte[256];
-        data[0x11] = (byte)0xbb;
+        data[0x11] = (byte) 0xbb;
         data[0x13] = 0x30;
         data[0x2d] = 0x6f;
-        data[0x33] = (byte)0xb0;
+        data[0x33] = (byte) 0xb0;
         data[0x35] = 0x0f;
-        data[0x37] = (byte)0x80;
+        data[0x37] = (byte) 0x80;
         data[0x60] = 0x02;
         data[0x61] = 0x40;
-        data[0x62] = (byte)0xe4;
-        data[0x64] = (byte)0xd5;
-        data[0x65] = (byte)0xf1;
+        data[0x62] = (byte) 0xe4;
+        data[0x64] = (byte) 0xd5;
+        data[0x65] = (byte) 0xf1;
         data[0x66] = 0x10;
-        data[0x67] = data[0x68] = data[0x6a] = (byte)0x80;
+        data[0x67] = data[0x68] = data[0x6a] = (byte) 0x80;
         data[0x10] = 0x40;
         data[0x14] = 0x0f;
         return data;
     }
+
     private int TOTAL_MEMORY_KB = 32768;
     private static final String NVRAM_FILENAME = "BIOS.MEM";
 
     /** CMOS RAM - 128 Byte */
     private final byte[] ram = new byte[128];
 
-    /** Retained only for compatibility with existing 256-byte NVRAM files.
-     * MC146818 registers 3Dh and 3Fh are ordinary independent CMOS bytes;
-     * Award stores CPU identity/flags here, not an indexed memory window.
+    /**
+     * Retained only for compatibility with existing 256-byte NVRAM files. MC146818 registers 3Dh
+     * and 3Fh are ordinary independent CMOS bytes; Award stores CPU identity/flags here, not an
+     * indexed memory window.
      */
     private final byte[] extRam = new byte[128];
 
@@ -80,6 +86,7 @@ final class PC486CMOS extends Device {
 
     /** UIP-Simulation: Zaehler fuer periodisches Setzen */
     private int uipCounter;
+
     private boolean uipActive;
 
     /** Basis-Pfad fuer NVRAM-Datei (wird von PC486 gesetzt) */
@@ -93,6 +100,7 @@ final class PC486CMOS extends Device {
 
     /** Checksummen-Bereich: Register 0x10 bis 0x2D */
     private static final int CHECKSUM_START = 0x10;
+
     private static final int CHECKSUM_END = 0x2D;
     private static final int CHECKSUM_HIGH = 0x2E;
     private static final int CHECKSUM_LOW = 0x2F;
@@ -143,7 +151,7 @@ final class PC486CMOS extends Device {
         //   Bit 4-5:  Video (00 = EGA/VGA)
         //   Bit 6-7:  Anzahl Disketten - 1 (00 = 1 Disk)
         // 0x0F = 0000 1111 = VGA + FPU + 256KB+ + 1 Floppy
-        ram[0x14] = (byte)(Boolean.getBoolean("jemu.pc486.video.cga")?0x2f:0x0f);
+        ram[0x14] = (byte) (Boolean.getBoolean("jemu.pc486.video.cga") ? 0x2f : 0x0f);
 
         // Basis-RAM: 640KB
         setBaseMemory(640);
@@ -174,8 +182,8 @@ final class PC486CMOS extends Device {
     // --- NVRAM laden (aus BIOS.MEM oder externem Byte-Array) -------------
 
     /**
-     * Laedt NVRAM-Daten aus einem Byte-Array (z.B. aus einer .nvr-Datei).
-     * Kritische Status-Register werden danach erzwungen.
+     * Laedt NVRAM-Daten aus einem Byte-Array (z.B. aus einer .nvr-Datei). Kritische Status-Register
+     * werden danach erzwungen.
      */
     void loadNvram(byte[] data) {
         if (data == null) {
@@ -190,8 +198,8 @@ final class PC486CMOS extends Device {
 
         // Repair the former all-zero 386 setup template without replacing
         // real user setup or attached-disk geometry (1Bh..2Ch).
-        boolean recoveredAmiDefaults = ami386Profile
-                && ram[0x11] == 0 && ram[0x13] == 0 && ram[0x2d] == 0;
+        boolean recoveredAmiDefaults =
+                ami386Profile && ram[0x11] == 0 && ram[0x13] == 0 && ram[0x2d] == 0;
         if (recoveredAmiDefaults) {
             byte[] defaults = ami386Defaults();
             ram[0x11] = defaults[0x11];
@@ -208,7 +216,7 @@ final class PC486CMOS extends Device {
         ram[0x0D] = (byte) 0x80;
 
         // Sicherstellen dass Equipment und Memory korrekt sind
-        ram[0x14] = (byte)(Boolean.getBoolean("jemu.pc486.video.cga")?0x2f:0x0f);
+        ram[0x14] = (byte) (Boolean.getBoolean("jemu.pc486.video.cga") ? 0x2f : 0x0f);
         setInstalledMemory(TOTAL_MEMORY_KB);
 
         // Checksumme aktualisieren
@@ -221,8 +229,8 @@ final class PC486CMOS extends Device {
     }
 
     /**
-     * Laedt NVRAM-Daten aus der Datei BIOS.MEM im basePath-Verzeichnis.
-     * Gibt true zurueck wenn erfolgreich geladen.
+     * Laedt NVRAM-Daten aus der Datei BIOS.MEM im basePath-Verzeichnis. Gibt true zurueck wenn
+     * erfolgreich geladen.
      */
     boolean loadNvramFromFile() {
         if (basePath == null) {
@@ -231,8 +239,9 @@ final class PC486CMOS extends Device {
 
         File file = getNvramFile();
         if (file == null || !file.exists() || !file.canRead()) {
-            System.out.println("[CMOS] No NVRAM file found at: "
-                    + (file != null ? file.getAbsolutePath() : "null"));
+            System.out.println(
+                    "[CMOS] No NVRAM file found at: "
+                            + (file != null ? file.getAbsolutePath() : "null"));
             return false;
         }
 
@@ -245,23 +254,31 @@ final class PC486CMOS extends Device {
 
             // Validierung: Datei muss mindestens die kritischen Register enthalten
             if (data.length < 0x40) {
-                System.out.println("[CMOS] NVRAM file too small (" + data.length
-                        + " bytes), ignoring: " + file.getAbsolutePath());
+                System.out.println(
+                        "[CMOS] NVRAM file too small ("
+                                + data.length
+                                + " bytes), ignoring: "
+                                + file.getAbsolutePath());
                 return false;
             }
 
             // Signature-Check: Status D muss Battery-OK anzeigen (0x80)
             // Wenn nicht, ist die Datei wahrscheinlich korrupt
             if ((data[0x0D] & 0x80) == 0) {
-                System.out.println("[CMOS] NVRAM file has invalid Status D, "
-                        + "battery flag not set. Ignoring.");
+                System.out.println(
+                        "[CMOS] NVRAM file has invalid Status D, "
+                                + "battery flag not set. Ignoring.");
                 return false;
             }
 
             loadNvram(data);
 
-            System.out.println("[CMOS] NVRAM loaded from file: " + file.getAbsolutePath()
-                    + " (" + data.length + " bytes)");
+            System.out.println(
+                    "[CMOS] NVRAM loaded from file: "
+                            + file.getAbsolutePath()
+                            + " ("
+                            + data.length
+                            + " bytes)");
             return true;
 
         } catch (Exception e) {
@@ -273,15 +290,14 @@ final class PC486CMOS extends Device {
     // --- NVRAM speichern --------------------------------------------------
 
     /**
-     * Speichert die aktuellen CMOS-RAM-Daten in die Datei BIOS.MEM
-     * im basePath-Verzeichnis.
-     * Gibt true zurueck wenn erfolgreich gespeichert.
+     * Speichert die aktuellen CMOS-RAM-Daten in die Datei BIOS.MEM im basePath-Verzeichnis. Gibt
+     * true zurueck wenn erfolgreich gespeichert.
      */
-    
     protected boolean locked = false;
+
     boolean saveNvramToFile() {
-        
-        if (locked){
+
+        if (locked) {
             return true;
         }
         if (basePath == null) {
@@ -298,8 +314,8 @@ final class PC486CMOS extends Device {
             File parentDir = file.getParentFile();
             if (parentDir != null && !parentDir.exists()) {
                 if (!parentDir.mkdirs()) {
-                    System.out.println("[CMOS] Cannot create directory: "
-                            + parentDir.getAbsolutePath());
+                    System.out.println(
+                            "[CMOS] Cannot create directory: " + parentDir.getAbsolutePath());
                     return false;
                 }
             }
@@ -333,8 +349,12 @@ final class PC486CMOS extends Device {
             dirty = false;
             writesSinceLastSave = 0;
             if (DEBUG)
-                System.out.println("[CMOS] NVRAM saved to: " + file.getAbsolutePath()
-                        + " (" + snapshot.length + " bytes)");
+                System.out.println(
+                        "[CMOS] NVRAM saved to: "
+                                + file.getAbsolutePath()
+                                + " ("
+                                + snapshot.length
+                                + " bytes)");
             return true;
 
         } catch (Exception e) {
@@ -344,8 +364,8 @@ final class PC486CMOS extends Device {
     }
 
     /**
-     * Speichert NVRAM nur wenn Aenderungen vorliegen (dirty-Flag).
-     * Gibt true zurueck wenn gespeichert wurde.
+     * Speichert NVRAM nur wenn Aenderungen vorliegen (dirty-Flag). Gibt true zurueck wenn
+     * gespeichert wurde.
      */
     boolean saveNvramIfDirty() {
         if (!dirty) {
@@ -354,9 +374,7 @@ final class PC486CMOS extends Device {
         return saveNvramToFile();
     }
 
-    /**
-     * Gibt den aktuellen CMOS-RAM-Inhalt als Byte-Array zurueck (Kopie).
-     */
+    /** Gibt den aktuellen CMOS-RAM-Inhalt als Byte-Array zurueck (Kopie). */
     byte[] getNvramSnapshot() {
         byte[] snapshot = new byte[ram.length + extRam.length];
         System.arraycopy(ram, 0, snapshot, 0, ram.length);
@@ -370,24 +388,20 @@ final class PC486CMOS extends Device {
     }
 
     /**
-     * Setzt die CMOS-Register fuer einen externen CPU-Reset (Port 0xFE am
-     * Keyboard-Controller, Port 0x92 System Control Port A, oder
-     * KBC-Kommando 0xD1) auf Cold-Boot-Defaults:
+     * Setzt die CMOS-Register fuer einen externen CPU-Reset (Port 0xFE am Keyboard-Controller, Port
+     * 0x92 System Control Port A, oder KBC-Kommando 0xD1) auf Cold-Boot-Defaults:
      *
-     *   0x0E Diagnostic Status = 0x00  (kein POST-Fehler aus letzter Session)
-     *   0x0F Shutdown Status   = 0x00  (Cold-Boot: BIOS macht vollen POST
-     *                                       inkl. Memory-Test + HDD-Re-Detect)
+     * <p>0x0E Diagnostic Status = 0x00 (kein POST-Fehler aus letzter Session) 0x0F Shutdown Status
+     * = 0x00 (Cold-Boot: BIOS macht vollen POST inkl. Memory-Test + HDD-Re-Detect)
      *
-     * Award-BIOS liest Register 0x0F sehr frueh im POST und verzweigt danach:
-     *   0x00 .. 0x0A fuehren zu unterschiedlichen Warm-Boot-Pfaden, die
-     *   teilweise RAM-Inhalte weiterverwenden. Bei 0x00 wird ein voll-
-     *   staendiger POST gefahren - das ist genau das, was wir nach einem
-     *   durch Win95-Setup ausgeloesten Reboot brauchen, weil das BIOS
-     *   sonst eventuell mit stale CMOS-Daten weiterarbeitet.
+     * <p>Award-BIOS liest Register 0x0F sehr frueh im POST und verzweigt danach: 0x00 .. 0x0A
+     * fuehren zu unterschiedlichen Warm-Boot-Pfaden, die teilweise RAM-Inhalte weiterverwenden. Bei
+     * 0x00 wird ein voll- staendiger POST gefahren - das ist genau das, was wir nach einem durch
+     * Win95-Setup ausgeloesten Reboot brauchen, weil das BIOS sonst eventuell mit stale CMOS-Daten
+     * weiterarbeitet.
      *
-     * Die Checksumme wird neu berechnet und das dirty-Flag gesetzt, damit
-     * der Aufrufer (PC486.cpuResetFromExternal) das Ganze sofort per
-     * saveNvramToFile() persistieren kann.
+     * <p>Die Checksumme wird neu berechnet und das dirty-Flag gesetzt, damit der Aufrufer
+     * (PC486.cpuResetFromExternal) das Ganze sofort per saveNvramToFile() persistieren kann.
      */
     void resetForExternalReboot() {
         ram[0x0E] = 0x00;
@@ -497,10 +511,16 @@ final class PC486CMOS extends Device {
 
         // Nur bestimmte Register als "dirty" markieren
         // Status C und D sowie RTC-Zeitregister werden nicht getrackt
-        if (reg != 0x0C && reg != 0x0D
-                && reg != 0x00 && reg != 0x02 && reg != 0x04
-                && reg != 0x06 && reg != 0x07 && reg != 0x08
-                && reg != 0x09 && reg != 0x32) {
+        if (reg != 0x0C
+                && reg != 0x0D
+                && reg != 0x00
+                && reg != 0x02
+                && reg != 0x04
+                && reg != 0x06
+                && reg != 0x07
+                && reg != 0x08
+                && reg != 0x09
+                && reg != 0x32) {
 
             if (oldValue != (byte) value) {
                 if (reg >= CHECKSUM_START && reg <= CHECKSUM_END) {
@@ -515,8 +535,8 @@ final class PC486CMOS extends Device {
     // --- Checksumme -------------------------------------------------------
 
     /**
-     * Berechnet und setzt die CMOS-Checksumme (Register 0x2E/0x2F).
-     * Die Checksumme ist die Summe der Register 0x10-0x2D.
+     * Berechnet und setzt die CMOS-Checksumme (Register 0x2E/0x2F). Die Checksumme ist die Summe
+     * der Register 0x10-0x2D.
      */
     private void updateChecksum() {
         int sum = 0;
@@ -529,16 +549,13 @@ final class PC486CMOS extends Device {
             // AMI OPTi-495SX also checks CMOS 34h..6Bh, excluding 3Eh/3Fh.
             // These are chipset/setup bytes, not Award's above-16MB counters.
             int extended = 0;
-            for (int i = 0x34; i <= 0x6b; i++)
-                if (i != 0x3e && i != 0x3f) extended += ram[i] & 255;
-            ram[0x3e] = (byte)(extended >>> 8);
-            ram[0x3f] = (byte)extended;
+            for (int i = 0x34; i <= 0x6b; i++) if (i != 0x3e && i != 0x3f) extended += ram[i] & 255;
+            ram[0x3e] = (byte) (extended >>> 8);
+            ram[0x3f] = (byte) extended;
         }
     }
 
-    /**
-     * Prueft ob die aktuelle Checksumme gueltig ist.
-     */
+    /** Prueft ob die aktuelle Checksumme gueltig ist. */
     boolean isChecksumValid() {
         int sum = 0;
         for (int i = CHECKSUM_START; i <= CHECKSUM_END; i++) {
@@ -565,9 +582,10 @@ final class PC486CMOS extends Device {
         ram[0x31] = ram[0x18];
     }
 
-    /** Award caches the installed CPU type in CMOS 3Dh. The bundled NVRAM
-     * contains a DX2 value; keep this hardware-derived cache in sync when the
-     * CPU model changes, rather than carrying a former CPU into the next POST.
+    /**
+     * Award caches the installed CPU type in CMOS 3Dh. The bundled NVRAM contains a DX2 value; keep
+     * this hardware-derived cache in sync when the CPU model changes, rather than carrying a former
+     * CPU into the next POST.
      */
     static int cpuFlags(int type, int previous) {
         // Award CMOS 3Fh: bits 7/6/5 select x3/x2/x4; bit 4 marks CPUID.
@@ -578,16 +596,28 @@ final class PC486CMOS extends Device {
     void configureCpuIdentity(int type) {
         int flags = cpuFlags(type, ram[0x3f] & 255);
         if ((ram[0x3d] & 255) != type || (ram[0x3f] & 255) != flags) {
-            ram[0x3d] = (byte)type;
-            ram[0x3f] = (byte)flags;
+            ram[0x3d] = (byte) type;
+            ram[0x3f] = (byte) flags;
             dirty = true;
             writesSinceLastSave++;
         }
     }
 
-    void configureMemory(int kb){TOTAL_MEMORY_KB=kb;setInstalledMemory(kb);updateChecksum();}
+    void configureMemory(int kb) {
+        TOTAL_MEMORY_KB = kb;
+        setInstalledMemory(kb);
+        updateChecksum();
+    }
 
-    void configureFloppy(boolean present){ram[0x14]=(byte)((ram[0x14]&~0x30)|(Boolean.getBoolean("jemu.pc486.video.cga")?0x20:0));ram[0x10]=(byte)(present?0x40:0);ram[0x14]=(byte)((ram[0x14]&0x3e)|(present?1:0));updateChecksum();}
+    void configureFloppy(boolean present) {
+        ram[0x14] =
+                (byte)
+                        ((ram[0x14] & ~0x30)
+                                | (Boolean.getBoolean("jemu.pc486.video.cga") ? 0x20 : 0));
+        ram[0x10] = (byte) (present ? 0x40 : 0);
+        ram[0x14] = (byte) ((ram[0x14] & 0x3e) | (present ? 1 : 0));
+        updateChecksum();
+    }
 
     private void setInstalledMemory(int totalKb) {
         setBaseMemory(640);
@@ -601,23 +631,23 @@ final class PC486CMOS extends Device {
     }
 
     /**
-     * Traegt die Geometrie einer angeschlossenen Festplatte am Primary
-     * Master in das CMOS ein. Wird vom IDE-Controller beim Laden eines
-     * Disk-Images aufgerufen, damit das AMI/Award-BIOS die Platte
-     * waehrend POST erkennt.
+     * Traegt die Geometrie einer angeschlossenen Festplatte am Primary Master in das CMOS ein. Wird
+     * vom IDE-Controller beim Laden eines Disk-Images aufgerufen, damit das AMI/Award-BIOS die
+     * Platte waehrend POST erkennt.
      *
-     * <p>Die Werte werden im klassischen AT/AMI-Layout gespeichert:</p>
+     * <p>Die Werte werden im klassischen AT/AMI-Layout gespeichert:
+     *
      * <ul>
-     *   <li>0x12 high nibble = HDD Type Drive 0 (0xF = User defined / Typ 47)</li>
-     *   <li>0x12 low  nibble = HDD Type Drive 1 (0x0 = keine)</li>
-     *   <li>0x19          = Drive 0 Extended Type (= 47, dezimal)</li>
-     *   <li>0x1B/0x1C    = Drive 0 Cylinders (little-endian)</li>
-     *   <li>0x1D          = Drive 0 Heads</li>
-     *   <li>0x1E/0x1F    = Write Precompensation Cylinder (0xFFFF = keine)</li>
-     *   <li>0x20          = Control byte (0x00; bei &gt;8 Koepfen: 0x08)</li>
-     *   <li>0x21/0x22    = Landing zone (= max cylinders)</li>
-     *   <li>0x23          = Drive 0 Sectors per Track</li>
-     *   <li>0x14 Bit 0   = "Disk drive(s) installed" - bleibt gesetzt</li>
+     *   <li>0x12 high nibble = HDD Type Drive 0 (0xF = User defined / Typ 47)
+     *   <li>0x12 low nibble = HDD Type Drive 1 (0x0 = keine)
+     *   <li>0x19 = Drive 0 Extended Type (= 47, dezimal)
+     *   <li>0x1B/0x1C = Drive 0 Cylinders (little-endian)
+     *   <li>0x1D = Drive 0 Heads
+     *   <li>0x1E/0x1F = Write Precompensation Cylinder (0xFFFF = keine)
+     *   <li>0x20 = Control byte (0x00; bei &gt;8 Koepfen: 0x08)
+     *   <li>0x21/0x22 = Landing zone (= max cylinders)
+     *   <li>0x23 = Drive 0 Sectors per Track
+     *   <li>0x14 Bit 0 = "Disk drive(s) installed" - bleibt gesetzt
      * </ul>
      *
      * Anschliessend wird die CMOS-Checksumme aktualisiert.
@@ -685,14 +715,19 @@ final class PC486CMOS extends Device {
         dirty = true;
         writesSinceLastSave++;
 
-        System.out.println("[CMOS] HDD geometry registered: C/H/S="
-                + cylinders + "/" + heads + "/" + sectorsPerTrack
-                + " (type 47, drive " + drive + ")");
+        System.out.println(
+                "[CMOS] HDD geometry registered: C/H/S="
+                        + cylinders
+                        + "/"
+                        + heads
+                        + "/"
+                        + sectorsPerTrack
+                        + " (type 47, drive "
+                        + drive
+                        + ")");
     }
 
-    /**
-     * Entfernt die Festplatten-Konfiguration aus dem CMOS (Drive 0 = "not installed").
-     */
+    /** Entfernt die Festplatten-Konfiguration aus dem CMOS (Drive 0 = "not installed"). */
     void clearHardDiskGeometry() {
         clearHardDiskGeometry(0);
     }
@@ -722,8 +757,8 @@ final class PC486CMOS extends Device {
     // --- Datei-I/O --------------------------------------------------------
 
     /**
-     * Ermittelt die NVRAM-Datei basierend auf dem basePath.
-     * Die Datei liegt im User-Home unter .jemu/{basePath}/BIOS.MEM
+     * Ermittelt die NVRAM-Datei basierend auf dem basePath. Die Datei liegt im User-Home unter
+     * .jemu/{basePath}/BIOS.MEM
      */
     private File getNvramFile() {
         if (basePath == null) {
@@ -733,9 +768,7 @@ final class PC486CMOS extends Device {
         return new File(systemDir, NVRAM_FILENAME);
     }
 
-    /**
-     * Liest eine Datei komplett ein.
-     */
+    /** Liest eine Datei komplett ein. */
     private static byte[] readFileBytes(File file) throws IOException {
         long length = file.length();
         if (length <= 0 || length > 1024 * 1024) {
@@ -773,9 +806,7 @@ final class PC486CMOS extends Device {
         }
     }
 
-    /**
-     * Schreibt Daten in eine Datei.
-     */
+    /** Schreibt Daten in eine Datei. */
     private static void writeFileBytes(File file, byte[] data) throws IOException {
         FileOutputStream fos = null;
         try {

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the VICII hardware component for Commodore 64.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c64;
 
 import java.awt.*;
@@ -8,8 +18,8 @@ import jemu.core.renderer.*;
 public class VICII extends Renderer {
 
     public static final boolean DEBUG = false;
-    private static final boolean TRACE_RASTER_WRITES
-            = Boolean.getBoolean("jemu.c64.vic.traceRasterWrites");
+    private static final boolean TRACE_RASTER_WRITES =
+            Boolean.getBoolean("jemu.c64.vic.traceRasterWrites");
 
     public static final int[] RGB_VALUES = new int[16];
 
@@ -74,19 +84,35 @@ public class VICII extends Renderer {
         0x000000, 0xFFFFFF, 0xFF6600, 0x00FFFF, // INK 0, 26, 15, 20
         0x660066, 0x006600, 0x000066, 0xFFFF66, // INK 4, 9, 1, 25
         0x666600, 0x660000, 0xFF6666, 0x006666, // INK 12, 3, 16, 10
-        0x666666, 0x66FF00, 0x6666FF, 0x66FFFF  // INK 13, 21, 14, 23
+        0x666666, 0x66FF00, 0x6666FF, 0x66FFFF // INK 13, 21, 14, 23
     };
     // BASIC INK numbers corresponding to CPC_Table, useful for asset conversion.
     public static final int[] CPC_INK_TABLE = {
         0, 26, 15, 20, 4, 9, 1, 25, 12, 3, 16, 10, 13, 21, 14, 23
     };
     public static final String[] PALETTE_NAMES = {
-        "VICE (Default)", "Colodore", "Pepto", "CCS64",
-        "C64HQ", "Frodo", "PC64", "C64S Saturated", "JEMU Global", "CPC_Table"
+        "VICE (Default)",
+        "Colodore",
+        "Pepto",
+        "CCS64",
+        "C64HQ",
+        "Frodo",
+        "PC64",
+        "C64S Saturated",
+        "JEMU Global",
+        "CPC_Table"
     };
     public static final int[][] ALL_PALETTES = {
-        PALETTE_VICE, PALETTE_COLODORE, PALETTE_PEPTO, PALETTE_CCS64,
-        PALETTE_C64HQ, PALETTE_FRODO, PALETTE_PC64, PALETTE_C64S, PALETTE_GLOBAL, CPC_Table
+        PALETTE_VICE,
+        PALETTE_COLODORE,
+        PALETTE_PEPTO,
+        PALETTE_CCS64,
+        PALETTE_C64HQ,
+        PALETTE_FRODO,
+        PALETTE_PC64,
+        PALETTE_C64S,
+        PALETTE_GLOBAL,
+        CPC_Table
     };
 
     private static int CURRENT_PALETTE_INDEX = 8;
@@ -94,7 +120,6 @@ public class VICII extends Renderer {
 
     static {
         System.arraycopy(ALL_PALETTES[CURRENT_PALETTE_INDEX], 0, RGB_VALUES, 0, 16);
-        
     }
 
     // Register offsets
@@ -112,21 +137,21 @@ public class VICII extends Renderer {
     public static final int MM0 = 0x25, MM1 = 0x26;
     public static final int M0C = 0x27, M1C = 0x28, M2C = 0x29, M3C = 0x2a;
     public static final int M4C = 0x2b, M5C = 0x2c, M6C = 0x2d, M7C = 0x2e;
-
     public static final int INT_RASTER = 0x01, INT_MBC = 0x02;
     public static final int INT_MMC = 0x04, INT_LP = 0x08;
 
     // Unused bits mask per register (from VICE: unused_bits_in_registers)
-    protected static final int[] REG_MASKS = new int[]{
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xc0, 0x00,
-        0x01, 0x70, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0,
-        0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0,
-        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
-    };
+    protected static final int[] REG_MASKS =
+            new int[] {
+                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xc0, 0x00,
+                0x01, 0x70, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00,
+                0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0,
+                0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0, 0xf0,
+                0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+                0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+            };
 
     // PAL timing constants
     public static final int CYCLES_PER_LINE = 63;
@@ -146,8 +171,8 @@ public class VICII extends Renderer {
     public static final int ROW24_START = 0x37;
     public static final int ROW24_STOP = 0xf7;
 
-    public static final Dimension DISPLAY_SIZE
-            = new Dimension(384, LAST_DISP_LINE - FIRST_DISP_LINE);
+    public static final Dimension DISPLAY_SIZE =
+            new Dimension(384, LAST_DISP_LINE - FIRST_DISP_LINE);
 
     // -----------------------------------------------------------------------
     // Memory / palette state
@@ -159,10 +184,11 @@ public class VICII extends Renderer {
 
     // palettes[mode][colorIndex] – background colour lookup per mode
     // mode0=Text, mode1=MCText, mode2=Bitmap, mode3=MCBitmap, mode4=ECM
-    protected int[][] palettes = new int[][]{
-        {0, 1, 2, 3}, {0, 1, 2, 3}, {0, 1, 2, 3}, {0, 1, 2, 3},
-        {0, 1, 2, 3}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}
-    };
+    protected int[][] palettes =
+            new int[][] {
+                {0, 1, 2, 3}, {0, 1, 2, 3}, {0, 1, 2, 3}, {0, 1, 2, 3},
+                {0, 1, 2, 3}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}
+            };
 
     // -----------------------------------------------------------------------
     // Sprite state
@@ -177,8 +203,8 @@ public class VICII extends Renderer {
     protected int spriteMulticolor1 = 0;
 
     // Per-line sprite rendering buffers
-    protected int[] spriteLineBuf = new int[512];  // colour index, -1=transparent
-    protected int[] spriteMaskBuf = new int[512];  // bitmask of sprites occupying pixel
+    protected int[] spriteLineBuf = new int[512]; // colour index, -1=transparent
+    protected int[] spriteMaskBuf = new int[512]; // bitmask of sprites occupying pixel
     protected boolean[] fgPixelBuf = new boolean[512];
     protected boolean[] borderBuf = new boolean[512];
     // Unresolved idle-background pixels in the PAL 6569 colour pipeline.
@@ -198,8 +224,8 @@ public class VICII extends Renderer {
     protected int borderPixel;
 
     // Vertical border thresholds (updated when rsel changes)
-    protected int vBorderStart = ROW25_STOP;   // 0xfb  – line where vBorder opens
-    protected int vBorderEnd = ROW25_START;  // 0x33  – line where vBorder closes
+    protected int vBorderStart = ROW25_STOP; // 0xfb  – line where vBorder opens
+    protected int vBorderEnd = ROW25_START; // 0x33  – line where vBorder closes
 
     // Horizontal border cycle thresholds
     protected int hBorderStart = 55;
@@ -268,8 +294,8 @@ public class VICII extends Renderer {
     // -----------------------------------------------------------------------
     // Video-matrix line buffers (filled on bad lines)
     // -----------------------------------------------------------------------
-    protected int[] cdata = new int[40];  // character data (pre-shifted by 3)
-    protected int[] pdata = new int[40];  // colour-RAM data
+    protected int[] cdata = new int[40]; // character data (pre-shifted by 3)
+    protected int[] pdata = new int[40]; // colour-RAM data
 
     // -----------------------------------------------------------------------
     // Video counters (VC, VCBASE, RC, VMLI)
@@ -761,26 +787,36 @@ public class VICII extends Renderer {
     // -----------------------------------------------------------------------
     // VIC memory read (with character-ROM overlay)
     // -----------------------------------------------------------------------
-    private transient volatile java.util.function.IntConsumer[] boardAccessObservers = new java.util.function.IntConsumer[0];
+    private transient volatile java.util.function.IntConsumer[] boardAccessObservers =
+            new java.util.function.IntConsumer[0];
+
     public synchronized void addBoardAccessObserver(java.util.function.IntConsumer observer) {
-        java.util.function.IntConsumer[] next=java.util.Arrays.copyOf(boardAccessObservers,boardAccessObservers.length+1);
-        next[next.length-1]=observer;boardAccessObservers=next;
+        java.util.function.IntConsumer[] next =
+                java.util.Arrays.copyOf(boardAccessObservers, boardAccessObservers.length + 1);
+        next[next.length - 1] = observer;
+        boardAccessObservers = next;
     }
+
     public synchronized void removeBoardAccessObserver(java.util.function.IntConsumer observer) {
-        java.util.List<java.util.function.IntConsumer> next=new java.util.ArrayList<java.util.function.IntConsumer>(java.util.Arrays.asList(boardAccessObservers));
-        next.remove(observer);boardAccessObservers=next.toArray(new java.util.function.IntConsumer[next.size()]);
+        java.util.List<java.util.function.IntConsumer> next =
+                new java.util.ArrayList<java.util.function.IntConsumer>(
+                        java.util.Arrays.asList(boardAccessObservers));
+        next.remove(observer);
+        boardAccessObservers = next.toArray(new java.util.function.IntConsumer[next.size()]);
     }
     /** Separate PHI2 matrix source on machines such as the CBM P500. */
-    protected int readVideoMatrixByte(int addr) { return readVicByte(addr); }
+    protected int readVideoMatrixByte(int addr) {
+        return readVicByte(addr);
+    }
 
     protected int readVicByte(int addr) {
         int bankAddr = addr & 0x3fff;
         int fullAddr = vicBank | bankAddr;
-        if(jemu.core.device.BoardTelemetry.ENABLED)
-            for(java.util.function.IntConsumer observer:boardAccessObservers) observer.accept(fullAddr);
+        if (jemu.core.device.BoardTelemetry.ENABLED)
+            for (java.util.function.IntConsumer observer : boardAccessObservers)
+                observer.accept(fullAddr);
         // Character ROM appears at $1000-$1FFF in banks 0 and 2
-        if ((vicBank == 0x0000 || vicBank == 0x8000)
-                && bankAddr >= 0x1000 && bankAddr < 0x2000) {
+        if ((vicBank == 0x0000 || vicBank == 0x8000) && bankAddr >= 0x1000 && bankAddr < 0x2000) {
             if (characterRom != null && characterRom.length > 0) {
                 return characterRom[bankAddr & 0x0fff] & 0xff;
             }
@@ -846,9 +882,14 @@ public class VICII extends Renderer {
     @Override
     public void writePort(int port, int value) {
         port &= 0x3f;
-        if (TRACE_RASTER_WRITES && (port == CONTROL1 || port == CONTROL2
-                || port == MEMPTR || port == EC || port == B0C)) {
-            System.out.printf("[VIC] L%03d C%02d $D%03X <= $%02X%n",
+        if (TRACE_RASTER_WRITES
+                && (port == CONTROL1
+                        || port == CONTROL2
+                        || port == MEMPTR
+                        || port == EC
+                        || port == B0C)) {
+            System.out.printf(
+                    "[VIC] L%03d C%02d $D%03X <= $%02X%n",
                     raster, cycle, 0x000 + port, value & 0xff);
         }
         if (port != 0x19) {
@@ -867,37 +908,38 @@ public class VICII extends Renderer {
                     setSpriteXHi(value);
                     break;
 
-                case 0x11: {
-                    int oldYscrl = yscrl;
-                    boolean oldAllowBadLines = allowBadLines;
+                case 0x11:
+                    {
+                        int oldYscrl = yscrl;
+                        boolean oldAllowBadLines = allowBadLines;
 
-                    setMode((mode & 0x01) | ((value & 0x60) >> 4));
-                    yscrl = value & 0x07;
-                    den = (value & 0x10) != 0;
+                        setMode((mode & 0x01) | ((value & 0x60) >> 4));
+                        yscrl = value & 0x07;
+                        den = (value & 0x10) != 0;
 
-                    // VICE latches bad-line permission when DEN is set on the
-                    // first DMA line; later $D011 splits only change y-scroll.
-                    if (den && raster == FIRST_DMA_LINE) {
-                        denLatch = true;
-                        allowBadLines = true;
+                        // VICE latches bad-line permission when DEN is set on the
+                        // first DMA line; later $D011 splits only change y-scroll.
+                        if (den && raster == FIRST_DMA_LINE) {
+                            denLatch = true;
+                            allowBadLines = true;
+                        }
+
+                        // rsel change updates vertical border thresholds
+                        if (rsel != ((value & 0x08) != 0)) {
+                            rsel = (value & 0x08) != 0;
+                            vBorderStart = rsel ? ROW25_STOP : ROW24_STOP;
+                            vBorderEnd = rsel ? ROW25_START : ROW24_START;
+                        }
+
+                        rasterInt = (rasterInt & 0xff) | ((value & 0x80) << 1);
+
+                        updateBadLineAfterControl1Write(oldYscrl, oldAllowBadLines);
+
+                        if (!border && renderer != renderBorder && renderer != renderNull) {
+                            renderer = renderNormal;
+                        }
+                        break;
                     }
-
-                    // rsel change updates vertical border thresholds
-                    if (rsel != ((value & 0x08) != 0)) {
-                        rsel = (value & 0x08) != 0;
-                        vBorderStart = rsel ? ROW25_STOP : ROW24_STOP;
-                        vBorderEnd = rsel ? ROW25_START : ROW24_START;
-                    }
-
-                    rasterInt = (rasterInt & 0xff) | ((value & 0x80) << 1);
-
-                    updateBadLineAfterControl1Write(oldYscrl, oldAllowBadLines);
-
-                    if (!border && renderer != renderBorder && renderer != renderNull) {
-                        renderer = renderNormal;
-                    }
-                    break;
-                }
 
                 case 0x12:
                     rasterInt = (rasterInt & 0x100) | value;
@@ -907,21 +949,22 @@ public class VICII extends Renderer {
                     setSpriteEnable(value);
                     break;
 
-                case 0x16: {
-                    boolean oldCsel = csel;
-                    setMode((mode & 0x06) | ((value & 0x10) >> 4));
-                    xscrl = value & 0x07;
-                    csel = (value & 0x08) != 0;
-                    // hBorderStart: 55 for 40-col, 54 for 38-col (csel=false)
-                    hBorderStart = csel ? 55 : 54;
-                    if (cycle == 55 && oldCsel && !csel) {
-                        border = false;
+                case 0x16:
+                    {
+                        boolean oldCsel = csel;
+                        setMode((mode & 0x06) | ((value & 0x10) >> 4));
+                        xscrl = value & 0x07;
+                        csel = (value & 0x08) != 0;
+                        // hBorderStart: 55 for 40-col, 54 for 38-col (csel=false)
+                        hBorderStart = csel ? 55 : 54;
+                        if (cycle == 55 && oldCsel && !csel) {
+                            border = false;
+                        }
+                        if (!border && renderer != renderBorder && renderer != renderNull) {
+                            renderer = renderNormal;
+                        }
+                        break;
                     }
-                    if (!border && renderer != renderBorder && renderer != renderNull) {
-                        renderer = renderNormal;
-                    }
-                    break;
-                }
 
                 case 0x17:
                     setSpriteExpandY(value);
@@ -961,16 +1004,18 @@ public class VICII extends Renderer {
                     borderPixel = RGB_VALUES[borderColorIndex];
                     break;
 
-                // Background colours – update palette tables
+                    // Background colours – update palette tables
                 case 0x21:
                     for (int i = 1; i < 8; i++) {
                         if ((idleColorPendingMask & (1 << i)) != 0
-                                && pixels != null && idleColorPendingStart + i < pixels.length) {
+                                && pixels != null
+                                && idleColorPendingStart + i < pixels.length) {
                             pixels[idleColorPendingStart + i] = RGB_VALUES[value & 0x0f];
                         }
                     }
-                    palettes[0][0] = palettes[1][0] = palettes[2][0]
-                            = palettes[3][0] = palettes[4][0] = value & 0x0f;
+                    palettes[0][0] =
+                            palettes[1][0] =
+                                    palettes[2][0] = palettes[3][0] = palettes[4][0] = value & 0x0f;
                     break;
                 case 0x22:
                     palettes[1][1] = palettes[4][1] = value & 0x0f;
@@ -1027,16 +1072,18 @@ public class VICII extends Renderer {
             case 0x1a:
                 // Upper nibble always 1
                 return regs[0x1a] | 0xf0;
-            case 0x1e: {
-                int v = regs[0x1e];
-                regs[0x1e] = 0;
-                return v;
-            }
-            case 0x1f: {
-                int v = regs[0x1f];
-                regs[0x1f] = 0;
-                return v;
-            }
+            case 0x1e:
+                {
+                    int v = regs[0x1e];
+                    regs[0x1e] = 0;
+                    return v;
+                }
+            case 0x1f:
+                {
+                    int v = regs[0x1f];
+                    regs[0x1f] = 0;
+                    return v;
+                }
         }
         return regs[port] | REG_MASKS[port];
     }
@@ -1067,7 +1114,9 @@ public class VICII extends Renderer {
         // A badline enters display state as soon as the Y-scroll comparison
         // matches, even when D011 cancels it before matrix DMA begins.
         // Waiting until cycle 11 loses this latch in line-crunch effects.
-        if (allowBadLines && raster >= FIRST_DMA_LINE && raster <= LAST_DMA_LINE
+        if (allowBadLines
+                && raster >= FIRST_DMA_LINE
+                && raster <= LAST_DMA_LINE
                 && (raster & 7) == yscrl) {
             badLine = true;
             idleState = false;
@@ -1129,9 +1178,11 @@ public class VICII extends Renderer {
                 idleColorPendingStart = pixelStart;
                 for (int i = 0; i < Math.min(8, offset - pixelStart); i++) {
                     int x = pixelStart - lineBase + i;
-                    if (x >= 0 && x < DISPLAY_SIZE.width && !borderBuf[x]
-                            && !fgPixelBuf[x] && spriteMaskBuf[x] == 0)
-                        idleColorPendingMask |= 1 << i;
+                    if (x >= 0
+                            && x < DISPLAY_SIZE.width
+                            && !borderBuf[x]
+                            && !fgPixelBuf[x]
+                            && spriteMaskBuf[x] == 0) idleColorPendingMask |= 1 << i;
                 }
             }
         }
@@ -1155,9 +1206,9 @@ public class VICII extends Renderer {
     }
 
     /**
-     * D011 writes can create or remove a badline mid-raster. Denise recomputes
-     * this from the current y-scroll/allow-badlines state; the old JEMU path
-     * only ever forced badlines on, which causes vertical scroll jumps.
+     * D011 writes can create or remove a badline mid-raster. Denise recomputes this from the
+     * current y-scroll/allow-badlines state; the old JEMU path only ever forced badlines on, which
+     * causes vertical scroll jumps.
      */
     protected void updateBadLineAfterControl1Write(int oldYscrl, boolean oldAllowBadLines) {
         if (raster < FIRST_DMA_LINE || raster > LAST_DMA_LINE) {
@@ -1284,9 +1335,8 @@ public class VICII extends Renderer {
     // Sprite DMA helpers
     // -----------------------------------------------------------------------
     /**
-     * Check whether each enabled sprite should start DMA on this line. Called
-     * at PAL cycles 55 and 56 (internal cycles 54 and 55). Matches VICE
-     * check_sprite_dma() logic.
+     * Check whether each enabled sprite should start DMA on this line. Called at PAL cycles 55 and
+     * 56 (internal cycles 54 and 55). Matches VICE check_sprite_dma() logic.
      */
     protected void checkSpriteDMA() {
         activeSprites = 0;
@@ -1352,9 +1402,7 @@ public class VICII extends Renderer {
         }
     }
 
-    /**
-     * Sprite data accesses during the completed CPU/VIC bus cycle.
-     */
+    /** Sprite data accesses during the completed CPU/VIC bus cycle. */
     protected void clockSpriteSequencer(int c) {
         activeSprites = 0;
         for (Sprite s : sprite) {
@@ -1407,17 +1455,16 @@ public class VICII extends Renderer {
     /**
      * Render one sprite into the line buffers.
      *
-     * X coordinate: The hardware X register is the *raster X* position in VIC
-     * coordinates (0..503 for PAL). Pixel 0 of the visible display area starts
-     * at raster X = 0x68 (104 decimal) for PAL with normal borders.
+     * <p>X coordinate: The hardware X register is the *raster X* position in VIC coordinates
+     * (0..503 for PAL). Pixel 0 of the visible display area starts at raster X = 0x68 (104 decimal)
+     * for PAL with normal borders.
      *
-     * We map VIC-X to screen-pixel with: screenX = vicX - SPRITE_X_OFFSET where
-     * SPRITE_X_OFFSET accounts for the left border.
+     * <p>We map VIC-X to screen-pixel with: screenX = vicX - SPRITE_X_OFFSET where SPRITE_X_OFFSET
+     * accounts for the left border.
      *
-     * VICE uses sprite_leftborderwidth - 24 (vicii_sprite_offset()). For PAL
-     * normal borders that is typically 32 pixels. We use a fixed offset of 24
-     * to place sprites relative to our 384-wide display buffer (which includes
-     * left/right borders).
+     * <p>VICE uses sprite_leftborderwidth - 24 (vicii_sprite_offset()). For PAL normal borders that
+     * is typically 32 pixels. We use a fixed offset of 24 to place sprites relative to our 384-wide
+     * display buffer (which includes left/right borders).
      */
     private static final int SPRITE_X_OFFSET = 8;
 
@@ -1456,7 +1503,8 @@ public class VICII extends Renderer {
         }
         if (s.outputActive && start >= s.outputX + pixelWidth) s.outputActive = false;
         if (!s.outputActive) {
-            if (vicX >= CYCLES_PER_LINE * 8 || xStart >= end
+            if (vicX >= CYCLES_PER_LINE * 8
+                    || xStart >= end
                     || (xStart < start && !(start == 0 && xStart < 0))) return;
             s.outputX = xStart;
             s.outputActive = true;
@@ -1470,13 +1518,13 @@ public class VICII extends Renderer {
             }
 
             // Which source bit/pair does this screen pixel come from?
-            int srcPix = xexp ? (px >> 1) : px;   // 0..23
+            int srcPix = xexp ? (px >> 1) : px; // 0..23
 
             int colorIndex;
             if (mc) {
                 // Multicolour: 2 bits per source pixel, pixels come in pairs
                 // pair 0 = bits 23-22, pair 1 = bits 21-20, ..., pair 11 = bits 1-0
-                int pairIndex = srcPix >> 1;           // which 2-bit pair (0-11)
+                int pairIndex = srcPix >> 1; // which 2-bit pair (0-11)
                 int shift = 22 - (pairIndex * 2); // shift to extract
                 colorIndex = (spriteData >> shift) & 0x03;
             } else {
@@ -1485,7 +1533,7 @@ public class VICII extends Renderer {
             }
 
             if (colorIndex == 0) {
-                continue;  // transparent
+                continue; // transparent
             }
             int color;
             if (mc) {
@@ -1863,8 +1911,9 @@ public class VICII extends Renderer {
             if (displaying) {
                 if (badLine) {
                     nextPal = pdata[0] = pmem[vc & 0x3ff] & 0x0f;
-                    nextCData = cdata[0]
-                            = (readVideoMatrixByte(vicBank | videoMatrix | vc) & 0xff) << 3;
+                    nextCData =
+                            cdata[0] =
+                                    (readVideoMatrixByte(vicBank | videoMatrix | vc) & 0xff) << 3;
                 } else {
                     nextPal = pdata[0];
                     nextCData = cdata[0];
@@ -1885,8 +1934,9 @@ public class VICII extends Renderer {
         public final void fetch() {
             if (vmli >= 0 && vmli < cdata.length) {
                 nextPal = pdata[vmli] = pmem[vc & 0x3ff] & 0x0f;
-                nextCData = cdata[vmli++]
-                        = (readVideoMatrixByte(vicBank | videoMatrix | vc) & 0xff) << 3;
+                nextCData =
+                        cdata[vmli++] =
+                                (readVideoMatrixByte(vicBank | videoMatrix | vc) & 0xff) << 3;
             } else {
                 nextPal = nextCData = 0;
                 vmli++;
@@ -1931,7 +1981,7 @@ public class VICII extends Renderer {
             if (hBorderStart == 54) {
                 border = true;
             }
-            inner.fetch();  // increments cycle
+            inner.fetch(); // increments cycle
         }
     }
 
@@ -2026,8 +2076,7 @@ public class VICII extends Renderer {
     // -----------------------------------------------------------------------
     protected class NullRenderer extends CycleRenderer {
 
-        public final void render() {
-        }
+        public final void render() {}
     }
 
     // -----------------------------------------------------------------------
@@ -2210,7 +2259,7 @@ public class VICII extends Renderer {
             }
 
             int bg0 = regs[B0C] & 0x0f;
-            int first = 8 - xscrl;  // how many pixels from NEXT char we show first
+            int first = 8 - xscrl; // how many pixels from NEXT char we show first
 
             // If xscrl != 0, output the tail of the PREVIOUS character first
             if (xscrl != 0) {
@@ -2357,8 +2406,8 @@ public class VICII extends Renderer {
 
             if (xscrl != 0) {
                 byte[] pm = modeMap[data];
-                int fg = (cData >> 7) & 0x0f;   // cData = raw << 3, upper nibble starts at bit 7
-                int bg = (cData >> 3) & 0x0f;  // bits  6-3 are lower nibble
+                int fg = (cData >> 7) & 0x0f; // cData = raw << 3, upper nibble starts at bit 7
+                int bg = (cData >> 3) & 0x0f; // bits  6-3 are lower nibble
                 for (int i = first; i < 8; i++) {
                     if (offset < pixels.length) {
                         int lineX = offset - lineBase;
@@ -2417,13 +2466,13 @@ public class VICII extends Renderer {
 
             if (xscrl != 0) {
                 byte[] pm = modeMap[data];
-                int c1 = (cData >> 7) & 0x0f;  // upper nibble of vbuf byte
-                int c2 = (cData >> 3) & 0x0f;  // lower nibble of vbuf byte
-                int c3 = palData & 0x0f;        // colour RAM
+                int c1 = (cData >> 7) & 0x0f; // upper nibble of vbuf byte
+                int c2 = (cData >> 3) & 0x0f; // lower nibble of vbuf byte
+                int c3 = palData & 0x0f; // colour RAM
                 for (int i = first; i < 8; i++) {
                     if (offset < pixels.length) {
                         int lineX = offset - lineBase;
-                        int ci = pm[i];      // 0-3
+                        int ci = pm[i]; // 0-3
                         int pc;
                         switch (ci) {
                             case 0:
@@ -2508,7 +2557,7 @@ public class VICII extends Renderer {
                 byte[] pm = modeMap[data];
                 // cData pre-shifted by 3: bits 14-13 = upper 2 bits of char code
                 int bgIdx = (cData >> 9) & 0x03;
-                int bg = palettes[4][bgIdx];  // B0C, B1C, B2C, B3C
+                int bg = palettes[4][bgIdx]; // B0C, B1C, B2C, B3C
                 int fg = palData & 0x0f;
                 for (int i = first; i < 8; i++) {
                     if (offset < pixels.length) {
@@ -2567,9 +2616,7 @@ public class VICII extends Renderer {
         }
     }
 
-    /**
-     * Shared implementation: invalid modes draw black (or border).
-     */
+    /** Shared implementation: invalid modes draw black (or border). */
     private void renderBlack() {
         int lineBase = (raster - FIRST_DISP_LINE) * DISPLAY_SIZE.width;
         for (int i = 0; i < 8; i++) {
@@ -2579,7 +2626,7 @@ public class VICII extends Renderer {
                     pixels[offset++] = borderPixel;
                     markBorderPixel(lineX);
                 } else {
-                    pixels[offset++] = RGB_VALUES[0];  // black
+                    pixels[offset++] = RGB_VALUES[0]; // black
                 }
             }
         }
@@ -2635,8 +2682,15 @@ public class VICII extends Renderer {
         System.out.println("Mode: " + getModeName() + " (" + mode + ")");
         System.out.println("DEN: " + den + " DEN-Latch: " + denLatch);
         System.out.println("YSCROLL: " + yscrl + " XSCROLL: " + xscrl);
-        System.out.println("Displaying: " + displaying + " Idle: " + idleState
-                + " BadLine: " + badLine + " AllowBadLines: " + allowBadLines);
+        System.out.println(
+                "Displaying: "
+                        + displaying
+                        + " Idle: "
+                        + idleState
+                        + " BadLine: "
+                        + badLine
+                        + " AllowBadLines: "
+                        + allowBadLines);
         System.out.println("RC: " + rc + " VC: " + vc + " VCBASE: " + vcbase);
         System.out.println("Border: " + border + " VBorder: " + vBorder);
         System.out.println("VIC Bank: $" + Integer.toHexString(vicBank));
@@ -2649,8 +2703,17 @@ public class VICII extends Renderer {
         for (int i = 0; i < 8; i++) {
             if ((spriteEnable & (1 << i)) != 0) {
                 Sprite s = sprite[i];
-                System.out.println("  Sprite " + i + ": X=" + s.x + " Y=" + s.y
-                        + " DMA=" + s.dma + " Displaying=" + s.displaying);
+                System.out.println(
+                        "  Sprite "
+                                + i
+                                + ": X="
+                                + s.x
+                                + " Y="
+                                + s.y
+                                + " DMA="
+                                + s.dma
+                                + " Displaying="
+                                + s.displaying);
             }
         }
         System.out.println("====================");
@@ -2659,7 +2722,13 @@ public class VICII extends Renderer {
     public String getStateString() {
         return String.format(
                 "Mode:%s Raster:%d Cycle:%d Bank:$%04X IRQ:%s INT:$%02X IEN:$%02X DMA:$%02X",
-                getModeName(), raster, cycle, vicBank,
-                vicIRQAsserted ? "YES" : "no", regs[INT], regs[IENABLE], activeSprites);
+                getModeName(),
+                raster,
+                cycle,
+                vicBank,
+                vicIRQAsserted ? "YES" : "no",
+                regs[INT],
+                regs[IENABLE],
+                activeSprites);
     }
 }

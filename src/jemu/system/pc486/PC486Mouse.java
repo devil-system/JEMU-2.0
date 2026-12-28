@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Processes emulated mouse input for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.awt.AWTException;
@@ -24,25 +34,30 @@ import javax.swing.event.ChangeListener;
 final class PC486Mouse extends Device implements MouseListener, MouseMotionListener, FocusListener {
 
     static final int COM1_BASE = 0x3F8;
-    static final boolean IS_PS2
-            = Boolean.parseBoolean(System.getProperty("jemu.pc486.mouse.ps2", "false"));
+    static final boolean IS_PS2 =
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.mouse.ps2", "false"));
 
-    private boolean ps2Mode=IS_PS2;
-    boolean isPs2(){return ps2Mode;}
-    void setPs2Mode(boolean value){
-        if(ps2Mode==value)return;
-        ps2Mode=value;
-        serialMouseEnabled=!value;
+    private boolean ps2Mode = IS_PS2;
+
+    boolean isPs2() {
+        return ps2Mode;
+    }
+
+    void setPs2Mode(boolean value) {
+        if (ps2Mode == value) return;
+        ps2Mode = value;
+        serialMouseEnabled = !value;
         reset();
-        if(controller!=null){
-            controller.setMouse(value?this:null);
+        if (controller != null) {
+            controller.setMouse(value ? this : null);
             controller.setAuxPortEnabledFromBios(false);
             controller.setAuxIrqEnabledFromBios(false);
         }
     }
+
     private static final int SERIAL_FIFO_SIZE = 256;
-    private static final boolean BIOS_CALLBACK_ENABLED
-            = Boolean.parseBoolean(System.getProperty("jemu.pc486.mouse.biosCallback", "true"));
+    private static final boolean BIOS_CALLBACK_ENABLED =
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.mouse.biosCallback", "true"));
     private static final int SERIAL_INT_LSR = 0x01;
     private static final int SERIAL_INT_RECEIVE = 0x02;
     private static final int SERIAL_INT_TRANSMIT = 0x04;
@@ -78,9 +93,8 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
     private volatile boolean leftButton;
     private volatile boolean rightButton;
     private volatile boolean middleButton;
-    private boolean serialMouseEnabled = !IS_PS2
-            && Boolean.parseBoolean(System.getProperty(
-                    "jemu.pc486.mouse.serial", "true"));
+    private boolean serialMouseEnabled =
+            !IS_PS2 && Boolean.parseBoolean(System.getProperty("jemu.pc486.mouse.serial", "true"));
 
     private final int[] serialFifo = new int[SERIAL_FIFO_SIZE];
     private int serialReadPos;
@@ -101,19 +115,21 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
     private final int[] hostDx = new int[64], hostDy = new int[64], hostButtons = new int[64];
     private int hostRead;
     private volatile int hostCount;
-    private final ChangeListener hostMenuListener = e -> {
-        if (display == null) return;
-        if (hostMenuActive()) {
-            focusLost(null);
-        } else {
-            // Actions can open a dialog or select another menu. Allow those
-            // events to run before deciding whether to recapture the pointer.
-            SwingUtilities.invokeLater(() -> {
-                if (display != null && display.isFocusOwner() && !hostMenuActive())
-                    focusGained(null);
-            });
-        }
-    };
+    private final ChangeListener hostMenuListener =
+            e -> {
+                if (display == null) return;
+                if (hostMenuActive()) {
+                    focusLost(null);
+                } else {
+                    // Actions can open a dialog or select another menu. Allow those
+                    // events to run before deciding whether to recapture the pointer.
+                    SwingUtilities.invokeLater(
+                            () -> {
+                                if (display != null && display.isFocusOwner() && !hostMenuActive())
+                                    focusGained(null);
+                            });
+                }
+            };
 
     private static boolean hostMenuActive() {
         return MenuSelectionManager.defaultManager().getSelectedPath().length != 0;
@@ -189,7 +205,9 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         captureCenterY = 0;
         captured = false;
         resumeCaptureOnFocus = false;
-        synchronized (this) { hostRead = hostCount = 0; }
+        synchronized (this) {
+            hostRead = hostCount = 0;
+        }
         pointerInsideDisplay = false;
         escapeVisible = false;
         warping = false;
@@ -513,7 +531,10 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         // Protected‑mode guard: BIOS callbacks can't run in PM.
         // Without this, DOS mouse drivers steal ALL packets and
         // Windows gets nothing through the 8042‑AUX‑IRQ12 path.
-        if (!force && BIOS_CALLBACK_ENABLED && usesBiosCallback() && cpu != null
+        if (!force
+                && BIOS_CALLBACK_ENABLED
+                && usesBiosCallback()
+                && cpu != null
                 && !cpu.isInProtectedMode()) {
             if (queueBiosCallback(dx, ps2Y, buttons)) {
                 return;
@@ -561,8 +582,8 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         if (clippedY < 0) {
             status |= 0x20;
         }
-        return cpu.queuePs2MouseCallback(biosHandlerSegment, biosHandlerOffset,
-                status, clippedX & 0xFF, clippedY & 0xFF);
+        return cpu.queuePs2MouseCallback(
+                biosHandlerSegment, biosHandlerOffset, status, clippedX & 0xFF, clippedY & 0xFF);
     }
 
     private boolean usesBiosCallback() {
@@ -874,7 +895,9 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
             hostCount--;
         }
         int at = (hostRead + hostCount++) & 63;
-        hostDx[at] = dx; hostDy[at] = dy; hostButtons[at] = currentButtons();
+        hostDx[at] = dx;
+        hostDy[at] = dy;
+        hostButtons[at] = currentButtons();
     }
 
     void advanceHostInput() {
@@ -892,7 +915,8 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         }
     }
 
-    @Override public void focusLost(FocusEvent e) {
+    @Override
+    public void focusLost(FocusEvent e) {
         resumeCaptureOnFocus |= captured;
         captured = false;
         pointerInsideDisplay = false;
@@ -905,7 +929,8 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         updateCursor();
     }
 
-    @Override public void focusGained(FocusEvent e) {
+    @Override
+    public void focusGained(FocusEvent e) {
         if (hostMenuActive()) return;
         warping = false;
         lastX = lastY = -1;
@@ -946,8 +971,9 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
     private Cursor getInvisibleCursor() {
         if (invisibleCursor == null) {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            invisibleCursor = Toolkit.getDefaultToolkit()
-                    .createCustomCursor(img, new Point(0, 0), "pc486-mouse");
+            invisibleCursor =
+                    Toolkit.getDefaultToolkit()
+                            .createCustomCursor(img, new Point(0, 0), "pc486-mouse");
         }
         return invisibleCursor;
     }
@@ -978,7 +1004,9 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         requestDisplayFocus();
         updateButtons(e, true);
         if (e.getButton() == MouseEvent.BUTTON2) {
-            captured = false; resumeCaptureOnFocus = false; escapeVisible = true;
+            captured = false;
+            resumeCaptureOnFocus = false;
+            escapeVisible = true;
             lastX = -1;
             lastY = -1;
             updateCursor();
@@ -1006,23 +1034,32 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
 
     @Override
     public void mouseDragged(MouseEvent e) {
-        if (hostMenuActive() || !captured || (display != null && !display.isFocusOwner())) { return; }
+        if (hostMenuActive() || !captured || (display != null && !display.isFocusOwner())) {
+            return;
+        }
         updatePosition(e);
     }
 
     @Override
     public void mouseMoved(MouseEvent e) {
-        if (hostMenuActive() || !captured || (display != null && !display.isFocusOwner())) { return; }
+        if (hostMenuActive() || !captured || (display != null && !display.isFocusOwner())) {
+            return;
+        }
         updatePosition(e);
     }
 
     @Override
     public void mouseEntered(MouseEvent e) {
-        if (resumeCaptureOnFocus && display != null && display.isFocusOwner() && !hostMenuActive()) {
+        if (resumeCaptureOnFocus
+                && display != null
+                && display.isFocusOwner()
+                && !hostMenuActive()) {
             focusGained(null);
             return;
         }
-        if (hostMenuActive() || !captured || (display != null && !display.isFocusOwner())) { return; }
+        if (hostMenuActive() || !captured || (display != null && !display.isFocusOwner())) {
+            return;
+        }
         pointerInsideDisplay = true;
         updatePosition(e);
         updateCursor();
@@ -1048,13 +1085,13 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         if (display == null) return false;
         JRootPane root = SwingUtilities.getRootPane(display);
         JMenuBar bar = root == null ? null : root.getJMenuBar();
-        return bar != null && bar.isVisible()
+        return bar != null
+                && bar.isVisible()
                 && bar.contains(SwingUtilities.convertPoint(display, e.getPoint(), bar));
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
-    }
+    public void mouseClicked(MouseEvent e) {}
 
     private void updatePosition(MouseEvent e) {
         if (warping) {
@@ -1117,7 +1154,12 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
     }
 
     private void recenterPointer() {
-        if (hostMenuActive() || !captured || display == null || robot == null || !display.isShowing() || !display.isFocusOwner()) {
+        if (hostMenuActive()
+                || !captured
+                || display == null
+                || robot == null
+                || !display.isShowing()
+                || !display.isFocusOwner()) {
             return;
         }
         try {
@@ -1161,5 +1203,3 @@ final class PC486Mouse extends Device implements MouseListener, MouseMotionListe
         return value;
     }
 }
-
-

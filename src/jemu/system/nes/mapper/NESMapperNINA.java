@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements NES mapper 79 cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -5,8 +15,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * NES Mapper 79 - NINA-03 / NINA-06 (American Video Entertainment)
- * 
- * Used by: Tiles of Fate, Krazy Kreatures, Puzzle, etc.
+ *
+ * <p>Used by: Tiles of Fate, Krazy Kreatures, Puzzle, etc.
  */
 public class NESMapperNINA extends NESMapper {
 
@@ -21,7 +31,7 @@ public class NESMapperNINA extends NESMapper {
     public void reset() {
         prgBank = 0;
         chrBank = 0;
-        
+
         System.out.println("=== Mapper 79 (NINA-03/06) Reset ===");
         System.out.println("PRG ROM: " + prgROMSize + " bytes");
         System.out.println("CHR ROM: " + chrROMSize + " bytes");

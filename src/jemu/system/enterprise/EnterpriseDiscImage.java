@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Raw 512-byte sector image used by EXDOS (normally 80x2x9, 720 KiB).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import jemu.core.device.storage.floppy.DiscImage;
@@ -12,8 +22,7 @@ public final class EnterpriseDiscImage extends DiscImage {
 
     public EnterpriseDiscImage(String name, byte[] image) {
         super(name);
-        if (image == null || image.length < SECTOR_SIZE
-                || (image.length % SECTOR_SIZE) != 0) {
+        if (image == null || image.length < SECTOR_SIZE || (image.length % SECTOR_SIZE) != 0) {
             throw new IllegalArgumentException("Invalid Enterprise raw disk size");
         }
         data = image.clone();
@@ -21,22 +30,21 @@ public final class EnterpriseDiscImage extends DiscImage {
 
         int bpbSides = word(0x1a);
         int bpbSectors = word(0x18);
-        boolean validBpb = word(0x0b) == SECTOR_SIZE
-                && (bpbSides == 1 || bpbSides == 2)
-                && bpbSectors > 0
-                && totalSectors % (bpbSides * bpbSectors) == 0;
+        boolean validBpb =
+                word(0x0b) == SECTOR_SIZE
+                        && (bpbSides == 1 || bpbSides == 2)
+                        && bpbSectors > 0
+                        && totalSectors % (bpbSides * bpbSectors) == 0;
         if (validBpb) {
             sides = bpbSides;
             sectorsPerTrack = bpbSectors;
         } else {
             /* ep128emu defaults to two sides and nine sectors per track. */
-            sectorsPerTrack = (totalSectors % 18 == 0) ? 9
-                    : (totalSectors % 20 == 0) ? 10 : 9;
+            sectorsPerTrack = (totalSectors % 18 == 0) ? 9 : (totalSectors % 20 == 0) ? 10 : 9;
             sides = (totalSectors % (sectorsPerTrack * 2) == 0) ? 2 : 1;
         }
         tracks = totalSectors / (sides * sectorsPerTrack);
-        if (tracks < 1 || tracks > 254
-                || tracks * sides * sectorsPerTrack != totalSectors) {
+        if (tracks < 1 || tracks > 254 || tracks * sides * sectorsPerTrack != totalSectors) {
             throw new IllegalArgumentException(
                     "Cannot determine Enterprise disk geometry for " + data.length + " bytes");
         }
@@ -52,8 +60,7 @@ public final class EnterpriseDiscImage extends DiscImage {
     }
 
     private int offset(int cylinder, int head, int sector) {
-        return ((cylinder * sides + head) * sectorsPerTrack + sector - 1)
-                * SECTOR_SIZE;
+        return ((cylinder * sides + head) * sectorsPerTrack + sector - 1) * SECTOR_SIZE;
     }
 
     @Override
@@ -64,25 +71,36 @@ public final class EnterpriseDiscImage extends DiscImage {
     @Override
     public int[] getSectorID(int cylinder, int head, int index) {
         if (!valid(cylinder, head) || index < 0 || index >= sectorsPerTrack) return null;
-        return new int[]{cylinder, head, index + 1, 2};
+        return new int[] {cylinder, head, index + 1, 2};
     }
 
     @Override
     public byte[] readSector(int cylinder, int head, int c, int h, int r, int n) {
-        if (!valid(cylinder, head) || c != cylinder || h != head
-                || r < 1 || r > sectorsPerTrack || n != 2) return null;
+        if (!valid(cylinder, head)
+                || c != cylinder
+                || h != head
+                || r < 1
+                || r > sectorsPerTrack
+                || n != 2) return null;
         byte[] result = new byte[SECTOR_SIZE];
         System.arraycopy(data, offset(cylinder, head, r), result, 0, SECTOR_SIZE);
         return result;
     }
 
     @Override
-    public void writeSector(int cylinder, int head, int c, int h,
-                            int r, int n, byte[] sectorData) {
-        if (!valid(cylinder, head) || c != cylinder || h != head
-                || r < 1 || r > sectorsPerTrack || n != 2
+    public void writeSector(int cylinder, int head, int c, int h, int r, int n, byte[] sectorData) {
+        if (!valid(cylinder, head)
+                || c != cylinder
+                || h != head
+                || r < 1
+                || r > sectorsPerTrack
+                || n != 2
                 || sectorData == null) return;
-        System.arraycopy(sectorData, 0, data, offset(cylinder, head, r),
+        System.arraycopy(
+                sectorData,
+                0,
+                data,
+                offset(cylinder, head, r),
                 Math.min(SECTOR_SIZE, sectorData.length));
     }
 

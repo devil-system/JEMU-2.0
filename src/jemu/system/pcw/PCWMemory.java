@@ -1,10 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Amstrad PCW.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import jemu.core.device.memory.Memory;
 
 /**
- * Amstrad PCW paged RAM.  The machine is organised as 16 KiB banks;
- * F0-F3 select the read and write bank for each of the four Z80 pages.
+ * Amstrad PCW paged RAM. The machine is organised as 16 KiB banks; F0-F3 select the read and write
+ * bank for each of the four Z80 pages.
  */
 public final class PCWMemory extends Memory {
     public static final int PAGE_SIZE = 0x4000;
@@ -53,8 +63,7 @@ public final class PCWMemory extends Memory {
             readBank[page] = (value >> 4) & 0x07;
             // F4 locks a slot's read bank to its write bank in CPC-style
             // paging mode.  The lock is remembered for later F0-F3 writes.
-            int forceBit = page == 0 ? 0x40 : page == 1 ? 0x10
-                    : page == 2 ? 0x20 : 0x80;
+            int forceBit = page == 0 ? 0x40 : page == 1 ? 0x10 : page == 2 ? 0x20 : 0x80;
             if ((bankForce & forceBit) != 0) {
                 readBank[page] = writeBank[page];
             }

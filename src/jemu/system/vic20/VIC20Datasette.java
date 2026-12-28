@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      VIC-20 Datasette emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.vic20;
 
 import jemu.core.device.Device;
@@ -7,26 +17,22 @@ import jemu.system.c64.TAPFile;
 /**
  * VIC-20 Datasette emulation.
  *
- * JEMU had no VIC-20 cassette support — this adds TAP playback wired exactly
- * like the real machine (verified against the VIC-20 KERNAL disassembly,
- * "The almost completely commented VIC 20 ROM disassembly" by Lee Davison):
+ * <p>JEMU had no VIC-20 cassette support — this adds TAP playback wired exactly like the real
+ * machine (verified against the VIC-20 KERNAL disassembly, "The almost completely commented VIC 20
+ * ROM disassembly" by Lee Davison):
  *
- *   - sense (PLAY switch): VIA1 PA6, ACTIVE LOW   (1 = open, 0 = PLAY pressed;
- *     the KERNAL BITs $911F with #$40 and treats Z=1 as "switch closed")
- *   - motor: VIA1 CA2 in manual-output mode
- *        mode 6 (LOW)  = motor ON   (KERNAL $F915: AND #$FD / ORA #$0C)
- *        mode 7 (HIGH) = motor OFF  (KERNAL $FD08: ORA #$0E)
- *   - read line: VIA2 CA1 (negative edge) — the KERNAL's tape-read IRQ handler
- *     at $F98E is triggered by VIA2 CA1 (IER $82) and measures the pulse width
- *     with VIA2 Timer 2.
+ * <p>- sense (PLAY switch): VIA1 PA6, ACTIVE LOW (1 = open, 0 = PLAY pressed; the KERNAL BITs $911F
+ * with #$40 and treats Z=1 as "switch closed") - motor: VIA1 CA2 in manual-output mode mode 6 (LOW)
+ * = motor ON (KERNAL $F915: AND #$FD / ORA #$0C) mode 7 (HIGH) = motor OFF (KERNAL $FD08: ORA #$0E)
+ * - read line: VIA2 CA1 (negative edge) — the KERNAL's tape-read IRQ handler at $F98E is triggered
+ * by VIA2 CA1 (IER $82) and measures the pulse width with VIA2 Timer 2.
  *
- * TAP pulse semantics: one TAP pulse is ONE FULL WAVE (the time between two
- * negative zero-crossings — "the length of a pulse, when the hardware will
- * trigger again"), so exactly ONE falling CA1 edge must be produced per pulse
- * (the same model as the C64 datasette, which fires one CIA1 FLAG interrupt
- * per pulse).
+ * <p>TAP pulse semantics: one TAP pulse is ONE FULL WAVE (the time between two negative
+ * zero-crossings — "the length of a pulse, when the hardware will trigger again"), so exactly ONE
+ * falling CA1 edge must be produced per pulse (the same model as the C64 datasette, which fires one
+ * CIA1 FLAG interrupt per pulse).
  *
- * Tape writing (SAVE) is not implemented yet — only LOAD playback.
+ * <p>Tape writing (SAVE) is not implemented yet — only LOAD playback.
  */
 public class VIC20Datasette extends Device {
 
@@ -71,13 +77,15 @@ public class VIC20Datasette extends Device {
     public void loadTAP(String filename) throws Exception {
         tapFile.load(filename);
         rewind();
-        System.out.println("VIC-20 Datasette: TAP loaded - " + tapFile.getTotalPulses() + " pulses");
+        System.out.println(
+                "VIC-20 Datasette: TAP loaded - " + tapFile.getTotalPulses() + " pulses");
     }
 
     public void loadTAP(java.io.InputStream in) throws Exception {
         tapFile.load(in);
         rewind();
-        System.out.println("VIC-20 Datasette: TAP loaded - " + tapFile.getTotalPulses() + " pulses");
+        System.out.println(
+                "VIC-20 Datasette: TAP loaded - " + tapFile.getTotalPulses() + " pulses");
     }
 
     public void rewind() {
@@ -96,8 +104,8 @@ public class VIC20Datasette extends Device {
 
     /** "Press PLAY" — arms playback; the tape runs once the motor turns on. */
     public void play() {
-        if(tapFile!=null&&tapFile.isLoaded()&&playbackStarted){
-            playPressed=true;
+        if (tapFile != null && tapFile.isLoaded() && playbackStarted) {
+            playPressed = true;
             return;
         }
 
@@ -204,6 +212,7 @@ public class VIC20Datasette extends Device {
         return tapFile;
     }
     /** Release PLAY without losing the remaining duration of the current pulse. */
-    public void pause(){playPressed=false;
+    public void pause() {
+        playPressed = false;
     }
 }

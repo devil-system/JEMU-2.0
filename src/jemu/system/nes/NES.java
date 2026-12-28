@@ -1,9 +1,18 @@
 /**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Nintendo Entertainment System hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
+/**
  * NES / Famicom emulator system implementation.
  *
- * Handles CPU, PPU, APU, cartridge loading, mapper setup,
- * Famicom Disk System support, audio output, display updates,
- * and controller input processing.
+ * <p>Handles CPU, PPU, APU, cartridge loading, mapper setup, Famicom Disk System support, audio
+ * output, display updates, and controller input processing.
  *
  * @author Devil-System
  */
@@ -89,9 +98,7 @@ public class NES extends Computer {
             this.isPAL = pal;
         }
 
-        this.cpuCyclesPerSecond = pal
-                ? CPU_CYCLES_PER_SECOND_PAL
-                : CPU_CYCLES_PER_SECOND_NTSC;
+        this.cpuCyclesPerSecond = pal ? CPU_CYCLES_PER_SECOND_PAL : CPU_CYCLES_PER_SECOND_NTSC;
 
         // ---- CPU ----
         cpu = new Ricoh2A03(cpuCyclesPerSecond);
@@ -194,8 +201,10 @@ public class NES extends Computer {
     public void initialise() {
         System.out.println("=== NES" + (isFamicom ? "/Famicom" : "") + " Emulator ===");
         System.out.println("TV System:  " + getTVSystemName());
-        System.out.println("CPU:        Ricoh 2A03 @ "
-                + String.format("%.6f", cpuCyclesPerSecond / 1_000_000.0) + " MHz");
+        System.out.println(
+                "CPU:        Ricoh 2A03 @ "
+                        + String.format("%.6f", cpuCyclesPerSecond / 1_000_000.0)
+                        + " MHz");
         System.out.println("PPU:        " + (isPAL ? "2C07" : "2C02") + " (256x240)");
         System.out.println("PPU/CPU:    " + (isPAL ? "3.2:1 (16/5)" : "3:1"));
         if (isFamicom) {
@@ -237,8 +246,7 @@ public class NES extends Computer {
         }
 
         if (debug) {
-            System.out.println("NES reset - PC=$"
-                    + Integer.toHexString(cpu.getProgramCounter()));
+            System.out.println("NES reset - PC=$" + Integer.toHexString(cpu.getProgramCounter()));
         }
     }
 
@@ -282,23 +290,38 @@ public class NES extends Computer {
         cartridge = new NESCartridge();
         cartridge.load(in);
 
-        String info
-                = "=== NES ROM Info ===\n"
-                + "PRG-ROM: " + cartridge.getPRGROMSize() + " KB\n"
-                + "CHR-ROM: " + cartridge.getCHRROMSize() + " KB"
-                + (cartridge.hasCHRRAM() ? " (RAM)" : "") + "\n"
-                + "Mapper:  " + cartridge.getMapperNumber()
-                + " (" + cartridge.getMapperName() + ")\n"
-                + "Mirror:  " + cartridge.getMirroringName() + "\n"
-                + "Battery: " + (cartridge.hasBattery() ? "Yes" : "No") + "\n"
-                + "====================\n";
+        String info =
+                "=== NES ROM Info ===\n"
+                        + "PRG-ROM: "
+                        + cartridge.getPRGROMSize()
+                        + " KB\n"
+                        + "CHR-ROM: "
+                        + cartridge.getCHRROMSize()
+                        + " KB"
+                        + (cartridge.hasCHRRAM() ? " (RAM)" : "")
+                        + "\n"
+                        + "Mapper:  "
+                        + cartridge.getMapperNumber()
+                        + " ("
+                        + cartridge.getMapperName()
+                        + ")\n"
+                        + "Mirror:  "
+                        + cartridge.getMirroringName()
+                        + "\n"
+                        + "Battery: "
+                        + (cartridge.hasBattery() ? "Yes" : "No")
+                        + "\n"
+                        + "====================\n";
         display.showMessage(10, 10, info, 128, 120);
 
         mapper = NESMapperFactory.createMapper(cartridge.getMapperNumber(), this);
         if (mapper == null) {
-            throw new Exception("Unsupported mapper: "
-                    + cartridge.getMapperNumber()
-                    + " (" + cartridge.getMapperName() + ")");
+            throw new Exception(
+                    "Unsupported mapper: "
+                            + cartridge.getMapperNumber()
+                            + " ("
+                            + cartridge.getMapperName()
+                            + ")");
         }
 
         mapper.setCartridge(cartridge);
@@ -320,8 +343,7 @@ public class NES extends Computer {
             }
             System.out.println();
 
-            int resetVec = (prg[prg.length - 4] & 0xFF)
-                    | ((prg[prg.length - 3] & 0xFF) << 8);
+            int resetVec = (prg[prg.length - 4] & 0xFF) | ((prg[prg.length - 3] & 0xFF) << 8);
             System.out.println("Reset vector: $" + Integer.toHexString(resetVec));
         }
     }
@@ -346,24 +368,39 @@ public class NES extends Computer {
         int sides = fdsCartridge.getSideCount();
         display.setErrorColor(0x806000, 0xffffff, 0xff9000);
         if (sides > 1) {
-            display.showError(8, display.getImageHeight() - 30, "FDS: Press F5 to swap sides.\n     F6 to eject / insert disk", 200);
+            display.showError(
+                    8,
+                    display.getImageHeight() - 30,
+                    "FDS: Press F5 to swap sides.\n     F6 to eject / insert disk",
+                    200);
         } else {
-            display.showError(8, display.getImageHeight() - 30, "FDS: Single-sided disk.\n     F6 to eject / insert disk", 200);
+            display.showError(
+                    8,
+                    display.getImageHeight() - 30,
+                    "FDS: Single-sided disk.\n     F6 to eject / insert disk",
+                    200);
         }
-        String info
-                = "=== FDS Disk Info ===\n"
-                + "Game:         "
-                + (fdsCartridge.getGameName().isEmpty()
-                ? "(unknown)"
-                : fdsCartridge.getGameName()) + "\n"
-                + "Manufacturer: " + fdsCartridge.getManufacturerName() + "\n"
-                + "Sides:        " + fdsCartridge.getSideCount() + "\n"
-                + "TV System:    " + getTVSystemName() + "\n"
-                + "=====================\n";
+        String info =
+                "=== FDS Disk Info ===\n"
+                        + "Game:         "
+                        + (fdsCartridge.getGameName().isEmpty()
+                                ? "(unknown)"
+                                : fdsCartridge.getGameName())
+                        + "\n"
+                        + "Manufacturer: "
+                        + fdsCartridge.getManufacturerName()
+                        + "\n"
+                        + "Sides:        "
+                        + fdsCartridge.getSideCount()
+                        + "\n"
+                        + "TV System:    "
+                        + getTVSystemName()
+                        + "\n"
+                        + "=====================\n";
 
         display.showMessage(10, 10, info, 128, 120);
         // 4. Create and wire the FDS mapper
-        floppyDrives = new Drive[]{fdsMapper.getDiskDrive()};
+        floppyDrives = new Drive[] {fdsMapper.getDiskDrive()};
 
         // FDS starts with vertical mirroring (the BIOS may change it later)
         ppu.setMirroring(NESCartridge.MIRROR_VERTICAL);
@@ -376,7 +413,7 @@ public class NES extends Computer {
         }
         lastname = filename;
 
-//        reset();
+        //        reset();
         System.out.println("FDS ready - BIOS starts at $E000");
     }
 
@@ -445,7 +482,7 @@ public class NES extends Computer {
             return null;
         }
         try {
-            return new Drive[]{fdsMapper.getDiskDrive()};
+            return new Drive[] {fdsMapper.getDiskDrive()};
         } catch (Exception ex) {
         }
         return null;
@@ -510,10 +547,8 @@ public class NES extends Computer {
         int total = fdsCartridge.getSideCount();
         int next = (current + 1) % total;
 
-        System.out.println("FDS: Switching side "
-                + (char) ('A' + current)
-                + " -> "
-                + (char) ('A' + next));
+        System.out.println(
+                "FDS: Switching side " + (char) ('A' + current) + " -> " + (char) ('A' + next));
 
         display.showMessage(20, 10, "FDS: Disk side is " + (next == 0 ? "A" : "B") + ".");
         drive.setCurrentSide(next);

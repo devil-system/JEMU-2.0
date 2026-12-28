@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      CPC DSK format disc image for Aleste 520EX.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // a520ex/AlesteDiscImage.java
 package jemu.system.a520ex;
 
@@ -5,8 +15,8 @@ import jemu.core.device.*;
 import jemu.core.device.storage.floppy.*;
 
 /**
- * CPC DSK format disc image for Aleste 520EX.
- * Identical to CPC disc image handling (supports standard and extended DSK).
+ * CPC DSK format disc image for Aleste 520EX. Identical to CPC disc image handling (supports
+ * standard and extended DSK).
  */
 public class AlesteDiscImage extends DiscImage {
 
@@ -26,13 +36,11 @@ public class AlesteDiscImage extends DiscImage {
             int heads = data[0x31] & 0xff;
             int trackLength = Device.getWord(data, 0x32);
             byte[] trackSizes = new byte[256];
-            if (extended)
-                System.arraycopy(data, 0x34, trackSizes, 0, cyls * heads);
+            if (extended) System.arraycopy(data, 0x34, trackSizes, 0, cyls * heads);
             int offs = 0x100;
             for (int cyl = 0; cyl < cyls; cyl++) {
                 for (int head = 0; head < heads; head++) {
-                    if (extended)
-                        trackLength = (trackSizes[cyl * heads + head] & 0xff) * 0x100;
+                    if (extended) trackLength = (trackSizes[cyl * heads + head] & 0xff) * 0x100;
                     if (trackLength != 0 && offs < data.length) {
                         int sot = offs;
                         int sects = data[offs + 0x15] & 0xff;
@@ -58,8 +66,7 @@ public class AlesteDiscImage extends DiscImage {
                             offs += sectId[3] > 0 ? size : 0x100;
                             idPos += 4;
                         }
-                        if (!extended)
-                            offs = sot + trackLength;
+                        if (!extended) offs = sot + trackLength;
                     }
                 }
             }
@@ -73,8 +80,7 @@ public class AlesteDiscImage extends DiscImage {
     protected int getSectorIndex(int[][] ids, int c, int h, int r, int n) {
         for (int i = 0; i < ids.length; i++) {
             int[] id = ids[i];
-            if (id[0] == c && id[1] == h && id[2] == r && id[3] == n)
-                return i;
+            if (id[0] == c && id[1] == h && id[2] == r && id[3] == n) return i;
         }
         return -1;
     }
@@ -92,8 +98,7 @@ public class AlesteDiscImage extends DiscImage {
         byte[] result = null;
         if (cylinder <= lastCylinder) {
             int index = getSectorIndex(ids[head][cylinder], c, h, r, n);
-            if (index != -1)
-                result = sectors[head][cylinder][index];
+            if (index != -1) result = sectors[head][cylinder][index];
         }
         return result;
     }
@@ -102,8 +107,7 @@ public class AlesteDiscImage extends DiscImage {
         head &= headMask;
         if (cylinder <= lastCylinder) {
             int index = getSectorIndex(ids[head][cylinder], c, h, r, n);
-            if (index != -1)
-                sectors[head][cylinder][index] = data;
+            if (index != -1) sectors[head][cylinder][index] = data;
         }
     }
 }

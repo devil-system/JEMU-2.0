@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Commodore 64 Emulator with SID sound, Datasette, Joystick, 1541 Drive, and
+ *               Cartridge support.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // C64.java - Cleaned up: KernalTrap and HLE floppy removed, real C1541 only
 package jemu.system.c64;
 
@@ -16,10 +27,7 @@ import jemu.core.device.sound.*;
 import jemu.ui.*;
 import jemu.util.diss.*;
 
-/**
- * Commodore 64 Emulator with SID sound, Datasette, Joystick, 1541 Drive, and
- * Cartridge support.
- */
+/** Commodore 64 Emulator with SID sound, Datasette, Joystick, 1541 Drive, and Cartridge support. */
 public class C64 extends Computer implements IECHost {
 
     protected boolean autorun = false;
@@ -98,24 +106,37 @@ public class C64 extends Computer implements IECHost {
     private int pendingTypeDelay = 0;
 
     // Optional debugger telemetry. No UI dependency; empty when the board is hidden.
-    private transient volatile java.util.function.IntConsumer[] boardAccessObservers = new java.util.function.IntConsumer[0];
+    private transient volatile java.util.function.IntConsumer[] boardAccessObservers =
+            new java.util.function.IntConsumer[0];
+
     public synchronized void addBoardAccessObserver(java.util.function.IntConsumer observer) {
-        java.util.function.IntConsumer[] next=java.util.Arrays.copyOf(boardAccessObservers,boardAccessObservers.length+1);
-        next[next.length-1]=observer;boardAccessObservers=next;
+        java.util.function.IntConsumer[] next =
+                java.util.Arrays.copyOf(boardAccessObservers, boardAccessObservers.length + 1);
+        next[next.length - 1] = observer;
+        boardAccessObservers = next;
     }
+
     public synchronized void removeBoardAccessObserver(java.util.function.IntConsumer observer) {
-        java.util.List<java.util.function.IntConsumer> next=new java.util.ArrayList<java.util.function.IntConsumer>(java.util.Arrays.asList(boardAccessObservers));
-        next.remove(observer);boardAccessObservers=next.toArray(new java.util.function.IntConsumer[next.size()]);
+        java.util.List<java.util.function.IntConsumer> next =
+                new java.util.ArrayList<java.util.function.IntConsumer>(
+                        java.util.Arrays.asList(boardAccessObservers));
+        next.remove(observer);
+        boardAccessObservers = next.toArray(new java.util.function.IntConsumer[next.size()]);
     }
+
     private void boardAccess(int address, boolean write) {
-        if(!jemu.core.device.BoardTelemetry.ENABLED)return;
-        java.util.function.IntConsumer[] listeners=boardAccessObservers;
+        if (!jemu.core.device.BoardTelemetry.ENABLED) return;
+        java.util.function.IntConsumer[] listeners = boardAccessObservers;
         // Exclude disassembler/memory-window reads on the Swing thread.
-        if(listeners.length==0 || Thread.currentThread()!=thread) return;
-        int region=write ? (ioEnable&&address>=0xd000&&address<0xe000?C64DenisePLA.REGION_IO:C64DenisePLA.REGION_RAM)
-            : pla.regionForCpuRead(address);
-        int event=(address&0xffff)|(write?0x10000:0)|(region<<17);
-        for(java.util.function.IntConsumer listener:listeners) listener.accept(event);
+        if (listeners.length == 0 || Thread.currentThread() != thread) return;
+        int region =
+                write
+                        ? (ioEnable && address >= 0xd000 && address < 0xe000
+                                ? C64DenisePLA.REGION_IO
+                                : C64DenisePLA.REGION_RAM)
+                        : pla.regionForCpuRead(address);
+        int event = (address & 0xffff) | (write ? 0x10000 : 0) | (region << 17);
+        for (java.util.function.IntConsumer listener : listeners) listener.accept(event);
     }
 
     public int getBorderColor() {
@@ -125,7 +146,11 @@ public class C64 extends Computer implements IECHost {
 
     protected boolean isWarp = false;
     private final WarpTiming warpTiming = new WarpTiming();
-    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
+
+    public double getWarpSpeedMultiplier() {
+        return isWarp ? warpTiming.getSpeed() : 1.0;
+    }
+
     protected boolean autoWarpEnabled = false;
     protected boolean manualWarp = false;
 
@@ -139,7 +164,6 @@ public class C64 extends Computer implements IECHost {
         memory.setPLA(pla);
         cpu.setMemoryDevice(this);
         cpu.setCycleDevice(this);
-
 
         // Dann VIC, mit bereits vorhandenem Memory
         vic = (VICII) addDevice(new VICII(this, FRAME_EVENT));
@@ -175,7 +199,7 @@ public class C64 extends Computer implements IECHost {
 
     protected void applyWarp(boolean warp) {
         if (isWarp == warp) {
-            return;  // Bereits im gewünschten Zustand
+            return; // Bereits im gewünschten Zustand
         }
         isWarp = warp;
         SoundPlayer warpSound = sid.getSoundPlayer();
@@ -207,7 +231,7 @@ public class C64 extends Computer implements IECHost {
 
     protected void updateAutoWarp() {
         if (!autoWarpEnabled || manualWarp) {
-            return;  // Deaktiviert oder manuell gesteuert
+            return; // Deaktiviert oder manuell gesteuert
         }
         boolean driveActive = false;
 
@@ -217,8 +241,8 @@ public class C64 extends Computer implements IECHost {
         if (realDrive9 != null && realDrive9.isEnabled()) {
             driveActive |= realDrive9.isMotorOn();
         }
-        
-        if (datasette != null){
+
+        if (datasette != null) {
             driveActive |= datasette.isPlaying();
         }
 
@@ -270,7 +294,9 @@ public class C64 extends Computer implements IECHost {
         Datasette.setDebug(false);
 
         memory.loadROM(C64Memory.ROM_BASIC, getRom(romPath + "BASIC.ROM", 0x2000));
-        memory.loadROM(C64Memory.ROM_KERNAL, getRom(romPath + (isSX64 ? "KERNALSX64.ROM" : "KERNAL.ROM"), 0x2000));
+        memory.loadROM(
+                C64Memory.ROM_KERNAL,
+                getRom(romPath + (isSX64 ? "KERNALSX64.ROM" : "KERNAL.ROM"), 0x2000));
         charGenRom = getRom(romPath + "CHAR.ROM");
         memory.loadROM(C64Memory.ROM_CHAR, charGenRom);
         vic.setMemory(memory.getMemory());
@@ -338,6 +364,7 @@ public class C64 extends Computer implements IECHost {
     public void setPalette(int index) {
         vic.setPalette(index);
     }
+
     protected long autoWarpCheckCounter = 0;
 
     // ==================== Main Cycle ====================
@@ -391,7 +418,7 @@ public class C64 extends Computer implements IECHost {
     public void setAutoWarpEnabled(boolean enabled) {
         autoWarpEnabled = enabled;
         if (!enabled && !manualWarp) {
-            applyWarp(false);  // Warp deaktivieren wenn Auto-Warp aus
+            applyWarp(false); // Warp deaktivieren wenn Auto-Warp aus
         }
         display.showMessage(102, 10, "AUTO-WARP: " + (enabled ? "ENABLED" : "DISABLED"), 50);
     }
@@ -486,6 +513,7 @@ public class C64 extends Computer implements IECHost {
             }
         }.start();
     }
+
     public void hardReset() {
         memory.clearRAM();
         ddrMask = 0x00;
@@ -583,7 +611,10 @@ public class C64 extends Computer implements IECHost {
                 baLineLow = false;
                 baHoldoffCycles = 0;
                 cpu.setReady(true);
-                if ((isWarp ? warpTiming.frame(getProcessor().getCycles(), CYCLES_PER_SECOND, sid.getSoundPlayer()) : frameSkip == 0)) {
+                if ((isWarp
+                        ? warpTiming.frame(
+                                getProcessor().getCycles(), CYCLES_PER_SECOND, sid.getSoundPlayer())
+                        : frameSkip == 0)) {
                     if (realDrive8 != null && realDrive8.isActive()) {
                         display.showMessage(86, 10, realDrive8.getTrackInfo(), 50);
                     }
@@ -690,7 +721,7 @@ public class C64 extends Computer implements IECHost {
     // ==================== Memory Access ====================
     @Override
     public int readByte(int address) {
-        boardAccess(address,false);
+        boardAccess(address, false);
         // Port $00/$01 Handling
         if (address <= 0x01) {
             if (address == 0) {
@@ -790,7 +821,7 @@ public class C64 extends Computer implements IECHost {
 
     @Override
     public int writeByte(int address, int value) {
-        boardAccess(address,true);
+        boardAccess(address, true);
         if (address <= 0x01) {
             if (address == 0x00) {
                 ddrMask = value ^ 0xff;
@@ -853,6 +884,7 @@ public class C64 extends Computer implements IECHost {
             memory.updateMemoryMap();
         }
     }
+
     protected void setROMEnable(int value) {
         romEnable = value;
         int enable = value | ddrMask;
@@ -913,10 +945,10 @@ public class C64 extends Computer implements IECHost {
         int lines = 0;
         int cia2Out = getCIA2PortAOutputMask();
         if ((cia2Out & 0x10) != 0) {
-            lines |= 0x40;  // C64 pulling CLK low
+            lines |= 0x40; // C64 pulling CLK low
         }
         if ((cia2Out & 0x20) != 0) {
-            lines |= 0x80;  // C64 pulling DATA low
+            lines |= 0x80; // C64 pulling DATA low
         }
         return lines;
     }
@@ -938,8 +970,11 @@ public class C64 extends Computer implements IECHost {
                     byte[] snapshot = captureVSF();
                     chooseSnapshotFile(snapshot);
                 } catch (Exception ex) {
-                    javax.swing.JOptionPane.showMessageDialog(display, ex.getMessage(),
-                            "VSF snapshot failed", javax.swing.JOptionPane.ERROR_MESSAGE);
+                    javax.swing.JOptionPane.showMessageDialog(
+                            display,
+                            ex.getMessage(),
+                            "VSF snapshot failed",
+                            javax.swing.JOptionPane.ERROR_MESSAGE);
                 } finally {
                     snapshotDialogOpen = false;
                     snapshotKeyDown = false;
@@ -965,7 +1000,10 @@ public class C64 extends Computer implements IECHost {
         if (altKey && e.getKeyCode() == KeyEvent.VK_A && datasette.isLoaded()) {
             altKey = false;
             datasette.setTapeAudioEnabled(!datasette.isTapeAudioEnabled());
-            display.showMessage(42, 10, "DATASETTE - TAPE " + (datasette.isTapeAudioEnabled() ? "AUDIO" : "MUTED"));
+            display.showMessage(
+                    42,
+                    10,
+                    "DATASETTE - TAPE " + (datasette.isTapeAudioEnabled() ? "AUDIO" : "MUTED"));
             e.consume();
             return;
         }
@@ -1005,8 +1043,11 @@ public class C64 extends Computer implements IECHost {
             System.out.println("ALT pressed");
             altKey = true;
         }
-        if (e.getKeyCode() == KeyEvent.VK_F11 || e.getKeyCode() == KeyEvent.VK_F7 || e.getKeyCode() == KeyEvent.VK_F8
-                || e.getKeyCode() == KeyEvent.VK_F9 || e.getKeyCode() == KeyEvent.VK_F10) {
+        if (e.getKeyCode() == KeyEvent.VK_F11
+                || e.getKeyCode() == KeyEvent.VK_F7
+                || e.getKeyCode() == KeyEvent.VK_F8
+                || e.getKeyCode() == KeyEvent.VK_F9
+                || e.getKeyCode() == KeyEvent.VK_F10) {
             e.consume();
             return;
         }
@@ -1042,13 +1083,15 @@ public class C64 extends Computer implements IECHost {
         }
         if (e.getKeyCode() == KeyEvent.VK_F9) {
             this.setJoystickEnabled(Joystick.PORT_1, !joystick.isEnabled(Joystick.PORT_1));
-            display.showMessage(10, 10, "JOY 1 " + (joystick.isEnabled(Joystick.PORT_1) ? "ON" : "OFF"));
+            display.showMessage(
+                    10, 10, "JOY 1 " + (joystick.isEnabled(Joystick.PORT_1) ? "ON" : "OFF"));
             e.consume();
             return;
         }
         if (e.getKeyCode() == KeyEvent.VK_F10) {
             this.setJoystickEnabled(Joystick.PORT_2, !joystick.isEnabled(Joystick.PORT_2));
-            display.showMessage(10, 10, "JOY 2 " + (joystick.isEnabled(Joystick.PORT_2) ? "ON" : "OFF"));
+            display.showMessage(
+                    10, 10, "JOY 2 " + (joystick.isEnabled(Joystick.PORT_2) ? "ON" : "OFF"));
             e.consume();
             return;
         }
@@ -1131,10 +1174,18 @@ public class C64 extends Computer implements IECHost {
         System.out.println("  ICR: $" + String.format("%02X", cia1.getICR()));
         System.out.println("  Mask: $" + String.format("%02X", cia1.getICRMask()));
         System.out.println("  FLAG: " + ((cia1.getICRMask() & M6526.INT_FLAG) != 0));
-        System.out.println("  TimerA: $" + String.format("%04X", cia1.getTimerA())
-                + " (" + cia1.getTimerAStateString() + ")");
-        System.out.println("  TimerB: $" + String.format("%04X", cia1.getTimerB())
-                + " (" + cia1.getTimerBStateString() + ")");
+        System.out.println(
+                "  TimerA: $"
+                        + String.format("%04X", cia1.getTimerA())
+                        + " ("
+                        + cia1.getTimerAStateString()
+                        + ")");
+        System.out.println(
+                "  TimerB: $"
+                        + String.format("%04X", cia1.getTimerB())
+                        + " ("
+                        + cia1.getTimerBStateString()
+                        + ")");
 
         System.out.println("CPU:");
         System.out.println("  PC: $" + String.format("%04X", cpu.getProgramCounter()));
@@ -1157,7 +1208,7 @@ public class C64 extends Computer implements IECHost {
         disk.load(in, filename);
 
         if (realDrive8 != null) {
-//            realDrive8.ejectDisk();
+            //            realDrive8.ejectDisk();
             realDrive8.insertDisk(disk);
             System.out.println("D64 loaded into 1541 drive 8: " + filename);
         }
@@ -1166,17 +1217,18 @@ public class C64 extends Computer implements IECHost {
             d64Gui.refreshDirectory();
         }
         if (autorun) {
-            Thread runme = new Thread() {
-                public void run() {
-                    try {
-                        Thread.sleep(500);
-                        typeString("LOAD\"*\",8\n");
-                        Thread.sleep(500);
-                        typeString("RUN\n");
-                    } catch (Exception ex) {
-                    }
-                }
-            };
+            Thread runme =
+                    new Thread() {
+                        public void run() {
+                            try {
+                                Thread.sleep(500);
+                                typeString("LOAD\"*\",8\n");
+                                Thread.sleep(500);
+                                typeString("RUN\n");
+                            } catch (Exception ex) {
+                            }
+                        }
+                    };
             runme.start();
         }
     }
@@ -1225,8 +1277,14 @@ public class C64 extends Computer implements IECHost {
         }
 
         int loadAddr = (data[0] & 0xff) | ((data[1] & 0xff) << 8);
-        System.out.println("Loading: " + entry.filename + " at $"
-                + String.format("%04X", loadAddr) + " (" + (data.length - 2) + " bytes)");
+        System.out.println(
+                "Loading: "
+                        + entry.filename
+                        + " at $"
+                        + String.format("%04X", loadAddr)
+                        + " ("
+                        + (data.length - 2)
+                        + " bytes)");
 
         for (int i = 2; i < data.length; i++) {
             memory.writeByte(loadAddr + i - 2, data[i] & 0xff);
@@ -1511,11 +1569,11 @@ public class C64 extends Computer implements IECHost {
     public static final String CIA2 = "CIA2";
     public static final String SID_BLOCK = "SID";
     public static final String VIC_II = "VIC-II";
-// === In C64.java - Neue Felder ===
+    // === In C64.java - Neue Felder ===
 
     protected C64SIDPlayer sidPlayer = null;
 
-// === SID-Methoden in C64 ===
+    // === SID-Methoden in C64 ===
     public void loadSID(String filename) throws Exception {
         InputStream in = openFile(filename);
         try {
@@ -1542,12 +1600,16 @@ public class C64 extends Computer implements IECHost {
         }
     }
 
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>1)throw new java.io.IOException("Use device 8 or 9");
-        if(getFloppyDrives()==null||slot>=getFloppyDrives().length)throw new java.io.IOException("Drive is not enabled");
-        jemu.system.c64.D64DiscImage image=new jemu.system.c64.D64DiscImage();
-        try(java.io.InputStream in=openFile(path)){image.load(in,path);}
-        if(slot==0)realDrive8.insertDisk(image);else realDrive9.insertDisk(image);
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot > 1) throw new java.io.IOException("Use device 8 or 9");
+        if (getFloppyDrives() == null || slot >= getFloppyDrives().length)
+            throw new java.io.IOException("Drive is not enabled");
+        jemu.system.c64.D64DiscImage image = new jemu.system.c64.D64DiscImage();
+        try (java.io.InputStream in = openFile(path)) {
+            image.load(in, path);
+        }
+        if (slot == 0) realDrive8.insertDisk(image);
+        else realDrive9.insertDisk(image);
     }
 
     @Override
@@ -1595,7 +1657,10 @@ public class C64 extends Computer implements IECHost {
         try {
             String filename = new File(name).getName();
             datasette.loadTAP(in);
-            display.showMessage(20, 10, "DATASETTE:" + filename + "\nALT+P - PLAY, ALT+R - REWIND, ALT+E - EJECT");
+            display.showMessage(
+                    20,
+                    10,
+                    "DATASETTE:" + filename + "\nALT+P - PLAY, ALT+R - REWIND, ALT+E - EJECT");
         } finally {
             in.close();
         }
@@ -1605,8 +1670,11 @@ public class C64 extends Computer implements IECHost {
     public byte[] captureVSF() throws Exception {
         boolean resume = isRunning();
         if (resume) stop();
-        try { return C64Vsf.capture(this); }
-        finally { if (resume) start(); }
+        try {
+            return C64Vsf.capture(this);
+        } finally {
+            if (resume) start();
+        }
     }
 
     public void saveVSF(OutputStream out) throws Exception {
@@ -1614,36 +1682,60 @@ public class C64 extends Computer implements IECHost {
     }
 
     protected void chooseSnapshotFile(byte[] snapshot) throws Exception {
-        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser(new File("system/c64/file"));
+        javax.swing.JFileChooser chooser =
+                new javax.swing.JFileChooser(new File("system/c64/file"));
         chooser.setDialogTitle("Save C64 snapshot (old VICE VSF)");
-        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("VICE snapshot (*.vsf)", "vsf"));
+        chooser.setFileFilter(
+                new javax.swing.filechooser.FileNameExtensionFilter(
+                        "VICE snapshot (*.vsf)", "vsf"));
         chooser.setSelectedFile(new File("c64.vsf"));
         if (chooser.showSaveDialog(display) != javax.swing.JFileChooser.APPROVE_OPTION) return;
         File file = chooser.getSelectedFile();
-        if (!file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".vsf")) file = new File(file.getPath()+".vsf");
-        if (file.exists() && javax.swing.JOptionPane.showConfirmDialog(display,
-                "Replace " + file.getName() + "?", "Save snapshot", javax.swing.JOptionPane.YES_NO_OPTION)
-                != javax.swing.JOptionPane.YES_OPTION) return;
-        java.nio.file.Path target=file.toPath().toAbsolutePath();
-        java.nio.file.Path temp=java.nio.file.Files.createTempFile(target.getParent(), ".jemu-vsf-", ".tmp");
+        if (!file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".vsf"))
+            file = new File(file.getPath() + ".vsf");
+        if (file.exists()
+                && javax.swing.JOptionPane.showConfirmDialog(
+                                display,
+                                "Replace " + file.getName() + "?",
+                                "Save snapshot",
+                                javax.swing.JOptionPane.YES_NO_OPTION)
+                        != javax.swing.JOptionPane.YES_OPTION) return;
+        java.nio.file.Path target = file.toPath().toAbsolutePath();
+        java.nio.file.Path temp =
+                java.nio.file.Files.createTempFile(target.getParent(), ".jemu-vsf-", ".tmp");
         try {
-            java.nio.file.Files.write(temp,snapshot);
-            try { java.nio.file.Files.move(temp,target,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
-            catch (java.nio.file.AtomicMoveNotSupportedException ex) { java.nio.file.Files.move(temp,target,java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
-        } finally { java.nio.file.Files.deleteIfExists(temp); }
+            java.nio.file.Files.write(temp, snapshot);
+            try {
+                java.nio.file.Files.move(
+                        temp,
+                        target,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                java.nio.file.Files.move(
+                        temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(temp);
+        }
     }
 
     void pendingSnapshotInputClear() {
-        pendingTypeText=""; pendingTypeIndex=0; pendingTypeDelay=0;
+        pendingTypeText = "";
+        pendingTypeIndex = 0;
+        pendingTypeDelay = 0;
     }
 
     protected void loadVSF(InputStream in) throws Exception {
-        byte[] snapshot=C64Vsf.readAll(in);
+        byte[] snapshot = C64Vsf.readAll(in);
         C64Vsf.parse(snapshot); // Reject malformed/new-format files before changing state.
-        boolean resume=isRunning();
-        if(resume) stop();
-        try { C64Vsf.restore(this,snapshot); }
-        finally { if(resume) start(); }
+        boolean resume = isRunning();
+        if (resume) stop();
+        try {
+            C64Vsf.restore(this, snapshot);
+        } finally {
+            if (resume) start();
+        }
     }
 
     void loadLegacyVSF(InputStream in) throws Exception {
@@ -1873,12 +1965,28 @@ public class C64 extends Computer implements IECHost {
         }
     }
 
-    public int getDriveCount(){return realDrive8!=null&&realDrive8.isEnabled()?(realDrive9!=null&&realDrive9.isEnabled()?2:1):0;}
-    public void setDriveCount(int n){if(n<0||n>2)throw new IllegalArgumentException("Drive count");if(realDrive8==null||realDrive9==null)throw new IllegalStateException("Initialize first");realDrive8.setEnabled(n>0);realDrive9.setEnabled(n>1);}
+    public int getDriveCount() {
+        return realDrive8 != null && realDrive8.isEnabled()
+                ? (realDrive9 != null && realDrive9.isEnabled() ? 2 : 1)
+                : 0;
+    }
+
+    public void setDriveCount(int n) {
+        if (n < 0 || n > 2) throw new IllegalArgumentException("Drive count");
+        if (realDrive8 == null || realDrive9 == null)
+            throw new IllegalStateException("Initialize first");
+        realDrive8.setEnabled(n > 0);
+        realDrive9.setEnabled(n > 1);
+    }
+
     @Override
     public jemu.core.device.storage.floppy.Drive[] getFloppyDrives() {
-        int n=getDriveCount();
-        return n==2?new jemu.core.device.storage.floppy.Drive[]{realDrive8,realDrive9}:n==1?new jemu.core.device.storage.floppy.Drive[]{realDrive8}:new jemu.core.device.storage.floppy.Drive[0];
+        int n = getDriveCount();
+        return n == 2
+                ? new jemu.core.device.storage.floppy.Drive[] {realDrive8, realDrive9}
+                : n == 1
+                        ? new jemu.core.device.storage.floppy.Drive[] {realDrive8}
+                        : new jemu.core.device.storage.floppy.Drive[0];
     }
 
     public String getStateInfo() {
@@ -1954,10 +2062,18 @@ public class C64 extends Computer implements IECHost {
         System.out.println(memory.getMemoryConfigInfo());
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,()->datasette.isLoaded(),"tap")
-            .transport(datasette::play,datasette::pause,datasette::rewind,datasette::ejectTape)
-            .progress(datasette::getPosition)
-            .status(()->datasette.isPlaying()?"Playing":datasette.isPlayPressed()?"Play engaged / motor stopped":"Paused / press Play");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, () -> datasette.isLoaded(), "tap")
+                .transport(
+                        datasette::play, datasette::pause, datasette::rewind, datasette::ejectTape)
+                .progress(datasette::getPosition)
+                .status(
+                        () ->
+                                datasette.isPlaying()
+                                        ? "Playing"
+                                        : datasette.isPlayPressed()
+                                                ? "Play engaged / motor stopped"
+                                                : "Paused / press Play");
     }
 }

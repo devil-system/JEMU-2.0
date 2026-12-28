@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the PC486 Win95 Keygen hardware component for PC 386/486.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import javax.swing.*;
@@ -26,17 +36,18 @@ public class PC486Win95Keygen {
     }
 
     public void showKeygen() {
-        SwingUtilities.invokeLater(new Runnable() {
-            public void run() {
-                if (frame == null || !frame.isDisplayable()) {
-                    createAndShowGUI();
-                    return;
-                }
-                frame.setVisible(true);
-                frame.toFront();
-                frame.requestFocus();
-            }
-        });
+        SwingUtilities.invokeLater(
+                new Runnable() {
+                    public void run() {
+                        if (frame == null || !frame.isDisplayable()) {
+                            createAndShowGUI();
+                            return;
+                        }
+                        frame.setVisible(true);
+                        frame.toFront();
+                        frame.requestFocus();
+                    }
+                });
     }
 
     private void createAndShowGUI() {
@@ -66,7 +77,8 @@ public class PC486Win95Keygen {
         win98Options = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         win98Options.add(new JLabel("Channel:"));
         channelSelector = new JSpinner(new SpinnerNumberModel(101, 0, 999, 1));
-        channelSelector.setToolTipText("Product channel (0-999); installation media may require a specific channel.");
+        channelSelector.setToolTipText(
+                "Product channel (0-999); installation media may require a specific channel.");
         win98Options.add(channelSelector);
         upgradeSelector = new JCheckBox("Upgrade");
         win98Options.add(upgradeSelector);
@@ -76,11 +88,12 @@ public class PC486Win95Keygen {
         options.add(win98Options, BorderLayout.SOUTH);
         gbc.gridy = 1;
         mainPanel.add(options, gbc);
-        versionSelector.addActionListener(e -> {
-            win98Options.setVisible(versionSelector.getSelectedIndex() == 1);
-            generateKeys();
-            frame.pack();
-        });
+        versionSelector.addActionListener(
+                e -> {
+                    win98Options.setVisible(versionSelector.getSelectedIndex() == 1);
+                    generateKeys();
+                    frame.pack();
+                });
         channelSelector.addChangeListener(e -> generateKeys());
         upgradeSelector.addActionListener(e -> generateKeys());
 
@@ -126,7 +139,8 @@ public class PC486Win95Keygen {
 
         JButton copyRetailButton = new JButton("Copy Retail");
         copyRetailButton.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        copyRetailButton.addActionListener((ActionEvent e) -> copyToClipboard(retailKeyField.getText()));
+        copyRetailButton.addActionListener(
+                (ActionEvent e) -> copyToClipboard(retailKeyField.getText()));
         buttonPanel.add(copyRetailButton);
 
         JButton copyOemButton = new JButton("Copy OEM");
@@ -150,9 +164,10 @@ public class PC486Win95Keygen {
 
     private void generateKeys() {
         boolean win98 = versionSelector != null && versionSelector.getSelectedIndex() == 1;
-        int channel = channelSelector == null ? 101 : (Integer)channelSelector.getValue();
+        int channel = channelSelector == null ? 101 : (Integer) channelSelector.getValue();
         boolean upgrade = upgradeSelector != null && upgradeSelector.isSelected();
-        String retailKey = win98 ? PC486Win98Keys.generate(false, channel, upgrade) : generateRetailKey();
+        String retailKey =
+                win98 ? PC486Win98Keys.generate(false, channel, upgrade) : generateRetailKey();
         String oemKey = win98 ? PC486Win98Keys.generate(true, channel, upgrade) : generateOemKey();
         retailKeyField.setText(retailKey);
         oemKeyField.setText(oemKey);
@@ -161,8 +176,8 @@ public class PC486Win95Keygen {
     /**
      * Generate a Windows 95/NT 4.0 retail product key.
      *
-     * Part 1: 3 random digits, not in the blacklist (333, 444, 555, 666, 777, 888, 999).
-     * Part 2: 7 random digits whose sum is divisible by 7.
+     * <p>Part 1: 3 random digits, not in the blacklist (333, 444, 555, 666, 777, 888, 999). Part 2:
+     * 7 random digits whose sum is divisible by 7.
      */
     private String generateRetailKey() {
         int[] retailPart1 = new int[3];
@@ -210,12 +225,10 @@ public class PC486Win95Keygen {
     /**
      * Generate a Windows 95/NT 4.0 OEM product key.
      *
-     * Format: DDDYY-OEM-00XXXXX-ZZZZZ
+     * <p>Format: DDDYY-OEM-00XXXXX-ZZZZZ
      *
-     * DDD = day of year (001-366)
-     * YY  = year (95-99, 00-02)
-     * XXXXX = 5 digits whose sum is divisible by 7; last digit not 0, 8, or 9
-     * ZZZZZ = 5 purely random digits
+     * <p>DDD = day of year (001-366) YY = year (95-99, 00-02) XXXXX = 5 digits whose sum is
+     * divisible by 7; last digit not 0, 8, or 9 ZZZZZ = 5 purely random digits
      */
     private String generateOemKey() {
         int[] oemYear = new int[2];
@@ -279,7 +292,8 @@ public class PC486Win95Keygen {
         if (text == null || text.isEmpty()) {
             return;
         }
-        java.awt.datatransfer.StringSelection selection = new java.awt.datatransfer.StringSelection(text);
+        java.awt.datatransfer.StringSelection selection =
+                new java.awt.datatransfer.StringSelection(text);
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, null);
     }
 

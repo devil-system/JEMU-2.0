@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Commodore Plus/4.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.plus4;
 
 import java.io.*;
@@ -6,26 +16,23 @@ import jemu.core.device.memory.*;
 /**
  * Memory Management for Commodore Plus/4 and C16/C116
  *
- * Plus/4: 64KB RAM, supports Function ROMs (3-Plus-1)
- * C16/C116: 16KB RAM, no Function ROMs, RAM mirrored at $0000-$3FFF
+ * <p>Plus/4: 64KB RAM, supports Function ROMs (3-Plus-1) C16/C116: 16KB RAM, no Function ROMs, RAM
+ * mirrored at $0000-$3FFF
  *
- * C16 RAM mirroring: The 16KB RAM ($0000-$3FFF) is mirrored throughout
- * the 64KB address space. Writes to $4000-$7FFF, $8000-$BFFF, $C000-$FFFF
- * actually write to (address & 0x3FFF). Reads from RAM areas also mirror.
+ * <p>C16 RAM mirroring: The 16KB RAM ($0000-$3FFF) is mirrored throughout the 64KB address space.
+ * Writes to $4000-$7FFF, $8000-$BFFF, $C000-$FFFF actually write to (address & 0x3FFF). Reads from
+ * RAM areas also mirror.
  *
- * ROM banking via $FDD0-$FDDF: ONLY WRITES trigger bank switch (not reads!)
- * Bits 0-1 of (addr & 0x0F): select Low ROM bank ($8000-$BFFF)
- * Bits 2-3 of (addr & 0x0F): select High ROM bank ($C000-$FFFF)
+ * <p>ROM banking via $FDD0-$FDDF: ONLY WRITES trigger bank switch (not reads!) Bits 0-1 of (addr &
+ * 0x0F): select Low ROM bank ($8000-$BFFF) Bits 2-3 of (addr & 0x0F): select High ROM bank
+ * ($C000-$FFFF)
  *
- * Bank 0: BASIC (low) + KERNAL (high)
- * Bank 1: Function ROM low + Function ROM high (3-Plus-1) - Plus/4 only
- * Bank 2: Cartridge slot
- * Bank 3: Cartridge slot 2
+ * <p>Bank 0: BASIC (low) + KERNAL (high) Bank 1: Function ROM low + Function ROM high (3-Plus-1) -
+ * Plus/4 only Bank 2: Cartridge slot Bank 3: Cartridge slot 2
  *
- * Joystick Integration:
- * Joystick signals are active-low and mixed into the keyboard matrix read.
- * When reading $FF08 (keyboard/joystick data), the result is the AND of
- * keyboard matrix data and joystick data.
+ * <p>Joystick Integration: Joystick signals are active-low and mixed into the keyboard matrix read.
+ * When reading $FF08 (keyboard/joystick data), the result is the AND of keyboard matrix data and
+ * joystick data.
  */
 public class Plus4Memory extends Memory {
 
@@ -51,6 +58,7 @@ public class Plus4Memory extends Memory {
 
     /**
      * Create memory with specified RAM size.
+     *
      * @param ramSizeBytes 16384 for C16/C116, 65536 for Plus/4
      */
     public Plus4Memory(int ramSizeBytes) {
@@ -67,9 +75,7 @@ public class Plus4Memory extends Memory {
         initializeRAM();
     }
 
-    /**
-     * Default constructor - 64KB RAM (Plus/4)
-     */
+    /** Default constructor - 64KB RAM (Plus/4) */
     public Plus4Memory() {
         this(65536);
     }
@@ -90,17 +96,14 @@ public class Plus4Memory extends Memory {
         }
     }
 
-    /**
-     * Get the actual RAM size in bytes.
-     */
+    /** Get the actual RAM size in bytes. */
     public int getRAMSize() {
         return ramSize;
     }
 
     /**
-     * Map an address to actual RAM address considering mirroring.
-     * For 16KB: address & 0x3FFF
-     * For 64KB: address & 0xFFFF (no change)
+     * Map an address to actual RAM address considering mirroring. For 16KB: address & 0x3FFF For
+     * 64KB: address & 0xFFFF (no change)
      */
     protected int ramAddress(int address) {
         return address & ramMask;
@@ -148,7 +151,8 @@ public class Plus4Memory extends Memory {
             System.arraycopy(data, 0x4000, romHigh[1], 0, 0x4000);
             romLowPresent[1] = true;
             romHighPresent[1] = true;
-            System.out.println("CPlus4Memory: Function ROM (32k) loaded, " + data.length + " bytes");
+            System.out.println(
+                    "CPlus4Memory: Function ROM (32k) loaded, " + data.length + " bytes");
         }
     }
 
@@ -157,7 +161,10 @@ public class Plus4Memory extends Memory {
             romLow[1] = new byte[0x4000];
             System.arraycopy(data, 0, romLow[1], 0, Math.min(data.length, 0x4000));
             romLowPresent[1] = true;
-            System.out.println("CPlus4Memory: Function ROM Low (Bank 1 Low) loaded, " + data.length + " bytes");
+            System.out.println(
+                    "CPlus4Memory: Function ROM Low (Bank 1 Low) loaded, "
+                            + data.length
+                            + " bytes");
         }
     }
 
@@ -166,7 +173,10 @@ public class Plus4Memory extends Memory {
             romHigh[1] = new byte[0x4000];
             System.arraycopy(data, 0, romHigh[1], 0, Math.min(data.length, 0x4000));
             romHighPresent[1] = true;
-            System.out.println("CPlus4Memory: Function ROM High (Bank 1 High) loaded, " + data.length + " bytes");
+            System.out.println(
+                    "CPlus4Memory: Function ROM High (Bank 1 High) loaded, "
+                            + data.length
+                            + " bytes");
         }
     }
 
@@ -313,9 +323,7 @@ public class Plus4Memory extends Memory {
         return readHighROM(address);
     }
 
-    /**
-     * I/O area read ($FD00-$FEFF).
-     */
+    /** I/O area read ($FD00-$FEFF). */
     protected int readIO(int address) {
         if (address >= 0xFDD0 && address <= 0xFDDF) {
             selectRomBank(address);
@@ -330,9 +338,7 @@ public class Plus4Memory extends Memory {
         return ram[address] & 0xFF;
     }
 
-    /**
-     * TED register area read ($FF00-$FF3F)
-     */
+    /** TED register area read ($FF00-$FF3F) */
     protected int readTEDArea(int address) {
         // $FF3E/$FF3F: return ROM data if enabled
         if (address == 0xFF3E || address == 0xFF3F) {
@@ -408,9 +414,7 @@ public class Plus4Memory extends Memory {
         return value;
     }
 
-    /**
-     * I/O area write ($FD00-$FEFF).
-     */
+    /** I/O area write ($FD00-$FEFF). */
     protected void writeIO(int address, int value) {
         // ROM bank select - ONLY on WRITE
         if (address >= 0xFDD0 && address <= 0xFDDF) {
@@ -470,9 +474,7 @@ public class Plus4Memory extends Memory {
         ram[address] = (byte) value;
     }
 
-    /**
-     * ROM bank selection - called on access to $FDD0-$FDDF.
-     */
+    /** ROM bank selection - called on access to $FDD0-$FDDF. */
     protected void selectRomBank(int address) {
         int bankBits = address & 0x0F;
         romBankLow = bankBits & 0x03;
@@ -508,16 +510,15 @@ public class Plus4Memory extends Memory {
     }
 
     /**
-     * Read keyboard matrix AND joystick data.
-     * Both keyboard and joystick are active-low - result is ANDed together.
-     * 
-     * On the Plus/4, the keyboard matrix and joystick signals share the same
-     * data lines. The joystick directly pulls lines low regardless of column
-     * selection:
-     * 
-     * Joy 0: Up=bit0, Down=bit1, Left=bit2, Right=bit3, Fire=bit6
-     * Joy 1: Up=bit0, Down=bit1, Left=bit2, Right=bit3, Fire=bit7
-     * 
+     * Read keyboard matrix AND joystick data. Both keyboard and joystick are active-low - result is
+     * ANDed together.
+     *
+     * <p>On the Plus/4, the keyboard matrix and joystick signals share the same data lines. The
+     * joystick directly pulls lines low regardless of column selection:
+     *
+     * <p>Joy 0: Up=bit0, Down=bit1, Left=bit2, Right=bit3, Fire=bit6 Joy 1: Up=bit0, Down=bit1,
+     * Left=bit2, Right=bit3, Fire=bit7
+     *
      * @param columnSelect value written to $FD30 (active-low column select)
      * @return active-low combined keyboard + joystick data
      */
@@ -537,9 +538,7 @@ public class Plus4Memory extends Memory {
         return result;
     }
 
-    /**
-     * Read character data from ROM for TED rendering.
-     */
+    /** Read character data from ROM for TED rendering. */
     public int readCharRom(int address) {
         if (address >= 0xC000) {
             if (romHighPresent[0] && romHigh[0] != null) {
@@ -553,9 +552,7 @@ public class Plus4Memory extends Memory {
         return ram[ramAddress(address)] & 0xFF;
     }
 
-    /**
-     * Read byte for TED video fetches - respects RAM mirroring for C16.
-     */
+    /** Read byte for TED video fetches - respects RAM mirroring for C16. */
     public int readVideoRAM(int address) {
         return ram[ramAddress(address & 0xFFFF)] & 0xFF;
     }

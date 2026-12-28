@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates the ZX Spectrum 48K computer from Sinclair.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.spectrum;
 
 import java.awt.*;
@@ -37,9 +47,7 @@ public class Spectrum extends Computer {
 
     protected static final byte RLE_TAG = (byte) 0xed;
 
-    /**
-     * Creates a new instance of Spectrum
-     */
+    /** Creates a new instance of Spectrum */
     public Spectrum(String name) {
         super(name);
         video.setMemory(memory);
@@ -57,8 +65,7 @@ public class Spectrum extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public void initialise() {
@@ -66,13 +73,26 @@ public class Spectrum extends Computer {
         super.initialise();
     }
 
-    protected Z80 createCPU() { return new Z80(CYCLES_PER_SECOND); }
-    protected Memory createMemory() { return new Memory(); }
-    protected VideoULA createVideo() { return new VideoULA(this); }
-    protected boolean isTapeROMLoadActive() { return true; }
+    protected Z80 createCPU() {
+        return new Z80(CYCLES_PER_SECOND);
+    }
+
+    protected Memory createMemory() {
+        return new Memory();
+    }
+
+    protected VideoULA createVideo() {
+        return new VideoULA(this);
+    }
+
+    protected boolean isTapeROMLoadActive() {
+        return true;
+    }
 
     /** Compatible clones may return an unconnected bus instead of video data. */
-    protected Device getOddPortDevice() { return video; }
+    protected Device getOddPortDevice() {
+        return video;
+    }
 
     /** ROM selection hook for compatible machines with their own firmware. */
     protected byte[] loadSystemROM() {
@@ -157,24 +177,18 @@ public class Spectrum extends Computer {
         video.setDisplay(value);
     }
 
-    /**
-     * Get tape loader
-     */
+    /** Get tape loader */
     public TapeLoader48k getTapeLoader() {
         return tapeLoader;
     }
 
-    /**
-     * Set instant tape loading enabled
-     */
+    /** Set instant tape loading enabled */
     public void setInstantTapeLoad(boolean enabled) {
         this.instantTapeLoad = enabled;
         tapeLoader.setInstantLoad(enabled);
     }
 
-    /**
-     * Check if instant tape load is enabled
-     */
+    /** Check if instant tape load is enabled */
     public boolean isInstantTapeLoad() {
         return instantTapeLoad;
     }
@@ -230,9 +244,7 @@ public class Spectrum extends Computer {
         loadZ80File(name);
     }
 
-    /**
-     * Load .Z80 snapshot format
-     */
+    /** Load .Z80 snapshot format */
     protected void loadZ80File(String name) throws Exception {
         InputStream in = openFile(name);
         try {
@@ -318,9 +330,7 @@ public class Spectrum extends Computer {
         }
     }
 
-    /**
-     * Load .SNA snapshot format (48K only)
-     */
+    /** Load .SNA snapshot format (48K only) */
     protected void loadSNAFile(String name) throws Exception {
         InputStream in = openFile(name);
         try {
@@ -398,13 +408,33 @@ public class Spectrum extends Computer {
         return video.border;
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,()->tapeLoader.getTape()!=null,"tap")
-            .transport(null,null,()->tapeLoader.getTape().rewind(),()->tapeLoader.setTape(null))
-            .name(()->tapeLoader.getTape().getFilename())
-            .progress(()->tapeLoader.getTape().getBlockCount()==0?0:100*tapeLoader.getTape().getCurrentBlockIndex()/tapeLoader.getTape().getBlockCount())
-            .status(()->"ROM-controlled instant loader; use LOAD. Block selection is available.")
-            .blocks(()->tapeLoader.getTape().getBlockCount(),()->tapeLoader.getTape().getCurrentBlockIndex(),
-                i->"Block "+(i+1)+": "+tapeLoader.getTape().getBlock(i).toString(),i->tapeLoader.getTape().setCurrentBlock(i));
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, () -> tapeLoader.getTape() != null, "tap")
+                .transport(
+                        null,
+                        null,
+                        () -> tapeLoader.getTape().rewind(),
+                        () -> tapeLoader.setTape(null))
+                .name(() -> tapeLoader.getTape().getFilename())
+                .progress(
+                        () ->
+                                tapeLoader.getTape().getBlockCount() == 0
+                                        ? 0
+                                        : 100
+                                                * tapeLoader.getTape().getCurrentBlockIndex()
+                                                / tapeLoader.getTape().getBlockCount())
+                .status(
+                        () ->
+                                "ROM-controlled instant loader; use LOAD. Block selection is available.")
+                .blocks(
+                        () -> tapeLoader.getTape().getBlockCount(),
+                        () -> tapeLoader.getTape().getCurrentBlockIndex(),
+                        i ->
+                                "Block "
+                                        + (i + 1)
+                                        + ": "
+                                        + tapeLoader.getTape().getBlock(i).toString(),
+                        i -> tapeLoader.getTape().setCurrentBlock(i));
     }
 }

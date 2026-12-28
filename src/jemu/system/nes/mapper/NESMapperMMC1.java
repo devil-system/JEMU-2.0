@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements mapper 1: MMC1 (SxROM) Bank switching via serial shift register.
+ *               cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -6,10 +17,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * Mapper 1: MMC1 (SxROM)
- * 
- * Bank switching via serial shift register.
- * - PRG-ROM: Up to 256KB
- * - CHR-ROM/RAM: Up to 128KB
+ *
+ * <p>Bank switching via serial shift register. - PRG-ROM: Up to 256KB - CHR-ROM/RAM: Up to 128KB
  */
 public class NESMapperMMC1 extends NESMapper {
 
@@ -52,12 +61,12 @@ public class NESMapperMMC1 extends NESMapper {
             }
             return 0xFF;
         }
-        
+
         // PRG-ROM ($8000-$FFFF)
         if (address >= 0x8000) {
             int prgMode = (control >> 2) & 0x03;
             int bank;
-            
+
             if (prgMode < 2) {
                 // 32KB mode
                 bank = (prgBank & 0x0E) << 14;
@@ -80,7 +89,7 @@ public class NESMapperMMC1 extends NESMapper {
                 }
             }
         }
-        
+
         return 0xFF;
     }
 
@@ -93,7 +102,7 @@ public class NESMapperMMC1 extends NESMapper {
             }
             return;
         }
-        
+
         // Register write ($8000-$FFFF)
         if (address >= 0x8000) {
             if ((value & 0x80) != 0) {
@@ -105,7 +114,7 @@ public class NESMapperMMC1 extends NESMapper {
                 // Shift in bit
                 shiftRegister = (shiftRegister >> 1) | ((value & 0x01) << 4);
                 shiftCount++;
-                
+
                 if (shiftCount == 5) {
                     // Write complete
                     int reg = (address >> 13) & 0x03;
@@ -123,21 +132,29 @@ public class NESMapperMMC1 extends NESMapper {
                 control = value;
                 int mirror = value & 0x03;
                 switch (mirror) {
-                    case 0: setMirroring(NESCartridge.MIRROR_ONESCREEN_LO); break;
-                    case 1: setMirroring(NESCartridge.MIRROR_ONESCREEN_HI); break;
-                    case 2: setMirroring(NESCartridge.MIRROR_VERTICAL); break;
-                    case 3: setMirroring(NESCartridge.MIRROR_HORIZONTAL); break;
+                    case 0:
+                        setMirroring(NESCartridge.MIRROR_ONESCREEN_LO);
+                        break;
+                    case 1:
+                        setMirroring(NESCartridge.MIRROR_ONESCREEN_HI);
+                        break;
+                    case 2:
+                        setMirroring(NESCartridge.MIRROR_VERTICAL);
+                        break;
+                    case 3:
+                        setMirroring(NESCartridge.MIRROR_HORIZONTAL);
+                        break;
                 }
                 break;
-                
+
             case 1: // CHR bank 0 ($A000-$BFFF)
                 chrBank0 = value;
                 break;
-                
+
             case 2: // CHR bank 1 ($C000-$DFFF)
                 chrBank1 = value;
                 break;
-                
+
             case 3: // PRG bank ($E000-$FFFF)
                 prgBank = value & 0x0F;
                 prgRAMEnabled = (value & 0x10) == 0;
@@ -150,10 +167,10 @@ public class NESMapperMMC1 extends NESMapper {
         if (hasCHRRAM) {
             return chrRAM[address & 0x1FFF] & 0xFF;
         }
-        
+
         int chrMode = (control >> 4) & 0x01;
         int bank;
-        
+
         if (chrMode == 0) {
             // 8KB mode
             bank = (chrBank0 & 0x1E) << 12;

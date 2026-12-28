@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Commodore VIC-20 Emulator with 1541 Drive Support.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.vic20;
 
 import jemu.core.device.WarpTiming;
@@ -21,19 +31,16 @@ import jemu.system.c64.D64DiscImage;
 /**
  * Commodore VIC-20 Emulator with 1541 Drive Support.
  *
- * IEC Bus Layout (VIC-20 specific - active low signals):
- *   VIA1 PA0: CLK in (1 = line HIGH)
- *   VIA1 PA1: DATA in (1 = line HIGH)
- *   VIA1 PA7: ATN out (1 = ATN active/LOW)
- *   VIA2 CA2: CLK out (inverted! CA2 HIGH = IEC CLK LOW)
- *   VIA2 CB2: DATA out (inverted! CB2 HIGH = IEC DATA LOW)
+ * <p>IEC Bus Layout (VIC-20 specific - active low signals): VIA1 PA0: CLK in (1 = line HIGH) VIA1
+ * PA1: DATA in (1 = line HIGH) VIA1 PA7: ATN out (1 = ATN active/LOW) VIA2 CA2: CLK out (inverted!
+ * CA2 HIGH = IEC CLK LOW) VIA2 CB2: DATA out (inverted! CB2 HIGH = IEC DATA LOW)
  *
  * @author Markus
  */
 public class VIC20 extends Computer implements IECHost {
 
     // ==================== Timing Constants ====================
-    protected static final int CYCLES_PER_SECOND = 1108404;  // PAL VIC-20
+    protected static final int CYCLES_PER_SECOND = 1108404; // PAL VIC-20
     protected static final int CYCLES_PER_SECOND_TURBO = CYCLES_PER_SECOND * 20;
     protected static final int AUDIO_TEST = 0x40000000;
     protected static final int FRAME_EVENT = 0;
@@ -42,8 +49,8 @@ public class VIC20 extends Computer implements IECHost {
     protected MC6502 cpu = new MC6502(CYCLES_PER_SECOND);
     protected VIC20Memory memory = new VIC20Memory();
     protected VIC6560 vic;
-    protected VIA6522 via1;  // $9110 - Joystick + IEC Input + ATN Output
-    protected VIA6522 via2;  // $9120 - Keyboard + IEC Output (CA2/CB2)
+    protected VIA6522 via1; // $9110 - Joystick + IEC Input + ATN Output
+    protected VIA6522 via2; // $9120 - Keyboard + IEC Output (CA2/CB2)
 
     protected VIC20Keyboard keyboard = new VIC20Keyboard();
     protected Disassembler disassembler = new Diss6502();
@@ -60,18 +67,22 @@ public class VIC20 extends Computer implements IECHost {
     protected boolean cpu_atn = false;
     protected boolean cpu_clock = false;
     protected boolean cpu_data = false;
-    
+
     // 1541 Drives
     protected C1541 realDrive8 = null;
     protected C1541 realDrive9 = null;
-    
+
     // Datasette (cassette tape)
     protected VIC20Datasette datasette;
-    
+
     // ==================== Warp Mode ====================
     protected boolean isWarp = false;
     private final WarpTiming warpTiming = new WarpTiming();
-    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
+
+    public double getWarpSpeedMultiplier() {
+        return isWarp ? warpTiming.getSpeed() : 1.0;
+    }
+
     protected boolean autoWarpEnabled = false;
     protected boolean manualWarp = false;
     protected long autoWarpCheckCounter = 0;
@@ -82,7 +93,7 @@ public class VIC20 extends Computer implements IECHost {
     // ==================== Constructor ====================
     public VIC20(String name) {
         super(name);
-        
+
         // Parse RAM expansion from name
         RAMExpansion = VIC20Memory.EXPANSION_NONE;
         String upperName = name.toUpperCase();
@@ -99,7 +110,7 @@ public class VIC20 extends Computer implements IECHost {
         } else if (upperName.contains("E35K")) {
             RAMExpansion = VIC20Memory.EXPANSION_35K;
         }
-        
+
         vic = (VIC6560) addDevice(new VIC6560(this, FRAME_EVENT), "VIC");
         via1 = (VIA6522) addDevice(new VIA6522("VIA #1"), "VIA1");
         via2 = (VIA6522) addDevice(new VIA6522("VIA #2"), "VIA2");
@@ -119,143 +130,153 @@ public class VIC20 extends Computer implements IECHost {
     // ==================== VIA Setup ====================
     private void setupVIAHandlers() {
         // VIA #1 ($9110) - Joystick + IEC Input + ATN Output
-        via1.setPortAHandler(new VIAPortHandler() {
-            @Override
-            public int readPort() {
-                int value = keyboard.getJoystickState();
-                
-                // IEC bus is open-collector, multiple devices can pull lines low
-                boolean anyonePullingClk = cpu_clock;
-                boolean anyonePullingData = cpu_data;
-                
-                if (realDrive8 != null && realDrive8.isEnabled()) {
-                    int driveLines = realDrive8.getIECLines();
-                    if ((driveLines & 0x40) != 0) anyonePullingClk = true;
-                    if ((driveLines & 0x80) != 0) anyonePullingData = true;
-                }
-                if (realDrive9 != null && realDrive9.isEnabled()) {
-                    int driveLines = realDrive9.getIECLines();
-                    if ((driveLines & 0x40) != 0) anyonePullingClk = true;
-                    if ((driveLines & 0x80) != 0) anyonePullingData = true;
-                }
-                
-                // PA0: CLK IN (1 = line high, 0 = pulled low)
-                if (!anyonePullingClk) {
-                    value |= 0x01;
-                } else {
-                    value &= ~0x01;
-                }
-                
-                // PA1: DATA IN (1 = line high, 0 = pulled low)
-                if (!anyonePullingData) {
-                    value |= 0x02;
-                } else {
-                    value &= ~0x02;
-                }
-                
-                // PA7: ATN out (reflects current state)
-                if (cpu_atn) {
-                    value |= 0x80;
-                } else {
-                    value &= ~0x80;
-                }
-                
-                // PA6: cassette sense (0 = PLAY pressed, active LOW — the
-                // KERNAL BITs $911F with #$40 and treats Z=1 as "closed")
-                if (datasette.getTapeSense() == 0) {
-                    value &= ~0x40;
-                } else {
-                    value |= 0x40;
-                }
-                
-                return value;
-            }
+        via1.setPortAHandler(
+                new VIAPortHandler() {
+                    @Override
+                    public int readPort() {
+                        int value = keyboard.getJoystickState();
 
-            @Override
-            public void writePort(int value, int ddr) {
-                // PA7: ATN output (only if configured as output)
-                if ((ddr & 0x80) != 0) {
-                    boolean newAtn = (value & 0x80) != 0;
-                    if (newAtn != cpu_atn) {
-                        cpu_atn = newAtn;
-                        if (iecDebug) {
-                            System.out.println("[VIC20-IEC] ATN " + (cpu_atn ? "ASSERTED" : "released"));
+                        // IEC bus is open-collector, multiple devices can pull lines low
+                        boolean anyonePullingClk = cpu_clock;
+                        boolean anyonePullingData = cpu_data;
+
+                        if (realDrive8 != null && realDrive8.isEnabled()) {
+                            int driveLines = realDrive8.getIECLines();
+                            if ((driveLines & 0x40) != 0) anyonePullingClk = true;
+                            if ((driveLines & 0x80) != 0) anyonePullingData = true;
+                        }
+                        if (realDrive9 != null && realDrive9.isEnabled()) {
+                            int driveLines = realDrive9.getIECLines();
+                            if ((driveLines & 0x40) != 0) anyonePullingClk = true;
+                            if ((driveLines & 0x80) != 0) anyonePullingData = true;
+                        }
+
+                        // PA0: CLK IN (1 = line high, 0 = pulled low)
+                        if (!anyonePullingClk) {
+                            value |= 0x01;
+                        } else {
+                            value &= ~0x01;
+                        }
+
+                        // PA1: DATA IN (1 = line high, 0 = pulled low)
+                        if (!anyonePullingData) {
+                            value |= 0x02;
+                        } else {
+                            value &= ~0x02;
+                        }
+
+                        // PA7: ATN out (reflects current state)
+                        if (cpu_atn) {
+                            value |= 0x80;
+                        } else {
+                            value &= ~0x80;
+                        }
+
+                        // PA6: cassette sense (0 = PLAY pressed, active LOW — the
+                        // KERNAL BITs $911F with #$40 and treats Z=1 as "closed")
+                        if (datasette.getTapeSense() == 0) {
+                            value &= ~0x40;
+                        } else {
+                            value |= 0x40;
+                        }
+
+                        return value;
+                    }
+
+                    @Override
+                    public void writePort(int value, int ddr) {
+                        // PA7: ATN output (only if configured as output)
+                        if ((ddr & 0x80) != 0) {
+                            boolean newAtn = (value & 0x80) != 0;
+                            if (newAtn != cpu_atn) {
+                                cpu_atn = newAtn;
+                                if (iecDebug) {
+                                    System.out.println(
+                                            "[VIC20-IEC] ATN "
+                                                    + (cpu_atn ? "ASSERTED" : "released"));
+                                }
+                            }
                         }
                     }
-                }
-            }
-        });
+                });
 
-        via1.setPortBHandler(new VIAPortHandler() {
-            @Override
-            public int readPort() {
-                return 0xFF;
-            }
+        via1.setPortBHandler(
+                new VIAPortHandler() {
+                    @Override
+                    public int readPort() {
+                        return 0xFF;
+                    }
 
-            @Override
-            public void writePort(int value, int ddr) {
-            }
-        });
-        
+                    @Override
+                    public void writePort(int value, int ddr) {}
+                });
+
         // VIA #1 CA2 controls the cassette motor (manual output mode:
         // LOW = motor ON, HIGH = motor OFF — KERNAL $F915/$FD08).
-        via1.setCA2Handler(new VIA6522.ControlLineHandler() {
-            @Override
-            public void onStateChanged(boolean state) {
-                datasette.setMotor(!state);
-                if (iecDebug) {
-                    System.out.println("[VIC20-Datasette] CA2 -> MOTOR " + (!state ? "ON" : "OFF"));
-                }
-            }
-        });
+        via1.setCA2Handler(
+                new VIA6522.ControlLineHandler() {
+                    @Override
+                    public void onStateChanged(boolean state) {
+                        datasette.setMotor(!state);
+                        if (iecDebug) {
+                            System.out.println(
+                                    "[VIC20-Datasette] CA2 -> MOTOR " + (!state ? "ON" : "OFF"));
+                        }
+                    }
+                });
 
         // VIA #2 ($9120) - Keyboard Matrix + IEC Output (via CA2/CB2)
-        via2.setPortAHandler(new VIAPortHandler() {
-            @Override
-            public int readPort() {
-                return keyboard.readRows();
-            }
+        via2.setPortAHandler(
+                new VIAPortHandler() {
+                    @Override
+                    public int readPort() {
+                        return keyboard.readRows();
+                    }
 
-            @Override
-            public void writePort(int value, int ddr) {
-            }
-        });
+                    @Override
+                    public void writePort(int value, int ddr) {}
+                });
 
-        via2.setPortBHandler(new VIAPortHandler() {
-            @Override
-            public int readPort() {
-                return 0xFF;
-            }
+        via2.setPortBHandler(
+                new VIAPortHandler() {
+                    @Override
+                    public int readPort() {
+                        return 0xFF;
+                    }
 
-            @Override
-            public void writePort(int value, int ddr) {
-                keyboard.setColumnSelect(value);
-            }
-        });
-        
+                    @Override
+                    public void writePort(int value, int ddr) {
+                        keyboard.setColumnSelect(value);
+                    }
+                });
+
         // VIA #2 CA2 controls IEC CLK output (inverted)
-        via2.setCA2Handler(new VIA6522.ControlLineHandler() {
-            @Override
-            public void onStateChanged(boolean state) {
-                // CA2 HIGH = pull IEC CLK LOW
-                cpu_clock = state;
-                if (iecDebug) {
-                    System.out.println("[VIC20-IEC] CA2 -> CLK " + (cpu_clock ? "PULL" : "release"));
-                }
-            }
-        });
-        
+        via2.setCA2Handler(
+                new VIA6522.ControlLineHandler() {
+                    @Override
+                    public void onStateChanged(boolean state) {
+                        // CA2 HIGH = pull IEC CLK LOW
+                        cpu_clock = state;
+                        if (iecDebug) {
+                            System.out.println(
+                                    "[VIC20-IEC] CA2 -> CLK " + (cpu_clock ? "PULL" : "release"));
+                        }
+                    }
+                });
+
         // VIA #2 CB2 controls IEC DATA output (inverted)
-        via2.setCB2Handler(new VIA6522.ControlLineHandler() {
-            @Override
-            public void onStateChanged(boolean state) {
-                // CB2 HIGH = pull IEC DATA LOW
-                cpu_data = state;
-                if (iecDebug) {
-                    System.out.println("[VIC20-IEC] CB2 -> DATA " + (cpu_data ? "PULL" : "release"));
-                }
-            }
-        });
+        via2.setCB2Handler(
+                new VIA6522.ControlLineHandler() {
+                    @Override
+                    public void onStateChanged(boolean state) {
+                        // CB2 HIGH = pull IEC DATA LOW
+                        cpu_data = state;
+                        if (iecDebug) {
+                            System.out.println(
+                                    "[VIC20-IEC] CB2 -> DATA " + (cpu_data ? "PULL" : "release"));
+                        }
+                    }
+                });
     }
 
     // ==================== IECHost Interface ====================
@@ -291,7 +312,7 @@ public class VIC20 extends Computer implements IECHost {
         // Initialize 1541 drives
         realDrive8 = new C1541(this, 8);
         realDrive9 = new C1541(this, 9);
-        
+
         if (realDrive8 != null) {
             System.out.println("VIC Cycles per second :" + CYCLES_PER_SECOND);
             System.out.println("C64 Cycles per second :" + C64.CYCLES_PER_SECOND);
@@ -301,7 +322,7 @@ public class VIC20 extends Computer implements IECHost {
         if (realDrive9 != null) {
             realDrive9.setHostClockRate(CYCLES_PER_SECOND);
         }
-        
+
         // Load 1541 ROM
         byte[] rom1541 = getRom(romPath + "1541.ROM");
         if (rom1541 == null) {
@@ -310,7 +331,7 @@ public class VIC20 extends Computer implements IECHost {
         if (rom1541 == null) {
             rom1541 = getRom("c64/FLOPPY.ROM");
         }
-        
+
         if (rom1541 != null) {
             realDrive8.loadROM(rom1541);
             if (realDrive9 != null) {
@@ -320,7 +341,7 @@ public class VIC20 extends Computer implements IECHost {
         } else {
             System.out.println("  WARNING: 1541 ROM not found - floppy unavailable");
         }
-        
+
         realDrive8.setEnabled(true);
         if (realDrive9 != null) {
             realDrive9.setEnabled(false);
@@ -340,11 +361,12 @@ public class VIC20 extends Computer implements IECHost {
         System.out.println("  1541 Drive ready on device 8 and 9");
 
         super.initialise();
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                reset();
-            }
-        });
+        java.awt.EventQueue.invokeLater(
+                new Runnable() {
+                    public void run() {
+                        reset();
+                    }
+                });
     }
 
     // ==================== Memory Access ====================
@@ -405,10 +427,10 @@ public class VIC20 extends Computer implements IECHost {
 
         // VIC cycle
         vic.cycle();
-        
+
         // Datasette: advance pulse playback (drives VIA2 CA1 on pulse edges)
         datasette.cycle();
-        
+
         // RESTORE Key -> NMI
         via1.setCA1(keyboard.isRestorePressed());
 
@@ -435,7 +457,10 @@ public class VIC20 extends Computer implements IECHost {
 
     // ==================== Frame Sync ====================
     public void vSync() {
-        if ((isWarp ? warpTiming.frame(getProcessor().getCycles(), CYCLES_PER_SECOND, vic.getSoundPlayer()) : frameSkip == 0)) {
+        if ((isWarp
+                ? warpTiming.frame(
+                        getProcessor().getCycles(), CYCLES_PER_SECOND, vic.getSoundPlayer())
+                : frameSkip == 0)) {
             display.setStretchToScale(false);
             getBorderColor();
             display.updateImage(!isWarp);
@@ -473,15 +498,14 @@ public class VIC20 extends Computer implements IECHost {
             if (!isWarp) warpSound.resync();
         }
         if (isWarp) warpTiming.start(getProcessor().getCycles());
-        
+
         cpu.setCyclesPerSecond(CYCLES_PER_SECOND);
-        
+
         SoundPlayer soundPlayer = vic.getSoundPlayer();
         if (soundPlayer != null) {
-            audioAdd = soundPlayer.getClockAdder(AUDIO_TEST, 
-                CYCLES_PER_SECOND);
+            audioAdd = soundPlayer.getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND);
         }
-        
+
         if (realDrive8 != null) {
             realDrive8.setWarp(isWarp);
         }
@@ -526,11 +550,11 @@ public class VIC20 extends Computer implements IECHost {
     @Override
     public void reset() {
         cycles = 0;
-        
+
         cpu_atn = false;
         cpu_clock = false;
         cpu_data = false;
-        
+
         manualWarp = false;
         autoWarpCheckCounter = 0;
         audioCount = 0;
@@ -619,8 +643,10 @@ public class VIC20 extends Computer implements IECHost {
 
     @Override
     public Drive[] getFloppyDrives() {
-        int n=getDriveCount();
-        return n==2?new Drive[]{realDrive8,realDrive9}:n==1?new Drive[]{realDrive8}:new Drive[0];
+        int n = getDriveCount();
+        return n == 2
+                ? new Drive[] {realDrive8, realDrive9}
+                : n == 1 ? new Drive[] {realDrive8} : new Drive[0];
     }
 
     // ==================== Keyboard ====================
@@ -635,14 +661,14 @@ public class VIC20 extends Computer implements IECHost {
                     altKey = false;
                     toggleWarp();
                     return;
-                    
+
                 case KeyEvent.VK_A:
                     setAutoWarpEnabled(!autoWarpEnabled);
                     System.out.println("AUTO-WARP: " + (autoWarpEnabled ? "ENABLED" : "DISABLED"));
                     e.consume();
                     altKey = false;
                     return;
-                    
+
                 case KeyEvent.VK_D:
                     iecDebug = !iecDebug;
                     if (realDrive8 != null) realDrive8.setDebug(iecDebug);
@@ -650,7 +676,7 @@ public class VIC20 extends Computer implements IECHost {
                     e.consume();
                     altKey = false;
                     return;
-                    
+
                 case KeyEvent.VK_P:
                     if (datasette.isLoaded()) {
                         if (datasette.isPlayPressed()) {
@@ -664,7 +690,7 @@ public class VIC20 extends Computer implements IECHost {
                     e.consume();
                     altKey = false;
                     return;
-                    
+
                 case KeyEvent.VK_R:
                     if (datasette.isLoaded()) {
                         datasette.rewind();
@@ -673,7 +699,7 @@ public class VIC20 extends Computer implements IECHost {
                     e.consume();
                     altKey = false;
                     return;
-                    
+
                 case KeyEvent.VK_E:
                     if (datasette.isLoaded()) {
                         datasette.ejectTape();
@@ -682,15 +708,19 @@ public class VIC20 extends Computer implements IECHost {
                     e.consume();
                     altKey = false;
                     return;
-                    
+
                 case KeyEvent.VK_S:
                     try {
-                        String snapName = "vic20-snapshot-"
-                                + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date())
-                                + ".vs20";
-                        java.io.File snapFile = new java.io.File(System.getProperty("user.dir"), snapName);
+                        String snapName =
+                                "vic20-snapshot-"
+                                        + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss")
+                                                .format(new java.util.Date())
+                                        + ".vs20";
+                        java.io.File snapFile =
+                                new java.io.File(System.getProperty("user.dir"), snapName);
                         saveSnapshot(new java.io.FileOutputStream(snapFile));
-                        display.showMessage(20, 10, "SNAPSHOT SAVED\n" + snapFile.getAbsolutePath());
+                        display.showMessage(
+                                20, 10, "SNAPSHOT SAVED\n" + snapFile.getAbsolutePath());
                     } catch (Exception ex) {
                         display.showMessage(20, 10, "SNAPSHOT SAVE FAILED\n" + ex.getMessage());
                     }
@@ -699,7 +729,7 @@ public class VIC20 extends Computer implements IECHost {
                     return;
             }
         }
-        
+
         if (e.getKeyCode() == KeyEvent.VK_CLEAR) {
             altKey = true;
         }
@@ -729,16 +759,33 @@ public class VIC20 extends Computer implements IECHost {
     }
 
     // ==================== RAM Expansion ====================
-    public int getRAMExpansion(){return memory.getExpansion();}
-    public int getDriveCount(){return realDrive8!=null&&realDrive8.isEnabled()?(realDrive9!=null&&realDrive9.isEnabled()?2:1):0;}
-    public void setDriveCount(int count){
-        if(count<0||count>2)throw new IllegalArgumentException("Drive count");
-        if(realDrive8==null||realDrive9==null)throw new IllegalStateException("Initialize drives first");
-        realDrive8.setEnabled(count>0);realDrive9.setEnabled(count>1);
+    public int getRAMExpansion() {
+        return memory.getExpansion();
     }
+
+    public int getDriveCount() {
+        return realDrive8 != null && realDrive8.isEnabled()
+                ? (realDrive9 != null && realDrive9.isEnabled() ? 2 : 1)
+                : 0;
+    }
+
+    public void setDriveCount(int count) {
+        if (count < 0 || count > 2) throw new IllegalArgumentException("Drive count");
+        if (realDrive8 == null || realDrive9 == null)
+            throw new IllegalStateException("Initialize drives first");
+        realDrive8.setEnabled(count > 0);
+        realDrive9.setEnabled(count > 1);
+    }
+
     public void setRAMExpansion(int kilobytes) {
-        if(kilobytes!=0&&kilobytes!=3&&kilobytes!=8&&kilobytes!=16&&kilobytes!=24&&kilobytes!=32&&kilobytes!=35)throw new IllegalArgumentException("RAM expansion");
-        RAMExpansion=kilobytes;
+        if (kilobytes != 0
+                && kilobytes != 3
+                && kilobytes != 8
+                && kilobytes != 16
+                && kilobytes != 24
+                && kilobytes != 32
+                && kilobytes != 35) throw new IllegalArgumentException("RAM expansion");
+        RAMExpansion = kilobytes;
         memory.setExpansion(kilobytes);
     }
 
@@ -767,18 +814,19 @@ public class VIC20 extends Computer implements IECHost {
         }
 
         if (autorun) {
-            Thread runme = new Thread() {
-                public void run() {
-                    try {
-                        reset();
-                        Thread.sleep(3000);
-                        typeString("LOAD\"*\",8\n");
-                        Thread.sleep(500);
-                        typeString("RUN\n");
-                    } catch (Exception ex) {
-                    }
-                }
-            };
+            Thread runme =
+                    new Thread() {
+                        public void run() {
+                            try {
+                                reset();
+                                Thread.sleep(3000);
+                                typeString("LOAD\"*\",8\n");
+                                Thread.sleep(500);
+                                typeString("RUN\n");
+                            } catch (Exception ex) {
+                            }
+                        }
+                    };
             runme.start();
         }
     }
@@ -811,32 +859,36 @@ public class VIC20 extends Computer implements IECHost {
     }
 
     // ==================== File Loading ====================
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>=getDriveCount())throw new java.io.IOException("Drive is not enabled");
-        jemu.system.c64.D64DiscImage image=new jemu.system.c64.D64DiscImage();
-        try(java.io.InputStream in=openFile(path)){image.load(in,path);}
-        if(slot==0)realDrive8.insertDisk(image);else realDrive9.insertDisk(image);
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot >= getDriveCount())
+            throw new java.io.IOException("Drive is not enabled");
+        jemu.system.c64.D64DiscImage image = new jemu.system.c64.D64DiscImage();
+        try (java.io.InputStream in = openFile(path)) {
+            image.load(in, path);
+        }
+        if (slot == 0) realDrive8.insertDisk(image);
+        else realDrive9.insertDisk(image);
     }
 
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         String nameLower = name.toLowerCase();
-        
+
         if (nameLower.endsWith(".d64")) {
             loadD64(name);
             return;
         }
-        
+
         if (nameLower.endsWith(".tap")) {
             loadTAP(name);
             return;
         }
-        
+
         if (nameLower.endsWith(".vs20") || nameLower.endsWith(".json")) {
             loadSnapshot(name);
             return;
         }
-        
+
         loadPRG(name);
     }
 
@@ -846,7 +898,8 @@ public class VIC20 extends Computer implements IECHost {
         try {
             String file = new java.io.File(filename).getName();
             datasette.loadTAP(in);
-            display.showMessage(20, 10, "DATASETTE: " + file + "\nALT+P - PLAY, ALT+R - REWIND, ALT+E - EJECT");
+            display.showMessage(
+                    20, 10, "DATASETTE: " + file + "\nALT+P - PLAY, ALT+R - REWIND, ALT+E - EJECT");
         } finally {
             in.close();
         }
@@ -886,12 +939,19 @@ public class VIC20 extends Computer implements IECHost {
 
         java.util.Map<String, Object> cpuS = Json.obj(s.get("cpu"));
         cpu.setSnapshotState(
-            Json.num(cpuS.get("A")), Json.num(cpuS.get("X")), Json.num(cpuS.get("Y")),
-            Json.num(cpuS.get("S")), Json.num(cpuS.get("PC")), Json.num(cpuS.get("P")),
-            Json.num(cpuS.get("interruptPending")),
-            Json.num(cpuS.get("nmiEdgeDetected")) != 0, Json.num(cpuS.get("prevNMIState")),
-            Json.num(cpuS.get("pendingNmiPulse")) != 0, Json.num(cpuS.get("halted")) != 0,
-            Json.num(cpuS.get("ready")) != 0, Json.numLong(cpuS.get("cycles")));
+                Json.num(cpuS.get("A")),
+                Json.num(cpuS.get("X")),
+                Json.num(cpuS.get("Y")),
+                Json.num(cpuS.get("S")),
+                Json.num(cpuS.get("PC")),
+                Json.num(cpuS.get("P")),
+                Json.num(cpuS.get("interruptPending")),
+                Json.num(cpuS.get("nmiEdgeDetected")) != 0,
+                Json.num(cpuS.get("prevNMIState")),
+                Json.num(cpuS.get("pendingNmiPulse")) != 0,
+                Json.num(cpuS.get("halted")) != 0,
+                Json.num(cpuS.get("ready")) != 0,
+                Json.numLong(cpuS.get("cycles")));
 
         byte[] mem = memory.getMemArray();
         byte[] ram = java.util.Base64.getDecoder().decode(Json.str(s.get("ram")));
@@ -904,24 +964,40 @@ public class VIC20 extends Computer implements IECHost {
         java.util.List<Object> regList = Json.arr(vicS.get("reg"));
         int[] regs = new int[16];
         for (int i = 0; i < 16; i++) regs[i] = Json.num(regList.get(i));
-        vic.applySnapshot(regs, Json.num(vicS.get("rasterLine")), Json.num(vicS.get("rasterCycle")));
+        vic.applySnapshot(
+                regs, Json.num(vicS.get("rasterLine")), Json.num(vicS.get("rasterCycle")));
 
         java.util.Map<String, Object> snd = Json.obj(s.get("sound"));
         java.util.List<Object> voices = Json.arr(snd.get("voices"));
-        int[] vf = new int[3]; boolean[] ve = new boolean[3]; int[] vc = new int[3];
-        int[] vs = new int[3]; float[] vo = new float[3];
+        int[] vf = new int[3];
+        boolean[] ve = new boolean[3];
+        int[] vc = new int[3];
+        int[] vs = new int[3];
+        float[] vo = new float[3];
         for (int i = 0; i < 3; i++) {
             java.util.Map<String, Object> v = Json.obj(voices.get(i));
-            vf[i] = Json.num(v.get("freq")); ve[i] = Json.num(v.get("enabled")) != 0;
-            vc[i] = Json.num(v.get("count")); vs[i] = Json.num(v.get("sreg"));
+            vf[i] = Json.num(v.get("freq"));
+            ve[i] = Json.num(v.get("enabled")) != 0;
+            vc[i] = Json.num(v.get("count"));
+            vs[i] = Json.num(v.get("sreg"));
             vo[i] = Json.numFloat(v.get("output"));
         }
-        vic.applySnapshotAudio(vf, ve, vc, vs, vo,
-            Json.num(snd.get("noiseFreq")), Json.num(snd.get("noiseEnabled")) != 0,
-            Json.num(snd.get("noiseCount")), Json.num(snd.get("noiseSreg")),
-            Json.num(snd.get("noiseLFSR")), Json.num(snd.get("noiseLFSR0")),
-            Json.num(snd.get("noiseLFSR0old")), Json.numFloat(snd.get("noiseOutput")),
-            Json.num(snd.get("dividerCounter")), Json.num(snd.get("volume")));
+        vic.applySnapshotAudio(
+                vf,
+                ve,
+                vc,
+                vs,
+                vo,
+                Json.num(snd.get("noiseFreq")),
+                Json.num(snd.get("noiseEnabled")) != 0,
+                Json.num(snd.get("noiseCount")),
+                Json.num(snd.get("noiseSreg")),
+                Json.num(snd.get("noiseLFSR")),
+                Json.num(snd.get("noiseLFSR0")),
+                Json.num(snd.get("noiseLFSR0old")),
+                Json.numFloat(snd.get("noiseOutput")),
+                Json.num(snd.get("dividerCounter")),
+                Json.num(snd.get("volume")));
 
         applyViaSnapshot(via1, Json.obj(s.get("via1")));
         applyViaSnapshot(via2, Json.obj(s.get("via2")));
@@ -941,7 +1017,9 @@ public class VIC20 extends Computer implements IECHost {
             datasette.nextPulseCycle = Json.numLong(tapeS.get("nextPulseCycle"));
             datasette.pulseCount = Json.num(tapeS.get("pulseCount"));
             if (Json.num(tapeS.get("tapeEnded")) != 0) {
-                while (datasette.tapFile.getNextPulse() > 0) { /* consume to end */ }
+                while (datasette.tapFile.getNextPulse() > 0) {
+                    /* consume to end */
+                }
                 datasette.nextPulseCycle = 0;
             }
         } else {
@@ -952,14 +1030,28 @@ public class VIC20 extends Computer implements IECHost {
 
     private void applyViaSnapshot(jemu.core.device.io.VIA6522 v, java.util.Map<String, Object> s) {
         v.setSnapshotState(
-            Json.num(s.get("ora")), Json.num(s.get("orb")), Json.num(s.get("ddra")), Json.num(s.get("ddrb")),
-            Json.num(s.get("t1c")), Json.num(s.get("t1l")), Json.num(s.get("t2c")), Json.num(s.get("t2l")), Json.num(s.get("sr")),
-            Json.num(s.get("acr")), Json.num(s.get("pcr")), Json.num(s.get("ifr")), Json.num(s.get("ier")),
-            Json.num(s.get("ca1")) != 0, Json.num(s.get("ca2")) != 0,
-            Json.num(s.get("cb1")) != 0, Json.num(s.get("cb2")) != 0,
-            Json.num(s.get("t1Running")) != 0, Json.num(s.get("t1Reload")) != 0,
-            Json.num(s.get("t1Fired")) != 0, Json.num(s.get("t2Running")) != 0,
-            Json.num(s.get("t2Fired")) != 0);
+                Json.num(s.get("ora")),
+                Json.num(s.get("orb")),
+                Json.num(s.get("ddra")),
+                Json.num(s.get("ddrb")),
+                Json.num(s.get("t1c")),
+                Json.num(s.get("t1l")),
+                Json.num(s.get("t2c")),
+                Json.num(s.get("t2l")),
+                Json.num(s.get("sr")),
+                Json.num(s.get("acr")),
+                Json.num(s.get("pcr")),
+                Json.num(s.get("ifr")),
+                Json.num(s.get("ier")),
+                Json.num(s.get("ca1")) != 0,
+                Json.num(s.get("ca2")) != 0,
+                Json.num(s.get("cb1")) != 0,
+                Json.num(s.get("cb2")) != 0,
+                Json.num(s.get("t1Running")) != 0,
+                Json.num(s.get("t1Reload")) != 0,
+                Json.num(s.get("t1Fired")) != 0,
+                Json.num(s.get("t2Running")) != 0,
+                Json.num(s.get("t2Fired")) != 0);
     }
 
     /** Saves the current VIC-20 state as a JAMSI-compatible JSON snapshot. */
@@ -978,28 +1070,59 @@ public class VIC20 extends Computer implements IECHost {
         b.append("{\"format\":\"VIC20SNAP\",\"version\":1,");
 
         int[] cs = cpu.getSnapshotState();
-        b.append("\"cpu\":{\"A\":").append(cs[0]).append(",\"X\":").append(cs[1])
-         .append(",\"Y\":").append(cs[2]).append(",\"S\":").append(cs[3])
-         .append(",\"PC\":").append(cs[4]).append(",\"P\":").append(cs[5])
-         .append(",\"interruptPending\":").append(cs[6])
-         .append(",\"nmiEdgeDetected\":").append(cs[7])
-         .append(",\"prevNMIState\":").append(cs[8])
-         .append(",\"pendingNmiPulse\":").append(cs[9])
-         .append(",\"halted\":").append(cs[10]).append(",\"ready\":").append(cs[11])
-         .append(",\"cycles\":").append(cpu.getCycles()).append("},");
+        b.append("\"cpu\":{\"A\":")
+                .append(cs[0])
+                .append(",\"X\":")
+                .append(cs[1])
+                .append(",\"Y\":")
+                .append(cs[2])
+                .append(",\"S\":")
+                .append(cs[3])
+                .append(",\"PC\":")
+                .append(cs[4])
+                .append(",\"P\":")
+                .append(cs[5])
+                .append(",\"interruptPending\":")
+                .append(cs[6])
+                .append(",\"nmiEdgeDetected\":")
+                .append(cs[7])
+                .append(",\"prevNMIState\":")
+                .append(cs[8])
+                .append(",\"pendingNmiPulse\":")
+                .append(cs[9])
+                .append(",\"halted\":")
+                .append(cs[10])
+                .append(",\"ready\":")
+                .append(cs[11])
+                .append(",\"cycles\":")
+                .append(cpu.getCycles())
+                .append("},");
 
         byte[] mem = memory.getMemArray();
-        byte[] ram = java.util.Arrays.copyOfRange(mem, memory.getRAMBase(), memory.getRAMBase() + 0x10000);
-        byte[] color = java.util.Arrays.copyOfRange(mem, memory.getColorBase(), memory.getColorBase() + 0x400);
-        b.append("\"ram\":\"").append(java.util.Base64.getEncoder().encodeToString(ram)).append("\",");
-        b.append("\"colorRam\":\"").append(java.util.Base64.getEncoder().encodeToString(color)).append("\",");
+        byte[] ram =
+                java.util.Arrays.copyOfRange(
+                        mem, memory.getRAMBase(), memory.getRAMBase() + 0x10000);
+        byte[] color =
+                java.util.Arrays.copyOfRange(
+                        mem, memory.getColorBase(), memory.getColorBase() + 0x400);
+        b.append("\"ram\":\"")
+                .append(java.util.Base64.getEncoder().encodeToString(ram))
+                .append("\",");
+        b.append("\"colorRam\":\"")
+                .append(java.util.Base64.getEncoder().encodeToString(color))
+                .append("\",");
         b.append("\"expansionKB\":").append(memory.getExpansion()).append(",");
 
         b.append("\"vic\":{\"reg\":[");
-        for (int i = 0; i < 16; i++) { if (i > 0) b.append(','); b.append(vic.regs[i]); }
-        b.append("],\"rasterLine\":").append(vic.rasterLine)
-         .append(",\"rasterCycle\":").append(vic.rasterCycle)
-         .append(",\"irqAsserted\":0},");
+        for (int i = 0; i < 16; i++) {
+            if (i > 0) b.append(',');
+            b.append(vic.regs[i]);
+        }
+        b.append("],\"rasterLine\":")
+                .append(vic.rasterLine)
+                .append(",\"rasterCycle\":")
+                .append(vic.rasterCycle)
+                .append(",\"irqAsserted\":0},");
 
         appendViaJson(b, "via1", via1.getSnapshotState());
         b.append(',');
@@ -1009,39 +1132,64 @@ public class VIC20 extends Computer implements IECHost {
         b.append("\"sound\":{\"voices\":[");
         for (int i = 0; i < 3; i++) {
             if (i > 0) b.append(',');
-            b.append("{\"freq\":").append(vic.voiceFreq[i])
-             .append(",\"enabled\":").append(vic.voiceEnabled[i] ? 1 : 0)
-             .append(",\"count\":").append(vic.voiceCount[i])
-             .append(",\"sreg\":").append(vic.voiceSreg[i])
-             .append(",\"output\":").append(vic.voiceOutput[i]).append('}');
+            b.append("{\"freq\":")
+                    .append(vic.voiceFreq[i])
+                    .append(",\"enabled\":")
+                    .append(vic.voiceEnabled[i] ? 1 : 0)
+                    .append(",\"count\":")
+                    .append(vic.voiceCount[i])
+                    .append(",\"sreg\":")
+                    .append(vic.voiceSreg[i])
+                    .append(",\"output\":")
+                    .append(vic.voiceOutput[i])
+                    .append('}');
         }
-        b.append("],\"noiseFreq\":").append(vic.noiseFreq)
-         .append(",\"noiseEnabled\":").append(vic.noiseEnabled ? 1 : 0)
-         .append(",\"noiseCount\":").append(vic.noiseCount)
-         .append(",\"noiseSreg\":").append(vic.noiseSreg)
-         .append(",\"noiseLFSR\":").append(vic.noiseLFSR)
-         .append(",\"noiseLFSR0\":").append(vic.noiseLFSR0)
-         .append(",\"noiseLFSR0old\":").append(vic.noiseLFSR0old)
-         .append(",\"noiseOutput\":").append(vic.noiseOutput)
-         .append(",\"dividerCounter\":").append(vic.dividerCounter)
-         .append(",\"volume\":").append(vic.volume).append("},");
+        b.append("],\"noiseFreq\":")
+                .append(vic.noiseFreq)
+                .append(",\"noiseEnabled\":")
+                .append(vic.noiseEnabled ? 1 : 0)
+                .append(",\"noiseCount\":")
+                .append(vic.noiseCount)
+                .append(",\"noiseSreg\":")
+                .append(vic.noiseSreg)
+                .append(",\"noiseLFSR\":")
+                .append(vic.noiseLFSR)
+                .append(",\"noiseLFSR0\":")
+                .append(vic.noiseLFSR0)
+                .append(",\"noiseLFSR0old\":")
+                .append(vic.noiseLFSR0old)
+                .append(",\"noiseOutput\":")
+                .append(vic.noiseOutput)
+                .append(",\"dividerCounter\":")
+                .append(vic.dividerCounter)
+                .append(",\"volume\":")
+                .append(vic.volume)
+                .append("},");
 
         if (datasette.isLoaded()) {
             b.append("\"tape\":{\"loaded\":1,\"name\":\"\",\"data\":\"")
-             .append(java.util.Base64.getEncoder().encodeToString(buildTapBytes()))
-             .append("\",\"pulseIndex\":").append(datasette.tapFile.getPulsePosition())
-             .append(",\"motorOn\":").append(datasette.motorOn ? 1 : 0)
-             .append(",\"playPressed\":").append(datasette.playPressed ? 1 : 0)
-             .append(",\"cycleCounter\":").append(datasette.cycleCounter)
-             .append(",\"nextPulseCycle\":").append(datasette.nextPulseCycle)
-             .append(",\"currentPulseLength\":0")
-             .append(",\"pulseCount\":").append(datasette.pulseCount)
-             .append(",\"playingActive\":").append(datasette.isPlaying() ? 1 : 0)
-             .append(",\"pulseLevel\":0")
-             .append(",\"tapeEnded\":0")
-             .append(",\"tapeCounter\":0,\"tapeCounterCycles\":0}");
+                    .append(java.util.Base64.getEncoder().encodeToString(buildTapBytes()))
+                    .append("\",\"pulseIndex\":")
+                    .append(datasette.tapFile.getPulsePosition())
+                    .append(",\"motorOn\":")
+                    .append(datasette.motorOn ? 1 : 0)
+                    .append(",\"playPressed\":")
+                    .append(datasette.playPressed ? 1 : 0)
+                    .append(",\"cycleCounter\":")
+                    .append(datasette.cycleCounter)
+                    .append(",\"nextPulseCycle\":")
+                    .append(datasette.nextPulseCycle)
+                    .append(",\"currentPulseLength\":0")
+                    .append(",\"pulseCount\":")
+                    .append(datasette.pulseCount)
+                    .append(",\"playingActive\":")
+                    .append(datasette.isPlaying() ? 1 : 0)
+                    .append(",\"pulseLevel\":0")
+                    .append(",\"tapeEnded\":0")
+                    .append(",\"tapeCounter\":0,\"tapeCounterCycles\":0}");
         } else {
-            b.append("\"tape\":{\"loaded\":0,\"name\":\"\",\"data\":null,\"pulseIndex\":0,\"motorOn\":0,\"playPressed\":0,\"cycleCounter\":0,\"nextPulseCycle\":0,\"currentPulseLength\":0,\"pulseCount\":0,\"playingActive\":0,\"pulseLevel\":0,\"tapeEnded\":1,\"tapeCounter\":0,\"tapeCounterCycles\":0}");
+            b.append(
+                    "\"tape\":{\"loaded\":0,\"name\":\"\",\"data\":null,\"pulseIndex\":0,\"motorOn\":0,\"playPressed\":0,\"cycleCounter\":0,\"nextPulseCycle\":0,\"currentPulseLength\":0,\"pulseCount\":0,\"playingActive\":0,\"pulseLevel\":0,\"tapeEnded\":1,\"tapeCounter\":0,\"tapeCounterCycles\":0}");
         }
         b.append(",\"cyclesInFrame\":0}");
         out.write(b.toString().getBytes("UTF-8"));
@@ -1051,18 +1199,53 @@ public class VIC20 extends Computer implements IECHost {
         // getState() order: ora, orb, ddra, ddrb, t1c, t1l, t2c, t2l, sr, acr,
         // pcr, ifr, ier, ca1, ca2, cb1, cb2, t1Running, t1Reload, t1Fired,
         // t2Running, t2Fired.
-        b.append('"').append(key).append("\":{\"ora\":").append(v[0])
-         .append(",\"orb\":").append(v[1]).append(",\"ddra\":").append(v[2])
-         .append(",\"ddrb\":").append(v[3]).append(",\"t1c\":").append(v[4])
-         .append(",\"t1l\":").append(v[5]).append(",\"t2c\":").append(v[6])
-         .append(",\"t2l\":").append(v[7]).append(",\"sr\":").append(v[8])
-         .append(",\"acr\":").append(v[9]).append(",\"pcr\":").append(v[10])
-         .append(",\"ifr\":").append(v[11]).append(",\"ier\":").append(v[12])
-         .append(",\"ca1\":").append(v[13]).append(",\"ca2\":").append(v[14])
-         .append(",\"cb1\":").append(v[15]).append(",\"cb2\":").append(v[16])
-         .append(",\"t1Running\":").append(v[17]).append(",\"t1Reload\":").append(v[18])
-         .append(",\"t1Fired\":").append(v[19]).append(",\"t2Running\":").append(v[20])
-         .append(",\"t2Fired\":").append(v[21]).append('}');
+        b.append('"')
+                .append(key)
+                .append("\":{\"ora\":")
+                .append(v[0])
+                .append(",\"orb\":")
+                .append(v[1])
+                .append(",\"ddra\":")
+                .append(v[2])
+                .append(",\"ddrb\":")
+                .append(v[3])
+                .append(",\"t1c\":")
+                .append(v[4])
+                .append(",\"t1l\":")
+                .append(v[5])
+                .append(",\"t2c\":")
+                .append(v[6])
+                .append(",\"t2l\":")
+                .append(v[7])
+                .append(",\"sr\":")
+                .append(v[8])
+                .append(",\"acr\":")
+                .append(v[9])
+                .append(",\"pcr\":")
+                .append(v[10])
+                .append(",\"ifr\":")
+                .append(v[11])
+                .append(",\"ier\":")
+                .append(v[12])
+                .append(",\"ca1\":")
+                .append(v[13])
+                .append(",\"ca2\":")
+                .append(v[14])
+                .append(",\"cb1\":")
+                .append(v[15])
+                .append(",\"cb2\":")
+                .append(v[16])
+                .append(",\"t1Running\":")
+                .append(v[17])
+                .append(",\"t1Reload\":")
+                .append(v[18])
+                .append(",\"t1Fired\":")
+                .append(v[19])
+                .append(",\"t2Running\":")
+                .append(v[20])
+                .append(",\"t2Fired\":")
+                .append(v[21])
+                .append('}');
     }
 
     /** Rebuilds a complete TAP file (20-byte header + data) from the loaded TAP. */
@@ -1107,8 +1290,12 @@ public class VIC20 extends Computer implements IECHost {
         }
         byte[] data = baos.toByteArray();
 
-        System.out.println("Loading PRG at $" + String.format("%04X", loadAddr)
-                + " (" + data.length + " bytes)");
+        System.out.println(
+                "Loading PRG at $"
+                        + String.format("%04X", loadAddr)
+                        + " ("
+                        + data.length
+                        + " bytes)");
 
         for (int i = 0; i < data.length; i++) {
             memory.writeByte(loadAddr + i, data[i] & 0xFF);
@@ -1171,16 +1358,17 @@ public class VIC20 extends Computer implements IECHost {
     }
 
     public void runRelinkBasic() {
-        Thread runner = new Thread() {
-            public void run() {
-                reLinkBasic();
-                try {
-                    Thread.sleep(1000);
-                } catch (Exception ex) {
-                }
-                runBasic();
-            }
-        };
+        Thread runner =
+                new Thread() {
+                    public void run() {
+                        reLinkBasic();
+                        try {
+                            Thread.sleep(1000);
+                        } catch (Exception ex) {
+                        }
+                        runBasic();
+                    }
+                };
         runner.start();
     }
 
@@ -1213,7 +1401,7 @@ public class VIC20 extends Computer implements IECHost {
         sb.append(" CLK=").append(cpu_clock ? "PULL" : "rel");
         sb.append(" DATA=").append(cpu_data ? "PULL" : "rel");
         sb.append("\n");
-        
+
         sb.append("VIA2: CA2=").append(via2.getCA2() ? "H" : "L");
         sb.append(" CB2=").append(via2.getCB2() ? "H" : "L");
         sb.append(" PCR=$").append(String.format("%02X", via2.getPCR()));
@@ -1238,10 +1426,18 @@ public class VIC20 extends Computer implements IECHost {
         System.out.println(getStateInfo());
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,()->datasette.isLoaded(),"tap")
-            .transport(datasette::play,datasette::pause,datasette::rewind,datasette::ejectTape)
-            .progress(datasette::getPosition)
-            .status(()->datasette.isPlaying()?"Playing":datasette.isPlayPressed()?"Play engaged / motor stopped":"Paused / press Play");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, () -> datasette.isLoaded(), "tap")
+                .transport(
+                        datasette::play, datasette::pause, datasette::rewind, datasette::ejectTape)
+                .progress(datasette::getPosition)
+                .status(
+                        () ->
+                                datasette.isPlaying()
+                                        ? "Playing"
+                                        : datasette.isPlayPressed()
+                                                ? "Play engaged / motor stopped"
+                                                : "Paused / press Play");
     }
 }

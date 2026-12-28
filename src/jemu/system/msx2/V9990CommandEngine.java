@@ -1,25 +1,24 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Yamaha V9990 Hardware Command Processor.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx2;
 
 /**
  * Yamaha V9990 Hardware Command Processor.
  *
- * Implements:
- * - STOP (0x00)
- * - LMMC (0x10): CPU to VRAM Logical Move
- * - LMMV (0x20): VRAM Logical Move Vector (Fill)
- * - LMCM (0x30): VRAM to CPU Logical Move
- * - LMMM (0x40): VRAM to VRAM Logical Move
- * - CMMC (0x50): Character to VRAM Move
- * - CMMK (0x60): Kanji to VRAM Move
- * - CMMM (0x70): Character to VRAM Move (Matrix)
- * - BMXL (0x80): Linear to VRAM Move
- * - BMLX (0x90): VRAM to Linear Move
- * - BMLL (0xA0): Linear to Linear Move
- * - LINE (0xB0): Draw Line
- * - SRCH (0xC0): Search Color
- * - POINT (0xD0): Read Point Color
- * - PSET (0xE0): Set Point Color
- * - ADVN (0xF0): Advance Point
+ * <p>Implements: - STOP (0x00) - LMMC (0x10): CPU to VRAM Logical Move - LMMV (0x20): VRAM Logical
+ * Move Vector (Fill) - LMCM (0x30): VRAM to CPU Logical Move - LMMM (0x40): VRAM to VRAM Logical
+ * Move - CMMC (0x50): Character to VRAM Move - CMMK (0x60): Kanji to VRAM Move - CMMM (0x70):
+ * Character to VRAM Move (Matrix) - BMXL (0x80): Linear to VRAM Move - BMLX (0x90): VRAM to Linear
+ * Move - BMLL (0xA0): Linear to Linear Move - LINE (0xB0): Draw Line - SRCH (0xC0): Search Color -
+ * POINT (0xD0): Read Point Color - PSET (0xE0): Set Point Color - ADVN (0xF0): Advance Point
  */
 public class V9990CommandEngine {
 
@@ -78,23 +77,57 @@ public class V9990CommandEngine {
         vdp.status |= 0x01; // Set CE
 
         switch (currentOp) {
-            case 0x00: stop(); break;
-            case 0x10: startLMMC(); break;
-            case 0x20: execLMMV(); break;
-            case 0x30: startLMCM(); break;
-            case 0x40: execLMMM(); break;
-            case 0x50: startCMMC(); break;
-            case 0x60: execCMMK(); break;
-            case 0x70: execCMMM(); break;
-            case 0x80: execBMXL(); break;
-            case 0x90: execBMLX(); break;
-            case 0xA0: execBMLL(); break;
-            case 0xB0: execLINE(); break;
-            case 0xC0: execSRCH(); break;
-            case 0xD0: execPOINT(); break;
-            case 0xE0: execPSET(); break;
-            case 0xF0: execADVN(); break;
-            default:   finish(); break;
+            case 0x00:
+                stop();
+                break;
+            case 0x10:
+                startLMMC();
+                break;
+            case 0x20:
+                execLMMV();
+                break;
+            case 0x30:
+                startLMCM();
+                break;
+            case 0x40:
+                execLMMM();
+                break;
+            case 0x50:
+                startCMMC();
+                break;
+            case 0x60:
+                execCMMK();
+                break;
+            case 0x70:
+                execCMMM();
+                break;
+            case 0x80:
+                execBMXL();
+                break;
+            case 0x90:
+                execBMLX();
+                break;
+            case 0xA0:
+                execBMLL();
+                break;
+            case 0xB0:
+                execLINE();
+                break;
+            case 0xC0:
+                execSRCH();
+                break;
+            case 0xD0:
+                execPOINT();
+                break;
+            case 0xE0:
+                execPSET();
+                break;
+            case 0xF0:
+                execADVN();
+                break;
+            default:
+                finish();
+                break;
         }
     }
 
@@ -105,17 +138,51 @@ public class V9990CommandEngine {
         vdp.interruptFlags |= 0x04; // Command End Interrupt
     }
 
-    protected int getSX() { return (((regs[33] & 0x07) << 8) | regs[32]) & (imageWidth - 1); }
-    protected int getSY() { return (((regs[35] & 0x0F) << 8) | regs[34]) & (imageHeight - 1); }
-    protected int getDX() { return (((regs[37] & 0x07) << 8) | regs[36]) & (imageWidth - 1); }
-    protected int getDY() { return (((regs[39] & 0x0F) << 8) | regs[38]) & (imageHeight - 1); }
-    protected int getNX() { int nx = ((regs[41] & 0x07) << 8) | regs[40]; return nx == 0 ? 2048 : nx; }
-    protected int getNY() { int ny = ((regs[43] & 0x0F) << 8) | regs[42]; return ny == 0 ? 4096 : ny; }
-    protected int getDIX() { return (regs[44] & 0x04) != 0 ? -1 : 1; }
-    protected int getDIY() { return (regs[44] & 0x08) != 0 ? -1 : 1; }
-    protected int getFC() { return (regs[48] << 8) | regs[49]; }
-    protected int getBC() { return (regs[50] << 8) | regs[51]; }
-    protected int getWM() { return (regs[46] << 8) | regs[47]; }
+    protected int getSX() {
+        return (((regs[33] & 0x07) << 8) | regs[32]) & (imageWidth - 1);
+    }
+
+    protected int getSY() {
+        return (((regs[35] & 0x0F) << 8) | regs[34]) & (imageHeight - 1);
+    }
+
+    protected int getDX() {
+        return (((regs[37] & 0x07) << 8) | regs[36]) & (imageWidth - 1);
+    }
+
+    protected int getDY() {
+        return (((regs[39] & 0x0F) << 8) | regs[38]) & (imageHeight - 1);
+    }
+
+    protected int getNX() {
+        int nx = ((regs[41] & 0x07) << 8) | regs[40];
+        return nx == 0 ? 2048 : nx;
+    }
+
+    protected int getNY() {
+        int ny = ((regs[43] & 0x0F) << 8) | regs[42];
+        return ny == 0 ? 4096 : ny;
+    }
+
+    protected int getDIX() {
+        return (regs[44] & 0x04) != 0 ? -1 : 1;
+    }
+
+    protected int getDIY() {
+        return (regs[44] & 0x08) != 0 ? -1 : 1;
+    }
+
+    protected int getFC() {
+        return (regs[48] << 8) | regs[49];
+    }
+
+    protected int getBC() {
+        return (regs[50] << 8) | regs[51];
+    }
+
+    protected int getWM() {
+        return (regs[46] << 8) | regs[47];
+    }
 
     // Read / Write VRAM Pixel at (x, y)
     protected int getPixel(int x, int y) {
@@ -124,7 +191,8 @@ public class V9990CommandEngine {
         int addr;
         if (bpp == 16) {
             addr = (y * imageWidth + x) * 2;
-            return ((vram[(addr + 1) & V9990.VRAM_LIMIT] & 0xFF) << 8) | (vram[addr & V9990.VRAM_LIMIT] & 0xFF);
+            return ((vram[(addr + 1) & V9990.VRAM_LIMIT] & 0xFF) << 8)
+                    | (vram[addr & V9990.VRAM_LIMIT] & 0xFF);
         } else if (bpp == 8) {
             addr = y * imageWidth + x;
             return vram[addr & V9990.VRAM_LIMIT] & 0xFF;
@@ -163,23 +231,40 @@ public class V9990CommandEngine {
 
     protected int applyLOP(int src, int dst, int lop) {
         switch (lop & 0x0F) {
-            case 0x00: return 0;                 // NULL
-            case 0x01: return ~(src | dst);      // NOR
-            case 0x02: return ~src & dst;        // EXD
-            case 0x03: return ~src;              // NOTS
-            case 0x04: return src & ~dst;        // EXS
-            case 0x05: return ~dst;              // NOTD
-            case 0x06: return src ^ dst;         // XOR
-            case 0x07: return ~(src & dst);      // NAND
-            case 0x08: return src & dst;         // AND
-            case 0x09: return ~(src ^ dst);      // EQV
-            case 0x0A: return dst;               // D
-            case 0x0B: return ~src | dst;        // NEXS
-            case 0x0C: return src;               // S (IMP)
-            case 0x0D: return src | ~dst;        // NEXD
-            case 0x0E: return src | dst;         // OR
-            case 0x0F: return 0xFFFF;            // ID
-            default:   return src;
+            case 0x00:
+                return 0; // NULL
+            case 0x01:
+                return ~(src | dst); // NOR
+            case 0x02:
+                return ~src & dst; // EXD
+            case 0x03:
+                return ~src; // NOTS
+            case 0x04:
+                return src & ~dst; // EXS
+            case 0x05:
+                return ~dst; // NOTD
+            case 0x06:
+                return src ^ dst; // XOR
+            case 0x07:
+                return ~(src & dst); // NAND
+            case 0x08:
+                return src & dst; // AND
+            case 0x09:
+                return ~(src ^ dst); // EQV
+            case 0x0A:
+                return dst; // D
+            case 0x0B:
+                return ~src | dst; // NEXS
+            case 0x0C:
+                return src; // S (IMP)
+            case 0x0D:
+                return src | ~dst; // NEXD
+            case 0x0E:
+                return src | dst; // OR
+            case 0x0F:
+                return 0xFFFF; // ID
+            default:
+                return src;
         }
     }
 
@@ -278,11 +363,17 @@ public class V9990CommandEngine {
             setPixel(x, y, fc, lop);
             if (maj) {
                 x += dix;
-                if (e >= 0) { y += diy; e -= 2 * mj; }
+                if (e >= 0) {
+                    y += diy;
+                    e -= 2 * mj;
+                }
                 e += 2 * mi;
             } else {
                 y += diy;
-                if (e >= 0) { x += dix; e -= 2 * mj; }
+                if (e >= 0) {
+                    x += dix;
+                    e -= 2 * mj;
+                }
                 e += 2 * mi;
             }
         }

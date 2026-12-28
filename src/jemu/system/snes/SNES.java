@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Super Nintendo hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // ============================================================================
 //  SNES.java
 //
@@ -56,39 +66,37 @@ public class SNES extends Computer {
     //  The PPU renders one dot every 4 master clocks; each scanline is 341 dots
     //  (1364 master clocks). NTSC has 262 scanlines per frame, PAL has 312.
     // =========================================================================
-    protected static final int MASTER_CLOCK_NTSC  = 21477272;  // 21.477272 MHz
-    protected static final int MASTER_CLOCK_PAL   = 21281370;  // 21.281370 MHz
+    protected static final int MASTER_CLOCK_NTSC = 21477272; // 21.477272 MHz
+    protected static final int MASTER_CLOCK_PAL = 21281370; // 21.281370 MHz
 
-    protected static final int CPU_FAST_DIVIDER   = 6;   // 3.58 MHz — FastROM, WRAM
-    protected static final int CPU_SLOW_DIVIDER   = 8;   // 2.68 MHz — SlowROM, PPU, I/O
-    protected static final int CPU_XSLOW_DIVIDER  = 12;  // 1.79 MHz — old-style slow
+    protected static final int CPU_FAST_DIVIDER = 6; // 3.58 MHz — FastROM, WRAM
+    protected static final int CPU_SLOW_DIVIDER = 8; // 2.68 MHz — SlowROM, PPU, I/O
+    protected static final int CPU_XSLOW_DIVIDER = 12; // 1.79 MHz — old-style slow
 
-    protected static final int CYCLES_PER_SECOND_NTSC
-            = MASTER_CLOCK_NTSC / CPU_FAST_DIVIDER;
-    protected static final int CYCLES_PER_SECOND_PAL
-            = MASTER_CLOCK_PAL / CPU_FAST_DIVIDER;
+    protected static final int CYCLES_PER_SECOND_NTSC = MASTER_CLOCK_NTSC / CPU_FAST_DIVIDER;
+    protected static final int CYCLES_PER_SECOND_PAL = MASTER_CLOCK_PAL / CPU_FAST_DIVIDER;
 
-    protected static final int MASTER_CLOCKS_PER_DOT      = 4;
-    protected static final int DOTS_PER_SCANLINE           = 341;
-    protected static final int MASTER_CLOCKS_PER_SCANLINE  = 1364;
+    protected static final int MASTER_CLOCKS_PER_DOT = 4;
+    protected static final int DOTS_PER_SCANLINE = 341;
+    protected static final int MASTER_CLOCKS_PER_SCANLINE = 1364;
 
     protected static final int SCANLINES_NTSC = 262;
-    protected static final int SCANLINES_PAL  = 312;
+    protected static final int SCANLINES_PAL = 312;
 
-    protected static final int HBLANK_START_DOT = 274;   // dot at which HBlank begins
-    protected static final int HBLANK_END_DOT   = 1;     // dot at which HBlank ends
+    protected static final int HBLANK_START_DOT = 274; // dot at which HBlank begins
+    protected static final int HBLANK_END_DOT = 1; // dot at which HBlank ends
 
     // Match the DMA event positions used by the JGenesis SNES core.
     // HDMA reload begins at H=4 on line 0; per-line transfers begin at H=276.
-    protected static final int HDMA_INIT_POSITION     = 4   * MASTER_CLOCKS_PER_DOT;
+    protected static final int HDMA_INIT_POSITION = 4 * MASTER_CLOCKS_PER_DOT;
     protected static final int HDMA_TRANSFER_POSITION = 276 * MASTER_CLOCKS_PER_DOT;
 
-    protected static final int DMA_CPU_SYNC   = 18;   // DMA alignment overhead (master clocks)
-    protected static final int NMI_DMA_DELAY  = 24;   // NMI delay after DMA completes
+    protected static final int DMA_CPU_SYNC = 18; // DMA alignment overhead (master clocks)
+    protected static final int NMI_DMA_DELAY = 24; // NMI delay after DMA completes
 
     // Audio timing — accumulator-based fractional clock divider
-    protected static final int  AUDIO_TEST = 0x40000000;
-    protected static final long SPC_CLOCK  = 1024000L;    // SPC700 runs at 1.024 MHz
+    protected static final int AUDIO_TEST = 0x40000000;
+    protected static final long SPC_CLOCK = 1024000L; // SPC700 runs at 1.024 MHz
 
     // =========================================================================
     //  SuperFX co-processor timing
@@ -99,29 +107,28 @@ public class SNES extends Computer {
     // =========================================================================
     //  Core hardware sub-systems
     // =========================================================================
-    protected W65C816        cpu;           // WDC 65C816 main CPU
-    protected SNESMemory     memory;        // address bus, ROM/RAM/IO mapping, DMA
-    protected SNESPPU        ppu;           // Picture Processing Unit
-    protected SNESAPU        apu;           // Audio Processing Unit (SPC700 + S-DSP)
-    protected SNESController controller;    // joypad input handler
-    protected SNESCartridge  cartridge;     // currently loaded ROM cartridge
-    protected Disassembler   disassembler = new Diss65816();
-
+    protected W65C816 cpu; // WDC 65C816 main CPU
+    protected SNESMemory memory; // address bus, ROM/RAM/IO mapping, DMA
+    protected SNESPPU ppu; // Picture Processing Unit
+    protected SNESAPU apu; // Audio Processing Unit (SPC700 + S-DSP)
+    protected SNESController controller; // joypad input handler
+    protected SNESCartridge cartridge; // currently loaded ROM cartridge
+    protected Disassembler disassembler = new Diss65816();
 
     // =========================================================================
     //  System-wide state
     // =========================================================================
-    protected boolean isPAL             = false;
-    protected int     cpuCyclesPerSecond;
-    protected int     masterClock;
-    protected int     totalScanlines;
+    protected boolean isPAL = false;
+    protected int cpuCyclesPerSecond;
+    protected int masterClock;
+    protected int totalScanlines;
 
     // Raster position tracking
-    protected int  scanlineMasterClock = 0;   // master clocks elapsed on the current line
-    protected int  currentScanline     = 0;
-    protected int  currentDot          = 0;
-    protected long spcCycleAccum       = 0;   // fractional SPC700 cycle accumulator
-    public    long totalCycles         = 0;   // total CPU cycles executed (for profiling)
+    protected int scanlineMasterClock = 0; // master clocks elapsed on the current line
+    protected int currentScanline = 0;
+    protected int currentDot = 0;
+    protected long spcCycleAccum = 0; // fractional SPC700 cycle accumulator
+    public long totalCycles = 0; // total CPU cycles executed (for profiling)
 
     // The 65816 puts a bus write on the final phase of its CPU cycle.  Keep
     // APU-port writes pending until that cycle has advanced the SPC/APU,
@@ -130,63 +137,63 @@ public class SNES extends Computer {
     protected final int[] pendingApuPortValues = new int[4];
 
     // Audio output timing
-    protected int audioAdd   = 0;
+    protected int audioAdd = 0;
     protected int audioCount = 0;
 
     // ---- NMI (Non-Maskable Interrupt) ----
-    protected boolean nmiEnabled    = false;
-    protected boolean nmiPending    = false;
-    protected boolean nmiFlag       = false;
-    protected int     nmiTriggerPos = 0xFFFF;  // master-clock position to fire NMI (0xFFFF = none)
+    protected boolean nmiEnabled = false;
+    protected boolean nmiPending = false;
+    protected boolean nmiFlag = false;
+    protected int nmiTriggerPos = 0xFFFF; // master-clock position to fire NMI (0xFFFF = none)
 
     // ---- IRQ (Maskable Interrupt) ----
-    protected boolean irqEnabled  = false;
-    protected boolean irqFlag     = false;
-    protected int     hIRQPos     = 0x1FF;   // H-counter target (9-bit dot position)
-    protected int     vIRQPos     = 0x1FF;   // V-counter target (9-bit scanline)
-    protected int     irqMode     = 0;       // 0=off, 1=H, 2=V, 3=H+V
-    protected boolean irqLine     = false;
-    protected boolean irqExternal = false;   // set by co-processor IRQs (e.g. SuperFX)
+    protected boolean irqEnabled = false;
+    protected boolean irqFlag = false;
+    protected int hIRQPos = 0x1FF; // H-counter target (9-bit dot position)
+    protected int vIRQPos = 0x1FF; // V-counter target (9-bit scanline)
+    protected int irqMode = 0; // 0=off, 1=H, 2=V, 3=H+V
+    protected boolean irqLine = false;
+    protected boolean irqExternal = false; // set by co-processor IRQs (e.g. SuperFX)
     protected boolean sa1IrqExternal = false;
 
     // ---- HDMA ----
-    protected boolean hdmaEnabled         = false;
-    protected int     hdmaChannels        = 0;
-    protected boolean hdmaInitPending     = false;
+    protected boolean hdmaEnabled = false;
+    protected int hdmaChannels = 0;
+    protected boolean hdmaInitPending = false;
     protected boolean hdmaTransferPending = false;
-    protected int     hdmaEndedMask       = 0;
+    protected int hdmaEndedMask = 0;
 
     // ---- Hardware multiplication / division registers ($4202-$4206) ----
-    protected int mulA        = 0xFF;
-    protected int mulB        = 0xFF;
-    protected int divA        = 0xFFFF;
-    protected int divB        = 0xFF;
-    protected int mulResult   = 0;
-    protected int divResult   = 0;
+    protected int mulA = 0xFF;
+    protected int mulB = 0xFF;
+    protected int divA = 0xFFFF;
+    protected int divB = 0xFF;
+    protected int mulResult = 0;
+    protected int divResult = 0;
     protected int divRemainder = 0;
 
     // ---- WRAM data port ($2180, address set by $2181-$2183) ----
     protected int wramAddress = 0;
 
     // ---- Automatic joypad read (performed at VBlank when enabled) ----
-    protected boolean autoJoyRead    = false;
-    protected boolean autoJoyBusy    = false;
-    protected int     autoJoyCounter = 0;
-    protected int     joy1Data       = 0;
-    protected int     joy2Data       = 0;
+    protected boolean autoJoyRead = false;
+    protected boolean autoJoyBusy = false;
+    protected int autoJoyCounter = 0;
+    protected int joy1Data = 0;
+    protected int joy2Data = 0;
 
     // ---- Miscellaneous ----
-    protected boolean fastROM        = false;  // $420D bit 0 — enables 3.58 MHz ROM access
-    protected int     openBus        = 0;      // last value on the data bus (for open-bus reads)
-    protected boolean inDMA          = false;
-    protected boolean inHDMA         = false;
-    protected int     hdmaRanInDMA   = 0;
+    protected boolean fastROM = false; // $420D bit 0 — enables 3.58 MHz ROM access
+    protected int openBus = 0; // last value on the data bus (for open-bus reads)
+    protected boolean inDMA = false;
+    protected boolean inHDMA = false;
+    protected int hdmaRanInDMA = 0;
 
-    protected boolean debug          = false;
-    protected int     debugFrameCount = 0;
-    protected int     vblankStartLine = 225;   // 225 for normal mode, 240 for overscan
-    
-    protected byte [] BSXBios;
+    protected boolean debug = false;
+    protected int debugFrameCount = 0;
+    protected int vblankStartLine = 225; // 225 for normal mode, 240 for overscan
+
+    protected byte[] BSXBios;
 
     // =========================================================================
     //  Constructor — builds the SNES from its sub-components.
@@ -200,29 +207,30 @@ public class SNES extends Computer {
 
         // Detect PAL mode from the system name
         String nameLower = name.toLowerCase();
-        isPAL = nameLower.contains("pal")
-                || nameLower.contains("europe")
-                || nameLower.contains("germany")
-                || nameLower.contains("france")
-                || nameLower.contains("spain")
-                || nameLower.contains("italy")
-                || nameLower.contains("sweden")
-                || nameLower.contains("denmark")
-                || nameLower.contains("netherlands")
-                || nameLower.contains("australia")
-                || nameLower.contains("scandinavia");
+        isPAL =
+                nameLower.contains("pal")
+                        || nameLower.contains("europe")
+                        || nameLower.contains("germany")
+                        || nameLower.contains("france")
+                        || nameLower.contains("spain")
+                        || nameLower.contains("italy")
+                        || nameLower.contains("sweden")
+                        || nameLower.contains("denmark")
+                        || nameLower.contains("netherlands")
+                        || nameLower.contains("australia")
+                        || nameLower.contains("scandinavia");
 
         SNESPPU.USE_HIRES = !nameLower.contains("low");
 
         // Configure timing parameters for the selected TV system
         cpuCyclesPerSecond = isPAL ? CYCLES_PER_SECOND_PAL : CYCLES_PER_SECOND_NTSC;
-        masterClock        = isPAL ? MASTER_CLOCK_PAL      : MASTER_CLOCK_NTSC;
-        totalScanlines     = isPAL ? SCANLINES_PAL         : SCANLINES_NTSC;
+        masterClock = isPAL ? MASTER_CLOCK_PAL : MASTER_CLOCK_NTSC;
+        totalScanlines = isPAL ? SCANLINES_PAL : SCANLINES_NTSC;
 
         // Instantiate all sub-systems
-        cpu        = new W65C816(cpuCyclesPerSecond);
-        memory     = new SNESMemory(this);
-        ppu        = new SNESPPU(this);
+        cpu = new W65C816(cpuCyclesPerSecond);
+        memory = new SNESMemory(this);
+        ppu = new SNESPPU(this);
         ppu.setPAL(isPAL);
         addDevice(ppu, "PPU");
 
@@ -250,8 +258,8 @@ public class SNES extends Computer {
             // a local BS-X BIOS image (and headless verification relies on it).
             BSXBios = null;
         }
-        if (BSXBios != null){
-            System.out.println("BS-X Bios is available. Size is "+(BSXBios.length / 1024));
+        if (BSXBios != null) {
+            System.out.println("BS-X Bios is available. Size is " + (BSXBios.length / 1024));
         }
     }
 
@@ -274,8 +282,8 @@ public class SNES extends Computer {
     }
 
     /**
-     * Checks whether the SuperFX has finished execution and is requesting an
-     * IRQ; if so, asserts the CPU IRQ line.
+     * Checks whether the SuperFX has finished execution and is requesting an IRQ; if so, asserts
+     * the CPU IRQ line.
      */
     protected void checkSuperFXIRQ() {
         SuperFXBackend sfx = memory.getSuperFX();
@@ -319,14 +327,12 @@ public class SNES extends Computer {
     public void initialise() {
         System.out.println("=== SNES Emulator ===");
         System.out.println("TV System: " + (isPAL ? "PAL" : "NTSC"));
-        System.out.printf("CPU: WDC 65C816 @ %.2f MHz%n",
-                cpuCyclesPerSecond / 1_000_000.0);
-        System.out.printf("Master Clock: %.3f MHz%n",
-                masterClock / 1_000_000.0);
-        System.out.printf("Scanlines: %d, Master-Clocks/Line: %d%n",
+        System.out.printf("CPU: WDC 65C816 @ %.2f MHz%n", cpuCyclesPerSecond / 1_000_000.0);
+        System.out.printf("Master Clock: %.3f MHz%n", masterClock / 1_000_000.0);
+        System.out.printf(
+                "Scanlines: %d, Master-Clocks/Line: %d%n",
                 totalScanlines, MASTER_CLOCKS_PER_SCANLINE);
-        System.out.println(
-                "Controls: Arrows=D-Pad, X=A, Z=B, S=X, A=Y, Q=L, W=R");
+        System.out.println("Controls: Arrows=D-Pad, X=A, Z=B, S=X, A=Y, Q=L, W=R");
         System.out.println("          Enter=Start, Shift=Select");
         System.out.println("=====================");
         super.initialise();
@@ -335,7 +341,6 @@ public class SNES extends Computer {
         if (soundPlayer != null) {
             soundPlayer.play();
         }
-
     }
 
     // =========================================================================
@@ -357,8 +362,8 @@ public class SNES extends Computer {
     }
 
     /**
-     * Alternative cycle entry used during DMA transfers — the CPU is halted
-     * but the master clock, SPC700, and audio still advance.
+     * Alternative cycle entry used during DMA transfers — the CPU is halted but the master clock,
+     * SPC700, and audio still advance.
      */
     public void dmaCycle(int masterCycles) {
         advanceMasterClocks(masterCycles);
@@ -369,8 +374,8 @@ public class SNES extends Computer {
     }
 
     /**
-     * Accumulates fractional audio samples and writes to the sound player
-     * whenever a full sample period has elapsed.
+     * Accumulates fractional audio samples and writes to the sound player whenever a full sample
+     * period has elapsed.
      */
     private void processAudioMaster(int masterCycles) {
         audioCount += audioAdd * masterCycles;
@@ -404,14 +409,14 @@ public class SNES extends Computer {
             step = limitStepToNextEvent(step);
 
             int oldMClock = scanlineMasterClock;
-            int oldDot    = oldMClock / MASTER_CLOCKS_PER_DOT;
+            int oldDot = oldMClock / MASTER_CLOCKS_PER_DOT;
 
             scanlineMasterClock += step;
-            masterCycles        -= step;
+            masterCycles -= step;
 
             int newMClock = scanlineMasterClock;
-            int newDot    = newMClock / MASTER_CLOCKS_PER_DOT;
-            currentDot    = newDot;
+            int newDot = newMClock / MASTER_CLOCKS_PER_DOT;
+            currentDot = newDot;
 
             if (memory.hasSuperFX()) {
                 executeSuperFXMasterCycles(step);
@@ -426,8 +431,7 @@ public class SNES extends Computer {
 
             // Render any PPU dots that were crossed during this step
             if (newDot != oldDot) {
-                for (int d = oldDot + 1;
-                        d <= newDot && d < DOTS_PER_SCANLINE; d++) {
+                for (int d = oldDot + 1; d <= newDot && d < DOTS_PER_SCANLINE; d++) {
                     ppu.dot(currentScanline, d);
                 }
             }
@@ -436,8 +440,7 @@ public class SNES extends Computer {
             processTimingEvents(oldMClock, newMClock);
 
             // Fire a pending NMI if we've reached its trigger position
-            if (nmiTriggerPos != 0xFFFF
-                    && scanlineMasterClock >= nmiTriggerPos) {
+            if (nmiTriggerPos != 0xFFFF && scanlineMasterClock >= nmiTriggerPos) {
                 nmiTriggerPos = 0xFFFF;
                 nmiPending = true;
                 cpu.triggerNMI();
@@ -459,17 +462,14 @@ public class SNES extends Computer {
     }
 
     /**
-     * Limits the next master-clock step size so that it stops exactly at the
-     * next pending timing event (HDMA init, HDMA transfer, NMI, or IRQ).
-     * This ensures no events are skipped.
+     * Limits the next master-clock step size so that it stops exactly at the next pending timing
+     * event (HDMA init, HDMA transfer, NMI, or IRQ). This ensures no events are skipped.
      */
     protected int limitStepToNextEvent(int maxStep) {
         int mclock = scanlineMasterClock;
-        int end    = mclock + maxStep;
+        int end = mclock + maxStep;
 
-        if (hdmaInitPending
-                && mclock < HDMA_INIT_POSITION
-                && end > HDMA_INIT_POSITION) {
+        if (hdmaInitPending && mclock < HDMA_INIT_POSITION && end > HDMA_INIT_POSITION) {
             maxStep = HDMA_INIT_POSITION - mclock;
         }
 
@@ -479,9 +479,7 @@ public class SNES extends Computer {
             maxStep = Math.min(maxStep, HDMA_TRANSFER_POSITION - mclock);
         }
 
-        if (nmiTriggerPos != 0xFFFF
-                && mclock < nmiTriggerPos
-                && end > nmiTriggerPos) {
+        if (nmiTriggerPos != 0xFFFF && mclock < nmiTriggerPos && end > nmiTriggerPos) {
             maxStep = Math.min(maxStep, nmiTriggerPos - mclock);
         }
 
@@ -497,8 +495,8 @@ public class SNES extends Computer {
     }
 
     /**
-     * Calculates the master-clock position within the current scanline at
-     * which the configured IRQ should fire, or -1 if no IRQ is pending.
+     * Calculates the master-clock position within the current scanline at which the configured IRQ
+     * should fire, or -1 if no IRQ is pending.
      */
     protected int getIRQMasterClockPosition() {
         if (irqMode == 0) {
@@ -522,14 +520,12 @@ public class SNES extends Computer {
     }
 
     /**
-     * Checks and executes HDMA and IRQ events that fall within the given
-     * master-clock window on the current scanline.
+     * Checks and executes HDMA and IRQ events that fall within the given master-clock window on the
+     * current scanline.
      */
     protected void processTimingEvents(int oldMClock, int newMClock) {
         // HDMA channel initialisation (once per frame at dot 12 of line 0)
-        if (hdmaInitPending
-                && oldMClock < HDMA_INIT_POSITION
-                && newMClock >= HDMA_INIT_POSITION) {
+        if (hdmaInitPending && oldMClock < HDMA_INIT_POSITION && newMClock >= HDMA_INIT_POSITION) {
             memory.initHDMA(hdmaChannels);
             hdmaInitPending = false;
         }
@@ -544,9 +540,8 @@ public class SNES extends Computer {
     }
 
     /**
-     * Synchronises the SPC700 CPU with the main CPU by running the correct
-     * number of SPC cycles proportional to the master clocks elapsed.
-     * Uses a Bresenham-style fractional accumulator.
+     * Synchronises the SPC700 CPU with the main CPU by running the correct number of SPC cycles
+     * proportional to the master clocks elapsed. Uses a Bresenham-style fractional accumulator.
      */
     protected void syncSPC700(int masterCycles) {
         spcCycleAccum += SPC_CLOCK * (long) masterCycles;
@@ -568,18 +563,18 @@ public class SNES extends Computer {
     }
 
     /**
-     * Returns the current CPU clock divider (in master clocks per CPU cycle)
-     * based on FastROM enable and the address being fetched.
+     * Returns the current CPU clock divider (in master clocks per CPU cycle) based on FastROM
+     * enable and the address being fetched.
      */
     protected int getCPUSpeed() {
         if (fastROM) {
-            int bank   = (cpu.getProgramCounter() >> 16) & 0xFF;
+            int bank = (cpu.getProgramCounter() >> 16) & 0xFF;
             int offset = cpu.getProgramCounter() & 0xFFFF;
             if (bank >= 0x80 && offset >= 0x8000) {
-                return CPU_FAST_DIVIDER;   // 3.58 MHz FastROM access
+                return CPU_FAST_DIVIDER; // 3.58 MHz FastROM access
             }
         }
-        return CPU_SLOW_DIVIDER;   // 2.68 MHz default
+        return CPU_SLOW_DIVIDER; // 2.68 MHz default
     }
 
     // =========================================================================
@@ -588,7 +583,7 @@ public class SNES extends Computer {
 
     /** Called at the very start of each new frame (scanline 0) */
     protected void onFrameStart() {
-        nmiFlag    = false;
+        nmiFlag = false;
         nmiPending = false;
         nmiTriggerPos = 0xFFFF;
         hdmaEndedMask = 0;
@@ -598,15 +593,15 @@ public class SNES extends Computer {
     }
 
     /**
-     * Called at the start of every scanline. Schedules HDMA, triggers rendering,
-     * while the SuperFX is advanced from master-clock slices.
+     * Called at the start of every scanline. Schedules HDMA, triggers rendering, while the SuperFX
+     * is advanced from master-clock slices.
      */
     protected void onScanlineStart() {
         if (currentScanline == 0) {
             // First visible line — initialise HDMA table pointers
             ppu.startVisible();
             if (hdmaEnabled) {
-                hdmaInitPending     = true;
+                hdmaInitPending = true;
                 hdmaTransferPending = true;
             }
         } else if (currentScanline < vblankStartLine) {
@@ -627,22 +622,19 @@ public class SNES extends Computer {
         if (currentScanline >= 1 && currentScanline < vblankStartLine) {
             ppu.renderScanline(currentScanline);
         }
-
     }
 
     /** Called at the end of every scanline (currently unused) */
-    protected void onScanlineEnd() {
-    }
+    protected void onScanlineEnd() {}
 
     /**
-     * Called when VBlank begins. Fires NMI if enabled, triggers auto-joypad
-     * read, notifies the memory subsystem, and pushes the rendered frame
-     * to the display.
+     * Called when VBlank begins. Fires NMI if enabled, triggers auto-joypad read, notifies the
+     * memory subsystem, and pushes the rendered frame to the display.
      */
     protected void onVBlankStart() {
         nmiFlag = true;
         if (nmiEnabled) {
-            nmiTriggerPos = 12;   // NMI fires ~12 master clocks into VBlank
+            nmiTriggerPos = 12; // NMI fires ~12 master clocks into VBlank
         }
         if (autoJoyRead) {
             performAutoJoyRead();
@@ -658,8 +650,8 @@ public class SNES extends Computer {
     }
 
     /**
-     * Checks whether an H/V IRQ should fire within the given master-clock window
-     * and asserts the CPU IRQ line if so.
+     * Checks whether an H/V IRQ should fire within the given master-clock window and asserts the
+     * CPU IRQ line if so.
      */
     protected void checkIRQ(int oldMClock, int newMClock) {
         if (irqMode == 0) {
@@ -677,19 +669,22 @@ public class SNES extends Computer {
     }
 
     /**
-     * Performs the automatic joypad read at VBlank: latches both controllers,
-     * reads 16-bit button state, and sets the busy flag for ~4224 CPU cycles.
+     * Performs the automatic joypad read at VBlank: latches both controllers, reads 16-bit button
+     * state, and sets the busy flag for ~4224 CPU cycles.
      */
     protected void performAutoJoyRead() {
-        autoJoyBusy    = true;
+        autoJoyBusy = true;
         autoJoyCounter = 4224 / CPU_SLOW_DIVIDER;
         joy1Data = controller.read16(0);
         joy2Data = controller.read16(1);
         controller.autoLatch();
         if (debug && joy1Data != 0) {
-            System.out.println("AUTO-READ: joy1=$"
-                    + Integer.toHexString(joy1Data)
-                    + " (" + controller.getStateInfo() + ")");
+            System.out.println(
+                    "AUTO-READ: joy1=$"
+                            + Integer.toHexString(joy1Data)
+                            + " ("
+                            + controller.getStateInfo()
+                            + ")");
         }
     }
 
@@ -740,62 +735,71 @@ public class SNES extends Computer {
         }
 
         switch (address) {
-            // $4210 — RDNMI: NMI flag (bit 7) + CPU version (bits 3-0)
-            case 0x4210: {
-                int val = (nmiFlag ? 0x80 : 0x00) | 0x02;
-                nmiFlag = false;
-                return val | (openBus & 0x70);
-            }
-            // $4211 — TIMEUP: IRQ flag (bit 7), cleared on read
-            case 0x4211: {
-                int val = irqFlag ? 0x80 : 0x00;
-                irqFlag = false;
-                irqLine = false;
-                if (!irqExternal && !sa1IrqExternal) {
-                    cpu.setIRQ(false);
+                // $4210 — RDNMI: NMI flag (bit 7) + CPU version (bits 3-0)
+            case 0x4210:
+                {
+                    int val = (nmiFlag ? 0x80 : 0x00) | 0x02;
+                    nmiFlag = false;
+                    return val | (openBus & 0x70);
                 }
-                return val | (openBus & 0x7F);
-            }
-            // $4212 — HVBJOY: VBlank (bit 7), HBlank (bit 6), auto-joy busy (bit 0)
-            case 0x4212: {
-                int val = 0;
-                if (currentScanline >= vblankStartLine
-                        || currentScanline == 0) {
-                    if (currentScanline >= vblankStartLine) {
-                        val |= 0x80;
+                // $4211 — TIMEUP: IRQ flag (bit 7), cleared on read
+            case 0x4211:
+                {
+                    int val = irqFlag ? 0x80 : 0x00;
+                    irqFlag = false;
+                    irqLine = false;
+                    if (!irqExternal && !sa1IrqExternal) {
+                        cpu.setIRQ(false);
                     }
+                    return val | (openBus & 0x7F);
                 }
-                if (currentDot >= HBLANK_START_DOT
-                        || currentDot < HBLANK_END_DOT) {
-                    val |= 0x40;
+                // $4212 — HVBJOY: VBlank (bit 7), HBlank (bit 6), auto-joy busy (bit 0)
+            case 0x4212:
+                {
+                    int val = 0;
+                    if (currentScanline >= vblankStartLine || currentScanline == 0) {
+                        if (currentScanline >= vblankStartLine) {
+                            val |= 0x80;
+                        }
+                    }
+                    if (currentDot >= HBLANK_START_DOT || currentDot < HBLANK_END_DOT) {
+                        val |= 0x40;
+                    }
+                    if (autoJoyBusy) {
+                        val |= 0x01;
+                    }
+                    return val;
                 }
-                if (autoJoyBusy) {
-                    val |= 0x01;
-                }
-                return val;
-            }
-            // $4213 — RDIO: programmable I/O port (active high, no external device)
+                // $4213 — RDIO: programmable I/O port (active high, no external device)
             case 0x4213:
                 return 0xFF;
 
-            // $4214-$4215 — RDDIVL/H: unsigned division quotient
-            case 0x4214: return divResult & 0xFF;
-            case 0x4215: return (divResult >> 8) & 0xFF;
+                // $4214-$4215 — RDDIVL/H: unsigned division quotient
+            case 0x4214:
+                return divResult & 0xFF;
+            case 0x4215:
+                return (divResult >> 8) & 0xFF;
 
-            // $4216-$4217 — RDMPYL/H: multiplication product / division remainder
-            case 0x4216: return mulResult & 0xFF;
-            case 0x4217: return (mulResult >> 8) & 0xFF;
+                // $4216-$4217 — RDMPYL/H: multiplication product / division remainder
+            case 0x4216:
+                return mulResult & 0xFF;
+            case 0x4217:
+                return (mulResult >> 8) & 0xFF;
 
-            // $4218-$421F — JOY1-JOY4: auto-read joypad data
-            case 0x4218: return joy1Data & 0xFF;
-            case 0x4219: return (joy1Data >> 8) & 0xFF;
-            case 0x421A: return joy2Data & 0xFF;
-            case 0x421B: return (joy2Data >> 8) & 0xFF;
+                // $4218-$421F — JOY1-JOY4: auto-read joypad data
+            case 0x4218:
+                return joy1Data & 0xFF;
+            case 0x4219:
+                return (joy1Data >> 8) & 0xFF;
+            case 0x421A:
+                return joy2Data & 0xFF;
+            case 0x421B:
+                return (joy2Data >> 8) & 0xFF;
             case 0x421C:
             case 0x421D:
             case 0x421E:
             case 0x421F:
-                return 0;   // controllers 3 and 4 not connected
+                return 0; // controllers 3 and 4 not connected
         }
 
         // DMA channel registers ($4300-$437F)
@@ -824,8 +828,8 @@ public class SNES extends Computer {
     // =========================================================================
     public void writeRegister(int address, int value) {
         address &= 0xFFFF;
-        value   &= 0xFF;
-        openBus  = value;
+        value &= 0xFF;
+        openBus = value;
 
         // PPU configuration registers
         if (address >= 0x2100 && address <= 0x2133) {
@@ -855,86 +859,91 @@ public class SNES extends Computer {
                     wramAddress = (wramAddress & 0x1FF00) | (value & 0xFF);
                     return;
                 case 0x2182:
-                    wramAddress = (wramAddress & 0x100FF)
-                            | ((value & 0xFF) << 8);
+                    wramAddress = (wramAddress & 0x100FF) | ((value & 0xFF) << 8);
                     return;
                 case 0x2183:
-                    wramAddress = (wramAddress & 0x0FFFF)
-                            | ((value & 0x01) << 16);
+                    wramAddress = (wramAddress & 0x0FFFF) | ((value & 0x01) << 16);
                     return;
             }
         }
 
         switch (address) {
-            // $4200 — NMITIMEN: NMI enable, IRQ mode, auto-joypad enable
-            case 0x4200: {
-                boolean wasNmiEnabled = nmiEnabled;
-                nmiEnabled  = (value & 0x80) != 0;
-                irqMode     = (value >> 4) & 0x03;
-                autoJoyRead = (value & 0x01) != 0;
-                // Edge-detect: if NMI was just enabled while NMI flag is set,
-                // schedule it after the SA-1 has accepted its bootstrap command.
-                boolean sa1BootstrapWait = memory != null && memory.hasSA1()
-                        && memory.sa1.isWaitingForBootstrapCommand();
-                if (!sa1BootstrapWait && !wasNmiEnabled && nmiEnabled && nmiFlag && !nmiPending) {
-                    nmiTriggerPos = scanlineMasterClock + 12;
-                    if (nmiTriggerPos >= MASTER_CLOCKS_PER_SCANLINE) {
-                        nmiTriggerPos = 0xFFFF;
-                        nmiPending = true;
-                        cpu.triggerNMI();
+                // $4200 — NMITIMEN: NMI enable, IRQ mode, auto-joypad enable
+            case 0x4200:
+                {
+                    boolean wasNmiEnabled = nmiEnabled;
+                    nmiEnabled = (value & 0x80) != 0;
+                    irqMode = (value >> 4) & 0x03;
+                    autoJoyRead = (value & 0x01) != 0;
+                    // Edge-detect: if NMI was just enabled while NMI flag is set,
+                    // schedule it after the SA-1 has accepted its bootstrap command.
+                    boolean sa1BootstrapWait =
+                            memory != null
+                                    && memory.hasSA1()
+                                    && memory.sa1.isWaitingForBootstrapCommand();
+                    if (!sa1BootstrapWait
+                            && !wasNmiEnabled
+                            && nmiEnabled
+                            && nmiFlag
+                            && !nmiPending) {
+                        nmiTriggerPos = scanlineMasterClock + 12;
+                        if (nmiTriggerPos >= MASTER_CLOCKS_PER_SCANLINE) {
+                            nmiTriggerPos = 0xFFFF;
+                            nmiPending = true;
+                            cpu.triggerNMI();
+                        }
                     }
-                }
-                // Disabling IRQs clears the IRQ line immediately
-                if (irqMode == 0) {
-                    irqFlag = false;
-                    irqLine = false;
-                    if (!irqExternal && !sa1IrqExternal) {
-                        cpu.setIRQ(false);
+                    // Disabling IRQs clears the IRQ line immediately
+                    if (irqMode == 0) {
+                        irqFlag = false;
+                        irqLine = false;
+                        if (!irqExternal && !sa1IrqExternal) {
+                            cpu.setIRQ(false);
+                        }
                     }
+                    return;
                 }
-                return;
-            }
-            // $4201 — WRIO: programmable I/O port (no external device)
+                // $4201 — WRIO: programmable I/O port (no external device)
             case 0x4201:
                 return;
 
-            // $4202 — WRMPYA: multiplication operand A (8-bit)
+                // $4202 — WRMPYA: multiplication operand A (8-bit)
             case 0x4202:
                 mulA = value;
                 return;
-            // $4203 — WRMPYB: multiplication operand B — triggers multiply
+                // $4203 — WRMPYB: multiplication operand B — triggers multiply
             case 0x4203:
                 mulB = value;
                 mulResult = (mulA * mulB) & 0xFFFF;
                 return;
 
-            // $4204/$4205 — WRDIVL/H: division dividend (16-bit)
+                // $4204/$4205 — WRDIVL/H: division dividend (16-bit)
             case 0x4204:
                 divA = (divA & 0xFF00) | (value & 0xFF);
                 return;
             case 0x4205:
                 divA = (divA & 0x00FF) | ((value & 0xFF) << 8);
                 return;
-            // $4206 — WRDIVB: division divisor — triggers divide
+                // $4206 — WRDIVB: division divisor — triggers divide
             case 0x4206:
                 divB = value;
                 if (divB == 0) {
-                    divResult = 0xFFFF;         // division by zero
-                    mulResult = divA & 0xFFFF;  // remainder = dividend
+                    divResult = 0xFFFF; // division by zero
+                    mulResult = divA & 0xFFFF; // remainder = dividend
                 } else {
                     divResult = (divA / divB) & 0xFFFF;
                     mulResult = (divA % divB) & 0xFFFF;
                 }
                 return;
 
-            // $4207/$4208 — HTIMEL/H: H-IRQ target position (9-bit)
+                // $4207/$4208 — HTIMEL/H: H-IRQ target position (9-bit)
             case 0x4207:
                 hIRQPos = (hIRQPos & 0x100) | (value & 0xFF);
                 return;
             case 0x4208:
                 hIRQPos = (hIRQPos & 0x0FF) | ((value & 0x01) << 8);
                 return;
-            // $4209/$420A — VTIMEL/H: V-IRQ target position (9-bit)
+                // $4209/$420A — VTIMEL/H: V-IRQ target position (9-bit)
             case 0x4209:
                 vIRQPos = (vIRQPos & 0x100) | (value & 0xFF);
                 return;
@@ -942,7 +951,7 @@ public class SNES extends Computer {
                 vIRQPos = (vIRQPos & 0x0FF) | ((value & 0x01) << 8);
                 return;
 
-            // $420B — MDMAEN: trigger general-purpose DMA on selected channels
+                // $420B — MDMAEN: trigger general-purpose DMA on selected channels
             case 0x420B:
                 if (value != 0) {
                     memory.performDMA(value);
@@ -958,13 +967,13 @@ public class SNES extends Computer {
                 }
                 return;
 
-            // $420C — HDMAEN: enable HDMA channels (bitmask)
+                // $420C — HDMAEN: enable HDMA channels (bitmask)
             case 0x420C:
                 hdmaChannels = value;
-                hdmaEnabled  = (value != 0);
+                hdmaEnabled = (value != 0);
                 return;
 
-            // $420D — MEMSEL: FastROM enable (bit 0)
+                // $420D — MEMSEL: FastROM enable (bit 0)
             case 0x420D:
                 fastROM = (value & 0x01) != 0;
                 return;
@@ -993,57 +1002,57 @@ public class SNES extends Computer {
         }
 
         // Reset raster state
-        currentScanline     = 0;
-        currentDot          = 0;
+        currentScanline = 0;
+        currentDot = 0;
         scanlineMasterClock = 0;
-        spcCycleAccum       = 0;
-        pendingApuPortMask   = 0;
-        audioCount          = 0;
-        totalCycles         = 0;
+        spcCycleAccum = 0;
+        pendingApuPortMask = 0;
+        audioCount = 0;
+        totalCycles = 0;
 
         // Reset interrupt state
-        nmiEnabled    = false;
-        nmiPending    = false;
-        nmiFlag       = false;
+        nmiEnabled = false;
+        nmiPending = false;
+        nmiFlag = false;
         nmiTriggerPos = 0xFFFF;
-        irqEnabled    = false;
-        irqFlag       = false;
-        irqLine       = false;
-        irqExternal   = false;
+        irqEnabled = false;
+        irqFlag = false;
+        irqLine = false;
+        irqExternal = false;
         sa1IrqExternal = false;
-        irqMode       = 0;
-        hIRQPos       = 0x1FF;
-        vIRQPos       = 0x1FF;
+        irqMode = 0;
+        hIRQPos = 0x1FF;
+        vIRQPos = 0x1FF;
 
         // Reset math registers
-        mulA        = 0xFF;
-        mulB        = 0xFF;
-        divA        = 0xFFFF;
-        divB        = 0xFF;
-        mulResult   = 0;
-        divResult   = 0;
+        mulA = 0xFF;
+        mulB = 0xFF;
+        divA = 0xFFFF;
+        divB = 0xFF;
+        mulResult = 0;
+        divResult = 0;
         divRemainder = 0;
 
         // Reset WRAM port and joypad state
-        wramAddress    = 0;
-        autoJoyRead    = false;
-        autoJoyBusy    = false;
+        wramAddress = 0;
+        autoJoyRead = false;
+        autoJoyBusy = false;
         autoJoyCounter = 0;
-        joy1Data       = 0;
-        joy2Data       = 0;
+        joy1Data = 0;
+        joy2Data = 0;
 
         fastROM = false;
         openBus = 0;
 
         // Reset DMA/HDMA state
-        hdmaEnabled         = false;
-        hdmaChannels        = 0;
-        hdmaInitPending     = false;
+        hdmaEnabled = false;
+        hdmaChannels = 0;
+        hdmaInitPending = false;
         hdmaTransferPending = false;
-        hdmaEndedMask       = 0;
-        inDMA               = false;
-        inHDMA              = false;
-        hdmaRanInDMA        = 0;
+        hdmaEndedMask = 0;
+        inDMA = false;
+        inHDMA = false;
+        hdmaRanInDMA = 0;
 
         debugFrameCount = 0;
         vblankStartLine = 225;
@@ -1062,14 +1071,10 @@ public class SNES extends Computer {
         }
         memory.loadSRAMFromFile();
 
-        System.out.printf("SNES Reset - PC=$%06X%n",
-                cpu.getProgramCounter());
+        System.out.printf("SNES Reset - PC=$%06X%n", cpu.getProgramCounter());
     }
 
-    /**
-     * Shuts down the emulator cleanly — flushes battery-backed SRAM and
-     * stops audio playback.
-     */
+    /** Shuts down the emulator cleanly — flushes battery-backed SRAM and stops audio playback. */
     @Override
     public void dispose() {
         if (memory != null) {
@@ -1107,16 +1112,12 @@ public class SNES extends Computer {
 
     @Override
     public Dimension getDisplaySize(boolean large) {
-        return ppu != null
-                ? ppu.getDisplaySize(large)
-                : new Dimension(256, 224);
+        return ppu != null ? ppu.getDisplaySize(large) : new Dimension(256, 224);
     }
 
     @Override
     public Dimension getDisplayScale(boolean large) {
-        return large
-                ? (SNESPPU.USE_HIRES ? Display.SCALE_2X3 : Display.SCALE_3)
-                : Display.SCALE_1;
+        return large ? (SNESPPU.USE_HIRES ? Display.SCALE_2X3 : Display.SCALE_3) : Display.SCALE_1;
     }
 
     @Override
@@ -1146,8 +1147,7 @@ public class SNES extends Computer {
         }
         if (code == KeyEvent.VK_F10) {
             controller.setEnabled(1, !controller.isEnabled(1));
-            display.showMessage(40, 10,
-                    "CONTROLLER 1: " + controller.isEnabled(1));
+            display.showMessage(40, 10, "CONTROLLER 1: " + controller.isEnabled(1));
         }
         controller.keyPressed(code);
     }
@@ -1220,23 +1220,36 @@ public class SNES extends Computer {
         // Number keys toggle individual rendering layers for debugging
         if (e.getKeyCode() == KeyEvent.VK_1) {
             ppu.enableBackground(0, !ppu.isBackgroundEnabled(0));
-            display.showMessage(10, 10, "Background 1 " + (ppu.isBackgroundEnabled(0) ? "enabled" : "disabled"));
+            display.showMessage(
+                    10,
+                    10,
+                    "Background 1 " + (ppu.isBackgroundEnabled(0) ? "enabled" : "disabled"));
         }
         if (e.getKeyCode() == KeyEvent.VK_2) {
             ppu.enableBackground(1, !ppu.isBackgroundEnabled(1));
-            display.showMessage(10, 10, "Background 2 " + (ppu.isBackgroundEnabled(1) ? "enabled" : "disabled"));
+            display.showMessage(
+                    10,
+                    10,
+                    "Background 2 " + (ppu.isBackgroundEnabled(1) ? "enabled" : "disabled"));
         }
         if (e.getKeyCode() == KeyEvent.VK_3) {
             ppu.enableBackground(2, !ppu.isBackgroundEnabled(2));
-            display.showMessage(10, 10, "Background 3 " + (ppu.isBackgroundEnabled(2) ? "enabled" : "disabled"));
+            display.showMessage(
+                    10,
+                    10,
+                    "Background 3 " + (ppu.isBackgroundEnabled(2) ? "enabled" : "disabled"));
         }
         if (e.getKeyCode() == KeyEvent.VK_4) {
             ppu.enableBackground(3, !ppu.isBackgroundEnabled(3));
-            display.showMessage(10, 10, "Background 4 " + (ppu.isBackgroundEnabled(3) ? "enabled" : "disabled"));
+            display.showMessage(
+                    10,
+                    10,
+                    "Background 4 " + (ppu.isBackgroundEnabled(3) ? "enabled" : "disabled"));
         }
         if (e.getKeyCode() == KeyEvent.VK_5) {
             ppu.enableSprites(!ppu.isSpritesEnabled());
-            display.showMessage(10, 10, "Sprites " + (ppu.isSpritesEnabled() ? "enabled" : "disabled"));
+            display.showMessage(
+                    10, 10, "Sprites " + (ppu.isSpritesEnabled() ? "enabled" : "disabled"));
         }
         controller.keyReleased(e.getKeyCode());
     }
@@ -1264,8 +1277,10 @@ public class SNES extends Computer {
             name = name.replace(".srm", ".sfc");
         }
         lower = name.toLowerCase();
-        if (lower.endsWith(".sfc") || lower.endsWith(".smc")
-                || lower.endsWith(".fig") || lower.endsWith(".rom")) {
+        if (lower.endsWith(".sfc")
+                || lower.endsWith(".smc")
+                || lower.endsWith(".fig")
+                || lower.endsWith(".rom")) {
             loadROM(name);
         } else {
             throw new Exception("Unsupported file type: " + name);
@@ -1286,8 +1301,8 @@ public class SNES extends Computer {
     }
 
     /**
-     * Loads a ROM from an input stream, parses the cartridge header,
-     * configures the memory mapper, and resets the system.
+     * Loads a ROM from an input stream, parses the cartridge header, configures the memory mapper,
+     * and resets the system.
      */
     public void loadROM(InputStream in, String filename) throws Exception {
         // A frontend may call this method directly.  Never replace a live
@@ -1307,17 +1322,17 @@ public class SNES extends Computer {
             updateTVSystem(cartridge);
             String info = "";
 
-            info+=("=== SNES ROM Info ===\n");
-            info+=("Title:     " + cartridge.getTitle()+"\n");
-            info+=("Mapping:   " + cartridge.getMappingName() + "\n");
-            info+=("ROM Size:  "+(cartridge.getROMSize() / 1024)+" KB\n");
-            info+=("RAM Size:  "+(cartridge.getROMSize() / 1024)+" KB\n");
-            System.out.printf("RAM Size: "+(cartridge.getRAMSize() / 1024)+" KB\n");
+            info += ("=== SNES ROM Info ===\n");
+            info += ("Title:     " + cartridge.getTitle() + "\n");
+            info += ("Mapping:   " + cartridge.getMappingName() + "\n");
+            info += ("ROM Size:  " + (cartridge.getROMSize() / 1024) + " KB\n");
+            info += ("RAM Size:  " + (cartridge.getROMSize() / 1024) + " KB\n");
+            System.out.printf("RAM Size: " + (cartridge.getRAMSize() / 1024) + " KB\n");
             if (cartridge.getCoprocessorRAMSize() > 0) {
-                info+=("CoPro RAM: "+(cartridge.getCoprocessorRAMSize() / 1024)+" KB\n");
+                info += ("CoPro RAM: " + (cartridge.getCoprocessorRAMSize() / 1024) + " KB\n");
             }
-            info+=("TV System: " + (isPAL ? "PAL" : "NTSC") + "\n");
-            info+=("=====================\n");
+            info += ("TV System: " + (isPAL ? "PAL" : "NTSC") + "\n");
+            info += ("=====================\n");
             if (display != null) {
                 display.showMessage(10, 10, info, 128, 50);
             }
@@ -1333,29 +1348,29 @@ public class SNES extends Computer {
     }
 
     /**
-     * Examines the cartridge's region byte and switches between NTSC and PAL
-     * timing if the detected region differs from the current setting.
+     * Examines the cartridge's region byte and switches between NTSC and PAL timing if the detected
+     * region differs from the current setting.
      */
     protected void updateTVSystem(SNESCartridge cart) {
         int region = cart.getRegion();
         boolean palFromRegion;
         switch (region) {
-            case 0x00:   // Japan
-            case 0x01:   // North America
-            case 0x0D:   // South Korea
+            case 0x00: // Japan
+            case 0x01: // North America
+            case 0x0D: // South Korea
                 palFromRegion = false;
                 break;
-            case 0x02:   // Europe
-            case 0x03:   // Scandinavia
-            case 0x04:   // Finland
-            case 0x05:   // Denmark
-            case 0x06:   // France
-            case 0x07:   // Netherlands
-            case 0x08:   // Spain
-            case 0x09:   // Germany
-            case 0x0A:   // Italy
-            case 0x0B:   // China
-            case 0x0C:   // Indonesia
+            case 0x02: // Europe
+            case 0x03: // Scandinavia
+            case 0x04: // Finland
+            case 0x05: // Denmark
+            case 0x06: // France
+            case 0x07: // Netherlands
+            case 0x08: // Spain
+            case 0x09: // Germany
+            case 0x0A: // Italy
+            case 0x0B: // China
+            case 0x0C: // Indonesia
                 palFromRegion = true;
                 break;
             default:
@@ -1363,14 +1378,13 @@ public class SNES extends Computer {
                 break;
         }
         if (palFromRegion != isPAL) {
-            System.out.printf("TV System: %s -> %s (region=$%02X)%n",
-                    isPAL ? "PAL" : "NTSC",
-                    palFromRegion ? "PAL" : "NTSC", region);
-            isPAL              = palFromRegion;
-            cpuCyclesPerSecond = isPAL
-                    ? CYCLES_PER_SECOND_PAL : CYCLES_PER_SECOND_NTSC;
-            masterClock    = isPAL ? MASTER_CLOCK_PAL : MASTER_CLOCK_NTSC;
-            totalScanlines = isPAL ? SCANLINES_PAL    : SCANLINES_NTSC;
+            System.out.printf(
+                    "TV System: %s -> %s (region=$%02X)%n",
+                    isPAL ? "PAL" : "NTSC", palFromRegion ? "PAL" : "NTSC", region);
+            isPAL = palFromRegion;
+            cpuCyclesPerSecond = isPAL ? CYCLES_PER_SECOND_PAL : CYCLES_PER_SECOND_NTSC;
+            masterClock = isPAL ? MASTER_CLOCK_PAL : MASTER_CLOCK_NTSC;
+            totalScanlines = isPAL ? SCANLINES_PAL : SCANLINES_NTSC;
             ppu.setPAL(isPAL);
             SoundPlayer sp = apu.getSoundPlayer();
             if (sp != null) {
@@ -1395,28 +1409,70 @@ public class SNES extends Computer {
         }
     }
 
-    public boolean isDebug()         { return debug; }
-    public boolean isInDMA()         { return inDMA; }
-    public boolean isInHDMA()        { return inHDMA; }
+    public boolean isDebug() {
+        return debug;
+    }
+
+    public boolean isInDMA() {
+        return inDMA;
+    }
+
+    public boolean isInHDMA() {
+        return inHDMA;
+    }
 
     @Override
-    public Memory getMemory()        { return memory; }
+    public Memory getMemory() {
+        return memory;
+    }
 
     @Override
-    public Processor getProcessor()  { return cpu; }
+    public Processor getProcessor() {
+        return cpu;
+    }
 
     @Override
-    public Disassembler getDisassembler() { return disassembler; }
+    public Disassembler getDisassembler() {
+        return disassembler;
+    }
 
-    public SNESPPU        getPPU()        { return ppu; }
-    public SNESAPU        getAPU()        { return apu; }
-    public SNESController getController() { return controller; }
-    public SNESCartridge  getCartridge()   { return cartridge; }
+    public SNESPPU getPPU() {
+        return ppu;
+    }
 
-    public int     getCurrentScanline()   { return currentScanline; }
-    public int     getCurrentDot()        { return currentDot; }
-    public boolean isFastROM()            { return fastROM; }
-    public int     getOpenBus()           { return openBus; }
-    public boolean isPAL()                { return isPAL; }
-    public int     getVBlankStartLine()   { return vblankStartLine; }
+    public SNESAPU getAPU() {
+        return apu;
+    }
+
+    public SNESController getController() {
+        return controller;
+    }
+
+    public SNESCartridge getCartridge() {
+        return cartridge;
+    }
+
+    public int getCurrentScanline() {
+        return currentScanline;
+    }
+
+    public int getCurrentDot() {
+        return currentDot;
+    }
+
+    public boolean isFastROM() {
+        return fastROM;
+    }
+
+    public int getOpenBus() {
+        return openBus;
+    }
+
+    public boolean isPAL() {
+        return isPAL;
+    }
+
+    public int getVBlankStartLine() {
+        return vblankStartLine;
+    }
 }

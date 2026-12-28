@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Processes emulated mouse input for Thomson TO8.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.to8;
 
 import java.awt.event.MouseEvent;
@@ -6,9 +16,7 @@ import java.awt.event.MouseMotionListener;
 import jemu.core.device.Device;
 import jemu.ui.Display;
 
-/**
- * Thomson TO8/TO8D Mouse
- */
+/** Thomson TO8/TO8D Mouse */
 public class Mouse extends Device implements MouseListener, MouseMotionListener {
 
     protected TO8 to8;
@@ -46,9 +54,9 @@ public class Mouse extends Device implements MouseListener, MouseMotionListener 
 
         int x = e.getX() - pixelOffsetX;
         int y = e.getY() - pixelOffsetY;
-        if (to8.getDisplay().isLarge()){
-            x/=2;
-            y/=2;
+        if (to8.getDisplay().isLarge()) {
+            x /= 2;
+            y /= 2;
         }
 
         // In 80-column mode (0x2A), use full resolution
@@ -65,16 +73,13 @@ public class Mouse extends Device implements MouseListener, MouseMotionListener 
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
-    }
+    public void mouseClicked(MouseEvent e) {}
 
     @Override
-    public void mouseEntered(MouseEvent e) {
-    }
+    public void mouseEntered(MouseEvent e) {}
 
     @Override
-    public void mouseExited(MouseEvent e) {
-    }
+    public void mouseExited(MouseEvent e) {}
 
     @Override
     public void mousePressed(MouseEvent e) {
@@ -101,6 +106,5 @@ public class Mouse extends Device implements MouseListener, MouseMotionListener 
     }
 
     @Override
-    public void reset() {
-    }
+    public void reset() {}
 }

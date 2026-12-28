@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the NES Mapper Sunsoft FME7 hardware component for Nintendo
+ *               Entertainment System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -19,7 +30,7 @@ public class NESMapperSunsoftFME7 extends NESMapper {
 
     private int prgBankCount;
     private int chrBankCount;
-    
+
     // Debug
 
     public NESMapperSunsoftFME7(NES nes) {
@@ -30,7 +41,6 @@ public class NESMapperSunsoftFME7 extends NESMapper {
     public void reset() {
         prgBankCount = prgROMSize / 8192;
         chrBankCount = chrROMSize > 0 ? chrROMSize / 1024 : 8;
-
 
         commandRegister = 0;
         prgRamEnabled = false;
@@ -49,23 +59,23 @@ public class NESMapperSunsoftFME7 extends NESMapper {
         irqCounterEnabled = false;
         irqCounter = 0xFFFF;
         irqPending = false;
-        
-        
+
         // Debug: Reset-Vektor ausgeben
         if (prgROM != null && prgBankCount > 0) {
             int lastBankOffset = (prgBankCount - 1) * 8192;
             int resetLo = prgROM[lastBankOffset + 0x1FFC] & 0xFF;
             int resetHi = prgROM[lastBankOffset + 0x1FFD] & 0xFF;
             int resetVector = resetLo | (resetHi << 8);
-            System.out.printf("Reset Vector: $%04X (from bank %d)%n", resetVector, prgBankCount - 1);
+            System.out.printf(
+                    "Reset Vector: $%04X (from bank %d)%n", resetVector, prgBankCount - 1);
         }
     }
 
     @Override
     public int readCPU(int address) {
-        
+
         int value = 0;
-        
+
         if (address >= 0x6000 && address <= 0x7FFF) {
             value = readPrgBank0(address);
         } else if (address >= 0x8000 && address <= 0x9FFF) {
@@ -77,7 +87,7 @@ public class NESMapperSunsoftFME7 extends NESMapper {
         } else if (address >= 0xE000 && address <= 0xFFFF) {
             value = readPrgROM(prgBankCount - 1, address - 0xE000);
         }
-        
+
         return value;
     }
 
@@ -120,22 +130,28 @@ public class NESMapperSunsoftFME7 extends NESMapper {
             writeParameter(value);
             return;
         }
-        
+
         if (address >= 0xC000 && address <= 0xDFFF) {
             commandRegister = value & 0x0F;
             return;
         }
-        
+
         if (address >= 0xE000 && address <= 0xFFFF) {
             writeParameter(value);
         }
     }
 
     private void writeParameter(int value) {
-        
+
         switch (commandRegister) {
-            case 0: case 1: case 2: case 3:
-            case 4: case 5: case 6: case 7:
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
                 chrBank[commandRegister] = value;
                 break;
 
@@ -160,10 +176,18 @@ public class NESMapperSunsoftFME7 extends NESMapper {
             case 0xC:
                 int mirror = value & 0x03;
                 switch (mirror) {
-                    case 0: setMirroring(NESCartridge.MIRROR_VERTICAL);      break;
-                    case 1: setMirroring(NESCartridge.MIRROR_HORIZONTAL);    break;
-                    case 2: setMirroring(NESCartridge.MIRROR_ONESCREEN_LO);  break;
-                    case 3: setMirroring(NESCartridge.MIRROR_ONESCREEN_HI);  break;
+                    case 0:
+                        setMirroring(NESCartridge.MIRROR_VERTICAL);
+                        break;
+                    case 1:
+                        setMirroring(NESCartridge.MIRROR_HORIZONTAL);
+                        break;
+                    case 2:
+                        setMirroring(NESCartridge.MIRROR_ONESCREEN_LO);
+                        break;
+                    case 3:
+                        setMirroring(NESCartridge.MIRROR_ONESCREEN_HI);
+                        break;
                 }
                 break;
 
@@ -186,7 +210,7 @@ public class NESMapperSunsoftFME7 extends NESMapper {
     @Override
     public int readCHR(int address) {
         if (address >= 0x2000) return 0;
-        
+
         int bank = address >> 10;
         int offset = address & 0x3FF;
 
@@ -206,7 +230,7 @@ public class NESMapperSunsoftFME7 extends NESMapper {
     @Override
     public void writeCHR(int address, int value) {
         if (address >= 0x2000) return;
-        
+
         if (hasCHRRAM && chrRAM != null) {
             int bank = address >> 10;
             int offset = address & 0x3FF;

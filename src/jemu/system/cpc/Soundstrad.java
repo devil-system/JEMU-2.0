@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates the Soundstrad sound expansion for the Amstrad CPC.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import java.awt.BorderLayout;
@@ -37,18 +47,16 @@ import javax.swing.UIManager;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * Soundstrad v1.1 - by Dr. Val G. Rousseau
- * https://bluemoonshine.fun
+ * Soundstrad v1.1 - by Dr. Val G. Rousseau https://bluemoonshine.fun
  *
- * Java 8 port of the original C++ program, with an optional Swing GUI.
+ * <p>Java 8 port of the original C++ program, with an optional Swing GUI.
  *
- * Usage:
- *   - Run WITHOUT arguments   -> launches the graphical user interface.
- *   - Run WITH arguments      -> behaves exactly like the original CLI tool:
- *         java Soundstrad DiskName Sound1 [Sound2] [Sound3] ...
+ * <p>Usage: - Run WITHOUT arguments -> launches the graphical user interface. - Run WITH arguments
+ * -> behaves exactly like the original CLI tool: java Soundstrad DiskName Sound1 [Sound2] [Sound3]
+ * ...
  *
- * The disk-image generation logic is byte-for-byte identical to the original
- * C++ program (verified against the reference implementation).
+ * <p>The disk-image generation logic is byte-for-byte identical to the original C++ program
+ * (verified against the reference implementation).
  */
 public class Soundstrad {
 
@@ -56,8 +64,8 @@ public class Soundstrad {
     static final boolean Binary = true;
 
     // Individual / total size limits from the original program.
-    static final int MAX_FILE_BYTES = 53248;   // 52 kB per sound file
-    static final int MAX_TOTAL_KB = 352;       // total budget in kB
+    static final int MAX_FILE_BYTES = 53248; // 52 kB per sound file
+    static final int MAX_TOTAL_KB = 352; // total budget in kB
 
     // ====================================================================
     //  CORE LOGIC (identical behaviour to the C++ original)
@@ -141,7 +149,8 @@ public class Soundstrad {
         Block = 2;
     }
 
-    static void AddFileToDisk(byte[] DiskBuffer, byte[] FileBuffer, String FileName, int FileSize, boolean Type) {
+    static void AddFileToDisk(
+            byte[] DiskBuffer, byte[] FileBuffer, String FileName, int FileSize, boolean Type) {
         int Ptr, PtrEnd;
         int Extent = 0;
         int RemainingRecordCount = (int) Math.ceil(FileSize / 128.0);
@@ -263,8 +272,8 @@ public class Soundstrad {
     }
 
     /**
-     * Builds the 194816-byte DSK image in memory from the given sound files.
-     * This is shared by both the CLI and the GUI so behaviour stays identical.
+     * Builds the 194816-byte DSK image in memory from the given sound files. This is shared by both
+     * the CLI and the GUI so behaviour stays identical.
      *
      * @param soundFiles the input 8-bit 8-kHz raw sound files (in order)
      * @return the complete DSK image as a byte[]
@@ -303,7 +312,13 @@ public class Soundstrad {
             }
 
             for (int i = 0; i < Size; ++i) {
-                InputBuffer[i] = (byte) (long) Math.round(255.0 * (((InputBuffer[i] & 0xFF)) - Min) / (Max - Min));
+                InputBuffer[i] =
+                        (byte)
+                                (long)
+                                        Math.round(
+                                                255.0
+                                                        * (((InputBuffer[i] & 0xFF)) - Min)
+                                                        / (Max - Min));
             }
 
             for (int i = 0; i < Size; ++i) {
@@ -334,18 +349,28 @@ public class Soundstrad {
             String fn = "sound.snd";
             Loader.append("30 print \"Loading sound...\"\r\n");
             Loader.append("40 load \"" + fn + "\"\r\n");
-            Loader.append("50 poke &401C," + (FileSize.get(0) % 256) + ": rem (File size) % 256\r\n");
-            Loader.append("60 poke &401D," + (FileSize.get(0) / 256) + ": rem (File size) / 256\r\n");
+            Loader.append(
+                    "50 poke &401C," + (FileSize.get(0) % 256) + ": rem (File size) % 256\r\n");
+            Loader.append(
+                    "60 poke &401D," + (FileSize.get(0) / 256) + ": rem (File size) / 256\r\n");
             Loader.append("70 cls: print \"To play the sound, type: |play\"\r\n");
             Loader.append("80 end\r\n");
         } else {
             int Line = 30;
             for (int i = 1; i <= numSounds; ++i) {
-                Loader.append(Line + " print \"To load sound " + i + ", type: gosub " + (600 + i) + "\"\r\n");
+                Loader.append(
+                        Line
+                                + " print \"To load sound "
+                                + i
+                                + ", type: gosub "
+                                + (600 + i)
+                                + "\"\r\n");
                 Line += 10;
             }
 
-            Loader.append(Line + " print \"\": ? \"To play the loaded sound, type:\": ? \"  |play\": ? \"\"\r\n");
+            Loader.append(
+                    Line
+                            + " print \"\": ? \"To play the loaded sound, type:\": ? \"  |play\": ? \"\"\r\n");
             Line += 10;
             Loader.append(Line + " end\r\n");
             Line = 601;
@@ -355,7 +380,12 @@ public class Soundstrad {
                 Name[6] = (char) (48 + i / 10);
                 Name[7] = (char) (48 + i % 10);
                 Loader.append(Line + "load \"" + new String(Name) + "\"");
-                Loader.append(": poke &401C," + (FileSize.get(i - 1) % 256) + ": poke &401D," + (FileSize.get(i - 1) / 256) + ": return\r\n");
+                Loader.append(
+                        ": poke &401C,"
+                                + (FileSize.get(i - 1) % 256)
+                                + ": poke &401D,"
+                                + (FileSize.get(i - 1) / 256)
+                                + ": return\r\n");
                 Line++;
             }
 
@@ -388,15 +418,16 @@ public class Soundstrad {
     public static void main(String[] CmdArgs) throws IOException {
         if (CmdArgs.length == 0) {
             // No arguments -> launch the GUI.
-            SwingUtilities.invokeLater(new Runnable() {
-                public void run() {
-                    try {
-                        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-                    } catch (Exception ignored) {
-                    }
-                    new SoundstradGUI().setVisible(true);
-                }
-            });
+            SwingUtilities.invokeLater(
+                    new Runnable() {
+                        public void run() {
+                            try {
+                                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+                            } catch (Exception ignored) {
+                            }
+                            new SoundstradGUI().setVisible(true);
+                        }
+                    });
             return;
         }
         runCli(CmdArgs);
@@ -435,8 +466,12 @@ public class Soundstrad {
             } else {
                 int Size = (int) f.length();
                 if (Size > MAX_FILE_BYTES) {
-                    System.out.println("Individual sound files cannot exceed 53248 bytes (52 kB). File "
-                            + Arg[i] + " is " + Size + " bytes.");
+                    System.out.println(
+                            "Individual sound files cannot exceed 53248 bytes (52 kB). File "
+                                    + Arg[i]
+                                    + " is "
+                                    + Size
+                                    + " bytes.");
                     return;
                 }
                 TotalSize += (int) Math.ceil(Size / 1024.0);
@@ -444,8 +479,10 @@ public class Soundstrad {
         }
 
         if (TotalSize > MAX_TOTAL_KB) {
-            System.out.println("The total space needed by the sound files (" + TotalSize
-                    + " kB) is too large (max 352 kB).");
+            System.out.println(
+                    "The total space needed by the sound files ("
+                            + TotalSize
+                            + " kB) is too large (max 352 kB).");
             return;
         }
 
@@ -505,7 +542,9 @@ public class Soundstrad {
             p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
             JLabel title = new JLabel("Soundstrad \u2013 Amstrad CPC Sound-Disk Generator");
             title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));
-            JLabel sub = new JLabel("8-bit 8-kHz RAW Sounddateien \u2192 .DSK Diskimage (mit BASIC-Loader)");
+            JLabel sub =
+                    new JLabel(
+                            "8-bit 8-kHz RAW Sounddateien \u2192 .DSK Diskimage (mit BASIC-Loader)");
             sub.setForeground(new Color(90, 90, 90));
             p.add(title);
             p.add(Box.createVerticalStrut(2));
@@ -521,14 +560,15 @@ public class Soundstrad {
             list.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
             list.setVisibleRowCount(8);
             JScrollPane listScroll = new JScrollPane(list);
-            listScroll.setBorder(BorderFactory.createTitledBorder(
-                    "Sounddateien (Reihenfolge = Sound 1, 2, 3 \u2026) \u2013 Dateien hierher ziehen"));
+            listScroll.setBorder(
+                    BorderFactory.createTitledBorder(
+                            "Sounddateien (Reihenfolge = Sound 1, 2, 3 \u2026) \u2013 Dateien hierher ziehen"));
 
             // --- Side buttons ---
             JPanel side = new JPanel();
             side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
             JButton addButton = new JButton("Hinzuf\u00fcgen \u2026");
-            for (JButton b : new JButton[]{addButton, removeButton, upButton, downButton}) {
+            for (JButton b : new JButton[] {addButton, removeButton, upButton, downButton}) {
                 b.setAlignmentX(Component.CENTER_ALIGNMENT);
                 b.setMaximumSize(new Dimension(140, 28));
             }
@@ -561,7 +601,9 @@ public class Soundstrad {
             browse.addActionListener(e -> chooseOutput());
             outRow.add(outputField, BorderLayout.CENTER);
             outRow.add(browse, BorderLayout.EAST);
-            outputField.getDocument().addDocumentListener(new SimpleDocListener(this::refreshState));
+            outputField
+                    .getDocument()
+                    .addDocumentListener(new SimpleDocListener(this::refreshState));
 
             // --- Log area ---
             logArea.setEditable(false);
@@ -601,41 +643,55 @@ public class Soundstrad {
         }
 
         private void wireListRenderer() {
-            list.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
-                public Component getListCellRendererComponent(JList<?> l, Object value, int index,
-                                                              boolean sel, boolean focus) {
-                    super.getListCellRendererComponent(l, value, index, sel, focus);
-                    File f = (File) value;
-                    long sz = f.length();
-                    String label = "Sound " + (index + 1) + ":  " + f.getName()
-                            + "   (" + sz + " Bytes" + (sz > MAX_FILE_BYTES ? " \u26A0 zu gro\u00df!" : "") + ")";
-                    setText(label);
-                    if (sz > MAX_FILE_BYTES && !sel) {
-                        setForeground(new Color(180, 0, 0));
-                    }
-                    return this;
-                }
-            });
+            list.setCellRenderer(
+                    new javax.swing.DefaultListCellRenderer() {
+                        public Component getListCellRendererComponent(
+                                JList<?> l, Object value, int index, boolean sel, boolean focus) {
+                            super.getListCellRendererComponent(l, value, index, sel, focus);
+                            File f = (File) value;
+                            long sz = f.length();
+                            String label =
+                                    "Sound "
+                                            + (index + 1)
+                                            + ":  "
+                                            + f.getName()
+                                            + "   ("
+                                            + sz
+                                            + " Bytes"
+                                            + (sz > MAX_FILE_BYTES ? " \u26A0 zu gro\u00df!" : "")
+                                            + ")";
+                            setText(label);
+                            if (sz > MAX_FILE_BYTES && !sel) {
+                                setForeground(new Color(180, 0, 0));
+                            }
+                            return this;
+                        }
+                    });
         }
 
         private void wireDragAndDrop() {
-            new DropTarget(list, new java.awt.dnd.DropTargetAdapter() {
-                @SuppressWarnings("unchecked")
-                public void drop(DropTargetDropEvent dtde) {
-                    try {
-                        dtde.acceptDrop(DnDConstants.ACTION_COPY);
-                        List<File> files = (List<File>) dtde.getTransferable()
-                                .getTransferData(DataFlavor.javaFileListFlavor);
-                        for (File f : files) {
-                            if (f.isFile()) model.addElement(f);
+            new DropTarget(
+                    list,
+                    new java.awt.dnd.DropTargetAdapter() {
+                        @SuppressWarnings("unchecked")
+                        public void drop(DropTargetDropEvent dtde) {
+                            try {
+                                dtde.acceptDrop(DnDConstants.ACTION_COPY);
+                                List<File> files =
+                                        (List<File>)
+                                                dtde.getTransferable()
+                                                        .getTransferData(
+                                                                DataFlavor.javaFileListFlavor);
+                                for (File f : files) {
+                                    if (f.isFile()) model.addElement(f);
+                                }
+                                dtde.dropComplete(true);
+                                refreshState();
+                            } catch (Exception ex) {
+                                dtde.dropComplete(false);
+                            }
                         }
-                        dtde.dropComplete(true);
-                        refreshState();
-                    } catch (Exception ex) {
-                        dtde.dropComplete(false);
-                    }
-                }
-            });
+                    });
         }
 
         // ---- Actions --------------------------------------------------
@@ -702,10 +758,19 @@ public class Soundstrad {
                 totalKb += (int) Math.ceil(sz / 1024.0);
             }
 
-            budgetLabel.setText("Belegung: " + totalKb + " / " + MAX_TOTAL_KB + " kB"
-                    + "   \u2013   " + model.size() + " Sounddatei(en)");
-            budgetLabel.setForeground((totalKb > MAX_TOTAL_KB || anyTooBig)
-                    ? new Color(180, 0, 0) : new Color(0, 120, 0));
+            budgetLabel.setText(
+                    "Belegung: "
+                            + totalKb
+                            + " / "
+                            + MAX_TOTAL_KB
+                            + " kB"
+                            + "   \u2013   "
+                            + model.size()
+                            + " Sounddatei(en)");
+            budgetLabel.setForeground(
+                    (totalKb > MAX_TOTAL_KB || anyTooBig)
+                            ? new Color(180, 0, 0)
+                            : new Color(0, 120, 0));
 
             boolean haveFiles = model.size() > 0;
             boolean haveOut = !outputField.getText().trim().isEmpty();
@@ -716,9 +781,13 @@ public class Soundstrad {
             if (!haveFiles) {
                 setStatus("Bitte mindestens eine Sounddatei hinzuf\u00fcgen.", Color.GRAY);
             } else if (anyTooBig) {
-                setStatus("Mindestens eine Datei \u00fcberschreitet 52 kB (53248 Bytes).", new Color(180, 0, 0));
+                setStatus(
+                        "Mindestens eine Datei \u00fcberschreitet 52 kB (53248 Bytes).",
+                        new Color(180, 0, 0));
             } else if (totalKb > MAX_TOTAL_KB) {
-                setStatus("Gesamtgr\u00f6\u00dfe \u00fcberschreitet das Limit von 352 kB.", new Color(180, 0, 0));
+                setStatus(
+                        "Gesamtgr\u00f6\u00dfe \u00fcberschreitet das Limit von 352 kB.",
+                        new Color(180, 0, 0));
             } else if (!haveOut) {
                 setStatus("Bitte eine Ausgabedatei w\u00e4hlen.", Color.GRAY);
             } else {
@@ -761,20 +830,30 @@ public class Soundstrad {
                     fos.close();
                 }
                 for (int i = 0; i < sounds.length; ++i) {
-                    log("  \u2022 Sound " + (i + 1) + ": " + sounds[i].getName()
-                            + " (" + sounds[i].length() + " Bytes)");
+                    log(
+                            "  \u2022 Sound "
+                                    + (i + 1)
+                                    + ": "
+                                    + sounds[i].getName()
+                                    + " ("
+                                    + sounds[i].length()
+                                    + " Bytes)");
                 }
                 log("Fertig: " + out.getAbsolutePath() + " (194816 Bytes)");
                 setStatus("DSK erfolgreich erzeugt: " + out.getName(), new Color(0, 120, 0));
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "DSK erfolgreich erzeugt:\n" + out.getAbsolutePath(),
-                        "Fertig", JOptionPane.INFORMATION_MESSAGE);
+                        "Fertig",
+                        JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception ex) {
                 log("FEHLER: " + ex.getMessage());
                 setStatus("Fehler beim Erzeugen der DSK.", new Color(180, 0, 0));
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Fehler beim Erzeugen der DSK:\n" + ex.getMessage(),
-                        "Fehler", JOptionPane.ERROR_MESSAGE);
+                        "Fehler",
+                        JOptionPane.ERROR_MESSAGE);
             } finally {
                 refreshState();
             }
@@ -784,9 +863,21 @@ public class Soundstrad {
     /** Tiny DocumentListener that runs a Runnable on any change. */
     static class SimpleDocListener implements javax.swing.event.DocumentListener {
         private final Runnable r;
-        SimpleDocListener(Runnable r) { this.r = r; }
-        public void insertUpdate(javax.swing.event.DocumentEvent e) { r.run(); }
-        public void removeUpdate(javax.swing.event.DocumentEvent e) { r.run(); }
-        public void changedUpdate(javax.swing.event.DocumentEvent e) { r.run(); }
+
+        SimpleDocListener(Runnable r) {
+            this.r = r;
+        }
+
+        public void insertUpdate(javax.swing.event.DocumentEvent e) {
+            r.run();
+        }
+
+        public void removeUpdate(javax.swing.event.DocumentEvent e) {
+            r.run();
+        }
+
+        public void changedUpdate(javax.swing.event.DocumentEvent e) {
+            r.run();
+        }
     }
 }

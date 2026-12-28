@@ -1,8 +1,16 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      NES APU DMC (Delta Modulation Channel).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
-/**
- * NES APU DMC (Delta Modulation Channel)
- */
+/** NES APU DMC (Delta Modulation Channel) */
 public class NESDMC {
 
     protected static final int[] DMC_TABLE = {
@@ -70,15 +78,15 @@ public class NESDMC {
                 loop = (value & 0x40) != 0;
                 timerPeriod = DMC_TABLE[value & 0x0F];
                 break;
-                
+
             case 1: // $4011
                 outputLevel = value & 0x7F;
                 break;
-                
+
             case 2: // $4012
                 sampleAddress = 0xC000 | ((value & 0xFF) << 6);
                 break;
-                
+
             case 3: // $4013
                 sampleLength = ((value & 0xFF) << 4) | 1;
                 break;
@@ -87,7 +95,7 @@ public class NESDMC {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
-        
+
         if (!enabled) {
             bytesRemaining = 0;
         } else {
@@ -109,7 +117,7 @@ public class NESDMC {
         } else {
             timerValue--;
         }
-        
+
         // Attempt to fill sample buffer
         if (sampleBufferEmpty && bytesRemaining > 0) {
             fillSampleBuffer();
@@ -146,15 +154,15 @@ public class NESDMC {
 
     protected void fillSampleBuffer() {
         if (memory == null) return;
-        
+
         sampleBuffer = memory.readByte(currentAddress) & 0xFF;
         sampleBufferEmpty = false;
-        
+
         currentAddress++;
         if (currentAddress > 0xFFFF) {
             currentAddress = 0x8000;
         }
-        
+
         bytesRemaining--;
         if (bytesRemaining == 0) {
             if (loop) {

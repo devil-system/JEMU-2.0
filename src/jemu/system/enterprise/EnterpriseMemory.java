@@ -1,27 +1,54 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Enterprise 64/128 memory: 256 segments of 16K (4 MB space), paged into four 16K
+ *               pages by DAVE registers 0xB0-0xB3 (reference: ep128emu Memory_/Dave
+ *               setMemoryPage).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import jemu.core.device.memory.Memory;
 
 /**
- * Enterprise 64/128 memory: 256 segments of 16K (4 MB space), paged into
- * four 16K pages by DAVE registers 0xB0-0xB3 (reference: ep128emu
- * Memory_/Dave setMemoryPage).  ROM sockets occupy the low segments
- * (EXOS at 0/1, cartridges above), RAM sits directly behind the ROMs
- * starting at segment 4 as on the real machine (EXOS probes segment 4
- * with OUT (B0),4 right after reset).
+ * Enterprise 64/128 memory: 256 segments of 16K (4 MB space), paged into four 16K pages by DAVE
+ * registers 0xB0-0xB3 (reference: ep128emu Memory_/Dave setMemoryPage). ROM sockets occupy the low
+ * segments (EXOS at 0/1, cartridges above), RAM sits directly behind the ROMs starting at segment 4
+ * as on the real machine (EXOS probes segment 4 with OUT (B0),4 right after reset).
  */
 public class EnterpriseMemory extends Memory {
 
     public static final int SEGMENT_SIZE = 0x4000;
 
     private int ramSizeKB;
-    public int getRAMSizeKB(){return ramSizeKB;}
-    public void clearROM(int seg){romSegment[seg]=false;segments[seg]=null;}
-    public void configureRAM(int kb){
-        if(kb!=64&&kb!=128&&kb!=256&&kb!=512&&kb!=1024&&kb!=2048&&kb!=4096)throw new IllegalArgumentException("RAM size");
-        ramSizeKB=kb;
-        for(int seg=0;seg<252;seg++)if(!romSegment[seg])segments[seg]=seg>=256-kb/16?new byte[SEGMENT_SIZE]:null;
+
+    public int getRAMSizeKB() {
+        return ramSizeKB;
     }
+
+    public void clearROM(int seg) {
+        romSegment[seg] = false;
+        segments[seg] = null;
+    }
+
+    public void configureRAM(int kb) {
+        if (kb != 64
+                && kb != 128
+                && kb != 256
+                && kb != 512
+                && kb != 1024
+                && kb != 2048
+                && kb != 4096) throw new IllegalArgumentException("RAM size");
+        ramSizeKB = kb;
+        for (int seg = 0; seg < 252; seg++)
+            if (!romSegment[seg])
+                segments[seg] = seg >= 256 - kb / 16 ? new byte[SEGMENT_SIZE] : null;
+    }
+
     private final byte[][] segments = new byte[256][];
     private final boolean[] romSegment = new boolean[256];
     final int[] page = new int[4];
@@ -35,15 +62,14 @@ public class EnterpriseMemory extends Memory {
 
     public EnterpriseMemory(int ramKilobytes) {
         super("Enterprise Memory", 0x400000);
-        ramSizeKB=ramKilobytes;
+        ramSizeKB = ramKilobytes;
         java.util.Arrays.fill(videoRam, (byte) 0xff);
         /* The 64K video RAM is always present (that is the EP64 base
          * memory); an EP128 adds 64K expansion RAM at 0xF8-0xFB, exactly
          * like the reference loads RAM below the video block.  Larger
          * configurations (external RAM expansions up to 4 MB) keep filling
          * segments downwards; ROM sockets loaded later take precedence. */
-        for (int seg = 0xfb, left = ramKilobytes - 64;
-                 left > 0 && seg >= 0; seg--, left -= 16) {
+        for (int seg = 0xfb, left = ramKilobytes - 64; left > 0 && seg >= 0; seg--, left -= 16) {
             segments[seg] = new byte[SEGMENT_SIZE];
         }
     }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates the TRS-80 Model I/III computer from Tandy/Radio Shack.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.trs80;
 
 import java.awt.*;
@@ -12,8 +22,8 @@ import jemu.util.diss.*;
 /**
  * Emulates the TRS-80 Model I/III computer from Tandy/Radio Shack.
  *
- * Timing: - CPU: Z80A at 1.774 MHz (Model I) / 2.03 MHz (Model III) - Display:
- * 64x16 characters, 60 Hz (NTSC) - T-states per frame: 1774000 / 60 = 29567
+ * <p>Timing: - CPU: Z80A at 1.774 MHz (Model I) / 2.03 MHz (Model III) - Display: 64x16 characters,
+ * 60 Hz (NTSC) - T-states per frame: 1774000 / 60 = 29567
  *
  * @author Richard Wilson
  */
@@ -38,9 +48,9 @@ public class TRS80 extends Computer {
     protected Disassembler disassembler = new DissZ80();
 
     // FDC control latches
-    protected int fdcNMILatch = 0;      // Port $E4 latch
-    protected int fdcDriveSel = 0;      // Port $F4 latch
-    protected int fdcStatus = 0xE0;     // Port $E4 status (active low signals)
+    protected int fdcNMILatch = 0; // Port $E4 latch
+    protected int fdcDriveSel = 0; // Port $F4 latch
+    protected int fdcStatus = 0xE0; // Port $E4 status (active low signals)
     protected boolean fdcWaitEnabled = false;
 
     protected int frameCycles = 0;
@@ -53,7 +63,7 @@ public class TRS80 extends Computer {
     protected int cassetteOutput = 0;
 
     // Model selection
-    protected int model = 3;  // 1 = Model I, 3 = Model III
+    protected int model = 3; // 1 = Model I, 3 = Model III
 
     public int getBorderColor() {
         display.setBorderColor(video.backgroundColor);
@@ -81,16 +91,13 @@ public class TRS80 extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
-    public void setInterrupt(int mask) {
-    }
+    public void setInterrupt(int mask) {}
 
     @Override
-    public void clearInterrupt(int mask) {
-    }
+    public void clearInterrupt(int mask) {}
 
     @Override
     public void initialise() {
@@ -125,7 +132,7 @@ public class TRS80 extends Computer {
         // Bit 3: Enable external I/O
 
         if (model == 3) {
-            boolean wideMode = (value & 0x02) != 0;  // 0 = 64 chars, 1 = 32 chars
+            boolean wideMode = (value & 0x02) != 0; // 0 = 64 chars, 1 = 32 chars
             System.out.println("Wide Mode set to " + !wideMode);
             video.setWideMode(wideMode);
         }
@@ -256,9 +263,7 @@ public class TRS80 extends Computer {
         }
     }
 
-    /**
-     * Get command name for debug output
-     */
+    /** Get command name for debug output */
     protected String getCommandName(int cmd) {
         int cmdBase = cmd & 0xF0;
         if ((cmd & 0x80) == 0) {
@@ -340,7 +345,8 @@ public class TRS80 extends Computer {
             throw new Exception("Failed to load CAS: " + cas.errorMessage);
         }
 
-        System.out.println("CAS file: " + cas.filename + " (" + (cas.isBasic ? "BASIC" : "SYSTEM") + ")");
+        System.out.println(
+                "CAS file: " + cas.filename + " (" + (cas.isBasic ? "BASIC" : "SYSTEM") + ")");
 
         if (cas.isBasic) {
             loadCASBasic(cas);
@@ -471,7 +477,8 @@ public class TRS80 extends Computer {
         keyboard.reset();
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return jemu.core.device.tape.TapeDeck.directLoader(this,"cas");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return jemu.core.device.tape.TapeDeck.directLoader(this, "cas");
     }
 }

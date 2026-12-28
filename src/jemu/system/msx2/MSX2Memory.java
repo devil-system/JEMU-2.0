@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      MSX2 Memory system with slot architecture, RAM mapper, and disk BIOS hooks.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx2;
 
 import jemu.core.device.memory.*;
@@ -5,20 +15,14 @@ import jemu.core.device.storage.floppy.WD2793;
 
 /**
  * MSX2 Memory system with slot architecture, RAM mapper, and disk BIOS hooks.
- * 
- * Slot layout:
- *   Slot 0-0: Main BIOS (32KB, pages 0-3)
- *   Slot 1-0: Cartridge slot 1
- *   Slot 2-0: Cartridge slot 2
- *   Slot 3-0: (unused / expansion)
- *   Slot 3-1: Extended BIOS (pages 0-1) + Disk ROM (pages 2-3)
- *   Slot 3-2: RAM (memory-mapped)
- *   Slot 3-3: (unused)
- * 
- * Disk BIOS patching:
- *   The disk ROM jump table entries are patched with ED FE nn / C9 sequences.
- *   When the Z80 encounters ED FE, it triggers a CPU extension hook that
- *   performs the disk operation at high level using the WD2793's LBA API.
+ *
+ * <p>Slot layout: Slot 0-0: Main BIOS (32KB, pages 0-3) Slot 1-0: Cartridge slot 1 Slot 2-0:
+ * Cartridge slot 2 Slot 3-0: (unused / expansion) Slot 3-1: Extended BIOS (pages 0-1) + Disk ROM
+ * (pages 2-3) Slot 3-2: RAM (memory-mapped) Slot 3-3: (unused)
+ *
+ * <p>Disk BIOS patching: The disk ROM jump table entries are patched with ED FE nn / C9 sequences.
+ * When the Z80 encounters ED FE, it triggers a CPU extension hook that performs the disk operation
+ * at high level using the WD2793's LBA API.
  */
 public class MSX2Memory extends DynamicMemory {
 
@@ -68,12 +72,12 @@ public class MSX2Memory extends DynamicMemory {
     protected boolean fdcMotor = false;
 
     // CPU extension hooks for disk BIOS
-    public static final int EXT_DISKIO = 0xE4;    // 228: DSKIO - sector read/write
-    public static final int EXT_DSKCHG = 0xE5;    // 229: DSKCHG - disk change check
-    public static final int EXT_GETDPB = 0xE6;    // 230: GETDPB - get disk params
-    public static final int EXT_CHOICE = 0xE0;    // 224: CHOICE - format choice string
-    public static final int EXT_DSKFMT = 0xE8;    // 232: DSKFMT - format disk
-    public static final int EXT_MTOFF  = 0xEA;    // 234: MTOFF - motor off
+    public static final int EXT_DISKIO = 0xE4; // 228: DSKIO - sector read/write
+    public static final int EXT_DSKCHG = 0xE5; // 229: DSKCHG - disk change check
+    public static final int EXT_GETDPB = 0xE6; // 230: GETDPB - get disk params
+    public static final int EXT_CHOICE = 0xE0; // 224: CHOICE - format choice string
+    public static final int EXT_DSKFMT = 0xE8; // 232: DSKFMT - format disk
+    public static final int EXT_MTOFF = 0xEA; // 234: MTOFF - motor off
 
     // Reference
     protected MSX2 msx;
@@ -118,14 +122,12 @@ public class MSX2Memory extends DynamicMemory {
         for (int ps = 0; ps < 4; ps++)
             for (int ss = 0; ss < 4; ss++) {
                 slotMem[ps][ss] = new byte[8][];
-                for (int page = 0; page < 8; page++)
-                    slotMem[ps][ss][page] = NOT_CONNECTED;
+                for (int page = 0; page < 8; page++) slotMem[ps][ss][page] = NOT_CONNECTED;
             }
 
         allocateRAM(DEFAULT_RAM_SIZE);
 
-        for (int i = 0; i < 8; i++)
-            activeRead[i] = slotMem[0][0][i];
+        for (int i = 0; i < 8; i++) activeRead[i] = slotMem[0][0][i];
     }
 
     // ========================================================================
@@ -152,10 +154,18 @@ public class MSX2Memory extends DynamicMemory {
         mapAllRAMPages();
         refreshActivePages();
 
-        System.out.println("RAM: " + ramSizeKB + "KB configured" +
-            " (" + ramPages16k + " pages" +
-            ", mask=0x" + String.format("%02X", ramMask) +
-            ", unusedBits=0x" + String.format("%02X", getRAMUnusedBits()) + ")");
+        System.out.println(
+                "RAM: "
+                        + ramSizeKB
+                        + "KB configured"
+                        + " ("
+                        + ramPages16k
+                        + " pages"
+                        + ", mask=0x"
+                        + String.format("%02X", ramMask)
+                        + ", unusedBits=0x"
+                        + String.format("%02X", getRAMUnusedBits())
+                        + ")");
     }
 
     protected int validateRAMSize(int sizeKB) {
@@ -229,9 +239,17 @@ public class MSX2Memory extends DynamicMemory {
         return (~ramMask) & 0xFF;
     }
 
-    public int getRAMMask() { return ramMask; }
-    public int getRAMSizeKB() { return ramSizeKB; }
-    public int getRAMPageCount() { return ramPages16k; }
+    public int getRAMMask() {
+        return ramMask;
+    }
+
+    public int getRAMSizeKB() {
+        return ramSizeKB;
+    }
+
+    public int getRAMPageCount() {
+        return ramPages16k;
+    }
 
     // ========================================================================
     // Reset
@@ -254,8 +272,7 @@ public class MSX2Memory extends DynamicMemory {
         for (int i = 0; i < 4; i++) ramMapper[i] = i & ramMask;
         mapAllRAMPages();
 
-        for (int i = 0; i < 2; i++)
-            if (cartridges[i] != null) cartridges[i].reset();
+        for (int i = 0; i < 2; i++) if (cartridges[i] != null) cartridges[i].reset();
 
         pslReg = -1;
         setPrimarySlots(0x00);
@@ -301,7 +318,9 @@ public class MSX2Memory extends DynamicMemory {
         diskSubslot = subslot & 3;
     }
 
-    public int getDiskSubslot() { return diskSubslot; }
+    public int getDiskSubslot() {
+        return diskSubslot;
+    }
 
     public void setDiskROM(byte[] data) {
         if (data == null || data.length < 0x4000) return;
@@ -321,7 +340,7 @@ public class MSX2Memory extends DynamicMemory {
 
     // ========================================================================
     // Disk BIOS patching
-    // 
+    //
     // MSX Disk ROM has a jump table at the start (page 1 = 0x4000):
     //   0x4010: JP DSKIO   (sector read/write)
     //   0x4013: JP DSKCHG  (disk change check)
@@ -340,8 +359,8 @@ public class MSX2Memory extends DynamicMemory {
     // ========================================================================
 
     /**
-     * Patch the disk ROM BIOS routines with CPU extension hooks.
-     * This must be called after setDiskROM().
+     * Patch the disk ROM BIOS routines with CPU extension hooks. This must be called after
+     * setDiskROM().
      */
     public void patchDiskROM() {
         if (!hasDiskROM) return;
@@ -352,12 +371,12 @@ public class MSX2Memory extends DynamicMemory {
 
         // Jump table entries
         int[][] jumpTable = {
-            {0x4010, EXT_DISKIO},  // DSKIO
+            {0x4010, EXT_DISKIO}, // DSKIO
             {0x4013, EXT_DSKCHG}, // DSKCHG
             {0x4016, EXT_GETDPB}, // GETDPB
             {0x4019, EXT_CHOICE}, // CHOICE
             {0x401C, EXT_DSKFMT}, // DSKFMT
-            {0x401F, EXT_MTOFF},  // MTOFF
+            {0x401F, EXT_MTOFF}, // MTOFF
         };
 
         for (int[] entry : jumpTable) {
@@ -370,8 +389,8 @@ public class MSX2Memory extends DynamicMemory {
             int pageOff = off & 0x1FFF;
 
             if (jumpPage == null || jumpPage == NOT_CONNECTED) {
-                System.out.println("DiskROM patch: page not available at 0x" +
-                    Integer.toHexString(jumpAddr));
+                System.out.println(
+                        "DiskROM patch: page not available at 0x" + Integer.toHexString(jumpAddr));
                 continue;
             }
 
@@ -385,21 +404,26 @@ public class MSX2Memory extends DynamicMemory {
 
                 // Patch target routine
                 patchAddress(targetAddr, extNum);
-                System.out.println("DiskROM: Patched 0x" + Integer.toHexString(jumpAddr) +
-                    " -> target 0x" + Integer.toHexString(targetAddr) +
-                    " with EXT 0x" + Integer.toHexString(extNum));
+                System.out.println(
+                        "DiskROM: Patched 0x"
+                                + Integer.toHexString(jumpAddr)
+                                + " -> target 0x"
+                                + Integer.toHexString(targetAddr)
+                                + " with EXT 0x"
+                                + Integer.toHexString(extNum));
             } else {
                 // Patch the jump table entry itself
                 patchAddress(jumpAddr, extNum);
-                System.out.println("DiskROM: Direct patch at 0x" + Integer.toHexString(jumpAddr) +
-                    " with EXT 0x" + Integer.toHexString(extNum));
+                System.out.println(
+                        "DiskROM: Direct patch at 0x"
+                                + Integer.toHexString(jumpAddr)
+                                + " with EXT 0x"
+                                + Integer.toHexString(extNum));
             }
         }
     }
 
-    /**
-     * Write ED FE nn / C9 at the given address in disk ROM space.
-     */
+    /** Write ED FE nn / C9 at the given address in disk ROM space. */
     protected void patchAddress(int addr, int extNum) {
         if (addr < 0x4000 || addr > 0x7FFD) return;
 
@@ -421,16 +445,12 @@ public class MSX2Memory extends DynamicMemory {
     // ========================================================================
 
     /**
-     * Handle a disk BIOS extension call.
-     * Called from the Z80 when it encounters the ED FE hook.
-     * 
-     * Register conventions (MSX BIOS):
-     *   DSKIO: A=drive, B=sectors, C=media, DE=logical sector, HL=buffer, F.C=write
-     *   DSKCHG: A=drive, B=media, C=?, HL=DPB addr
-     *   GETDPB: A=drive, B=media, C=?, HL=DPB addr
-     *   CHOICE: returns HL=format choice string
-     *   DSKFMT: A=choice, D=drive, E=?, HL=buffer
-     *   MTOFF: motor off all drives
+     * Handle a disk BIOS extension call. Called from the Z80 when it encounters the ED FE hook.
+     *
+     * <p>Register conventions (MSX BIOS): DSKIO: A=drive, B=sectors, C=media, DE=logical sector,
+     * HL=buffer, F.C=write DSKCHG: A=drive, B=media, C=?, HL=DPB addr GETDPB: A=drive, B=media,
+     * C=?, HL=DPB addr CHOICE: returns HL=format choice string DSKFMT: A=choice, D=drive, E=?,
+     * HL=buffer MTOFF: motor off all drives
      *
      * @param extPC the PC where ED FE was encountered
      * @return true if the extension was handled
@@ -448,7 +468,7 @@ public class MSX2Memory extends DynamicMemory {
         // WebMSX uses ED xx where xx IS the extension number directly
         // as a custom Z80 opcode prefix. The Z80 emulator detects ED FE
         // and calls the extension handler.
-        // 
+        //
         // Let's adopt the same approach but with a lookup by PC address.
         // The MSX2.java will call us with the Z80 registers.
 
@@ -474,8 +494,7 @@ public class MSX2Memory extends DynamicMemory {
             int i = j << 1;
             activeRead[i] = slotMem[ps][ss][i];
             activeRead[i + 1] = slotMem[ps][ss][i + 1];
-            enWrite[j] = (ps == 3) && (ss == 2)
-                && (slotMem[3][2][i] != NOT_CONNECTED);
+            enWrite[j] = (ps == 3) && (ss == 2) && (slotMem[3][2][i] != NOT_CONNECTED);
             val >>= 2;
         }
     }
@@ -499,8 +518,7 @@ public class MSX2Memory extends DynamicMemory {
                 int i = j << 1;
                 activeRead[i] = slotMem[ap][ss][i];
                 activeRead[i + 1] = slotMem[ap][ss][i + 1];
-                enWrite[j] = (ap == 3) && (ss == 2)
-                    && (slotMem[3][2][i] != NOT_CONNECTED);
+                enWrite[j] = (ap == 3) && (ss == 2) && (slotMem[3][2][i] != NOT_CONNECTED);
             }
         }
     }
@@ -536,8 +554,7 @@ public class MSX2Memory extends DynamicMemory {
         int page16k = address >> 14;
 
         // FDC register read (direct hardware access)
-        if (hasDiskROM && fdc != null
-            && psl[page16k] == 3 && ssl[page16k] == diskSubslot) {
+        if (hasDiskROM && fdc != null && psl[page16k] == 3 && ssl[page16k] == diskSubslot) {
             int r = readFDC(address);
             if (r >= 0) return r;
         }
@@ -563,8 +580,7 @@ public class MSX2Memory extends DynamicMemory {
         int page16k = address >> 14;
 
         // FDC register write
-        if (hasDiskROM && fdc != null
-            && psl[page16k] == 3 && ssl[page16k] == diskSubslot) {
+        if (hasDiskROM && fdc != null && psl[page16k] == 3 && ssl[page16k] == diskSubslot) {
             if (writeFDCCheck(address, value)) return value;
         }
 
@@ -597,29 +613,51 @@ public class MSX2Memory extends DynamicMemory {
     protected int readFDC(int address) {
         if (fdc == null) return -1;
         switch (address & 0x3FFF) {
-            case 0x3FB8: case 0x3FF8: return fdc.readPort(0); // Status
-            case 0x3FB9: case 0x3FF9: return fdc.readPort(1); // Track
-            case 0x3FBA: case 0x3FFA: return fdc.readPort(2); // Sector
-            case 0x3FBB: case 0x3FFB: return fdc.readPort(3); // Data
+            case 0x3FB8:
+            case 0x3FF8:
+                return fdc.readPort(0); // Status
+            case 0x3FB9:
+            case 0x3FF9:
+                return fdc.readPort(1); // Track
+            case 0x3FBA:
+            case 0x3FFA:
+                return fdc.readPort(2); // Sector
+            case 0x3FBB:
+            case 0x3FFB:
+                return fdc.readPort(3); // Data
             case 0x3FBC:
                 if (fdc.isDataRequestActive()) return 0x00; // FEED / DRQ
-                return fdc.isBusy() ? 0x40 : 0x80;          // BUSY / STOP
-            case 0x3FFC: return fdcSide & 0x01;
+                return fdc.isBusy() ? 0x40 : 0x80; // BUSY / STOP
+            case 0x3FFC:
+                return fdcSide & 0x01;
             case 0x3FFD:
                 return (fdcMotor ? 0x80 : 0) | 0x44 | (fdcDrive & 0x01);
             case 0x3FFF:
                 return getFDCHandshakeStatus();
-            default: return -1;
+            default:
+                return -1;
         }
     }
 
     protected boolean writeFDCCheck(int address, int value) {
         if (fdc == null) return false;
         switch (address & 0x3FFF) {
-            case 0x3FB8: case 0x3FF8: fdc.writePort(0, value); return true; // Command
-            case 0x3FB9: case 0x3FF9: fdc.writePort(1, value); return true; // Track
-            case 0x3FBA: case 0x3FFA: fdc.writePort(2, value); return true; // Sector
-            case 0x3FBB: case 0x3FFB: fdc.writePort(3, value); return true; // Data
+            case 0x3FB8:
+            case 0x3FF8:
+                fdc.writePort(0, value);
+                return true; // Command
+            case 0x3FB9:
+            case 0x3FF9:
+                fdc.writePort(1, value);
+                return true; // Track
+            case 0x3FBA:
+            case 0x3FFA:
+                fdc.writePort(2, value);
+                return true; // Sector
+            case 0x3FBB:
+            case 0x3FFB:
+                fdc.writePort(3, value);
+                return true; // Data
             case 0x3FBC: // National/Panasonic combined control
                 fdcSide = (value >> 2) & 0x01;
                 int selected = (value & 0x03) - 1;
@@ -694,8 +732,15 @@ public class MSX2Memory extends DynamicMemory {
         int ps = (cartIndex == 0) ? 1 : 2;
         int type = CartridgeDetector.detect(data, forcedType);
 
-        System.out.println("Loading cartridge " + cartIndex + " slot " + ps +
-            " size=" + data.length + " type=" + getMapperName(type));
+        System.out.println(
+                "Loading cartridge "
+                        + cartIndex
+                        + " slot "
+                        + ps
+                        + " size="
+                        + data.length
+                        + " type="
+                        + getMapperName(type));
 
         if (type == MAP_NORMAL) {
             loadNormalCartridge(cartIndex, ps, data);
@@ -711,9 +756,12 @@ public class MSX2Memory extends DynamicMemory {
     private void loadNormalCartridge(int cartIndex, int ps, byte[] data) {
         int size = data.length;
         boolean hasHeader = (size >= 2 && data[0] == 'A' && data[1] == 'B');
-        boolean isBasic = hasHeader && size >= 10
-            && data[2] == 0 && data[3] == 0
-            && (data[8] != 0 || data[9] != 0);
+        boolean isBasic =
+                hasHeader
+                        && size >= 10
+                        && data[2] == 0
+                        && data[3] == 0
+                        && (data[8] != 0 || data[9] != 0);
 
         int startPage;
         if (isBasic) startPage = 2;
@@ -750,20 +798,48 @@ public class MSX2Memory extends DynamicMemory {
     private void loadMegaROMCartridge(int cartIndex, int ps, byte[] data, int type) {
         MSXCartridge cart;
         switch (type) {
-            case MAP_KONAMI4:     cart = new CartridgeKonami4(data); break;
-            case MAP_KONAMI5:     cart = new CartridgeKonami5(data); break;
-            case MAP_ASCII8:      cart = new CartridgeASCII8(data); break;
-            case MAP_ASCII16:     cart = new CartridgeASCII16(data); break;
-            case MAP_GEN8:        cart = new CartridgeGeneric8(data); break;
-            case MAP_GEN16:       cart = new CartridgeGeneric16(data); break;
-            case MAP_RTYPE:       cart = new CartridgeRType(data); break;
-            case MAP_CROSSBLAIM:  cart = new CartridgeCrossBlaim(data); break;
-            case MAP_HARRYFOX:    cart = new CartridgeHarryFox(data); break;
-            case MAP_SUPERSWANGI: cart = new CartridgeSuperSwangi(data); break;
-            case MAP_ZEMINA80:    cart = new CartridgeZemina80(data); break;
-            case MAP_ZEMINA126:   cart = new CartridgeZemina126(data); break;
-            case MAP_DOOLY:       cart = new CartridgeDooly(data); break;
-            default:              cart = new CartridgeGeneric8(data); break;
+            case MAP_KONAMI4:
+                cart = new CartridgeKonami4(data);
+                break;
+            case MAP_KONAMI5:
+                cart = new CartridgeKonami5(data);
+                break;
+            case MAP_ASCII8:
+                cart = new CartridgeASCII8(data);
+                break;
+            case MAP_ASCII16:
+                cart = new CartridgeASCII16(data);
+                break;
+            case MAP_GEN8:
+                cart = new CartridgeGeneric8(data);
+                break;
+            case MAP_GEN16:
+                cart = new CartridgeGeneric16(data);
+                break;
+            case MAP_RTYPE:
+                cart = new CartridgeRType(data);
+                break;
+            case MAP_CROSSBLAIM:
+                cart = new CartridgeCrossBlaim(data);
+                break;
+            case MAP_HARRYFOX:
+                cart = new CartridgeHarryFox(data);
+                break;
+            case MAP_SUPERSWANGI:
+                cart = new CartridgeSuperSwangi(data);
+                break;
+            case MAP_ZEMINA80:
+                cart = new CartridgeZemina80(data);
+                break;
+            case MAP_ZEMINA126:
+                cart = new CartridgeZemina126(data);
+                break;
+            case MAP_DOOLY:
+                cart = new CartridgeDooly(data);
+                break;
+            default:
+                cart = new CartridgeGeneric8(data);
+                break;
         }
 
         cart.reset();
@@ -797,8 +873,7 @@ public class MSX2Memory extends DynamicMemory {
         cartridges[cartIndex] = null;
         cartridgePresent[cartIndex] = false;
 
-        for (int p = 0; p < 8; p++)
-            slotMem[ps][0][p] = NOT_CONNECTED;
+        for (int p = 0; p < 8; p++) slotMem[ps][0][p] = NOT_CONNECTED;
 
         int saved = pslReg;
         pslReg = -1;
@@ -807,21 +882,36 @@ public class MSX2Memory extends DynamicMemory {
 
     private String getMapperName(int type) {
         switch (type) {
-            case MAP_GEN8:        return "Generic8";
-            case MAP_GEN16:       return "Generic16";
-            case MAP_KONAMI5:     return "Konami5/SCC";
-            case MAP_KONAMI4:     return "Konami4";
-            case MAP_ASCII8:      return "ASCII8";
-            case MAP_ASCII16:     return "ASCII16";
-            case MAP_RTYPE:       return "R-Type";
-            case MAP_CROSSBLAIM:  return "CrossBlaim";
-            case MAP_HARRYFOX:    return "HarryFox";
-            case MAP_SUPERSWANGI: return "SuperSwangi";
-            case MAP_ZEMINA80:    return "Zemina80";
-            case MAP_ZEMINA126:   return "Zemina126";
-            case MAP_DOOLY:       return "Dooly";
-            case MAP_NORMAL:      return "Normal";
-            default:              return "Unknown(" + type + ")";
+            case MAP_GEN8:
+                return "Generic8";
+            case MAP_GEN16:
+                return "Generic16";
+            case MAP_KONAMI5:
+                return "Konami5/SCC";
+            case MAP_KONAMI4:
+                return "Konami4";
+            case MAP_ASCII8:
+                return "ASCII8";
+            case MAP_ASCII16:
+                return "ASCII16";
+            case MAP_RTYPE:
+                return "R-Type";
+            case MAP_CROSSBLAIM:
+                return "CrossBlaim";
+            case MAP_HARRYFOX:
+                return "HarryFox";
+            case MAP_SUPERSWANGI:
+                return "SuperSwangi";
+            case MAP_ZEMINA80:
+                return "Zemina80";
+            case MAP_ZEMINA126:
+                return "Zemina126";
+            case MAP_DOOLY:
+                return "Dooly";
+            case MAP_NORMAL:
+                return "Normal";
+            default:
+                return "Unknown(" + type + ")";
         }
     }
 
@@ -838,17 +928,23 @@ public class MSX2Memory extends DynamicMemory {
 
     public String getRAMMapperDebug() {
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("RAM: %dKB, %d pages, mask=0x%02X, unused=0x%02X\n",
-            ramSizeKB, ramPages16k, ramMask, getRAMUnusedBits()));
+        sb.append(
+                String.format(
+                        "RAM: %dKB, %d pages, mask=0x%02X, unused=0x%02X\n",
+                        ramSizeKB, ramPages16k, ramMask, getRAMUnusedBits()));
         for (int i = 0; i < 4; i++) {
             int raw = ramMapper[i];
             int phys = raw & ramMask;
             int readback = raw | getRAMUnusedBits();
-            sb.append(String.format("  Port 0x%02X: raw=0x%02X phys=%d readback=0x%02X",
-                0xFC + i, raw, phys, readback));
+            sb.append(
+                    String.format(
+                            "  Port 0x%02X: raw=0x%02X phys=%d readback=0x%02X",
+                            0xFC + i, raw, phys, readback));
             byte[] p = ramPages8k[phys * 2];
-            sb.append(String.format(" data=[%02X %02X %02X %02X]",
-                p[0] & 0xFF, p[1] & 0xFF, p[2] & 0xFF, p[3] & 0xFF));
+            sb.append(
+                    String.format(
+                            " data=[%02X %02X %02X %02X]",
+                            p[0] & 0xFF, p[1] & 0xFF, p[2] & 0xFF, p[3] & 0xFF));
             if (psl[i] == 3 && ssl[i] == 2) {
                 sb.append(" *ACTIVE*");
                 if (activeRead[i * 2] != slotMem[3][2][i * 2]) {
@@ -862,18 +958,36 @@ public class MSX2Memory extends DynamicMemory {
 
     public String getSlotInfo() {
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("PSL=0x%02X SSL=[%02X,%02X,%02X,%02X] Expanded=[%s,%s,%s,%s]\n",
-            pslReg, sslReg[0], sslReg[1], sslReg[2], sslReg[3],
-            isExpanded[0], isExpanded[1], isExpanded[2], isExpanded[3]));
-        sb.append(String.format("RAM: %dKB (%d pages, mask=0x%02X)\n",
-            ramSizeKB, ramPages16k, ramMask));
-        sb.append(String.format("Mapper regs: [0x%02X, 0x%02X, 0x%02X, 0x%02X]\n",
-            ramMapper[0], ramMapper[1], ramMapper[2], ramMapper[3]));
+        sb.append(
+                String.format(
+                        "PSL=0x%02X SSL=[%02X,%02X,%02X,%02X] Expanded=[%s,%s,%s,%s]\n",
+                        pslReg,
+                        sslReg[0],
+                        sslReg[1],
+                        sslReg[2],
+                        sslReg[3],
+                        isExpanded[0],
+                        isExpanded[1],
+                        isExpanded[2],
+                        isExpanded[3]));
+        sb.append(
+                String.format(
+                        "RAM: %dKB (%d pages, mask=0x%02X)\n", ramSizeKB, ramPages16k, ramMask));
+        sb.append(
+                String.format(
+                        "Mapper regs: [0x%02X, 0x%02X, 0x%02X, 0x%02X]\n",
+                        ramMapper[0], ramMapper[1], ramMapper[2], ramMapper[3]));
 
         for (int page = 0; page < 4; page++) {
-            sb.append(String.format("Page %d (0x%04X-0x%04X): Slot %d:%d %s",
-                page, page * 0x4000, (page + 1) * 0x4000 - 1,
-                psl[page], ssl[page], enWrite[page] ? "[RW]" : "[RO]"));
+            sb.append(
+                    String.format(
+                            "Page %d (0x%04X-0x%04X): Slot %d:%d %s",
+                            page,
+                            page * 0x4000,
+                            (page + 1) * 0x4000 - 1,
+                            psl[page],
+                            ssl[page],
+                            enWrite[page] ? "[RW]" : "[RO]"));
 
             byte[] p = activeRead[page * 2];
             if (p == NOT_CONNECTED) sb.append(" (disconnected)");
@@ -887,8 +1001,10 @@ public class MSX2Memory extends DynamicMemory {
             if (ci >= 0 && cartridges[ci] != null)
                 sb.append(" (Cart:" + cartridges[ci].getTypeName() + ")");
 
-            sb.append(String.format(" [%02X %02X %02X %02X]",
-                p[0] & 0xFF, p[1] & 0xFF, p[2] & 0xFF, p[3] & 0xFF));
+            sb.append(
+                    String.format(
+                            " [%02X %02X %02X %02X]",
+                            p[0] & 0xFF, p[1] & 0xFF, p[2] & 0xFF, p[3] & 0xFF));
             sb.append("\n");
         }
 
@@ -900,7 +1016,10 @@ public class MSX2Memory extends DynamicMemory {
         return sb.toString();
     }
 
-    public void setDebug(boolean d) { debug = d; }
+    public void setDebug(boolean d) {
+        debug = d;
+    }
+
     public void setROM(byte[] data, int off) {
         if (data == null || data.length < 0x4000) return;
         int to = data.length / PAGE_SIZE;

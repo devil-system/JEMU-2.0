@@ -1,49 +1,59 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      GBA Backup storage (SRAM, EEPROM, Flash).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gba;
 
 /**
- * GBA Backup storage (SRAM, EEPROM, Flash).
- * Handles SRAM (32KB), Flash64 (64KB), Flash128 (128KB), EEPROM 4K/64K.
+ * GBA Backup storage (SRAM, EEPROM, Flash). Handles SRAM (32KB), Flash64 (64KB), Flash128 (128KB),
+ * EEPROM 4K/64K.
  */
 public class GBABackup {
 
-    private static final int SRAM_SIZE    = 0x8000;
+    private static final int SRAM_SIZE = 0x8000;
     private static final int FLASH64_SIZE = 0x10000;
-    private static final int FLASH128_SIZE= 0x20000;
-    private static final int EEPROM_4K_SIZE  = 0x0200;
+    private static final int FLASH128_SIZE = 0x20000;
+    private static final int EEPROM_4K_SIZE = 0x0200;
     private static final int EEPROM_64K_SIZE = 0x2000;
 
     // Flash states
-    private static final int FLASH_READY   = 0;
-    private static final int FLASH_CMD1    = 1;
-    private static final int FLASH_CMD2    = 2;
-    private static final int FLASH_ERASE   = 3;
-    private static final int FLASH_WRITE   = 4;
-    private static final int FLASH_BANK    = 5;
+    private static final int FLASH_READY = 0;
+    private static final int FLASH_CMD1 = 1;
+    private static final int FLASH_CMD2 = 2;
+    private static final int FLASH_ERASE = 3;
+    private static final int FLASH_WRITE = 4;
+    private static final int FLASH_BANK = 5;
 
     private db.BackupType type = db.BackupType.BACKUP_NONE;
     private byte[] data = new byte[0];
     private boolean dirty = false;
 
     // Flash state
-    private int  flashState    = FLASH_READY;
+    private int flashState = FLASH_READY;
     private boolean flashIdentity = false;
-    private int  flashBank     = 0;
+    private int flashBank = 0;
 
     // EEPROM state
-    private static final int EEPROM_READY   = 0;
-    private static final int EEPROM_CMD     = 1;
-    private static final int EEPROM_ADDR    = 2;
-    private static final int EEPROM_WRITE   = 3;
-    private static final int EEPROM_READ    = 4;
-    private static final int EEPROM_TRAILING= 5;
-    private static final int EEPROM_END     = 6;
+    private static final int EEPROM_READY = 0;
+    private static final int EEPROM_CMD = 1;
+    private static final int EEPROM_ADDR = 2;
+    private static final int EEPROM_WRITE = 3;
+    private static final int EEPROM_READ = 4;
+    private static final int EEPROM_TRAILING = 5;
+    private static final int EEPROM_END = 6;
 
-    private int  eepromState   = EEPROM_READY;
-    private int  eepromCmd     = 0;
+    private int eepromState = EEPROM_READY;
+    private int eepromCmd = 0;
     private long eepromAddress = 0;
-    private long eepromData    = 0;
-    private int  eepromTransferLen = 0;
-    private int  eepromAddrLen    = 0;
+    private long eepromData = 0;
+    private int eepromTransferLen = 0;
+    private int eepromAddrLen = 0;
 
     public void setType(db.BackupType t) {
         this.type = t;
@@ -69,15 +79,15 @@ public class GBABackup {
                 data = new byte[0];
                 break;
         }
-        for (int i = 0; i < data.length; i++) data[i] = (byte)0xFF;
+        for (int i = 0; i < data.length; i++) data[i] = (byte) 0xFF;
         dirty = false;
     }
 
     public void reset() {
-        flashState    = FLASH_READY;
+        flashState = FLASH_READY;
         flashIdentity = false;
-        flashBank     = 0;
-        eepromState   = EEPROM_READY;
+        flashBank = 0;
+        eepromState = EEPROM_READY;
         eepromTransferLen = 0;
     }
 
@@ -155,11 +165,21 @@ public class GBABackup {
             case FLASH_CMD2:
                 flashState = FLASH_READY;
                 switch (val) {
-                    case 0x90: flashIdentity = true; break;
-                    case 0xF0: flashIdentity = false; break;
-                    case 0x80: flashState = FLASH_ERASE; break;
-                    case 0xA0: flashState = FLASH_WRITE; break;
-                    case 0xB0: if (type == db.BackupType.BACKUP_FLASH128) flashState = FLASH_BANK; break;
+                    case 0x90:
+                        flashIdentity = true;
+                        break;
+                    case 0xF0:
+                        flashIdentity = false;
+                        break;
+                    case 0x80:
+                        flashState = FLASH_ERASE;
+                        break;
+                    case 0xA0:
+                        flashState = FLASH_WRITE;
+                        break;
+                    case 0xB0:
+                        if (type == db.BackupType.BACKUP_FLASH128) flashState = FLASH_BANK;
+                        break;
                 }
                 break;
             case FLASH_ERASE:
@@ -170,15 +190,17 @@ public class GBABackup {
                 } else if ((addr & 0xF000) == addr && val == 0x30) {
                     // Sector erase
                     int off = (addr & 0xF000) + flashBank * FLASH64_SIZE;
-                    for (int i = 0; i < 0x1000 && off+i < data.length; i++) writeDataByte(off+i, 0xFF);
+                    for (int i = 0; i < 0x1000 && off + i < data.length; i++)
+                        writeDataByte(off + i, 0xFF);
                 }
                 break;
-            case FLASH_WRITE: {
-                int off = addr + flashBank * FLASH64_SIZE;
-                if (off < data.length) writeDataByte(off, val);
-                flashState = FLASH_READY;
-                break;
-            }
+            case FLASH_WRITE:
+                {
+                    int off = addr + flashBank * FLASH64_SIZE;
+                    if (off < data.length) writeDataByte(off, val);
+                    flashState = FLASH_READY;
+                    break;
+                }
             case FLASH_BANK:
                 if (addr == 0) flashBank = val & 1;
                 flashState = FLASH_READY;
@@ -233,12 +255,13 @@ public class GBABackup {
                     if (eepromCmd == 3) { // read command: 11 + address + trailing bit
                         eepromData = 0;
                         int base = (int) eepromAddress;
-                        for (int i = 0; i < 8 && base+i < data.length; i++) {
-                            eepromData = (eepromData << 8) | (data[base+i] & 0xFF);
+                        for (int i = 0; i < 8 && base + i < data.length; i++) {
+                            eepromData = (eepromData << 8) | (data[base + i] & 0xFF);
                         }
                         eepromState = EEPROM_TRAILING;
-                    } else if (eepromCmd == 2) { // write command: 10 + address + 64 data bits + trailing bit
-                        eepromData  = 0;
+                    } else if (eepromCmd
+                            == 2) { // write command: 10 + address + 64 data bits + trailing bit
+                        eepromData = 0;
                         eepromState = EEPROM_TRAILING;
                     } else {
                         eepromState = EEPROM_READY;
@@ -254,8 +277,8 @@ public class GBABackup {
                 eepromTransferLen++;
                 if (eepromTransferLen >= 64) {
                     int base = (int) eepromAddress;
-                    for (int i = 0; i < 8 && base+i < data.length; i++) {
-                        writeDataByte(base+i, (int)(eepromData >> (56 - 8*i)));
+                    for (int i = 0; i < 8 && base + i < data.length; i++) {
+                        writeDataByte(base + i, (int) (eepromData >> (56 - 8 * i)));
                     }
                     eepromTransferLen = 0;
                     eepromState = EEPROM_END;
@@ -287,13 +310,27 @@ public class GBABackup {
         // EEPROM is not clocked by 32-bit writes on the cartridge bus.
     }
 
-    public db.BackupType getType() { return type; }
-    public boolean hasStorage() { return data.length > 0; }
-    public boolean isDirty() { return dirty; }
-    public void clearDirty() { dirty = false; }
+    public db.BackupType getType() {
+        return type;
+    }
 
-    public byte[] getData() { return data; }
-    public void   setData(byte[] d) {
+    public boolean hasStorage() {
+        return data.length > 0;
+    }
+
+    public boolean isDirty() {
+        return dirty;
+    }
+
+    public void clearDirty() {
+        dirty = false;
+    }
+
+    public byte[] getData() {
+        return data;
+    }
+
+    public void setData(byte[] d) {
         if (d != null && data.length > 0) {
             System.arraycopy(d, 0, data, 0, Math.min(d.length, data.length));
             dirty = false;

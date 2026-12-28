@@ -1,20 +1,38 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the VDC8563 hardware component for Commodore 128.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c128;
 
 import java.util.Arrays;
 import jemu.core.renderer.Renderer;
 
-public final class VDC8563 extends Renderer implements jemu.core.device.VideoBusActivity.Source, jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity boardVideo = new jemu.core.device.VideoBusActivity();
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity() { return boardVideo; }
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+public final class VDC8563 extends Renderer
+        implements jemu.core.device.VideoBusActivity.Source,
+                jemu.core.device.RegisterBusActivity.Source {
+    private final transient jemu.core.device.VideoBusActivity boardVideo =
+            new jemu.core.device.VideoBusActivity();
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return boardVideo;
+    }
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     private static final boolean TRACE = Boolean.getBoolean("jemu.c128.vdc.trace");
-    private static final boolean TRACE_RFOVDC =
-            Boolean.getBoolean("jemu.c128.vdc.traceRfovdc");
-    private static final boolean DISABLE_RFOVDC_HOLD = 
-            false;//Boolean.getBoolean("jemu.c128.vdc.disableRfovdcHold");
+    private static final boolean TRACE_RFOVDC = Boolean.getBoolean("jemu.c128.vdc.traceRfovdc");
+    private static final boolean DISABLE_RFOVDC_HOLD =
+            false; // Boolean.getBoolean("jemu.c128.vdc.disableRfovdcHold");
     private static final int[] VDC_RGBI = {
         0xff000000, 0xff555555, 0xff0000aa, 0xff5555ff,
         0xff00aa00, 0xff55ff55, 0xff00aaaa, 0xff55ffff,
@@ -39,28 +57,29 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
     };
 
     private static final int[] DISPLAYED_WIDTH = {
-        0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-        1,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
-        1,2,0,3,3,3,3,3,3,3,3,3,3,3,3,3,
-        1,2,3,0,4,4,4,4,4,4,4,4,4,4,4,4,
-        1,2,3,4,0,5,5,5,5,5,5,5,5,5,5,5,
-        1,2,3,4,5,0,6,6,6,6,6,6,6,6,6,6,
-        1,2,3,4,5,6,0,7,7,7,7,7,7,7,7,7,
-        1,2,3,4,5,6,7,0,8,8,8,8,8,8,8,8,
-        2,3,4,5,6,7,8,0,1,8,8,8,8,8,8,8,
-        3,4,5,6,7,8,8,0,1,2,8,8,8,8,8,8,
-        4,5,6,7,8,8,8,0,1,2,3,8,8,8,8,8,
-        5,6,7,8,8,8,8,0,1,2,3,4,8,8,8,8,
-        6,7,8,8,8,8,8,0,1,2,3,4,5,8,8,8,
-        7,8,8,8,8,8,8,0,1,2,3,4,5,6,8,8,
-        8,8,8,8,8,8,8,0,1,2,3,4,5,6,7,8,
-        8,8,8,8,8,8,8,0,1,2,3,4,5,6,7,8
+        0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+        1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+        1, 2, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+        1, 2, 3, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+        1, 2, 3, 4, 0, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+        1, 2, 3, 4, 5, 0, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+        1, 2, 3, 4, 5, 6, 0, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+        1, 2, 3, 4, 5, 6, 7, 0, 8, 8, 8, 8, 8, 8, 8, 8,
+        2, 3, 4, 5, 6, 7, 8, 0, 1, 8, 8, 8, 8, 8, 8, 8,
+        3, 4, 5, 6, 7, 8, 8, 0, 1, 2, 8, 8, 8, 8, 8, 8,
+        4, 5, 6, 7, 8, 8, 8, 0, 1, 2, 3, 8, 8, 8, 8, 8,
+        5, 6, 7, 8, 8, 8, 8, 0, 1, 2, 3, 4, 8, 8, 8, 8,
+        6, 7, 8, 8, 8, 8, 8, 0, 1, 2, 3, 4, 5, 8, 8, 8,
+        7, 8, 8, 8, 8, 8, 8, 0, 1, 2, 3, 4, 5, 6, 8, 8,
+        8, 8, 8, 8, 8, 8, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8,
+        8, 8, 8, 8, 8, 8, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8
     };
 
     // Interlace-Modi (Register 8, Bits 0-1)
-    private static final int INTERLACE_NONE = 0;           // Kein Interlace
-    private static final int INTERLACE_SYNC_ONLY = 1;      // Nur Sync-Interlace (kein visueller Effekt)
-    private static final int INTERLACE_SYNC_AND_VIDEO = 3; // Sync + Video Interlace (echtes Interlace)
+    private static final int INTERLACE_NONE = 0; // Kein Interlace
+    private static final int INTERLACE_SYNC_ONLY = 1; // Nur Sync-Interlace (kein visueller Effekt)
+    private static final int INTERLACE_SYNC_AND_VIDEO =
+            3; // Sync + Video Interlace (echtes Interlace)
 
     private static final int MAX_RASTER_SNAPSHOTS = 1024;
 
@@ -102,9 +121,7 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
     private long lastRfovdcCandidateHash;
     private int rfovdcCandidateUniqueFrames;
 
-    /**
-     * Create a VDC with the default 64 KiB of video RAM.
-     */
+    /** Create a VDC with the default 64 KiB of video RAM. */
     public VDC8563() {
         this(0x10000);
     }
@@ -313,7 +330,8 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         }
         if (TRACE && reg == 31) {
             if (traceWrites++ > 400) {
-                System.out.printf("[VDC] R%02d <- $%02X addr=$%04X%n", reg, value, updateAddress & 0xffff);
+                System.out.printf(
+                        "[VDC] R%02d <- $%02X addr=$%04X%n", reg, value, updateAddress & 0xffff);
                 traceWrites = 0;
             }
         }
@@ -324,8 +342,7 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
                 setBusyForCurrentArea();
                 break;
             case 9:
-                if ((oldValue & 0x1f) == 0
-                        && currentRowCounter == ((regs[6] & 0xff) - 1)) {
+                if ((oldValue & 0x1f) == 0 && currentRowCounter == ((regs[6] & 0xff) - 1)) {
                     attributeOffset = 3;
                 }
                 break;
@@ -552,8 +569,8 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
                 + (((r25 & 0x10) != 0) ? 2 : 0);
     }
 
-    private int attributeOffsetForFrame(boolean bitmapMode, boolean useAttributes,
-            int activeCharHeightReg, int rows) {
+    private int attributeOffsetForFrame(
+            boolean bitmapMode, boolean useAttributes, int activeCharHeightReg, int rows) {
         if (!bitmapMode || !useAttributes || activeCharHeightReg != 1 || rows < 32) {
             return 0;
         }
@@ -572,8 +589,8 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         return 0;
     }
 
-    private boolean isRfovdcPictureMode(int[] sourceRegs, boolean bitmapMode,
-            boolean useAttributes, int rows, int columns) {
+    private boolean isRfovdcPictureMode(
+            int[] sourceRegs, boolean bitmapMode, boolean useAttributes, int rows, int columns) {
         if (!bitmapMode || !useAttributes || rows < 96 || columns > 64) {
             return false;
         }
@@ -582,8 +599,14 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         return charHeight <= 2 && r23 <= 1 && (sourceRegs[27] & 0xff) <= 8;
     }
 
-    private void finishRfovdcFrame(int[] frameStartRegs, boolean bitmapMode,
-            boolean useAttributes, int rows, int columns, int width, int height) {
+    private void finishRfovdcFrame(
+            int[] frameStartRegs,
+            boolean bitmapMode,
+            boolean useAttributes,
+            int rows,
+            int columns,
+            int width,
+            int height) {
         if (DISABLE_RFOVDC_HOLD) {
             lastRfovdcFrameValid = false;
             brokenCount = 0;
@@ -605,9 +628,14 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         int background = VDC_RGBI[frameStartRegs[26] & 0x0f];
         boolean broken = rfovdcFrameLooksBroken(frameStartRegs, background, width, height);
         if (TRACE_RFOVDC) {
-            System.out.printf("[VDC/RFOVDC] broken=%s valid=%s r09=%02X r23=%02X rows=%d cols=%d%n",
-                    broken, lastRfovdcFrameValid, frameStartRegs[9], frameStartRegs[23],
-                    rows, columns);
+            System.out.printf(
+                    "[VDC/RFOVDC] broken=%s valid=%s r09=%02X r23=%02X rows=%d cols=%d%n",
+                    broken,
+                    lastRfovdcFrameValid,
+                    frameStartRegs[9],
+                    frameStartRegs[23],
+                    rows,
+                    columns);
         }
         if (broken) {
             if (lastRfovdcFrameValid) {
@@ -642,8 +670,9 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
     }
 
     int brokenCount = 0;
-    private boolean rfovdcFrameLooksBroken(int[] frameStartRegs, int background,
-            int width, int height) {
+
+    private boolean rfovdcFrameLooksBroken(
+            int[] frameStartRegs, int background, int width, int height) {
         int activeThreshold = Math.max(24, width / 24);
         int firstActive = -1;
         int lastActive = -1;
@@ -683,30 +712,32 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
 
         if (firstActive < 0 || lastActive <= firstActive) {
             if (TRACE_RFOVDC) {
-                System.out.printf("[VDC/RFOVDC] empty first=%d last=%d activeRows=%d maxGap=%d%n",
+                System.out.printf(
+                        "[VDC/RFOVDC] empty first=%d last=%d activeRows=%d maxGap=%d%n",
                         firstActive, lastActive, activeRows, maxGap);
             }
             return true;
         }
         int span = lastActive - firstActive + 1;
-        int whiteLowerLeft = countWhiteLowerLeft(width, height, minX, maxX,
-                firstActive, lastActive);
+        int whiteLowerLeft =
+                countWhiteLowerLeft(width, height, minX, maxX, firstActive, lastActive);
         if (TRACE_RFOVDC) {
-            System.out.printf("[VDC/RFOVDC] first=%d last=%d span=%d activeRows=%d maxGap=%d whiteLL=%d%n",
+            System.out.printf(
+                    "[VDC/RFOVDC] first=%d last=%d span=%d activeRows=%d maxGap=%d whiteLL=%d%n",
                     firstActive, lastActive, span, activeRows, maxGap, whiteLowerLeft);
         }
         int columns = frameStartRegs[1] & 0xff;
         int rows = frameStartRegs[6] & 0xff;
         boolean isBroken = columns == 60 && rows == 124 && (brokenCount < 16 || brokenCount > 20);
         brokenCount++;
-        if ((span > 120 && maxGap > 8)){
+        if ((span > 120 && maxGap > 8)) {
             return false;
         }
         return isBroken;
     }
 
-    private int countWhiteLowerLeft(int width, int height, int minX, int maxX,
-            int firstActive, int lastActive) {
+    private int countWhiteLowerLeft(
+            int width, int height, int minX, int maxX, int firstActive, int lastActive) {
         if (maxX < minX || lastActive < firstActive) {
             return 0;
         }
@@ -732,7 +763,8 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
 
     private int dominantVisibleCharHeight(int fallback, int rows) {
         int[] counts = new int[33];
-        int visibleLines = Math.min(MAX_RASTER_SNAPSHOTS, Math.max(1, rows * fallback + fallback + 4));
+        int visibleLines =
+                Math.min(MAX_RASTER_SNAPSHOTS, Math.max(1, rows * fallback + fallback + 4));
         for (int line = 0; line < visibleLines; line++) {
             int[] lineRegs = regsForRasterLine(line);
             int height = (lineRegs[9] & 0x1f) + 1;
@@ -787,23 +819,20 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
     /**
      * Ermittelt den aktiven Interlace-Modus aus Register 8 (Bits 0-1).
      *
-     * Modus 0: Kein Interlace â€“ normales nicht-verschachteltes Bild.
-     * Modus 1: Nur Sync-Interlace â€“ der Sync wird verschachtelt,
-     *          aber das Videosignal nicht. Visuell identisch mit Modus 0.
-     * Modus 2: (ungÃ¼ltig, wird wie Modus 0 behandelt)
-     * Modus 3: Sync + Video Interlace â€“ echtes Interlace.
-     *          Die ZeichenhÃ¶he wird effektiv verdoppelt, da jedes
-     *          Zeichen Ã¼ber zwei Halbbilder (Fields) dargestellt wird.
-     *          Gerade Scanlines kommen aus dem ersten Halbbild,
-     *          ungerade aus dem zweiten.
+     * <p>Modus 0: Kein Interlace â€“ normales nicht-verschachteltes Bild. Modus 1: Nur
+     * Sync-Interlace â€“ der Sync wird verschachtelt, aber das Videosignal nicht. Visuell identisch
+     * mit Modus 0. Modus 2: (ungÃ¼ltig, wird wie Modus 0 behandelt) Modus 3: Sync + Video Interlace
+     * â€“ echtes Interlace. Die ZeichenhÃ¶he wird effektiv verdoppelt, da jedes Zeichen Ã¼ber zwei
+     * Halbbilder (Fields) dargestellt wird. Gerade Scanlines kommen aus dem ersten Halbbild,
+     * ungerade aus dem zweiten.
      */
     private int getInterlaceMode() {
         return regs[8] & 0x03;
     }
 
     /**
-     * PrÃ¼ft ob echtes Video-Interlace aktiv ist (Modus 3).
-     * In diesem Modus wird die vertikale AuflÃ¶sung effektiv verdoppelt.
+     * PrÃ¼ft ob echtes Video-Interlace aktiv ist (Modus 3). In diesem Modus wird die vertikale
+     * AuflÃ¶sung effektiv verdoppelt.
      */
     private boolean isVideoInterlace() {
         return getInterlaceMode() == INTERLACE_SYNC_AND_VIDEO;
@@ -840,9 +869,10 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         frameCounter++;
 
         // --- tatsÃ¤chliche Pixelpuffer-Geometrie --------------------------
-        int displayHeight = pixels.length > 0
-                ? pixels.length / Math.max(1, C128D.DISPLAY_WIDTH_LARGE)
-                : C128D.DISPLAY_HEIGHT;
+        int displayHeight =
+                pixels.length > 0
+                        ? pixels.length / Math.max(1, C128D.DISPLAY_WIDTH_LARGE)
+                        : C128D.DISPLAY_HEIGHT;
 
         int displayWidth = C128D.DISPLAY_WIDTH_LARGE;
         int width = pixels.length / Math.max(1, displayHeight);
@@ -858,8 +888,8 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         fillBackgroundFromRaster(width, displayHeight);
 
         // --- VDC Modus-Flags --------------------------------------------
-        boolean bitmapMode    = (frameStartRegs[25] & 0x80) != 0;
-        boolean doublePixel   = (frameStartRegs[25] & 0x10) != 0;
+        boolean bitmapMode = (frameStartRegs[25] & 0x80) != 0;
+        boolean doublePixel = (frameStartRegs[25] & 0x10) != 0;
         boolean useAttributes = (frameStartRegs[25] & 0x40) != 0;
         boolean reverseScreen = (frameStartRegs[24] & 0x40) != 0;
         boolean videoInterlace = isVideoInterlace(frameStartRegs);
@@ -882,8 +912,8 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         // sichtbarer Scanlines pro Zeichenzeile. Jedes Zeichen hat
         // charHeightReg Scanlines pro Halbbild, also 2Ã—charHeightReg
         // Scanlines insgesamt (verschachtelt).
-        int activeCharHeightReg = videoInterlace
-                ? charHeightReg : dominantVisibleCharHeight(charHeightReg, rows);
+        int activeCharHeightReg =
+                videoInterlace ? charHeightReg : dominantVisibleCharHeight(charHeightReg, rows);
         int scanLinesPerChar = videoInterlace ? charHeightReg * 2 : activeCharHeightReg;
 
         int bytesPerChar = getBytesPerChar(frameStartRegs);
@@ -897,19 +927,23 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         }
 
         // --- Speicherzeiger ---------------------------------------------
-        int frameScreenBase = completedDisplayAddressValid
-                ? completedScreenBase
-                : (((frameStartRegs[12] & 0xff) << 8) | (frameStartRegs[13] & 0xff));
-        int frameAttrBase = (completedDisplayAddressValid
-                ? completedAttributeBase
-                : (((frameStartRegs[20] & 0xff) << 8) | (frameStartRegs[21] & 0xff)))
-                + attributeOffsetForFrame(bitmapMode, useAttributes, activeCharHeightReg, rows);
+        int frameScreenBase =
+                completedDisplayAddressValid
+                        ? completedScreenBase
+                        : (((frameStartRegs[12] & 0xff) << 8) | (frameStartRegs[13] & 0xff));
+        int frameAttrBase =
+                (completedDisplayAddressValid
+                                ? completedAttributeBase
+                                : (((frameStartRegs[20] & 0xff) << 8)
+                                        | (frameStartRegs[21] & 0xff)))
+                        + attributeOffsetForFrame(
+                                bitmapMode, useAttributes, activeCharHeightReg, rows);
         int skipAfterLine = frameStartRegs[27] & 0xff;
 
         // --- Cursor -----------------------------------------------------
         int cursorAddress = ((frameStartRegs[14] & 0xff) << 8) | (frameStartRegs[15] & 0xff);
-        int cursorStart   = frameStartRegs[10] & 0x1f;
-        int cursorEnd     = frameStartRegs[11] & 0x1f;
+        int cursorStart = frameStartRegs[10] & 0x1f;
+        int cursorEnd = frameStartRegs[11] & 0x1f;
         boolean cursorVisible = isCursorVisibleThisFrame();
 
         // --- Pixelmaske -------------------------------------------------
@@ -920,7 +954,7 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         int charAdvance = charAdvance(frameStartRegs[22], doublePixel);
 
         // --- Gesamte Quell-PixelmaÃŸe ------------------------------------
-        int totalPixelWidth  = columns * charAdvance;
+        int totalPixelWidth = columns * charAdvance;
         int totalPixelHeight = rows * scanLinesPerChar;
         if (totalPixelHeight <= 0) {
             return;
@@ -929,16 +963,18 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
         int underlineScanline = frameStartRegs[29] & 0x1f;
 
         boolean lineDoubleEffect = !videoInterlace && totalPixelHeight <= C128D.DISPLAY_HEIGHT;
-        boolean scaleToDisplayHeight = !videoInterlace && !lineDoubleEffect
-                && totalPixelHeight > 200 && charHeightReg > 2;
-        int effectiveHeight = lineDoubleEffect ? totalPixelHeight * 2
-                : (scaleToDisplayHeight ? displayHeight : totalPixelHeight);
-        int destTop = scaleToDisplayHeight ? 0
-                : Math.max(0, (displayHeight - effectiveHeight) / 2);
+        boolean scaleToDisplayHeight =
+                !videoInterlace && !lineDoubleEffect && totalPixelHeight > 200 && charHeightReg > 2;
+        int effectiveHeight =
+                lineDoubleEffect
+                        ? totalPixelHeight * 2
+                        : (scaleToDisplayHeight ? displayHeight : totalPixelHeight);
+        int destTop = scaleToDisplayHeight ? 0 : Math.max(0, (displayHeight - effectiveHeight) / 2);
 
         // Horizontaler Zentrierungs-Offset
-        int sourceLeft = Math.max(0, (displayWidth - totalPixelWidth) / 2)
-                + horizontalSmoothOffset(frameStartRegs[22], frameStartRegs[25]);
+        int sourceLeft =
+                Math.max(0, (displayWidth - totalPixelWidth) / 2)
+                        + horizontalSmoothOffset(frameStartRegs[22], frameStartRegs[25]);
 
         // --- Zeilen-/Bitmap-ZÃ¤hler --------------------------------------
         int[] memCounterForLine = new int[totalPixelHeight];
@@ -952,8 +988,7 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
                 int pitch = columns + (counterRegs[27] & 0xff);
                 int charRow = scan >>> 1;
                 memCounterForLine[y] = (row * pitch) & 0xffff;
-                bitmapCounterForLine[y] = (row * charHeightReg * pitch
-                        + charRow * pitch) & 0xffff;
+                bitmapCounterForLine[y] = (row * charHeightReg * pitch + charRow * pitch) & 0xffff;
                 charRowForLine[y] = Math.min(charRow, Math.max(0, charHeightReg - 1));
             }
         } else {
@@ -1030,18 +1065,21 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
                     lineCharHeightReg = activeCharHeightReg;
                 }
                 int lineR23 = lineRegs[23] & 0x1f;
-                int lineCharVisibleRows = lineBitmapMode
-                        ? lineCharHeightReg
-                        : ((lineR23 == 0) ? lineCharHeightReg
-                                : Math.min(lineR23 + 1, lineCharHeightReg));
+                int lineCharVisibleRows =
+                        lineBitmapMode
+                                ? lineCharHeightReg
+                                : ((lineR23 == 0)
+                                        ? lineCharHeightReg
+                                        : Math.min(lineR23 + 1, lineCharHeightReg));
                 int lineCharBase = getCharBaseAddress(lineRegs);
                 int lineBytesPerChar = getBytesPerChar(lineRegs);
                 int lineDmask = displayedPixelMask(lineRegs[22], lineRegs[25]);
                 int lineHScale = lineDoublePixel ? 2 : 1;
                 int lineCharAdvance = charAdvance(lineRegs[22], lineDoublePixel);
                 int lineTotalPixelWidth = columns * lineCharAdvance;
-                int lineSourceLeft = Math.max(0, (displayWidth - lineTotalPixelWidth) / 2)
-                        + horizontalSmoothOffset(lineRegs[22], lineRegs[25]);
+                int lineSourceLeft =
+                        Math.max(0, (displayWidth - lineTotalPixelWidth) / 2)
+                                + horizontalSmoothOffset(lineRegs[22], lineRegs[25]);
                 for (int col = 0; col < columns; col++) {
                     int glyph;
                     int fg;
@@ -1089,14 +1127,18 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
                         boolean alternate = lineUseAttributes && (attr & 0x80) != 0;
 
                         if (charRow < lineCharVisibleRows) {
-                            glyph = readGlyph(lineCharBase, lineBytesPerChar, ch, charRow, alternate);
+                            glyph =
+                                    readGlyph(
+                                            lineCharBase, lineBytesPerChar, ch, charRow, alternate);
                             glyph &= lineDmask;
                         } else {
                             glyph = 0;
                         }
 
                         // Unterstreichen: wird auf die Zeichensatz-Zeile geprÃ¼ft
-                        if (lineUseAttributes && (attr & 0x20) != 0 && charRow == underlineScanline) {
+                        if (lineUseAttributes
+                                && (attr & 0x20) != 0
+                                && charRow == underlineScanline) {
                             glyph = 0xff;
                         }
 
@@ -1122,13 +1164,13 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
 
                         // Cursor: wird auf Zeichensatz-Zeile geprÃ¼ft
                         boolean isCursorCell =
-                                cursorVisible &&
-                                ((cellAddr & 0xffff) == (cursorAddress & 0xffff));
+                                cursorVisible && ((cellAddr & 0xffff) == (cursorAddress & 0xffff));
                         if (isCursorCell) {
                             boolean inCursorRange;
                             if (cursorStart <= cursorEnd) {
-                                inCursorRange = (charRow >= cursorStart && charRow < cursorEnd)
-                                        || (charRow == cursorStart && charRow == cursorEnd);
+                                inCursorRange =
+                                        (charRow >= cursorStart && charRow < cursorEnd)
+                                                || (charRow == cursorStart && charRow == cursorEnd);
                             } else {
                                 inCursorRange = charRow >= cursorStart || charRow < cursorEnd;
                             }
@@ -1163,7 +1205,7 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
                             if (lineHScale == 1) {
                                 putPixel(baseX + x, dy, color, width);
                             } else {
-                                putPixel(baseX + x * 2,     dy, color, width);
+                                putPixel(baseX + x * 2, dy, color, width);
                                 putPixel(baseX + x * 2 + 1, dy, color, width);
                             }
                         }
@@ -1172,10 +1214,9 @@ public final class VDC8563 extends Renderer implements jemu.core.device.VideoBus
             }
         }
 
-        finishRfovdcFrame(frameStartRegs, bitmapMode, useAttributes, rows, columns,
-                width, displayHeight);
+        finishRfovdcFrame(
+                frameStartRegs, bitmapMode, useAttributes, rows, columns, width, displayHeight);
     }
-
 
     // ================================================================
     // Glyph reader (character ROM + uploaded charset)

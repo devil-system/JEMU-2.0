@@ -1,11 +1,19 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates ZX80/ZX81 video output and monitor synchronization.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.zx;
 
 import jemu.core.device.memory.*;
 import jemu.core.renderer.*;
 
-/**
- * ZX80/ZX81 Video Renderer - Stabiles HSync
- */
+/** ZX80/ZX81 Video Renderer - Stabiles HSync */
 public class Renderer extends MonitorRenderer {
 
     public static final int WHITE = 0xFFFFFF;
@@ -13,7 +21,7 @@ public class Renderer extends MonitorRenderer {
 
     public static final int SCR_ROWS = 216;
     public static final int SCR_START = 20;
-    public static final int SCR_WIDTH = 320;  // Pixel pro Zeile
+    public static final int SCR_WIDTH = 320; // Pixel pro Zeile
 
     protected Memory memory;
     protected int col = 0;
@@ -31,28 +39,28 @@ public class Renderer extends MonitorRenderer {
     protected Z80 z80;
 
     // Zeilenbasierte Pixel-Verwaltung
-    protected int currentLine = 0;      // Aktuelle Bildschirmzeile (0-215)
-    protected int linePixel = 0;        // Aktuelles Pixel in der Zeile (0-319)
+    protected int currentLine = 0; // Aktuelle Bildschirmzeile (0-215)
+    protected int linePixel = 0; // Aktuelles Pixel in der Zeile (0-319)
 
     protected static int[] pixdata = new int[0x800];
-    
+
     static {
         for (int i = 0; i < 0x100; i++) {
             // pairs nach Dekrement: 0x300, 0x200, 0x100, 0x000
             // +0x000 = linkes Pixel, +0x400 = rechtes Pixel
-            
+
             // Erstes Paar (pairs=0x300): Bits 7, 6
             pixdata[0x300 + i] = (i & 0x80) == 0 ? WHITE : BLACK;
             pixdata[0x700 + i] = (i & 0x40) == 0 ? WHITE : BLACK;
-            
+
             // Zweites Paar (pairs=0x200): Bits 5, 4
             pixdata[0x200 + i] = (i & 0x20) == 0 ? WHITE : BLACK;
             pixdata[0x600 + i] = (i & 0x10) == 0 ? WHITE : BLACK;
-            
+
             // Drittes Paar (pairs=0x100): Bits 3, 2
             pixdata[0x100 + i] = (i & 0x08) == 0 ? WHITE : BLACK;
             pixdata[0x500 + i] = (i & 0x04) == 0 ? WHITE : BLACK;
-            
+
             // Viertes Paar (pairs=0x000): Bits 1, 0
             pixdata[0x000 + i] = (i & 0x02) == 0 ? WHITE : BLACK;
             pixdata[0x400 + i] = (i & 0x01) == 0 ? WHITE : BLACK;
@@ -80,12 +88,9 @@ public class Renderer extends MonitorRenderer {
         pairs = 0x400;
     }
 
-    /**
-     * Schreibe ein Pixel an die korrekte Position im Framebuffer.
-     */
+    /** Schreibe ein Pixel an die korrekte Position im Framebuffer. */
     protected void writePixel(int color) {
-        if (currentLine >= 0 && currentLine < SCR_ROWS && 
-            linePixel >= 0 && linePixel < SCR_WIDTH) {
+        if (currentLine >= 0 && currentLine < SCR_ROWS && linePixel >= 0 && linePixel < SCR_WIDTH) {
             int offs = currentLine * SCR_WIDTH + linePixel;
             if (offs >= 0 && offs < pixels.length) {
                 pixels[offs] = color;
@@ -97,13 +102,13 @@ public class Renderer extends MonitorRenderer {
     @Override
     public void cycle() {
         debug = zx.getMode() != ZX.RUN;
-        
+
         // Berechne aktuelle Bildschirmzeile aus monitorLine
         currentLine = monitorLine - SCR_START;
-        
+
         boolean inVisibleLine = currentLine >= 0 && currentLine < SCR_ROWS && !frameSkip;
         boolean inVisibleCol = col >= 0 && col < 160;
-        
+
         if (inVisibleLine && inVisibleCol) {
             if (pairs == 0) {
                 writePixel(WHITE);
@@ -116,10 +121,10 @@ public class Renderer extends MonitorRenderer {
         } else if (pairs != 0) {
             pairs -= 0x100;
         }
-        
+
         col++;
         clock();
-        
+
         if (hsync > 0) {
             hsync--;
             if (hsync == 15 && !inVSync) {
@@ -143,7 +148,7 @@ public class Renderer extends MonitorRenderer {
             nmiCount = 0;
             nmiRequired = false;
         }
-        
+
         if (nmiRequired) {
             z80.setNMIPending(true);
         }
@@ -152,17 +157,24 @@ public class Renderer extends MonitorRenderer {
     @Override
     public void hSync() {
         if (zx.getMode() != ZX.RUN) {
-            System.out.println("hSync(): col=" + col + ", row=" + monitorLine + 
-                               ", currentLine=" + currentLine + ", linePixel=" + linePixel);
+            System.out.println(
+                    "hSync(): col="
+                            + col
+                            + ", row="
+                            + monitorLine
+                            + ", currentLine="
+                            + currentLine
+                            + ", linePixel="
+                            + linePixel);
         }
-        
+
         // Fülle Rest der Zeile mit Weiß (falls nötig)
         if (currentLine >= 0 && currentLine < SCR_ROWS && !frameSkip) {
             while (linePixel < SCR_WIDTH) {
                 writePixel(WHITE);
             }
         }
-        
+
         // Reset für nächste Zeile
         linePixel = 0;
         col = -40 + (hPos * 3) / (adder * 2);
@@ -186,7 +198,7 @@ public class Renderer extends MonitorRenderer {
                 currentLine++;
             }
         }
-        
+
         currentLine = 0;
         linePixel = 0;
         zx.vsync();
@@ -204,7 +216,7 @@ public class Renderer extends MonitorRenderer {
     public void writePort(int port, int value) {
         scanReset = false;
         vSyncEnd();
-        
+
         if (zx81) {
             if ((port & 0x01) == 0) {
                 nmiEnabled = true;

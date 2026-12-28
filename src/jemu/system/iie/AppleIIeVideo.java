@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Renders Apple IIe text and graphics display modes.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iie;
 
 import java.awt.*;
@@ -5,9 +15,7 @@ import jemu.core.device.*;
 import jemu.core.renderer.*;
 import jemu.ui.*;
 
-/**
- * Apple IIe Video - with proper character rendering and color HiRes.
- */
+/** Apple IIe Video - with proper character rendering and color HiRes. */
 public class AppleIIeVideo extends Renderer {
 
     public static final boolean ORIGINAL_RESOLUTION = true;
@@ -36,16 +44,16 @@ public class AppleIIeVideo extends Renderer {
         0x050, 0x0D0, 0x150, 0x1D0, 0x250, 0x2D0, 0x350, 0x3D0
     };
 
-    public static final int COLOR_BLACK = 0xFF000000;        // Black (1/2)
-    public static final int COLOR_WHITE = 0xFFFFFFFF;        // White (1/2)
+    public static final int COLOR_BLACK = 0xFF000000; // Black (1/2)
+    public static final int COLOR_WHITE = 0xFFFFFFFF; // White (1/2)
 
-    public static final int COLOR_GREEN = 0xFF68E043;        // Green
-    public static final int COLOR_AMBER = 0xFFE6792E;        // Orange (Amber-Monitor Ersatz)
+    public static final int COLOR_GREEN = 0xFF68E043; // Green
+    public static final int COLOR_AMBER = 0xFFE6792E; // Orange (Amber-Monitor Ersatz)
 
-    public static final int COLOR_PURPLE = 0xFFD660EF;       // Purple
-    public static final int COLOR_HIRES_GREEN = 0xFF68E043;  // HiRes Green (gleich wie Green)
-    public static final int COLOR_BLUE = 0xFF4BB8F1;         // Blue
-    public static final int COLOR_ORANGE = 0xFFE6792E;       // Orange
+    public static final int COLOR_PURPLE = 0xFFD660EF; // Purple
+    public static final int COLOR_HIRES_GREEN = 0xFF68E043; // HiRes Green (gleich wie Green)
+    public static final int COLOR_BLUE = 0xFF4BB8F1; // Blue
+    public static final int COLOR_ORANGE = 0xFFE6792E; // Orange
 
     public static final int[] LORES_PALETTE = {
         0xFF000000, // 0  Black
@@ -272,14 +280,18 @@ public class AppleIIeVideo extends Renderer {
 
                 for (int y = 0; y < 4; y++) {
                     for (int x = 0; x < CHAR_WIDTH; x++) {
-                        setPixel2x(col * CHAR_WIDTH + x, row * CHAR_HEIGHT + y,
+                        setPixel2x(
+                                col * CHAR_WIDTH + x,
+                                row * CHAR_HEIGHT + y,
                                 LORES_PALETTE[colorTop]);
                     }
                 }
 
                 for (int y = 4; y < 8; y++) {
                     for (int x = 0; x < CHAR_WIDTH; x++) {
-                        setPixel2x(col * CHAR_WIDTH + x, row * CHAR_HEIGHT + y,
+                        setPixel2x(
+                                col * CHAR_WIDTH + x,
+                                row * CHAR_HEIGHT + y,
                                 LORES_PALETTE[colorBottom]);
                     }
                 }
@@ -314,130 +326,139 @@ public class AppleIIeVideo extends Renderer {
         }
     }
 
-// Statische LUT einmalig berechnen
-protected static int[] HIRES_COLOR_LUT;
+    // Statische LUT einmalig berechnen
+    protected static int[] HIRES_COLOR_LUT;
 
-static {
-    makeHiResColorLUT();
-}
+    static {
+        makeHiResColorLUT();
+    }
 
-protected static void makeHiResColorLUT() {
-    HIRES_COLOR_LUT = new int[1024 * 2 * 7];
-    int base = 0;
+    protected static void makeHiResColorLUT() {
+        HIRES_COLOR_LUT = new int[1024 * 2 * 7];
+        int base = 0;
 
-    // j=0: even bytes, j=1: odd bytes
-    for (int j = 0; j < 2; j++) {
-        for (int b1 = 0; b1 < 1024; b1++) {
-            int c1, c2;
-            // High-Bit (Bit 7 im Original-Byte) bestimmt Farbgruppe
-            if ((b1 & 0x80) == 0) {
-                c1 = 1;   // Purple
-                c2 = 12;  // Green
-            } else {
-                c1 = 7;   // Blue
-                c2 = 9;   // Orange
-            }
-
-            // 10-Bit-Fenster umordnen:
-            // Bit 8 von b1 -> Position 0 (prev byte's bit 6)
-            // Bits 0-6 von b1 -> Position 1-7 (pixel data)
-            // Bit 9 von b1 -> Position 8 (next byte's bit 0)
-            int b = ((b1 & 0x100) >> 8)
-                  | ((b1 & 0x7F) << 1)
-                  | ((b1 & 0x200) >> 1);
-
-            for (int i = 0; i < 7; i++) {
-                int pixelBit = 2 << i;
-                if ((b & pixelBit) != 0) {
-                    // Pixel ist an
-                    int threeBits = 7 << i;
-                    if ((b & threeBits) == threeBits) {
-                        HIRES_COLOR_LUT[base] = 15; // White
-                    } else {
-                        HIRES_COLOR_LUT[base] =
-                            (((j ^ i) & 1) == 0) ? c1 : c2;
-                    }
+        // j=0: even bytes, j=1: odd bytes
+        for (int j = 0; j < 2; j++) {
+            for (int b1 = 0; b1 < 1024; b1++) {
+                int c1, c2;
+                // High-Bit (Bit 7 im Original-Byte) bestimmt Farbgruppe
+                if ((b1 & 0x80) == 0) {
+                    c1 = 1; // Purple
+                    c2 = 12; // Green
                 } else {
-                    // Pixel ist aus - prÃ¼fe Fringing
-                    int fringeBits = 5 << i;
-                    if ((b & fringeBits) == fringeBits) {
-                        HIRES_COLOR_LUT[base] =
-                            (((j ^ i) & 1) != 0) ? c1 : c2;
-                    } else {
-                        HIRES_COLOR_LUT[base] = 0; // Black
-                    }
+                    c1 = 7; // Blue
+                    c2 = 9; // Orange
                 }
-                base++;
+
+                // 10-Bit-Fenster umordnen:
+                // Bit 8 von b1 -> Position 0 (prev byte's bit 6)
+                // Bits 0-6 von b1 -> Position 1-7 (pixel data)
+                // Bit 9 von b1 -> Position 8 (next byte's bit 0)
+                int b = ((b1 & 0x100) >> 8) | ((b1 & 0x7F) << 1) | ((b1 & 0x200) >> 1);
+
+                for (int i = 0; i < 7; i++) {
+                    int pixelBit = 2 << i;
+                    if ((b & pixelBit) != 0) {
+                        // Pixel ist an
+                        int threeBits = 7 << i;
+                        if ((b & threeBits) == threeBits) {
+                            HIRES_COLOR_LUT[base] = 15; // White
+                        } else {
+                            HIRES_COLOR_LUT[base] = (((j ^ i) & 1) == 0) ? c1 : c2;
+                        }
+                    } else {
+                        // Pixel ist aus - prÃ¼fe Fringing
+                        int fringeBits = 5 << i;
+                        if ((b & fringeBits) == fringeBits) {
+                            HIRES_COLOR_LUT[base] = (((j ^ i) & 1) != 0) ? c1 : c2;
+                        } else {
+                            HIRES_COLOR_LUT[base] = 0; // Black
+                        }
+                    }
+                    base++;
+                }
             }
         }
     }
-}
 
-protected void renderHiResLineColor(int lineAddr, int y) {
-    int prevByte = 0;
-    int yOffset = y * (ORIGINAL_RESOLUTION ? DISPLAY_WIDTH : DISPLAY_WIDTH);
+    protected void renderHiResLineColor(int lineAddr, int y) {
+        int prevByte = 0;
+        int yOffset = y * (ORIGINAL_RESOLUTION ? DISPLAY_WIDTH : DISPLAY_WIDTH);
 
-    for (int byteX = 0; byteX < 40; byteX += 2) {
-        int b1 = memory.readRAM(lineAddr + byteX) & 0xFF;
-        int b2 = (byteX + 1 < 40) ? memory.readRAM(lineAddr + byteX + 1) & 0xFF : 0;
-        int nextByte = (byteX + 2 < 40) ? memory.readRAM(lineAddr + byteX + 2) & 0xFF : 0;
+        for (int byteX = 0; byteX < 40; byteX += 2) {
+            int b1 = memory.readRAM(lineAddr + byteX) & 0xFF;
+            int b2 = (byteX + 1 < 40) ? memory.readRAM(lineAddr + byteX + 1) & 0xFF : 0;
+            int nextByte = (byteX + 2 < 40) ? memory.readRAM(lineAddr + byteX + 2) & 0xFF : 0;
 
-        // 10-Bit-Fenster fÃ¼r even byte
-        int d1 = ((prevByte & 0x40) << 2) | (b1 & 0xFF) | ((b2 & 0x01) << 9);
-        d1 &= 0x3FF;
+            // 10-Bit-Fenster fÃ¼r even byte
+            int d1 = ((prevByte & 0x40) << 2) | (b1 & 0xFF) | ((b2 & 0x01) << 9);
+            d1 &= 0x3FF;
 
-        // 10-Bit-Fenster fÃ¼r odd byte  
-        int d2 = ((b1 & 0x40) << 2) | (b2 & 0xFF) | ((nextByte & 0x01) << 9);
-        d2 &= 0x3FF;
+            // 10-Bit-Fenster fÃ¼r odd byte
+            int d2 = ((b1 & 0x40) << 2) | (b2 & 0xFF) | ((nextByte & 0x01) << 9);
+            d2 &= 0x3FF;
 
-        // Even byte: LUT offset = d1 * 7 (erste HÃ¤lfte der LUT)
-        int lutOfs1 = d1 * 7;
-        int screenX = byteX * 7;
-        for (int bit = 0; bit < 7; bit++) {
-            setPixel2x(screenX + bit, y,
-                hiresIndexToColor(HIRES_COLOR_LUT[lutOfs1 + bit]));
+            // Even byte: LUT offset = d1 * 7 (erste HÃ¤lfte der LUT)
+            int lutOfs1 = d1 * 7;
+            int screenX = byteX * 7;
+            for (int bit = 0; bit < 7; bit++) {
+                setPixel2x(screenX + bit, y, hiresIndexToColor(HIRES_COLOR_LUT[lutOfs1 + bit]));
+            }
+
+            // Odd byte: LUT offset = d2 * 7 + 7168 (zweite HÃ¤lfte)
+            int lutOfs2 = d2 * 7 + 7168; // 7168 = 1024 * 7
+            screenX = (byteX + 1) * 7;
+            for (int bit = 0; bit < 7; bit++) {
+                setPixel2x(screenX + bit, y, hiresIndexToColor(HIRES_COLOR_LUT[lutOfs2 + bit]));
+            }
+
+            prevByte = b2;
         }
+    }
 
-        // Odd byte: LUT offset = d2 * 7 + 7168 (zweite HÃ¤lfte)
-        int lutOfs2 = d2 * 7 + 7168;  // 7168 = 1024 * 7
-        screenX = (byteX + 1) * 7;
-        for (int bit = 0; bit < 7; bit++) {
-            setPixel2x(screenX + bit, y,
-                hiresIndexToColor(HIRES_COLOR_LUT[lutOfs2 + bit]));
+    /**
+     * Konvertiert einen 4-Bit Farbindex in einen ARGB-Wert. Palette entspricht dem Apple II
+     * Standard.
+     */
+    protected int hiresIndexToColor(int index) {
+        // Gleiche Palette wie im Referenz-Emulator (colormap[])
+        switch (index) {
+            case 0:
+                return 0xFF000000; // Black
+            case 1:
+                return 0xFFFF00FF; // Purple/Magenta
+            case 2:
+                return 0xFF00007F; // Dark Blue
+            case 3:
+                return 0xFF7F007F; // Dark Purple
+            case 4:
+                return 0xFF007F00; // Dark Green
+            case 5:
+                return 0xFF7F7F7F; // Grey 1
+            case 6:
+                return 0xFF0000BF; // Medium Blue
+            case 7:
+                return 0xFF0000FF; // Blue
+            case 8:
+                return 0xFFBF7F00; // Brown
+            case 9:
+                return 0xFFFFBF00; // Orange
+            case 10:
+                return 0xFFBFBFBF; // Grey 2
+            case 11:
+                return 0xFFFF7F7F; // Pink
+            case 12:
+                return 0xFF00FF00; // Green
+            case 13:
+                return 0xFFFFFF00; // Yellow
+            case 14:
+                return 0xFF00BF7F; // Aqua
+            case 15:
+                return 0xFFFFFFFF; // White
+            default:
+                return 0xFF000000;
         }
-
-        prevByte = b2;
     }
-}
-
-
-
-/**
- * Konvertiert einen 4-Bit Farbindex in einen ARGB-Wert.
- * Palette entspricht dem Apple II Standard.
- */
-protected int hiresIndexToColor(int index) {
-    // Gleiche Palette wie im Referenz-Emulator (colormap[])
-    switch (index) {
-        case 0:  return 0xFF000000;  // Black
-        case 1:  return 0xFFFF00FF;  // Purple/Magenta
-        case 2:  return 0xFF00007F;  // Dark Blue
-        case 3:  return 0xFF7F007F;  // Dark Purple
-        case 4:  return 0xFF007F00;  // Dark Green
-        case 5:  return 0xFF7F7F7F;  // Grey 1
-        case 6:  return 0xFF0000BF;  // Medium Blue
-        case 7:  return 0xFF0000FF;  // Blue
-        case 8:  return 0xFFBF7F00;  // Brown
-        case 9:  return 0xFFFFBF00;  // Orange
-        case 10: return 0xFFBFBFBF;  // Grey 2
-        case 11: return 0xFFFF7F7F;  // Pink
-        case 12: return 0xFF00FF00;  // Green
-        case 13: return 0xFFFFFF00;  // Yellow
-        case 14: return 0xFF00BF7F;  // Aqua
-        case 15: return 0xFFFFFFFF;  // White
-        default: return 0xFF000000;
-    }
-}
 
     protected int getHiResLineAddr(int y) {
         int block = y / 64;
@@ -471,8 +492,8 @@ protected int hiresIndexToColor(int index) {
 
     protected void copyToDisplay() {
         if (pixels != null && renderBuffer != null) {
-            System.arraycopy(renderBuffer, 0, pixels, 0,
-                    Math.min(pixels.length, renderBuffer.length));
+            System.arraycopy(
+                    renderBuffer, 0, pixels, 0, Math.min(pixels.length, renderBuffer.length));
         }
     }
 

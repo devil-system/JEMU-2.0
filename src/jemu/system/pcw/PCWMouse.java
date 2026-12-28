@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Processes emulated mouse input for Amstrad PCW.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import java.awt.AWTException;
@@ -15,8 +25,8 @@ import jemu.core.device.Device;
 import jemu.ui.Display;
 
 /**
- * Host mouse exposed through one of the PCW mouse protocols modelled after
- * the reference emulator "1985" (salvogendut/1985, src/pcwmouse.c):
+ * Host mouse exposed through one of the PCW mouse protocols modelled after the reference emulator
+ * "1985" (salvogendut/1985, src/pcwmouse.c):
  *
  * <pre>
  *  amx      - AMX mouse at ports A0-A3
@@ -33,10 +43,10 @@ import jemu.ui.Display;
  *              3FFE b7=left button, b6=right button
  * </pre>
  *
- * The selection is made with {@code -Djemu.pcw.mouse=amx|kempston|keymouse|off}
- * (default: kempston — its absolute counters track smoothly under SymbOS,
- * while the AMX relative counters are polled slowly by the SymbOS driver,
- * which makes the cursor advance in visible steps; 1985 behaves the same).
+ * The selection is made with {@code -Djemu.pcw.mouse=amx|kempston|keymouse|off} (default: kempston
+ * — its absolute counters track smoothly under SymbOS, while the AMX relative counters are polled
+ * slowly by the SymbOS driver, which makes the cursor advance in visible steps; 1985 behaves the
+ * same).
  */
 final class PCWMouse extends Device implements MouseListener, MouseMotionListener {
 
@@ -76,7 +86,7 @@ final class PCWMouse extends Device implements MouseListener, MouseMotionListene
     private int keymouseX;
     private int keymouseY;
 
-    private int buttons;               // active-high host state: L/M/R bits 0..2
+    private int buttons; // active-high host state: L/M/R bits 0..2
     private int control;
     private boolean resetArmed;
 
@@ -256,18 +266,19 @@ final class PCWMouse extends Device implements MouseListener, MouseMotionListene
             case 0xd1:
             case 0xd3:
                 return kempstonY & 0xff;
-            case 0xd4: {
-                /* Spectrum-Kempston convention: bit 0 = right, bit 1 = left,
-                 * active-low (as in 1985 and ZEsarUX). */
-                int value = 0xff;
-                if ((buttons & (1 << 2)) != 0) {
-                    value &= ~(1 << 0);
+            case 0xd4:
+                {
+                    /* Spectrum-Kempston convention: bit 0 = right, bit 1 = left,
+                     * active-low (as in 1985 and ZEsarUX). */
+                    int value = 0xff;
+                    if ((buttons & (1 << 2)) != 0) {
+                        value &= ~(1 << 0);
+                    }
+                    if ((buttons & (1 << 0)) != 0) {
+                        value &= ~(1 << 1);
+                    }
+                    return value;
                 }
-                if ((buttons & (1 << 0)) != 0) {
-                    value &= ~(1 << 1);
-                }
-                return value;
-            }
             default:
                 return 0xff;
         }
@@ -304,10 +315,9 @@ final class PCWMouse extends Device implements MouseListener, MouseMotionListene
     }
 
     /**
-     * Keymouse: overlay X/Y/button bytes onto rows 11-14 of the keyboard
-     * scan window. The reference emulator places the window at 0x3FF0; JEMU
-     * keeps it at PCWKeyboard.KEYBOARD_BASE (0x0FFF0), so the overlay bytes
-     * live at 0x0FFFB-0x0FFFE here.
+     * Keymouse: overlay X/Y/button bytes onto rows 11-14 of the keyboard scan window. The reference
+     * emulator places the window at 0x3FF0; JEMU keeps it at PCWKeyboard.KEYBOARD_BASE (0x0FFF0),
+     * so the overlay bytes live at 0x0FFFB-0x0FFFE here.
      */
     synchronized void overlayKeyboard(PCWMemory memory) {
         if (type != TYPE_KEYMOUSE) {
@@ -334,8 +344,9 @@ final class PCWMouse extends Device implements MouseListener, MouseMotionListene
     private Cursor getInvisibleCursor() {
         if (invisibleCursor == null) {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            invisibleCursor = Toolkit.getDefaultToolkit().createCustomCursor(
-                    img, new Point(0, 0), "invisible");
+            invisibleCursor =
+                    Toolkit.getDefaultToolkit()
+                            .createCustomCursor(img, new Point(0, 0), "invisible");
         }
         return invisibleCursor;
     }
@@ -461,8 +472,7 @@ final class PCWMouse extends Device implements MouseListener, MouseMotionListene
     }
 
     @Override
-    public void mouseClicked(MouseEvent e) {
-    }
+    public void mouseClicked(MouseEvent e) {}
 
     @Override
     public void mouseEntered(MouseEvent e) {
@@ -489,8 +499,7 @@ final class PCWMouse extends Device implements MouseListener, MouseMotionListene
 
     private void updateButtons(MouseEvent e, boolean down) {
         int button = e.getButton();
-        int mask = button == MouseEvent.BUTTON1 ? 1
-                : button == MouseEvent.BUTTON2 ? 2 : 4;
+        int mask = button == MouseEvent.BUTTON1 ? 1 : button == MouseEvent.BUTTON2 ? 2 : 4;
         synchronized (this) {
             if (down) {
                 buttons |= mask;
@@ -541,7 +550,10 @@ final class PCWMouse extends Device implements MouseListener, MouseMotionListene
     }
 
     private void recenterPointer() {
-        if (!captured || middleButton() || display == null || robot == null
+        if (!captured
+                || middleButton()
+                || display == null
+                || robot == null
                 || !display.isShowing()) {
             return;
         }

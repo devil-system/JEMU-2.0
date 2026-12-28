@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Handles D64 disk image files with full read/write support.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // D64DiscImage.java
 package jemu.system.c64;
 
@@ -7,10 +17,10 @@ import java.util.*;
 /**
  * Handles D64 disk image files with full read/write support.
  *
- * D64 Format: - 35 tracks (or 40 for extended) - Variable sectors per track -
- * 256 bytes per sector - Track 18 = Directory + BAM
+ * <p>D64 Format: - 35 tracks (or 40 for extended) - Variable sectors per track - 256 bytes per
+ * sector - Track 18 = Directory + BAM
  *
- * Auto-Save: When enabled, changes are automatically written to disk.
+ * <p>Auto-Save: When enabled, changes are automatically written to disk.
  */
 public class D64DiscImage {
 
@@ -44,9 +54,7 @@ public class D64DiscImage {
         return lastTrack;
     }
 
-    /**
-     * Gets raw PETSCII bytes of disk name (for C64 rendering).
-     */
+    /** Gets raw PETSCII bytes of disk name (for C64 rendering). */
     public byte[] getDiskNameRaw() {
         if (!this.isLoaded()) {
             return new byte[16];
@@ -58,9 +66,7 @@ public class D64DiscImage {
         return name;
     }
 
-    /**
-     * Gets raw PETSCII bytes of disk ID (for C64 rendering).
-     */
+    /** Gets raw PETSCII bytes of disk ID (for C64 rendering). */
     public byte[] getDiskIDRaw() {
         if (!this.isLoaded()) {
             return new byte[5];
@@ -75,11 +81,46 @@ public class D64DiscImage {
     // Sectors per track for standard 1541
     public static final int[] SECTORS_PER_TRACK = {
         0, // Track 0 doesn't exist
-        21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, // 1-17
-        19, 19, 19, 19, 19, 19, 19, // 18-24
-        18, 18, 18, 18, 18, 18, // 25-30
-        17, 17, 17, 17, 17, // 31-35
-        17, 17, 17, 17, 17 // 36-40 (extended)
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21,
+        21, // 1-17
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19, // 18-24
+        18,
+        18,
+        18,
+        18,
+        18,
+        18, // 25-30
+        17,
+        17,
+        17,
+        17,
+        17, // 31-35
+        17,
+        17,
+        17,
+        17,
+        17 // 36-40 (extended)
     };
 
     // Sector offset for each track
@@ -122,9 +163,7 @@ public class D64DiscImage {
 
     public static final String[] FILE_TYPE_NAMES = {"DEL", "SEQ", "PRG", "USR", "REL"};
 
-    /**
-     * Directory entry.
-     */
+    /** Directory entry. */
     public static class DirEntry {
 
         public byte[] filenameRaw;
@@ -164,8 +203,8 @@ public class D64DiscImage {
 
         @Override
         public String toString() {
-            return String.format("%-16s %s %4d",
-                    "\"" + filename + "\"", getTypeString(), sizeInBlocks);
+            return String.format(
+                    "%-16s %s %4d", "\"" + filename + "\"", getTypeString(), sizeInBlocks);
         }
     }
 
@@ -229,9 +268,7 @@ public class D64DiscImage {
     }
 
     // ==================== Loading ====================
-    /**
-     * Loads a D64 file.
-     */
+    /** Loads a D64 file. */
     public void load(String filename) throws Exception {
         this.sourceFilename = filename;
         FileInputStream fis = new FileInputStream(filename);
@@ -243,9 +280,7 @@ public class D64DiscImage {
         }
     }
 
-    /**
-     * Loads a D64 file from InputStream.
-     */
+    /** Loads a D64 file from InputStream. */
     public void load(InputStream in, String filename) throws Exception {
         reset();
         this.sourceFilename = filename;
@@ -275,8 +310,12 @@ public class D64DiscImage {
             throw new Exception("Invalid D64 file size: " + size);
         }
 
-        System.out.println("D64 loaded: " + numTracks + " tracks, "
-                + (hasErrorInfo ? "with" : "no") + " error info");
+        System.out.println(
+                "D64 loaded: "
+                        + numTracks
+                        + " tracks, "
+                        + (hasErrorInfo ? "with" : "no")
+                        + " error info");
 
         byte[] bam = readSector(BAM_TRACK, BAM_SECTOR);
         if (bam != null) {
@@ -289,8 +328,8 @@ public class D64DiscImage {
     }
 
     /**
-     * Loads a D64 image from raw sector data. Used by D64DiskImage.toD64File()
-     * for converting between formats.
+     * Loads a D64 image from raw sector data. Used by D64DiskImage.toD64File() for converting
+     * between formats.
      *
      * @param rawData the raw sector data (174848 bytes for 35 tracks)
      * @param filename optional source filename for auto-save (may be null)
@@ -339,13 +378,21 @@ public class D64DiscImage {
 
         modified = false;
 
-        System.out.println("D64 loaded from raw data: \"" + diskName + "\" " + diskID
-                + " (" + numTracks + " tracks, " + data.length + " bytes)");
+        System.out.println(
+                "D64 loaded from raw data: \""
+                        + diskName
+                        + "\" "
+                        + diskID
+                        + " ("
+                        + numTracks
+                        + " tracks, "
+                        + data.length
+                        + " bytes)");
     }
 
     /**
-     * Creates a D64DiscImage from raw sector data with a given number of
-     * tracks. Convenience method for explicit track count.
+     * Creates a D64DiscImage from raw sector data with a given number of tracks. Convenience method
+     * for explicit track count.
      */
     public void loadFromRawData(byte[] rawData, int tracks, String filename) {
         reset();
@@ -377,9 +424,7 @@ public class D64DiscImage {
     }
 
     // ==================== Sector Access ====================
-    /**
-     * Calculates byte offset for a track/sector.
-     */
+    /** Calculates byte offset for a track/sector. */
     public int getSectorOffset(int track, int sector) {
         if (track < 1 || track > numTracks) {
             return -1;
@@ -390,9 +435,7 @@ public class D64DiscImage {
         return (TRACK_OFFSET[track] + sector) * SECTOR_SIZE;
     }
 
-    /**
-     * Reads a sector.
-     */
+    /** Reads a sector. */
     public byte[] readSector(int track, int sector) {
         int offset = getSectorOffset(track, sector);
         if (offset < 0 || data == null || offset + SECTOR_SIZE > data.length) {
@@ -403,25 +446,20 @@ public class D64DiscImage {
         return sectorData;
     }
 
-    /**
-     * Writes a sector.
-     */
+    /** Writes a sector. */
     public boolean writeSector(int track, int sector, byte[] sectorData) {
         int offset = getSectorOffset(track, sector);
         if (offset < 0 || data == null || offset + SECTOR_SIZE > data.length) {
             return false;
         }
-        System.arraycopy(sectorData, 0, data, offset,
-                Math.min(sectorData.length, SECTOR_SIZE));
+        System.arraycopy(sectorData, 0, data, offset, Math.min(sectorData.length, SECTOR_SIZE));
         modified = true;
         performAutoSave();
         return true;
     }
 
     // ==================== BAM Operations ====================
-    /**
-     * Checks if a sector is free in the BAM.
-     */
+    /** Checks if a sector is free in the BAM. */
     public boolean isSectorFree(int track, int sector) {
         if (track < 1 || track > numTracks) {
             return false;
@@ -442,9 +480,7 @@ public class D64DiscImage {
         return (bam[bamOffset + byteIndex] & bitMask) != 0;
     }
 
-    /**
-     * Allocates a sector in the BAM.
-     */
+    /** Allocates a sector in the BAM. */
     public boolean allocateSector(int track, int sector) {
         if (track < 1 || track > numTracks) {
             return false;
@@ -473,9 +509,7 @@ public class D64DiscImage {
         return true;
     }
 
-    /**
-     * Frees a sector in the BAM.
-     */
+    /** Frees a sector in the BAM. */
     public boolean freeSector(int track, int sector) {
         if (track < 1 || track > numTracks) {
             return false;
@@ -504,9 +538,7 @@ public class D64DiscImage {
         return true;
     }
 
-    /**
-     * Finds a free sector on a given track.
-     */
+    /** Finds a free sector on a given track. */
     public int findFreeSectorOnTrack(int track) {
         if (track < 1 || track > numTracks) {
             return -1;
@@ -523,16 +555,14 @@ public class D64DiscImage {
         return -1;
     }
 
-    /**
-     * Finds a free sector, starting from given track with interleave.
-     */
+    /** Finds a free sector, starting from given track with interleave. */
     public int[] findFreeSector(int startTrack, int lastSector) {
         // Try current track first with interleave
         if (startTrack >= 1 && startTrack <= numTracks && startTrack != DIR_TRACK) {
             int sector = (lastSector + DEFAULT_INTERLEAVE) % SECTORS_PER_TRACK[startTrack];
             for (int i = 0; i < SECTORS_PER_TRACK[startTrack]; i++) {
                 if (isSectorFree(startTrack, sector)) {
-                    return new int[]{startTrack, sector};
+                    return new int[] {startTrack, sector};
                 }
                 sector = (sector + 1) % SECTORS_PER_TRACK[startTrack];
             }
@@ -544,7 +574,7 @@ public class D64DiscImage {
             if (track >= 1) {
                 int sector = findFreeSectorOnTrack(track);
                 if (sector >= 0) {
-                    return new int[]{track, sector};
+                    return new int[] {track, sector};
                 }
             }
 
@@ -552,7 +582,7 @@ public class D64DiscImage {
             if (track <= numTracks) {
                 int sector = findFreeSectorOnTrack(track);
                 if (sector >= 0) {
-                    return new int[]{track, sector};
+                    return new int[] {track, sector};
                 }
             }
         }
@@ -560,9 +590,7 @@ public class D64DiscImage {
         return null;
     }
 
-    /**
-     * Gets the number of free blocks on the disk.
-     */
+    /** Gets the number of free blocks on the disk. */
     public int getBlocksFree() {
         byte[] bam = readSector(BAM_TRACK, BAM_SECTOR);
         if (bam == null) {
@@ -581,9 +609,7 @@ public class D64DiscImage {
     }
 
     // ==================== Directory ====================
-    /**
-     * Reads the directory.
-     */
+    /** Reads the directory. */
     protected void readDirectory() {
         ArrayList<DirEntry> entries = new ArrayList<DirEntry>();
 
@@ -625,8 +651,7 @@ public class D64DiscImage {
                 entry.sideTrack = sec[offset + 21] & 0xFF;
                 entry.sideSector = sec[offset + 22] & 0xFF;
                 entry.recordLength = sec[offset + 23] & 0xFF;
-                entry.sizeInBlocks = (sec[offset + 30] & 0xFF)
-                        | ((sec[offset + 31] & 0xFF) << 8);
+                entry.sizeInBlocks = (sec[offset + 30] & 0xFF) | ((sec[offset + 31] & 0xFF) << 8);
 
                 entry.dirTrack = track;
                 entry.dirSector = sector;
@@ -642,9 +667,7 @@ public class D64DiscImage {
         directory = entries.toArray(new DirEntry[0]);
     }
 
-    /**
-     * Finds a free directory entry slot.
-     */
+    /** Finds a free directory entry slot. */
     protected int[] findFreeDirEntry() {
         int track = DIR_TRACK;
         int sector = DIR_SECTOR;
@@ -664,7 +687,7 @@ public class D64DiscImage {
                 int fileType = sec[offset + 2] & 0xFF;
 
                 if (fileType == 0) {
-                    return new int[]{track, sector, i};
+                    return new int[] {track, sector, i};
                 }
             }
 
@@ -685,7 +708,7 @@ public class D64DiscImage {
                         newSec[1] = (byte) 0xFF;
                         writeSector(DIR_TRACK, s, newSec);
 
-                        return new int[]{DIR_TRACK, s, 0};
+                        return new int[] {DIR_TRACK, s, 0};
                     }
                 }
                 return null; // Directory full
@@ -698,9 +721,7 @@ public class D64DiscImage {
         return null;
     }
 
-    /**
-     * Writes a directory entry.
-     */
+    /** Writes a directory entry. */
     protected boolean writeDirEntry(int track, int sector, int index, DirEntry entry) {
         byte[] sec = readSector(track, sector);
         if (sec == null) {
@@ -735,9 +756,7 @@ public class D64DiscImage {
     }
 
     // ==================== File Operations ====================
-    /**
-     * Finds a file by name.
-     */
+    /** Finds a file by name. */
     public DirEntry findFile(String name) {
         if (directory == null) {
             return null;
@@ -764,9 +783,7 @@ public class D64DiscImage {
         return null;
     }
 
-    /**
-     * Simple wildcard matching.
-     */
+    /** Simple wildcard matching. */
     protected boolean matchWildcard(String pattern, String name) {
         int starPos = pattern.indexOf('*');
         if (starPos >= 0) {
@@ -785,9 +802,7 @@ public class D64DiscImage {
         return true;
     }
 
-    /**
-     * Reads a file's data.
-     */
+    /** Reads a file's data. */
     public byte[] readFile(DirEntry entry) {
         if (entry == null) {
             return null;
@@ -824,16 +839,12 @@ public class D64DiscImage {
         return baos.toByteArray();
     }
 
-    /**
-     * Reads a file by name.
-     */
+    /** Reads a file by name. */
     public byte[] readFile(String filename) {
         return readFile(findFile(filename));
     }
 
-    /**
-     * Saves a file to the disk image.
-     */
+    /** Saves a file to the disk image. */
     public boolean saveFile(String filename, byte[] fileData, int fileType) {
         if (data == null) {
             return false;
@@ -954,14 +965,17 @@ public class D64DiscImage {
 
         readDirectory();
 
-        System.out.println("  Saved " + blocksWritten + " blocks, starting at T"
-                + firstTrack + "/S" + firstSector);
+        System.out.println(
+                "  Saved "
+                        + blocksWritten
+                        + " blocks, starting at T"
+                        + firstTrack
+                        + "/S"
+                        + firstSector);
         return true;
     }
 
-    /**
-     * Deletes a file (scratches it).
-     */
+    /** Deletes a file (scratches it). */
     public boolean deleteFile(DirEntry entry) {
         if (entry == null) {
             return false;
@@ -1005,16 +1019,12 @@ public class D64DiscImage {
         return true;
     }
 
-    /**
-     * Deletes a file by name.
-     */
+    /** Deletes a file by name. */
     public boolean deleteFile(String filename) {
         return deleteFile(findFile(filename));
     }
 
-    /**
-     * Renames a file.
-     */
+    /** Renames a file. */
     public boolean renameFile(String oldName, String newName) {
         DirEntry entry = findFile(oldName);
         if (entry == null) {
@@ -1039,9 +1049,7 @@ public class D64DiscImage {
     }
 
     // ==================== Formatting ====================
-    /**
-     * Creates a new formatted disk image.
-     */
+    /** Creates a new formatted disk image. */
     public void formatDisk(String name, String id) {
         numTracks = 35;
         hasErrorInfo = false;
@@ -1124,14 +1132,18 @@ public class D64DiscImage {
         directory = new DirEntry[0];
         modified = true;
 
-        System.out.println("Formatted disk: \"" + diskName + "\" " + diskID
-                + ", " + getBlocksFree() + " blocks free");
+        System.out.println(
+                "Formatted disk: \""
+                        + diskName
+                        + "\" "
+                        + diskID
+                        + ", "
+                        + getBlocksFree()
+                        + " blocks free");
     }
 
     // ==================== Saving ====================
-    /**
-     * Saves the disk image to a file (explicit save).
-     */
+    /** Saves the disk image to a file (explicit save). */
     public boolean save(String filename) throws IOException {
         if (data == null) {
             return false;
@@ -1149,9 +1161,7 @@ public class D64DiscImage {
         }
     }
 
-    /**
-     * Saves to original filename (explicit save).
-     */
+    /** Saves to original filename (explicit save). */
     public boolean save() throws IOException {
         if (sourceFilename == null) {
             return false;
@@ -1159,9 +1169,7 @@ public class D64DiscImage {
         return save(sourceFilename);
     }
 
-    /**
-     * Sets the source filename for auto-save functionality.
-     */
+    /** Sets the source filename for auto-save functionality. */
     public void setSourceFilename(String filename) {
         this.sourceFilename = filename;
         System.out.println("D64 source filename set: " + filename);
@@ -1176,9 +1184,9 @@ public class D64DiscImage {
                 break;
             }
             if (c >= 0x41 && c <= 0x5A) {
-                sb.append((char) (c + 32));  // PETSCII uppercase -> ASCII lowercase
+                sb.append((char) (c + 32)); // PETSCII uppercase -> ASCII lowercase
             } else if (c >= 0xC1 && c <= 0xDA) {
-                sb.append((char) (c - 0x80));  // Shifted uppercase
+                sb.append((char) (c - 0x80)); // Shifted uppercase
             } else if (c >= 32 && c < 127) {
                 sb.append((char) c);
             }
@@ -1193,7 +1201,7 @@ public class D64DiscImage {
         for (int i = 0; i < s.length() && i < length; i++) {
             char c = s.charAt(i);
             if (c >= 'a' && c <= 'z') {
-                result[i] = (byte) (c - 32);  // ASCII lowercase -> PETSCII uppercase
+                result[i] = (byte) (c - 32); // ASCII lowercase -> PETSCII uppercase
             } else if (c >= 'A' && c <= 'Z') {
                 result[i] = (byte) c;
             } else if (c >= 32 && c < 127) {
@@ -1204,9 +1212,7 @@ public class D64DiscImage {
     }
 
     // ==================== Directory Listing ====================
-    /**
-     * Gets the directory listing as string array.
-     */
+    /** Gets the directory listing as string array. */
     public String[] getDirectoryListing() {
         if (directory == null) {
             return new String[0];
@@ -1217,8 +1223,10 @@ public class D64DiscImage {
 
         for (DirEntry entry : directory) {
             if (entry.fileType != FILE_DEL && entry.closed) {
-                lines.add(String.format("%d \"%s\" %s",
-                        entry.sizeInBlocks, entry.filename, entry.getTypeString()));
+                lines.add(
+                        String.format(
+                                "%d \"%s\" %s",
+                                entry.sizeInBlocks, entry.filename, entry.getTypeString()));
             }
         }
 
@@ -1227,9 +1235,7 @@ public class D64DiscImage {
         return lines.toArray(new String[0]);
     }
 
-    /**
-     * Prints the directory.
-     */
+    /** Prints the directory. */
     public void printDirectory() {
         for (String line : getDirectoryListing()) {
             System.out.println(line);

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements NES mapper 9 cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -6,10 +16,10 @@ import jemu.system.nes.NESMapper;
 
 /**
  * NES Mapper 9 - MMC2 (PxROM)
- * 
- * Used by: Punch-Out!!
- * 
- * Features: CHR bank switching triggered by PPU reads (tile $FD/$FE)
+ *
+ * <p>Used by: Punch-Out!!
+ *
+ * <p>Features: CHR bank switching triggered by PPU reads (tile $FD/$FE)
  */
 public class NESMapperMMC2 extends NESMapper {
 
@@ -32,7 +42,7 @@ public class NESMapperMMC2 extends NESMapper {
         latch[0] = false;
         latch[1] = false;
         numPrgBanks = prgROMSize / 8192;
-        
+
         System.out.println("=== Mapper 9 (MMC2) Reset ===");
         System.out.println("PRG ROM: " + prgROMSize + " bytes (" + numPrgBanks + " x 8KB banks)");
         System.out.println("CHR ROM: " + chrROMSize + " bytes");
@@ -47,10 +57,10 @@ public class NESMapperMMC2 extends NESMapper {
             }
             return 0xFF;
         }
-        
+
         if (address >= 0x8000) {
             int bank;
-            
+
             if (address < 0xA000) {
                 // $8000-$9FFF: Switchable
                 bank = prgBank;
@@ -59,11 +69,11 @@ public class NESMapperMMC2 extends NESMapper {
                 int offset = (address - 0xA000) / 8192;
                 bank = numPrgBanks - 3 + offset;
             }
-            
+
             int offset = (bank * 8192) + (address & 0x1FFF);
             return prgROM[offset % prgROMSize] & 0xFF;
         }
-        
+
         return 0xFF;
     }
 
@@ -75,7 +85,7 @@ public class NESMapperMMC2 extends NESMapper {
             }
             return;
         }
-        
+
         if (address >= 0xA000 && address < 0xB000) {
             // PRG bank select
             prgBank = value & 0x0F;
@@ -93,16 +103,17 @@ public class NESMapperMMC2 extends NESMapper {
             chrBanks[3] = value & 0x1F;
         } else if (address >= 0xF000) {
             // Mirroring
-            setMirroring((value & 0x01) != 0 ? 
-                NESCartridge.MIRROR_HORIZONTAL : 
-                NESCartridge.MIRROR_VERTICAL);
+            setMirroring(
+                    (value & 0x01) != 0
+                            ? NESCartridge.MIRROR_HORIZONTAL
+                            : NESCartridge.MIRROR_VERTICAL);
         }
     }
 
     @Override
     public int readCHR(int address) {
         int bank;
-        
+
         if (address < 0x1000) {
             // CHR bank 0
             bank = latch[0] ? chrBanks[1] : chrBanks[0];
@@ -110,10 +121,10 @@ public class NESMapperMMC2 extends NESMapper {
             // CHR bank 1
             bank = latch[1] ? chrBanks[3] : chrBanks[2];
         }
-        
+
         int offset = (bank * 4096) + (address & 0x0FFF);
         int value = chrROM[offset % chrROMSize] & 0xFF;
-        
+
         // Update latch based on tile fetch
         // Latch switches when reading tile $FD or $FE
         int tile = (address >> 4) & 0xFF;
@@ -124,7 +135,7 @@ public class NESMapperMMC2 extends NESMapper {
             if (tile == 0xFD) latch[1] = false;
             else if (tile == 0xFE) latch[1] = true;
         }
-        
+
         return value;
     }
 }

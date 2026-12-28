@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Amiga Cpu hardware component for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 final class AmigaCpu extends Amiga500MC68000 {
@@ -30,8 +40,7 @@ final class AmigaCpu extends Amiga500MC68000 {
          * limited to code executing in physical Chip RAM and to BLTPRI;
          * Fast/Slow-RAM code and ordinary background blits remain unaffected.
          */
-        while (bus.isCpuChipRamAddress(pc)
-                && amiga.getChipset().isBlitterNastyActive()) {
+        while (bus.isCpuChipRamAddress(pc) && amiga.getChipset().isBlitterNastyActive()) {
             cycle();
         }
         super.step();
@@ -61,7 +70,7 @@ final class AmigaCpu extends Amiga500MC68000 {
         if ((address & 1) != 0) {
             throw new BusError(address, true, true); // addressError=true
         }
-        boardMemoryAccess(address & 0x00FFFFFF,false);
+        boardMemoryAccess(address & 0x00FFFFFF, false);
         return bus.readWord(address);
     }
 
@@ -72,9 +81,9 @@ final class AmigaCpu extends Amiga500MC68000 {
         }
         // Beim 68000 ist Long-Read = zwei Word-Reads; beide aligned, falls
         // das untere Bit von address 0 ist.
-        boardMemoryAccess(address & 0x00FFFFFF,false);
+        boardMemoryAccess(address & 0x00FFFFFF, false);
         int hi = bus.readWord(address) & 0xFFFF;
-        boardMemoryAccess((address + 2) & 0x00FFFFFF,false);
+        boardMemoryAccess((address + 2) & 0x00FFFFFF, false);
         int lo = bus.readWord((address + 2) & 0x00FFFFFF) & 0xFFFF;
         return (hi << 16) | lo;
     }
@@ -85,7 +94,7 @@ final class AmigaCpu extends Amiga500MC68000 {
             throw new BusError(address, false, true);
         }
         traceCpuWrite(address & 0x00FFFFFF, 2, value);
-        boardMemoryAccess(address & 0x00FFFFFF,true);
+        boardMemoryAccess(address & 0x00FFFFFF, true);
         bus.writeWord(address, value);
     }
 
@@ -95,19 +104,22 @@ final class AmigaCpu extends Amiga500MC68000 {
             throw new BusError(address, false, true);
         }
         traceCpuWrite(address & 0x00FFFFFF, 4, value);
-        boardMemoryAccess(address & 0x00FFFFFF,true);
+        boardMemoryAccess(address & 0x00FFFFFF, true);
         bus.writeWord(address, (value >>> 16) & 0xFFFF);
-        boardMemoryAccess((address + 2) & 0x00FFFFFF,true);
+        boardMemoryAccess((address + 2) & 0x00FFFFFF, true);
         bus.writeWord((address + 2) & 0x00FFFFFF, value & 0xFFFF);
     }
 
-    @Override public int readByte(int address) {
-        boardMemoryAccess(address & 0x00FFFFFF,false);
+    @Override
+    public int readByte(int address) {
+        boardMemoryAccess(address & 0x00FFFFFF, false);
         return super.readByte(address);
     }
-    @Override public int writeByte(int address,int value) {
-        boardMemoryAccess(address & 0x00FFFFFF,true);
-        return super.writeByte(address,value);
+
+    @Override
+    public int writeByte(int address, int value) {
+        boardMemoryAccess(address & 0x00FFFFFF, true);
+        return super.writeByte(address, value);
     }
 
     @Override
@@ -119,16 +131,32 @@ final class AmigaCpu extends Amiga500MC68000 {
     @Override
     protected void processInterrupt(int level) {
         if (DEBUG_INTERRUPT_WATCH) {
-            System.out.printf("[IRQ-source] level=%d pc=$%06x sr=$%04x a7=$%06x "
+            System.out.printf(
+                    "[IRQ-source] level=%d pc=$%06x sr=$%04x a7=$%06x "
                             + "intena=$%04x intreq=$%04x%n",
-                    level, getPC(), getSR(), getA(7),
-                    bus.readWord(0xDFF01C), bus.readWord(0xDFF01E));
+                    level,
+                    getPC(),
+                    getSR(),
+                    getA(7),
+                    bus.readWord(0xDFF01C),
+                    bus.readWord(0xDFF01E));
         }
         super.processInterrupt(level);
     }
 
-    int  getDReg(int n)        { return d[n & 7]; }
-    void setDReg(int n, int v) { d[n & 7] = v; }
-    int  getAReg(int n)        { return a[n & 7]; }
-    void setAReg(int n, int v) { a[n & 7] = v; }
+    int getDReg(int n) {
+        return d[n & 7];
+    }
+
+    void setDReg(int n, int v) {
+        d[n & 7] = v;
+    }
+
+    int getAReg(int n) {
+        return a[n & 7];
+    }
+
+    void setAReg(int n, int v) {
+        a[n & 7] = v;
+    }
 }

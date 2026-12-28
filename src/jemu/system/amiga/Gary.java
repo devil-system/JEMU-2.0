@@ -1,10 +1,24 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Gary hardware component for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import jemu.core.device.memory.Memory;
 
 public final class Gary extends Memory implements jemu.core.device.VideoBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity boardDma=new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity(){return boardDma;}
+    private final transient jemu.core.device.VideoBusActivity boardDma =
+            new jemu.core.device.VideoBusActivity();
+
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return boardDma;
+    }
 
     private static final int DEBUG_DMA_WRITE_WATCH_START =
             Integer.getInteger("jemu.amiga500.dmaWriteWatchStart", -1);
@@ -18,16 +32,16 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     private static final int HDF_DIAGAREA = 0x2000;
     private static final int HDF_DIAGPOINT = 0x01E0;
     private static final int HDF_BOOTPOINT = 0x01F0;
-    
+
     public static final int MAX_CHIP_RAM = 7;
     public static final int MAX_SLOW_RAM = 7;
     public static final int MAX_FAST_RAM = 4; // Existing model default remains 8 MiB.
-    
+
     public static final int MIN_CHIP_RAM = 0;
     public static final int DEFAULT_CHIP_RAM = 1;
     public static final int DEFAULT_SLOW_RAM = 0;
     public static final int DEFAULT_FAST_RAM = 0;
-    
+
     public static final int[] CHIP_RAM = {
         256 * 1024,
         512 * 1024,
@@ -36,20 +50,13 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         1280 * 1024,
         1536 * 1024,
         1792 * 1024,
-        2048 * 1024        
+        2048 * 1024
     };
-    
+
     public static final int[] SLOW_RAM = {
-        0,
-        256 * 1024,
-        512 * 1024,
-        768 * 1024,
-        1024 * 1024,
-        1280 * 1024,
-        1536 * 1024,
-        1792 * 1024     
+        0, 256 * 1024, 512 * 1024, 768 * 1024, 1024 * 1024, 1280 * 1024, 1536 * 1024, 1792 * 1024
     };
-    
+
     public static final int[] FAST_RAM = {
         0,
         1024 * 1024,
@@ -76,20 +83,32 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     private final HardDriveActivity[] hardDriveActivity = {
         new HardDriveActivity(0), new HardDriveActivity(1)
     };
-    HardDriveActivity getHardDriveActivity(int unit) { return hardfiles[unit] == null ? null : hardDriveActivity[unit]; }
-    void pulseHardDrive(int unit) { if (hardfiles[unit] != null) hardDriveActivity[unit].pulse(); }
+
+    HardDriveActivity getHardDriveActivity(int unit) {
+        return hardfiles[unit] == null ? null : hardDriveActivity[unit];
+    }
+
+    void pulseHardDrive(int unit) {
+        if (hardfiles[unit] != null) hardDriveActivity[unit].pulse();
+    }
+
     final HardDriveSound hardDriveSound = new HardDriveSound();
+
     void hardDriveAccess(int unit, long lba, int sectors) {
         HardfileImage disk = hardfiles[unit];
         if (disk == null) return;
         pulseHardDrive(unit);
         hardDriveSound.access(unit, lba, sectors, disk.getHeads() * disk.getSectorsPerTrack());
     }
+
     void finishHardDriveFrame() {
         for (HardDriveActivity drive : hardDriveActivity) drive.frame();
-        hardDriveSound.frame(hardfiles[0] != null, hardfiles[1] != null,
+        hardDriveSound.frame(
+                hardfiles[0] != null,
+                hardfiles[1] != null,
                 amiga.getAmigaModel() == AmigaModel.A500);
     }
+
     private final GayleIde ide = new GayleIde(this);
     // A 68000 MOVE.L is issued by the CPU core as two ordered 16-bit writes.
     // Keep the first half of the native HDF trap until its low word arrives.
@@ -108,8 +127,13 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     private int hdfAutoconfigReads;
     private int hdfAutoconfigWrites;
 
-    void ideInterrupt() { amiga.getChipset().requestInterrupt(Agnus.INT_PORTS); }
-    void tickIde() { ide.tick(); }
+    void ideInterrupt() {
+        amiga.getChipset().requestInterrupt(Agnus.INT_PORTS);
+    }
+
+    void tickIde() {
+        ide.tick();
+    }
 
     public Gary(AmigaMachine amiga) {
         super("Amiga 500 Gary", ADDRESS_SPACE);
@@ -120,8 +144,14 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     public void configureRam(int chip, int slow, int fast) {
         mem.setChipSize(align64K(Math.max(CHIP_RAM[MIN_CHIP_RAM], chip)));
         mem.setSlowSize(align64K(Math.max(0, slow)));
-        fastRam = new byte[alignFastRam(mem.chipSize() > 0x200000 ? 0 : amiga.getAmigaModel().hasAga()
-                ? fast : Math.min(fast, 8 * 1024 * 1024))];
+        fastRam =
+                new byte
+                        [alignFastRam(
+                                mem.chipSize() > 0x200000
+                                        ? 0
+                                        : amiga.getAmigaModel().hasAga()
+                                                ? fast
+                                                : Math.min(fast, 8 * 1024 * 1024))];
         resetFastAutoconfig();
     }
 
@@ -134,9 +164,12 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     }
 
     public void mountHardfile(int slot, HardfileImage img) {
-        if (slot < 0 || slot >= MAX_HARDFILES) throw new IllegalArgumentException("Invalid IDE unit");
+        if (slot < 0 || slot >= MAX_HARDFILES)
+            throw new IllegalArgumentException("Invalid IDE unit");
         for (int i = 0; i < hardfiles.length; i++) {
-            if (i != slot && hardfiles[i] != null && hardfiles[i].getPath().equalsIgnoreCase(img.getPath())) {
+            if (i != slot
+                    && hardfiles[i] != null
+                    && hardfiles[i].getPath().equalsIgnoreCase(img.getPath())) {
                 img.close();
                 throw new IllegalArgumentException("This HDF is already mounted");
             }
@@ -189,9 +222,8 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     }
 
     /**
-     * Custom-chip DMA bypasses Gary's CPU-visible overlay and always targets
-     * physical chip RAM.  The mask intentionally mirrors the configured
-     * chip-RAM bank size, as Agnus does in hardware.
+     * Custom-chip DMA bypasses Gary's CPU-visible overlay and always targets physical chip RAM. The
+     * mask intentionally mirrors the configured chip-RAM bank size, as Agnus does in hardware.
      */
     int readChipDmaWord(int addr) {
         boardDma.transfer(1);
@@ -205,7 +237,8 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         boardDma.transfer(-1);
         int mask = mem.chipSize() - 1;
         int index = (addr & 0x007FFFFE) & mask;
-        if (DEBUG_DMA_WRITE_WATCH_START >= 0 && DEBUG_DMA_WRITE_WATCH_END >= 0
+        if (DEBUG_DMA_WRITE_WATCH_START >= 0
+                && DEBUG_DMA_WRITE_WATCH_END >= 0
                 && index >= DEBUG_DMA_WRITE_WATCH_START
                 && index <= DEBUG_DMA_WRITE_WATCH_END) {
             System.out.printf("[DMA-W] dst=$%06x value=$%04x%n", index, value & 0xFFFF);
@@ -219,44 +252,80 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         return mem.slowSize();
     }
 
-    int getChipDmaAddressMask() { return (mem.chipSize() - 1) & 0x007FFFFE; }
+    int getChipDmaAddressMask() {
+        return (mem.chipSize() - 1) & 0x007FFFFE;
+    }
 
-    /** Extend Exec's initial CHIP pool at expansion discovery, as UAE does.
-     * The real chipset stops at 2 MB; mapped RAM alone is invisible to Exec.
-     * Validate the complete free list before changing any guest structure.
+    /**
+     * Extend Exec's initial CHIP pool at expansion discovery, as UAE does. The real chipset stops
+     * at 2 MB; mapped RAM alone is invisible to Exec. Validate the complete free list before
+     * changing any guest structure.
      */
     private void registerExtendedChipRam() {
         if (extendedChipRegistered || overlay || mem.chipSize() <= 0x200000) return;
-        byte[] ram=mem.chipRam();int size=mem.chipSize(),exec=chipLong(ram,4);
-        if (!chipRange(exec,400,size)) return;
-        int header=chipLong(ram,exec+322);
-        for(int guard=0;guard<64&&chipRange(header,32,size);guard++){
-            int successor=chipLong(ram,header);if(successor==0)return;
-            int lower=chipLong(ram,header+20),upper=chipLong(ram,header+24);
-            int attrs=((ram[header+14]&255)<<8)|(ram[header+15]&255);
-            if((lower&~0xffff)==0&&(attrs&0x8002)==2){
-                if(upper==size){extendedChipRegistered=true;return;}
-                if(upper!=0x200000)return;
-                int first=chipLong(ram,header+16),last=0,chunk=first,total=0;
-                for(int n=0;chunk!=0;n++){
-                    if(n>=65536||!chipRange(chunk,8,upper)||chunk<lower||chunk<=last)return;
-                    int bytes=chipLong(ram,chunk+4),next=chipLong(ram,chunk);
-                    if(bytes<8||bytes>upper-chunk||(bytes&7)!=0||next!=0&&next<chunk+bytes)return;
-                    total+=bytes;last=chunk;chunk=next;
+        byte[] ram = mem.chipRam();
+        int size = mem.chipSize(), exec = chipLong(ram, 4);
+        if (!chipRange(exec, 400, size)) return;
+        int header = chipLong(ram, exec + 322);
+        for (int guard = 0; guard < 64 && chipRange(header, 32, size); guard++) {
+            int successor = chipLong(ram, header);
+            if (successor == 0) return;
+            int lower = chipLong(ram, header + 20), upper = chipLong(ram, header + 24);
+            int attrs = ((ram[header + 14] & 255) << 8) | (ram[header + 15] & 255);
+            if ((lower & ~0xffff) == 0 && (attrs & 0x8002) == 2) {
+                if (upper == size) {
+                    extendedChipRegistered = true;
+                    return;
                 }
-                if(total!=chipLong(ram,header+28))return;
-                int added=size-upper;
-                if(last!=0&&last+chipLong(ram,last+4)==upper)chipPutLong(ram,last+4,size-last);
-                else{chipPutLong(ram,upper,0);chipPutLong(ram,upper+4,added);chipPutLong(ram,last==0?header+16:last,upper);}
-                chipPutLong(ram,header+24,size);chipPutLong(ram,header+28,total+added);
-                extendedChipRegistered=true;return;
+                if (upper != 0x200000) return;
+                int first = chipLong(ram, header + 16), last = 0, chunk = first, total = 0;
+                for (int n = 0; chunk != 0; n++) {
+                    if (n >= 65536 || !chipRange(chunk, 8, upper) || chunk < lower || chunk <= last)
+                        return;
+                    int bytes = chipLong(ram, chunk + 4), next = chipLong(ram, chunk);
+                    if (bytes < 8
+                            || bytes > upper - chunk
+                            || (bytes & 7) != 0
+                            || next != 0 && next < chunk + bytes) return;
+                    total += bytes;
+                    last = chunk;
+                    chunk = next;
+                }
+                if (total != chipLong(ram, header + 28)) return;
+                int added = size - upper;
+                if (last != 0 && last + chipLong(ram, last + 4) == upper)
+                    chipPutLong(ram, last + 4, size - last);
+                else {
+                    chipPutLong(ram, upper, 0);
+                    chipPutLong(ram, upper + 4, added);
+                    chipPutLong(ram, last == 0 ? header + 16 : last, upper);
+                }
+                chipPutLong(ram, header + 24, size);
+                chipPutLong(ram, header + 28, total + added);
+                extendedChipRegistered = true;
+                return;
             }
-            header=successor;
+            header = successor;
         }
     }
-    private static boolean chipRange(int address,int bytes,int size){return address>=0&&(address&1)==0&&address<=size-bytes;}
-    private static int chipLong(byte[] b,int at){return (b[at]&255)<<24|(b[at+1]&255)<<16|(b[at+2]&255)<<8|b[at+3]&255;}
-    private static void chipPutLong(byte[] b,int at,int v){b[at]=(byte)(v>>>24);b[at+1]=(byte)(v>>>16);b[at+2]=(byte)(v>>>8);b[at+3]=(byte)v;}
+
+    private static boolean chipRange(int address, int bytes, int size) {
+        return address >= 0 && (address & 1) == 0 && address <= size - bytes;
+    }
+
+    private static int chipLong(byte[] b, int at) {
+        return (b[at] & 255) << 24
+                | (b[at + 1] & 255) << 16
+                | (b[at + 2] & 255) << 8
+                | b[at + 3] & 255;
+    }
+
+    private static void chipPutLong(byte[] b, int at, int v) {
+        b[at] = (byte) (v >>> 24);
+        b[at + 1] = (byte) (v >>> 16);
+        b[at + 2] = (byte) (v >>> 8);
+        b[at + 3] = (byte) v;
+    }
 
     public int getFastRamSize() {
         return fastRam.length;
@@ -283,7 +352,7 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         resetFastAutoconfig();
         resetHdfAutoconfig();
         mem.setOverlay(true);
-        rtc.reset(); 
+        rtc.reset();
         ide.reset();
         hdfNativeHighPending = false;
         for (HardDriveActivity drive : hardDriveActivity) drive.clear();
@@ -298,7 +367,6 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         return (addr & 0xFFF000) == 0xDFF000;
     }
 
-
     private static boolean isFastAutoconfig(int addr) {
         return (addr & FAST_AUTOCONFIG_MASK) == FAST_AUTOCONFIG_BANK;
     }
@@ -311,12 +379,12 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     }
 
     private boolean isHdfAutoconfig(int addr) {
-        return hasZorroHardfileCard() && !hdfAutoconfigConfigured
-                && isFastAutoconfig(addr);
+        return hasZorroHardfileCard() && !hdfAutoconfigConfigured && isFastAutoconfig(addr);
     }
 
     private boolean isHdfExpansionRom(int addr) {
-        return hasZorroHardfileCard() && hdfAutoconfigConfigured
+        return hasZorroHardfileCard()
+                && hdfAutoconfigConfigured
                 && hdfAutoconfigBase != 0
                 && addr >= hdfAutoconfigBase
                 && addr < hdfAutoconfigBase + HDF_AUTOCONFIG_SIZE;
@@ -327,7 +395,7 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     }
 
     private static int alignFastRam(int bytes) {
-        int aligned = align64K(Math.min(Math.max(0, bytes), FAST_RAM[FAST_RAM.length-1]));
+        int aligned = align64K(Math.min(Math.max(0, bytes), FAST_RAM[FAST_RAM.length - 1]));
         if (aligned == 0) {
             return 0;
         }
@@ -375,11 +443,11 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         putHdfAutoconfig(0x40, 0x00);
 
         int d = HDF_DIAGAREA;
-        putRomWord(d, 0x9000);          // da_Config, da_Flags
-        putRomWord(d + 2, 0x0240);      // includes complete BootPoint and DOS name
+        putRomWord(d, 0x9000); // da_Config, da_Flags
+        putRomWord(d + 2, 0x0240); // includes complete BootPoint and DOS name
         putRomWord(d + 4, HDF_DIAGPOINT);
         putRomWord(d + 6, HDF_BOOTPOINT);
-        putRomWord(d + 8, 0x000E);      // board name offset
+        putRomWord(d + 8, 0x000E); // board name offset
         hdfExpansionRom[d + 14] = 'J';
         hdfExpansionRom[d + 15] = 'E';
         hdfExpansionRom[d + 16] = 'M';
@@ -400,19 +468,19 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         // DOS consume the MountList containing our RDB BootNodes on KS 1.3.
         int boot = d + HDF_BOOTPOINT;
         int dosName = d + 0x0220;
-        putRomWord(boot, 0x23FC);                    // native BootPoint marker
+        putRomWord(boot, 0x23FC); // native BootPoint marker
         putRomLong(boot + 2, 0x00020003);
         putRomLong(boot + 6, 0x00F40000);
-        putRomWord(boot + 10, 0x43FA);               // lea dosName(pc),a1
+        putRomWord(boot + 10, 0x43FA); // lea dosName(pc),a1
         putRomWord(boot + 12, dosName - (boot + 12)); // PC is extension-word address
-        putRomWord(boot + 14, 0x4EAE);               // jsr -96(a6), FindResident
+        putRomWord(boot + 14, 0x4EAE); // jsr -96(a6), FindResident
         putRomWord(boot + 16, 0xFFA0);
-        putRomWord(boot + 18, 0x2040);               // move.l d0,a0
-        putRomWord(boot + 20, 0x2028);               // move.l 22(a0),d0
+        putRomWord(boot + 18, 0x2040); // move.l d0,a0
+        putRomWord(boot + 20, 0x2028); // move.l 22(a0),d0
         putRomWord(boot + 22, 0x0016);
-        putRomWord(boot + 24, 0x2040);               // move.l d0,a0
-        putRomWord(boot + 26, 0x4E90);               // jsr (a0)
-        putRomWord(boot + 28, 0x4E75);               // rts
+        putRomWord(boot + 24, 0x2040); // move.l d0,a0
+        putRomWord(boot + 26, 0x4E90); // jsr (a0)
+        putRomWord(boot + 28, 0x4E75); // rts
         putRomString(dosName, "dos.library");
     }
 
@@ -463,14 +531,21 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     }
 
     String getHdfAutoconfigDebugState() {
-        return String.format("Z2-HDF present=%s configured=%s base=$%06x reads=%d writes=%d",
-                hasZorroHardfileCard(), hdfAutoconfigConfigured,
-                hdfAutoconfigBase, hdfAutoconfigReads, hdfAutoconfigWrites);
+        return String.format(
+                "Z2-HDF present=%s configured=%s base=$%06x reads=%d writes=%d",
+                hasZorroHardfileCard(),
+                hdfAutoconfigConfigured,
+                hdfAutoconfigBase,
+                hdfAutoconfigReads,
+                hdfAutoconfigWrites);
     }
 
     private boolean isFastRam(int addr) {
-        return fastConfigured && fastBase != 0 && fastRam.length > 0
-                && addr >= fastBase && addr < fastBase + fastRam.length
+        return fastConfigured
+                && fastBase != 0
+                && fastRam.length > 0
+                && addr >= fastBase
+                && addr < fastBase + fastRam.length
                 && (fastRam.length > 8 * 1024 * 1024 || addr < 0xA00000);
     }
 
@@ -515,10 +590,11 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         }
         switch (off) {
             case 0x00:
-            case 0x02: {
-                int res = (fastRam.length > 8 * 1024 * 1024 ? 0xA0 : 0xE0) | fastSizeBits();
-                return off == 0 ? (res & 0xF0) : ((res << 4) & 0xF0);
-            }
+            case 0x02:
+                {
+                    int res = (fastRam.length > 8 * 1024 * 1024 ? 0xA0 : 0xE0) | fastSizeBits();
+                    return off == 0 ? (res & 0xF0) : ((res << 4) & 0xF0);
+                }
             case 0x04:
                 return encNibble(5);
             case 0x06:
@@ -638,14 +714,14 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
         if (AmigaRTC.isRtcAddress(addr)) {
             return rtc.readWord(addr);
         }
-        return ((mem.readByte(addr) & 0xFF) << 8)
-                | (mem.readByte((addr + 1) & 0xFFFFFF) & 0xFF);
+        return ((mem.readByte(addr) & 0xFF) << 8) | (mem.readByte((addr + 1) & 0xFFFFFF) & 0xFF);
     }
 
     public void writeWord(int addr, int val) {
         if (fastRam.length > 8 * 1024 * 1024 && isFastRam(addr) && isFastRam(addr + 1)) {
             int off = addr - fastBase;
-            fastRam[off] = (byte)(val >>> 8); fastRam[off + 1] = (byte)val;
+            fastRam[off] = (byte) (val >>> 8);
+            fastRam[off + 1] = (byte) val;
             return;
         }
         addr &= 0xFFFFFE;
@@ -665,7 +741,10 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
             amiga.handleHdfNative((hdfNativeHigh << 16) | val);
             return;
         }
-        if (GayleIde.mapped(addr)) { ide.writeWord(addr, val); return; }
+        if (GayleIde.mapped(addr)) {
+            ide.writeWord(addr, val);
+            return;
+        }
         if (isHdfAutoconfig(addr)) {
             writeHdfAutoconfigByte(addr, val >>> 8);
             writeHdfAutoconfigByte(addr + 1, val);
@@ -712,8 +791,10 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     public int readLong(int addr) {
         if (fastRam.length > 8 * 1024 * 1024 && isFastRam(addr) && isFastRam(addr + 3)) {
             int off = addr - fastBase;
-            return ((fastRam[off] & 255) << 24) | ((fastRam[off+1] & 255) << 16)
-                    | ((fastRam[off+2] & 255) << 8) | (fastRam[off+3] & 255);
+            return ((fastRam[off] & 255) << 24)
+                    | ((fastRam[off + 1] & 255) << 16)
+                    | ((fastRam[off + 2] & 255) << 8)
+                    | (fastRam[off + 3] & 255);
         }
         addr &= 0xFFFFFE;
         if (isFastRam(addr) && isFastRam(addr + 2)) {
@@ -729,8 +810,10 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
     public void writeLong(int addr, int val) {
         if (fastRam.length > 8 * 1024 * 1024 && isFastRam(addr) && isFastRam(addr + 3)) {
             int off = addr - fastBase;
-            fastRam[off]=(byte)(val>>>24); fastRam[off+1]=(byte)(val>>>16);
-            fastRam[off+2]=(byte)(val>>>8); fastRam[off+3]=(byte)val;
+            fastRam[off] = (byte) (val >>> 24);
+            fastRam[off + 1] = (byte) (val >>> 16);
+            fastRam[off + 2] = (byte) (val >>> 8);
+            fastRam[off + 3] = (byte) val;
             return;
         }
         if ((addr & 0xFFFFFF) == 0xF40000) {
@@ -752,7 +835,8 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
 
     @Override
     public int readByte(int addr) {
-        if (fastRam.length > 8 * 1024 * 1024 && isFastRam(addr)) return fastRam[addr-fastBase] & 255;
+        if (fastRam.length > 8 * 1024 * 1024 && isFastRam(addr))
+            return fastRam[addr - fastBase] & 255;
         addr &= 0xFFFFFF;
         if (GayleIde.mapped(addr)) return ide.readByte(addr);
         if (isHdfAutoconfig(addr)) {
@@ -781,10 +865,16 @@ public final class Gary extends Memory implements jemu.core.device.VideoBusActiv
 
     @Override
     public int writeByte(int addr, int val) {
-        if (fastRam.length > 8 * 1024 * 1024 && isFastRam(addr)) { fastRam[addr-fastBase]=(byte)val; return val & 255; }
+        if (fastRam.length > 8 * 1024 * 1024 && isFastRam(addr)) {
+            fastRam[addr - fastBase] = (byte) val;
+            return val & 255;
+        }
         addr &= 0xFFFFFF;
         val &= 0xFF;
-        if (GayleIde.mapped(addr)) { ide.writeByte(addr, val); return val; }
+        if (GayleIde.mapped(addr)) {
+            ide.writeByte(addr, val);
+            return val;
+        }
         if (isHdfAutoconfig(addr)) {
             writeHdfAutoconfigByte(addr, val);
             return val;

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements NES mapper 11 cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -5,8 +15,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * NES Mapper 11 - Color Dreams
- * 
- * Used by: Bible Adventures, Crystal Mines, Menace Beach, etc.
+ *
+ * <p>Used by: Bible Adventures, Crystal Mines, Menace Beach, etc.
  */
 public class NESMapperColorDreams extends NESMapper {
 
@@ -21,7 +31,7 @@ public class NESMapperColorDreams extends NESMapper {
     public void reset() {
         prgBank = 0;
         chrBank = 0;
-        
+
         System.out.println("=== Mapper 11 (Color Dreams) Reset ===");
         System.out.println("PRG ROM: " + prgROMSize + " bytes");
         System.out.println("CHR ROM: " + chrROMSize + " bytes");

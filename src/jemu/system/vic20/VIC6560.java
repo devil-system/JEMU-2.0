@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      MOS 6561 VIC (Video Interface Chip) - PAL version for VIC-20.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.vic20;
 
 import java.awt.*;
@@ -9,33 +19,37 @@ import jemu.ui.*;
 /**
  * MOS 6561 VIC (Video Interface Chip) - PAL version for VIC-20.
  *
- * Cycle-accurate emulation based on VICE vic-cycle.c
+ * <p>Cycle-accurate emulation based on VICE vic-cycle.c
  */
 public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // ==================== PAL Timing ====================
     private static final int CYCLES_PER_LINE = 71;
     private static final int TOTAL_LINES = 312;
     private static final int PIXELS_PER_CYCLE = 4;
-    private static final int TOTAL_WIDTH_PIXELS = CYCLES_PER_LINE * PIXELS_PER_CYCLE;  // 284
+    private static final int TOTAL_WIDTH_PIXELS = CYCLES_PER_LINE * PIXELS_PER_CYCLE; // 284
 
     // Visible display window (PAL normal borders from VICE)
-//    private static final int FIRST_VISIBLE_LINE = 48;
-//    private static final int LAST_VISIBLE_LINE = 291;
+    //    private static final int FIRST_VISIBLE_LINE = 48;
+    //    private static final int LAST_VISIBLE_LINE = 291;
     private static final int FIRST_VISIBLE_LINE = 28;
     private static final int LAST_VISIBLE_LINE = 311;
-    private static final int VISIBLE_HEIGHT = LAST_VISIBLE_LINE - FIRST_VISIBLE_LINE;  // 283
+    private static final int VISIBLE_HEIGHT = LAST_VISIBLE_LINE - FIRST_VISIBLE_LINE; // 283
 
     // Border cropping
     private static final int LEFT_BORDER_CROP = 24;
     private static final int RIGHT_BORDER_CROP = 36;
 
     // Screen dimensions after cropping
-    public static final int SCREEN_WIDTH = TOTAL_WIDTH_PIXELS - LEFT_BORDER_CROP - RIGHT_BORDER_CROP;  // 224
-    public static final int SCREEN_HEIGHT = VISIBLE_HEIGHT;      // 283
+    public static final int SCREEN_WIDTH =
+            TOTAL_WIDTH_PIXELS - LEFT_BORDER_CROP - RIGHT_BORDER_CROP; // 224
+    public static final int SCREEN_HEIGHT = VISIBLE_HEIGHT; // 283
 
     public static final Dimension DISPLAY_SIZE = new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT);
 
@@ -105,45 +119,45 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
 
     // ==================== Raster Change Buffers ====================
     private static final int MAX_CHANGES = 64;
-    
+
     // Background color changes (pixel position -> color)
     protected int[] bgColorChangePos = new int[MAX_CHANGES];
     protected int[] bgColorChangeVal = new int[MAX_CHANGES];
     protected int bgColorChangeCount;
-    
+
     // Border color changes
     protected int[] borderColorChangePos = new int[MAX_CHANGES];
     protected int[] borderColorChangeVal = new int[MAX_CHANGES];
     protected int borderColorChangeCount;
-    
+
     // Foreground attribute changes (for character area)
     // Position is in PIXELS from start of line
     protected int[] fgChangePixelPos = new int[MAX_CHANGES];
     protected int[] fgAuxChangeVal = new int[MAX_CHANGES];
     protected int[] fgMcBorderChangeVal = new int[MAX_CHANGES];
     protected int[] fgReverseChangeVal = new int[MAX_CHANGES];
-    protected int[] fgHalfCharFlag = new int[MAX_CHANGES];  // NEW: half_char_flag per change
+    protected int[] fgHalfCharFlag = new int[MAX_CHANGES]; // NEW: half_char_flag per change
     protected int fgChangeCount;
 
     // ==================== Rendering State ====================
     protected int renderAuxiliaryColor;
     protected int renderMcBorderColor;
     protected int renderReverse;
-    
+
     // "Old" values - state BEFORE any change on this line
     protected int oldMcBorderColor;
     protected int oldAuxiliaryColor;
     protected int oldReverse;
-    
+
     // Line-start values (captured at start of each line)
     protected int lineStartMcBorderColor;
     protected int lineStartAuxiliaryColor;
     protected int lineStartReverse;
     protected int lineStartBgColor;
     protected int lineStartBorderColor;
-    
+
     protected int mcBorderColor;
-    
+
     // Half-char flag: determines where in first char the change takes effect
     // 0 = first half (pixels 0-3), 1 = second half (pixels 4-7)
     protected int halfCharFlag;
@@ -297,27 +311,25 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
     }
 
     // ==================== Raster Change Helpers ====================
-    
+
     /**
-     * Calculate pixel position for current cycle.
-     * Based on VICE: "changes of auxiliary color in cycle n is visible at pixel 4*(n-7)+1"
+     * Calculate pixel position for current cycle. Based on VICE: "changes of auxiliary color in
+     * cycle n is visible at pixel 4*(n-7)+1"
      */
     protected int getChangePixelPos() {
         return (rasterCycle - 6) * PIXELS_PER_CYCLE;
     }
-    
+
     /**
-     * Calculate half_char_flag for current cycle.
-     * This determines if change affects first or second half of first character.
+     * Calculate half_char_flag for current cycle. This determines if change affects first or second
+     * half of first character.
      */
     protected int getHalfCharFlag() {
         // Based on VICE's VIC_RASTER_CHAR_FRAC
         return (rasterCycle - 7) & 1;
     }
 
-    /**
-     * Add a background color change.
-     */
+    /** Add a background color change. */
     protected void addBgColorChange(int pixelPos, int color) {
         if (bgColorChangeCount < MAX_CHANGES) {
             bgColorChangePos[bgColorChangeCount] = pixelPos;
@@ -325,10 +337,8 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
             bgColorChangeCount++;
         }
     }
-    
-    /**
-     * Add a border color change.
-     */
+
+    /** Add a border color change. */
     protected void addBorderColorChange(int pixelPos, int color) {
         if (borderColorChangeCount < MAX_CHANGES) {
             borderColorChangePos[borderColorChangeCount] = pixelPos;
@@ -336,10 +346,8 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
             borderColorChangeCount++;
         }
     }
-    
-    /**
-     * Add a foreground attribute change.
-     */
+
+    /** Add a foreground attribute change. */
     protected void addFgChange(int pixelPos, int aux, int mcBorder, int reverse, int halfChar) {
         if (fgChangeCount < MAX_CHANGES) {
             fgChangePixelPos[fgChangeCount] = pixelPos;
@@ -350,10 +358,8 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
             fgChangeCount++;
         }
     }
-    
-    /**
-     * Clear all change buffers at start of line.
-     */
+
+    /** Clear all change buffers at start of line. */
     protected void clearChangeBuffers() {
         // Capture line-start values BEFORE clearing
         lineStartMcBorderColor = mcBorderColor;
@@ -361,7 +367,7 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
         lineStartReverse = reverseMode;
         lineStartBgColor = backgroundColor;
         lineStartBorderColor = borderColor;
-        
+
         bgColorChangeCount = 0;
         borderColorChangeCount = 0;
         fgChangeCount = 0;
@@ -455,58 +461,54 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
         }
     }
 
-    /**
-     * Handle auxiliary color change with proper timing.
-     */
+    /** Handle auxiliary color change with proper timing. */
     protected void handleAuxiliaryColorChange(int newAuxColor) {
         if (newAuxColor != auxiliaryColor) {
             int changePixel = getChangePixelPos();
             int hcf = getHalfCharFlag();
-            
+
             // Record the change with half_char_flag
             addFgChange(changePixel, newAuxColor, mcBorderColor, reverseMode, hcf);
-            
+
             // Update half_char_flag (used for first-char rendering)
             halfCharFlag = hcf;
-            
+
             // Save old value before updating
             oldAuxiliaryColor = auxiliaryColor;
             auxiliaryColor = newAuxColor;
         }
     }
 
-    /**
-     * Handle $900F register change.
-     */
+    /** Handle $900F register change. */
     protected void handleColorRegisterChange(int value) {
         int newBgColor = (value >> 4) & 0x0F;
         int newBorderColor = value & 0x07;
         int newReverse = (value & 0x08) != 0 ? 0 : 1;
-        
+
         int changePixel = getChangePixelPos();
         int hcf = getHalfCharFlag();
-        
+
         if (newBgColor != backgroundColor) {
             addBgColorChange(changePixel, newBgColor);
             backgroundColor = newBgColor;
         }
-        
+
         if (newBorderColor != borderColor) {
             addBorderColorChange(changePixel, newBorderColor);
-            
+
             // Also affects multicolor mode
             addFgChange(changePixel, auxiliaryColor, newBorderColor, reverseMode, hcf);
             halfCharFlag = hcf;
-            
+
             oldMcBorderColor = mcBorderColor;
             mcBorderColor = newBorderColor;
             borderColor = newBorderColor;
         }
-        
+
         if (newReverse != reverseMode) {
             addFgChange(changePixel, auxiliaryColor, mcBorderColor, newReverse, hcf);
             halfCharFlag = hcf;
-            
+
             oldReverse = reverseMode;
             reverseMode = newReverse;
         }
@@ -624,8 +626,7 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
                 break;
 
             case FETCH_CHARGEN:
-                addr = charGenBase + (vbuf * charHeight
-                       + (ycounter & ((charHeight >> 1) | 7)));
+                addr = charGenBase + (vbuf * charHeight + (ycounter & ((charHeight >> 1) | 7)));
                 int[] dummy = new int[1];
                 gbuf[bufOffset] = doFetch(fixAddress(addr), dummy);
 
@@ -646,8 +647,7 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
 
     // ==================== Memptr Handling ====================
     protected void handleMemptr() {
-        if (rowIncreaseLine == ycounter
-                || 2 * rowIncreaseLine == ycounter) {
+        if (rowIncreaseLine == ycounter || 2 * rowIncreaseLine == ycounter) {
             ycounter = 0;
             memptrInc = lineWasBlank ? 0 : textCols;
             rowCounter++;
@@ -715,47 +715,49 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
     }
 
     // ==================== Line Rendering ====================
-    
-    /**
-     * Check if foreground attributes changed on this line.
-     */
+
+    /** Check if foreground attributes changed on this line. */
     protected boolean hasFgAttributeChanges() {
-        return (mcBorderColor != lineStartMcBorderColor) ||
-               (auxiliaryColor != lineStartAuxiliaryColor) ||
-               (reverseMode != lineStartReverse);
+        return (mcBorderColor != lineStartMcBorderColor)
+                || (auxiliaryColor != lineStartAuxiliaryColor)
+                || (reverseMode != lineStartReverse);
     }
-    
+
     /**
-     * Render the first character with special handling for mid-char attribute changes.
-     * Based on VICE vic-draw.c draw() function.
-     * 
+     * Render the first character with special handling for mid-char attribute changes. Based on
+     * VICE vic-draw.c draw() function.
+     *
      * @return The pixel position after the first character (8 pixels)
      */
-    protected void renderFirstCharSpecial(int lineOffset, int charStartPixel, 
-                                          int screenXStart, int bgRGB,
-                                          int charByte, int colorByte) {
+    protected void renderFirstCharSpecial(
+            int lineOffset,
+            int charStartPixel,
+            int screenXStart,
+            int bgRGB,
+            int charByte,
+            int colorByte) {
         boolean multicolor = (colorByte & 0x08) != 0;
         int fgColorIndex = colorByte & 0x07;
-        
+
         // Get the half_char_flag from the first change (if any)
         int hcf = (fgChangeCount > 0) ? fgHalfCharFlag[0] : 0;
-        
+
         // Old values (before change)
         int oldAux = lineStartAuxiliaryColor;
         int oldMcb = lineStartMcBorderColor;
         int oldRev = lineStartReverse;
-        
+
         // New values (after change)
         int newAux = auxiliaryColor;
         int newMcb = mcBorderColor;
         int newRev = reverseMode;
-        
+
         for (int x = 0; x < 8; x++) {
             int screenX = screenXStart + x;
             if (screenX < 0 || screenX >= SCREEN_WIDTH) continue;
-            
+
             int useAux, useMcb, useRev;
-            
+
             if (hcf == 0) {
                 // Change in first half of character
                 if (x == 0) {
@@ -793,13 +795,13 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
                     useRev = newRev;
                 }
             }
-            
+
             // Render the pixel
             if (multicolor) {
                 int bitPair = x >> 1;
                 int shift = 6 - (bitPair << 1);
                 int colorSel = (charByte >> shift) & 0x03;
-                
+
                 switch (colorSel) {
                     case 0:
                         pixels[lineOffset + screenX] = bgRGB;
@@ -817,7 +819,7 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
             } else {
                 int dr = (useRev != 0) ? (~charByte & 0xFF) : charByte;
                 boolean pixelOn = ((dr >> (7 - x)) & 1) != 0;
-                
+
                 if (pixelOn) {
                     pixels[lineOffset + screenX] = palette[fgColorIndex];
                 } else {
@@ -827,9 +829,7 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
         }
     }
 
-    /**
-     * Render one completed scanline.
-     */
+    /** Render one completed scanline. */
     protected void renderLine() {
         if (pixels == null || memory == null) {
             return;
@@ -845,14 +845,15 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
             return;
         }
 
-        boolean hasCharDisplay = !blankThisLine
-                && (area == AREA_DISPLAY || area == AREA_DONE)
-                && rasterLine >= displayYStart
-                && rasterLine <= displayYStop;
+        boolean hasCharDisplay =
+                !blankThisLine
+                        && (area == AREA_DISPLAY || area == AREA_DONE)
+                        && rasterLine >= displayYStart
+                        && rasterLine <= displayYStop;
 
         int charStartPixel = displayXStart / VIC_PIXEL_WIDTH;
         int charEndPixel = charStartPixel + textCols * 8;
-        
+
         // Check if we need special first-char handling
         boolean needsFirstCharSpecial = hasCharDisplay && hasFgAttributeChanges();
 
@@ -867,25 +868,26 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
         int nextBgChange = 0;
         int nextBorderChange = 0;
         int nextFgChange = 0;
-        
+
         // Track if first char was already rendered specially
         boolean firstCharDone = false;
 
         for (int screenX = 0; screenX < SCREEN_WIDTH; screenX++) {
             int rasterX = screenX + LEFT_BORDER_CROP;
-            
+
             // Apply any pending background color changes
             while (nextBgChange < bgColorChangeCount && rasterX >= bgColorChangePos[nextBgChange]) {
                 currentBgColor = bgColorChangeVal[nextBgChange];
                 nextBgChange++;
             }
-            
+
             // Apply any pending border color changes
-            while (nextBorderChange < borderColorChangeCount && rasterX >= borderColorChangePos[nextBorderChange]) {
+            while (nextBorderChange < borderColorChangeCount
+                    && rasterX >= borderColorChangePos[nextBorderChange]) {
                 currentBorderColor = borderColorChangeVal[nextBorderChange];
                 nextBorderChange++;
             }
-            
+
             // Apply any pending foreground attribute changes
             while (nextFgChange < fgChangeCount && rasterX >= fgChangePixelPos[nextFgChange]) {
                 renderAuxiliaryColor = fgAuxChangeVal[nextFgChange];
@@ -893,7 +895,7 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
                 renderReverse = fgReverseChangeVal[nextFgChange];
                 nextFgChange++;
             }
-            
+
             int borderRGB = palette[currentBorderColor];
             int bgRGB = palette[currentBgColor];
 
@@ -923,10 +925,11 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
                 int charByte = gbuf[0] & 0xFF;
                 int colorByte = cbuf[0] & 0xFF;
                 int screenXStart = screenX - pixelInChar;
-                
-                renderFirstCharSpecial(lineOffset, charStartPixel, screenXStart, bgRGB, charByte, colorByte);
+
+                renderFirstCharSpecial(
+                        lineOffset, charStartPixel, screenXStart, bgRGB, charByte, colorByte);
                 firstCharDone = true;
-                
+
                 // Skip to end of first character
                 screenX = screenXStart + 7;
                 continue;
@@ -1163,13 +1166,13 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
         oldMcBorderColor = mcBorderColor;
         oldAuxiliaryColor = auxiliaryColor;
         oldReverse = reverseMode;
-        
+
         lineStartMcBorderColor = mcBorderColor;
         lineStartAuxiliaryColor = auxiliaryColor;
         lineStartReverse = reverseMode;
         lineStartBgColor = backgroundColor;
         lineStartBorderColor = borderColor;
-        
+
         halfCharFlag = 0;
 
         rasterLine = 0;
@@ -1224,11 +1227,10 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
     }
 
     /**
-     * Restores the VIC register state + raster position from a snapshot
-     * (shared JAMSI↔JEMU format). Re-derives every decoded field from the
-     * registers (same code path as a register write) and resets the fetch
-     * pipeline to a clean state — the vertical/horizontal flip-flops re-open
-     * on the next line, so the picture converges within one frame.
+     * Restores the VIC register state + raster position from a snapshot (shared JAMSI↔JEMU format).
+     * Re-derives every decoded field from the registers (same code path as a register write) and
+     * resets the fetch pipeline to a clean state — the vertical/horizontal flip-flops re-open on
+     * the next line, so the picture converges within one frame.
      */
     public void applySnapshot(int[] regs, int rasterLine, int rasterCycle) {
         for (int i = 0; i < 16; i++) {
@@ -1258,10 +1260,14 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
         lineStartBorderColor = borderColor;
         halfCharFlag = 0;
         // Audio register mirrors
-        voiceFreq[0] = this.regs[0x0A]; voiceEnabled[0] = (this.regs[0x0A] & 0x80) != 0;
-        voiceFreq[1] = this.regs[0x0B]; voiceEnabled[1] = (this.regs[0x0B] & 0x80) != 0;
-        voiceFreq[2] = this.regs[0x0C]; voiceEnabled[2] = (this.regs[0x0C] & 0x80) != 0;
-        noiseFreq = this.regs[0x0D]; noiseEnabled = (this.regs[0x0D] & 0x80) != 0;
+        voiceFreq[0] = this.regs[0x0A];
+        voiceEnabled[0] = (this.regs[0x0A] & 0x80) != 0;
+        voiceFreq[1] = this.regs[0x0B];
+        voiceEnabled[1] = (this.regs[0x0B] & 0x80) != 0;
+        voiceFreq[2] = this.regs[0x0C];
+        voiceEnabled[2] = (this.regs[0x0C] & 0x80) != 0;
+        noiseFreq = this.regs[0x0D];
+        noiseEnabled = (this.regs[0x0D] & 0x80) != 0;
         // Raster position + clean fetch pipeline
         this.rasterLine = rasterLine;
         this.rasterCycle = rasterCycle;
@@ -1283,12 +1289,23 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
         clearChangeBuffers();
     }
 
-    /** Restores the audio generator state (voice/noise counters, LFSR, output)
-     *  from a snapshot. */
-    public void applySnapshotAudio(int[] vFreq, boolean[] vEnabled, int[] vCount,
-            int[] vSreg, float[] vOutput, int nFreq, boolean nEnabled, int nCount,
-            int nSreg, int nLFSR, int nLFSR0, int nLFSR0old, float nOutput,
-            int divCounter, int vol) {
+    /** Restores the audio generator state (voice/noise counters, LFSR, output) from a snapshot. */
+    public void applySnapshotAudio(
+            int[] vFreq,
+            boolean[] vEnabled,
+            int[] vCount,
+            int[] vSreg,
+            float[] vOutput,
+            int nFreq,
+            boolean nEnabled,
+            int nCount,
+            int nSreg,
+            int nLFSR,
+            int nLFSR0,
+            int nLFSR0old,
+            float nOutput,
+            int divCounter,
+            int vol) {
         for (int i = 0; i < 3; i++) {
             voiceFreq[i] = vFreq[i];
             voiceEnabled[i] = vEnabled[i];
@@ -1311,17 +1328,38 @@ public class VIC6560 extends Renderer implements jemu.core.device.RegisterBusAct
     // ==================== Debug ====================
     public String getStateInfo() {
         return String.format(
-            "VIC: line=%d cyc=%d area=%d fetch=%d cols=%d rows=%d " +
-            "memptr=%d ycnt=%d charH=%d rowCnt=%d " +
-            "bg=%d bord=%d aux=%d rev=%d vol=%d hcf=%d fgChg=%d pixels=%s",
-            rasterLine, rasterCycle, area, fetchState, textCols, textLines,
-            memptr, ycounter, charHeight, rowCounter,
-            backgroundColor, borderColor, auxiliaryColor, reverseMode, volume,
-            halfCharFlag, fgChangeCount,
-            pixels != null ? String.valueOf(pixels.length) : "null");
+                "VIC: line=%d cyc=%d area=%d fetch=%d cols=%d rows=%d "
+                        + "memptr=%d ycnt=%d charH=%d rowCnt=%d "
+                        + "bg=%d bord=%d aux=%d rev=%d vol=%d hcf=%d fgChg=%d pixels=%s",
+                rasterLine,
+                rasterCycle,
+                area,
+                fetchState,
+                textCols,
+                textLines,
+                memptr,
+                ycounter,
+                charHeight,
+                rowCounter,
+                backgroundColor,
+                borderColor,
+                auxiliaryColor,
+                reverseMode,
+                volume,
+                halfCharFlag,
+                fgChangeCount,
+                pixels != null ? String.valueOf(pixels.length) : "null");
     }
 
-    public int getFrameCount() { return frameCount; }
-    public int getRasterLine() { return rasterLine; }
-    public int getRasterCycle() { return rasterCycle; }
+    public int getFrameCount() {
+        return frameCount;
+    }
+
+    public int getRasterLine() {
+        return rasterLine;
+    }
+
+    public int getRasterCycle() {
+        return rasterCycle;
+    }
 }

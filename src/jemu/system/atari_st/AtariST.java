@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Atari ST hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari_st;
 
 import jemu.util.diss.Diss68000;
@@ -12,26 +22,26 @@ import jemu.util.diss.*;
 
 public class AtariST extends Computer implements InterruptAcknowledgeDevice {
 
-    protected static final int MCLK_PAL          = 32084988;
-    protected static final int CPU_FREQ           = 8010613;
-    protected static final int YM_FREQ            = 2002653;
-    protected static final int MFP_TIMER_FREQ     = 2457600;
-    protected static final int SCANLINES_50HZ     = 313;
-    protected static final int SCANLINES_60HZ     = 263;
+    protected static final int MCLK_PAL = 32084988;
+    protected static final int CPU_FREQ = 8010613;
+    protected static final int YM_FREQ = 2002653;
+    protected static final int MFP_TIMER_FREQ = 2457600;
+    protected static final int SCANLINES_50HZ = 313;
+    protected static final int SCANLINES_60HZ = 263;
     protected static final int CYCLES_PER_LINE_50 = 512;
     protected static final int CYCLES_PER_LINE_60 = 508;
-    protected static final int AUDIO_TEST         = 0x40000000;
+    protected static final int AUDIO_TEST = 0x40000000;
 
-    protected MC68000    cpu;
-    protected STMemory   memory;
-    protected STShifter  shifter;
-    protected MFP68901   mfp;
-    protected AY_3_8910  ym;
-    protected WD1772     fdc;
-    protected ACIA6850   ikbdAcia;
-    protected ACIA6850   midiAcia;
+    protected MC68000 cpu;
+    protected STMemory memory;
+    protected STShifter shifter;
+    protected MFP68901 mfp;
+    protected AY_3_8910 ym;
+    protected WD1772 fdc;
+    protected ACIA6850 ikbdAcia;
+    protected ACIA6850 midiAcia;
     protected STKeyboard keyboard;
-    protected STBlitter  blitter;
+    protected STBlitter blitter;
     protected Disassembler disassembler;
     protected String tosRomName = "TOS100UK.IMG";
 
@@ -40,37 +50,37 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
         "TOS100UK.IMG", "TOS.ROM", "st.img", "TOSC.ROM", "TOSB.ROM", "emutos.img"
     };
 
-    protected int  nVBLs              = 0;
-    protected int  nHBL               = 0;
-    protected int  nScanlinesPerFrame = SCANLINES_50HZ;
-    protected int  nCyclesPerLine     = CYCLES_PER_LINE_50;
-    protected long cpuCycleCount      = 0;
-    protected int  lineCycleCount     = 0;
-    protected int  audioAdd;
-    protected int  audioCount         = 0;
-    protected long mfpClockAccum      = 0;
+    protected int nVBLs = 0;
+    protected int nHBL = 0;
+    protected int nScanlinesPerFrame = SCANLINES_50HZ;
+    protected int nCyclesPerLine = CYCLES_PER_LINE_50;
+    protected long cpuCycleCount = 0;
+    protected int lineCycleCount = 0;
+    protected int audioAdd;
+    protected int audioCount = 0;
+    protected long mfpClockAccum = 0;
 
-    protected boolean vblPending  = false;
-    protected int     currentIPL  = 0;
+    protected boolean vblPending = false;
+    protected int currentIPL = 0;
 
     private static final int RAM_512K = STMemory.RAM_512K;
-    private static final int RAM_1M   = STMemory.RAM_1M;
-    private static final int RAM_2M   = STMemory.RAM_2M;
-    private static final int RAM_4M   = STMemory.RAM_4M;
+    private static final int RAM_1M = STMemory.RAM_1M;
+    private static final int RAM_2M = STMemory.RAM_2M;
+    private static final int RAM_4M = STMemory.RAM_4M;
 
     public AtariST(String name) {
         super(name);
         disassembler = new Diss68000();
-        cpu          = new MC68000(CPU_FREQ);
-        memory       = new STMemory(RAM_1M);
-        shifter      = new STShifter(this);
-        mfp          = new MFP68901(this);
-        ym           = new AY_3_8910();
-        fdc          = new WD1772(this);
-        ikbdAcia     = new ACIA6850("IKBD");
-        midiAcia     = new ACIA6850("MIDI");
-        keyboard     = new STKeyboard(this);
-        blitter      = new STBlitter(memory);
+        cpu = new MC68000(CPU_FREQ);
+        memory = new STMemory(RAM_1M);
+        shifter = new STShifter(this);
+        mfp = new MFP68901(this);
+        ym = new AY_3_8910();
+        fdc = new WD1772(this);
+        ikbdAcia = new ACIA6850("IKBD");
+        midiAcia = new ACIA6850("MIDI");
+        keyboard = new STKeyboard(this);
+        blitter = new STBlitter(memory);
 
         cpu.setMemoryDevice(memory);
         cpu.setCycleDevice(this);
@@ -137,8 +147,8 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
         try {
             return getRom(romPath + name);
         } catch (Throwable ex) {
-            System.err.println("TOS ROM not usable: " + romPath + name
-                    + " (" + ex.getMessage() + ")");
+            System.err.println(
+                    "TOS ROM not usable: " + romPath + name + " (" + ex.getMessage() + ")");
             return null;
         }
     }
@@ -146,17 +156,20 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
     protected void setTOSROM(String name, byte[] tosRom) {
         tosRomName = baseName(name);
         memory.setTOS(tosRom);
-        System.out.println("TOS ROM loaded: " + tosRomName
-                + " (" + tosRom.length + " bytes)");
+        System.out.println("TOS ROM loaded: " + tosRomName + " (" + tosRom.length + " bytes)");
         if (tosRom.length >= 8) {
-            int ssp = ((tosRom[0]&0xFF)<<24)|((tosRom[1]&0xFF)<<16)
-                    |((tosRom[2]&0xFF)<< 8)| (tosRom[3]&0xFF);
-            int pc  = ((tosRom[4]&0xFF)<<24)|((tosRom[5]&0xFF)<<16)
-                    |((tosRom[6]&0xFF)<< 8)| (tosRom[7]&0xFF);
-            System.out.println("TOS Header/Reset SSP: $"
-                    + String.format("%08X", ssp));
-            System.out.println("TOS Header/Reset PC:  $"
-                    + String.format("%08X", pc));
+            int ssp =
+                    ((tosRom[0] & 0xFF) << 24)
+                            | ((tosRom[1] & 0xFF) << 16)
+                            | ((tosRom[2] & 0xFF) << 8)
+                            | (tosRom[3] & 0xFF);
+            int pc =
+                    ((tosRom[4] & 0xFF) << 24)
+                            | ((tosRom[5] & 0xFF) << 16)
+                            | ((tosRom[6] & 0xFF) << 8)
+                            | (tosRom[7] & 0xFF);
+            System.out.println("TOS Header/Reset SSP: $" + String.format("%08X", ssp));
+            System.out.println("TOS Header/Reset PC:  $" + String.format("%08X", pc));
         }
     }
 
@@ -172,12 +185,12 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
     public void reset() {
         cpuCycleCount = 0;
         lineCycleCount = 0;
-        nVBLs         = 0;
-        nHBL          = 0;
-        audioCount    = 0;
+        nVBLs = 0;
+        nHBL = 0;
+        audioCount = 0;
         mfpClockAccum = 0;
-        vblPending    = false;
-        currentIPL    = 0;
+        vblPending = false;
+        currentIPL = 0;
 
         memory.reset();
         shifter.reset();
@@ -248,7 +261,7 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
     }
 
     protected void endVBL() {
-        nHBL   = 0;
+        nHBL = 0;
         nVBLs++;
 
         vblPending = true;
@@ -323,7 +336,7 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
     @Override
     public void setDisplay(Display value) {
         super.setDisplay(value);
-        if (shifter  != null) shifter.setDisplay(value);
+        if (shifter != null) shifter.setDisplay(value);
         if (keyboard != null && keyboard.getMouse() != null) {
             keyboard.getMouse().setDisplay(value);
         }
@@ -340,13 +353,19 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
     }
 
     @Override
-    public void keyPressed(KeyEvent e)  { keyboard.keyPressed(e.getKeyCode());  }
+    public void keyPressed(KeyEvent e) {
+        keyboard.keyPressed(e.getKeyCode());
+    }
 
     @Override
-    public void keyReleased(KeyEvent e) { keyboard.keyReleased(e.getKeyCode()); }
+    public void keyReleased(KeyEvent e) {
+        keyboard.keyReleased(e.getKeyCode());
+    }
 
     @Override
-    public void displayLostFocus()      { keyboard.reset(); }
+    public void displayLostFocus() {
+        keyboard.reset();
+    }
 
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
@@ -354,15 +373,13 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
         if (data == null || data.length == 0) return;
         String upper = name.toUpperCase();
 
-        if ((upper.endsWith(".ROM") || upper.endsWith(".IMG"))
-                && looksLikeTOS(data)) {
+        if ((upper.endsWith(".ROM") || upper.endsWith(".IMG")) && looksLikeTOS(data)) {
             setTOSROM(name, data);
             reset();
             return;
         }
 
-        if (upper.endsWith(".ST") || upper.endsWith(".MSA")
-                || upper.endsWith(".DIM")) {
+        if (upper.endsWith(".ST") || upper.endsWith(".MSA") || upper.endsWith(".DIM")) {
             STDiscImage disc = new STDiscImage(name, data);
             fdc.insertDisk(0, disc);
             return;
@@ -375,16 +392,16 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
 
     protected boolean looksLikeTOS(byte[] data) {
         if (data.length < 8) return false;
-        int pc = ((data[4]&0xFF)<<24)|((data[5]&0xFF)<<16)
-                |((data[6]&0xFF)<< 8)| (data[7]&0xFF);
+        int pc =
+                ((data[4] & 0xFF) << 24)
+                        | ((data[5] & 0xFF) << 16)
+                        | ((data[6] & 0xFF) << 8)
+                        | (data[7] & 0xFF);
         int pcBase = pc & 0x00FF0000;
-        if ((data[0] & 0xFF) == 0x60
-                && (pcBase == 0x00FC0000 || pcBase == 0x00E00000)) {
+        if ((data[0] & 0xFF) == 0x60 && (pcBase == 0x00FC0000 || pcBase == 0x00E00000)) {
             return true;
         }
-        return data.length == 192 * 1024
-                || data.length == 256 * 1024
-                || data.length == 512 * 1024;
+        return data.length == 192 * 1024 || data.length == 256 * 1024 || data.length == 512 * 1024;
     }
 
     protected String baseName(String name) {
@@ -392,12 +409,28 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
         return slash >= 0 ? name.substring(slash + 1) : name;
     }
 
-    @Override public STMemory     getMemory()       { return memory; }
-    @Override public Processor    getProcessor()    { return cpu; }
-    @Override public Disassembler getDisassembler() { return disassembler; }
+    @Override
+    public STMemory getMemory() {
+        return memory;
+    }
 
-    public int getHBL()  { return nHBL;  }
-    public int getVBLs() { return nVBLs; }
+    @Override
+    public Processor getProcessor() {
+        return cpu;
+    }
+
+    @Override
+    public Disassembler getDisassembler() {
+        return disassembler;
+    }
+
+    public int getHBL() {
+        return nHBL;
+    }
+
+    public int getVBLs() {
+        return nVBLs;
+    }
 
     public int getBorderColor() {
         int col = shifter.getBorderColor();
@@ -405,7 +438,14 @@ public class AtariST extends Computer implements InterruptAcknowledgeDevice {
         return col;
     }
 
-    @Override public void setPalette(int index)              { }
-    @Override public int  readPort(int port)                 { return 0xFF; }
-    @Override public void writePort(int port, int value)     { }
+    @Override
+    public void setPalette(int index) {}
+
+    @Override
+    public int readPort(int port) {
+        return 0xFF;
+    }
+
+    @Override
+    public void writePort(int port, int value) {}
 }

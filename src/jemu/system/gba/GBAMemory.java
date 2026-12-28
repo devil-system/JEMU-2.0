@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Game Boy Advance.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gba;
 
 import jemu.core.cpu.ARM7TDMI;
@@ -6,37 +16,37 @@ import java.util.Arrays;
 
 public class GBAMemory extends Memory {
 
-    public static final int INT_VBLANK  = 0x0001;
-    public static final int INT_HBLANK  = 0x0002;
+    public static final int INT_VBLANK = 0x0001;
+    public static final int INT_HBLANK = 0x0002;
     public static final int INT_VCCOUNT = 0x0004;
-    public static final int INT_TIMER0  = 0x0008;
-    public static final int INT_TIMER1  = 0x0010;
-    public static final int INT_TIMER2  = 0x0020;
-    public static final int INT_TIMER3  = 0x0040;
-    public static final int INT_SERIAL  = 0x0080;
-    public static final int INT_DMA0    = 0x0100;
-    public static final int INT_DMA1    = 0x0200;
-    public static final int INT_DMA2    = 0x0400;
-    public static final int INT_DMA3    = 0x0800;
-    public static final int INT_KEYPAD  = 0x1000;
+    public static final int INT_TIMER0 = 0x0008;
+    public static final int INT_TIMER1 = 0x0010;
+    public static final int INT_TIMER2 = 0x0020;
+    public static final int INT_TIMER3 = 0x0040;
+    public static final int INT_SERIAL = 0x0080;
+    public static final int INT_DMA0 = 0x0100;
+    public static final int INT_DMA1 = 0x0200;
+    public static final int INT_DMA2 = 0x0400;
+    public static final int INT_DMA3 = 0x0800;
+    public static final int INT_KEYPAD = 0x1000;
     public static final int INT_GAMEPAK = 0x2000;
 
-    private static final int BIOS_SIZE   = 0x4000;    // 16KB
-    private static final int EWRAM_SIZE  = 0x40000;   // 256KB
-    private static final int IWRAM_SIZE  = 0x8000;    // 32KB
-    private static final int PALRAM_SIZE = 0x400;     // 1KB
-    private static final int VRAM_SIZE   = 0x18000;   // 96KB
-    private static final int OAM_SIZE    = 0x400;     // 1KB
-    private static final int SRAM_SIZE   = 0x10000;   // 64KB
+    private static final int BIOS_SIZE = 0x4000; // 16KB
+    private static final int EWRAM_SIZE = 0x40000; // 256KB
+    private static final int IWRAM_SIZE = 0x8000; // 32KB
+    private static final int PALRAM_SIZE = 0x400; // 1KB
+    private static final int VRAM_SIZE = 0x18000; // 96KB
+    private static final int OAM_SIZE = 0x400; // 1KB
+    private static final int SRAM_SIZE = 0x10000; // 64KB
 
-    protected byte[] bios   = new byte[BIOS_SIZE];
-    protected byte[] ewram  = new byte[EWRAM_SIZE];
-    protected byte[] iwram  = new byte[IWRAM_SIZE];
+    protected byte[] bios = new byte[BIOS_SIZE];
+    protected byte[] ewram = new byte[EWRAM_SIZE];
+    protected byte[] iwram = new byte[IWRAM_SIZE];
     protected byte[] palram = new byte[PALRAM_SIZE];
-    protected byte[] vram   = new byte[VRAM_SIZE];
-    protected byte[] oam    = new byte[OAM_SIZE];
-    protected byte[] sram   = new byte[SRAM_SIZE];
-    protected byte[] rom    = new byte[0];
+    protected byte[] vram = new byte[VRAM_SIZE];
+    protected byte[] oam = new byte[OAM_SIZE];
+    protected byte[] sram = new byte[SRAM_SIZE];
+    protected byte[] rom = new byte[0];
 
     protected GBAIORegisters io;
     protected db.BackupType backupType = db.BackupType.BACKUP_NONE;
@@ -62,13 +72,33 @@ public class GBAMemory extends Memory {
         backup = new GBABackup();
     }
 
-    public void setCPU(ARM7TDMI cpu) { this.cpu = cpu; }
-    public void setPPU(GBAPPU ppu) { this.ppu = ppu; }
-    public void setAPU(GBAAPU apu) { this.apu = apu; }
-    public void setTimer(GBATimer t) { this.timer = t; }
-    public void setJoypad(GBAJoypad jp) { this.joypad = jp; }
-    public void setDMA(GBADMA dma) { this.dma = dma; }
-    public void setGBA(GBA gba) { this.gba = gba; }
+    public void setCPU(ARM7TDMI cpu) {
+        this.cpu = cpu;
+    }
+
+    public void setPPU(GBAPPU ppu) {
+        this.ppu = ppu;
+    }
+
+    public void setAPU(GBAAPU apu) {
+        this.apu = apu;
+    }
+
+    public void setTimer(GBATimer t) {
+        this.timer = t;
+    }
+
+    public void setJoypad(GBAJoypad jp) {
+        this.joypad = jp;
+    }
+
+    public void setDMA(GBADMA dma) {
+        this.dma = dma;
+    }
+
+    public void setGBA(GBA gba) {
+        this.gba = gba;
+    }
 
     private void flushPPUForGraphicsWrite() {
         if (ppu != null) {
@@ -139,10 +169,11 @@ public class GBAMemory extends Memory {
                         int val = bios[addr] & 0xFF;
                         // Update lastBIOSRead with the full 32-bit aligned word
                         int aligned = addr & ~3;
-                        lastBIOSRead = (bios[aligned] & 0xFF)
-                                     | ((bios[aligned + 1] & 0xFF) << 8)
-                                     | ((bios[aligned + 2] & 0xFF) << 16)
-                                     | ((bios[aligned + 3] & 0xFF) << 24);
+                        lastBIOSRead =
+                                (bios[aligned] & 0xFF)
+                                        | ((bios[aligned + 1] & 0xFF) << 8)
+                                        | ((bios[aligned + 2] & 0xFF) << 16)
+                                        | ((bios[aligned + 3] & 0xFF) << 24);
                         return val;
                     } else {
                         // Return last read value, byte-selected
@@ -172,9 +203,11 @@ public class GBAMemory extends Memory {
             case 0x07: // OAM
                 return oam[addr & (OAM_SIZE - 1)] & 0xFF;
 
-            case 0x08: case 0x09: // ROM Wait State 0
-            case 0x0A: case 0x0B: // ROM Wait State 1
-            case 0x0C:            // ROM Wait State 2 (lower)
+            case 0x08:
+            case 0x09: // ROM Wait State 0
+            case 0x0A:
+            case 0x0B: // ROM Wait State 1
+            case 0x0C: // ROM Wait State 2 (lower)
                 return readROM(addr);
 
             case 0x0D: // ROM Wait State 2 (upper) / EEPROM
@@ -183,7 +216,8 @@ public class GBAMemory extends Memory {
                 }
                 return readROM(addr);
 
-            case 0x0E: case 0x0F: // SRAM/Flash
+            case 0x0E:
+            case 0x0F: // SRAM/Flash
                 return backup.read(addr & 0xFFFF);
 
             default:
@@ -216,41 +250,46 @@ public class GBAMemory extends Memory {
                 }
                 break;
 
-            case 0x05: {
-                // Palette RAM: 8-bit writes duplicate the byte to both halves of the halfword
-                // Reference: writePalette16(1022 & e, Math.imul(255 & r, 257))
-                flushPPUForGraphicsWrite();
-                int a = addr & (PALRAM_SIZE - 1) & ~1;
-                palram[a] = (byte) v;
-                palram[a | 1] = (byte) v;
-                break;
-            }
-
-            case 0x06: {
-                // VRAM: 8-bit writes are special
-                // Reference: writeVRAM8Preliminary
-                // - Writes to BG area duplicate byte to halfword
-                // - Writes to OBJ area (>= 0x10000 in modes 0-2, >= 0x14000 in modes 3-5) are ignored
-                int bgMode = (ppu != null) ? ppu.getBGMode() : 0;
-                int objBoundary = (bgMode >= 3) ? 0x14000 : 0x10000;
-                int vAddr = mapVRAM(addr);
-
-                if (vAddr < objBoundary) {
+            case 0x05:
+                {
+                    // Palette RAM: 8-bit writes duplicate the byte to both halves of the halfword
+                    // Reference: writePalette16(1022 & e, Math.imul(255 & r, 257))
                     flushPPUForGraphicsWrite();
-                    int aligned = vAddr & ~1;
-                    vram[aligned] = (byte) v;
-                    vram[aligned | 1] = (byte) v;
+                    int a = addr & (PALRAM_SIZE - 1) & ~1;
+                    palram[a] = (byte) v;
+                    palram[a | 1] = (byte) v;
+                    break;
                 }
-                // Writes to OBJ VRAM area via 8-bit are ignored
-                break;
-            }
+
+            case 0x06:
+                {
+                    // VRAM: 8-bit writes are special
+                    // Reference: writeVRAM8Preliminary
+                    // - Writes to BG area duplicate byte to halfword
+                    // - Writes to OBJ area (>= 0x10000 in modes 0-2, >= 0x14000 in modes 3-5) are
+                    // ignored
+                    int bgMode = (ppu != null) ? ppu.getBGMode() : 0;
+                    int objBoundary = (bgMode >= 3) ? 0x14000 : 0x10000;
+                    int vAddr = mapVRAM(addr);
+
+                    if (vAddr < objBoundary) {
+                        flushPPUForGraphicsWrite();
+                        int aligned = vAddr & ~1;
+                        vram[aligned] = (byte) v;
+                        vram[aligned | 1] = (byte) v;
+                    }
+                    // Writes to OBJ VRAM area via 8-bit are ignored
+                    break;
+                }
 
             case 0x07: // OAM - 8-bit writes are ignored
                 // Reference: writeVRAM8Preliminary default case = OAMAccess (no write)
                 break;
 
-            case 0x08: case 0x09:
-            case 0x0A: case 0x0B:
+            case 0x08:
+            case 0x09:
+            case 0x0A:
+            case 0x0B:
             case 0x0C:
                 // ROM writes go to cartridge (GPIO, etc.)
                 if (backup != null) {
@@ -264,7 +303,8 @@ public class GBAMemory extends Memory {
                 }
                 break;
 
-            case 0x0E: case 0x0F: // SRAM/Flash
+            case 0x0E:
+            case 0x0F: // SRAM/Flash
                 backup.write(addr & 0xFFFF, v);
                 break;
         }
@@ -375,9 +415,9 @@ public class GBAMemory extends Memory {
 
         int a = address & ~3;
         return (readByte(a) & 0xFF)
-             | ((readByte(a + 1) & 0xFF) << 8)
-             | ((readByte(a + 2) & 0xFF) << 16)
-             | ((readByte(a + 3) & 0xFF) << 24);
+                | ((readByte(a + 1) & 0xFF) << 8)
+                | ((readByte(a + 2) & 0xFF) << 16)
+                | ((readByte(a + 3) & 0xFF) << 24);
     }
 
     public void writeInt(int address, int value) {
@@ -427,7 +467,7 @@ public class GBAMemory extends Memory {
 
     private boolean isEEPROMBackup() {
         return backupType == db.BackupType.BACKUP_EEPROM_4K
-            || backupType == db.BackupType.BACKUP_EEPROM_64K;
+                || backupType == db.BackupType.BACKUP_EEPROM_64K;
     }
 
     private boolean isEEPROMAddress(int address) {
@@ -436,9 +476,7 @@ public class GBAMemory extends Memory {
         int region = addr >>> 24;
         if (region != 0x0D) return false;
         int offset = addr & 0x01FFFFFF;
-        int eepromStart = (rom.length > 0x01000000)
-                ? Math.max(rom.length, 0x01FFFF00)
-                : 0x01000000;
+        int eepromStart = (rom.length > 0x01000000) ? Math.max(rom.length, 0x01FFFF00) : 0x01000000;
         return offset >= eepromStart;
     }
 
@@ -532,10 +570,9 @@ public class GBAMemory extends Memory {
     // ==================== VRAM ADDRESS MAPPING ====================
 
     /**
-     * Map VRAM address. VRAM is 96KB (0x18000).
-     * Address bits 0-16 are used (0x1FFFF = 128KB).
-     * The upper 32KB (0x10000-0x17FFF) mirrors into 0x10000-0x17FFF.
-     * The range 0x18000-0x1FFFF mirrors back to 0x10000-0x17FFF.
+     * Map VRAM address. VRAM is 96KB (0x18000). Address bits 0-16 are used (0x1FFFF = 128KB). The
+     * upper 32KB (0x10000-0x17FFF) mirrors into 0x10000-0x17FFF. The range 0x18000-0x1FFFF mirrors
+     * back to 0x10000-0x17FFF.
      */
     protected int mapVRAM(int address) {
         int off = address & 0x1FFFF;
@@ -547,19 +584,59 @@ public class GBAMemory extends Memory {
 
     // ==================== ACCESSORS ====================
 
-    public byte[] getOAM()   { return oam; }
-    public byte[] getPalRAM() { return palram; }
-    public byte[] getVRAM()  { return vram; }
-    public byte[] getEWRAM() { return ewram; }
-    public byte[] getIWRAM() { return iwram; }
-    public byte[] getSRAM()  { return sram; }
-    public byte[] getROM()   { return rom; }
-    public GBABackup getBackup() { return backup; }
-    public db.BackupType getBackupType() { return backupType; }
+    public byte[] getOAM() {
+        return oam;
+    }
 
-    public GBAIORegisters getIO() { return io; }
-    public GBA getGBA() { return gba; }
-    public int getIE()  { return io.ie; }
-    public int getIF()  { return io.ifl; }
-    public int getIME() { return io.ime; }
+    public byte[] getPalRAM() {
+        return palram;
+    }
+
+    public byte[] getVRAM() {
+        return vram;
+    }
+
+    public byte[] getEWRAM() {
+        return ewram;
+    }
+
+    public byte[] getIWRAM() {
+        return iwram;
+    }
+
+    public byte[] getSRAM() {
+        return sram;
+    }
+
+    public byte[] getROM() {
+        return rom;
+    }
+
+    public GBABackup getBackup() {
+        return backup;
+    }
+
+    public db.BackupType getBackupType() {
+        return backupType;
+    }
+
+    public GBAIORegisters getIO() {
+        return io;
+    }
+
+    public GBA getGBA() {
+        return gba;
+    }
+
+    public int getIE() {
+        return io.ie;
+    }
+
+    public int getIF() {
+        return io.ifl;
+    }
+
+    public int getIME() {
+        return io.ime;
+    }
 }

@@ -1,13 +1,22 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Sam File Disk hardware component for SAM Coupe.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.samcoupe;
 
 import jemu.core.device.storage.floppy.DiscImage;
 
 /**
- * SAM file disk (.sbt), 1:1 port of SimCoupe Base/Disk.cpp FileDisk: a
- * single CODE file presented as an MGT disk whose directory entry is
- * named "autoExec", so a resident DOS (or the ROM's auto-run path)
- * executes it.  Used to boot the bundled SAMDOS2 onto machines whose
- * inserted disk carries no boot block of its own.
+ * SAM file disk (.sbt), 1:1 port of SimCoupe Base/Disk.cpp FileDisk: a single CODE file presented
+ * as an MGT disk whose directory entry is named "autoExec", so a resident DOS (or the ROM's
+ * auto-run path) executes it. Used to boot the bundled SAMDOS2 onto machines whose inserted disk
+ * carries no boot block of its own.
  */
 public final class SamFileDisk extends DiscImage {
 
@@ -16,17 +25,17 @@ public final class SamFileDisk extends DiscImage {
     private static final int DIR_TRACKS = 4;
     private static final int HEADER_SIZE = 9;
 
-    private final byte[] data;          /* 9-byte header + file content */
+    private final byte[] data; /* 9-byte header + file content */
 
     public SamFileDisk(String name, byte[] file) {
         super(name);
         data = new byte[HEADER_SIZE + file.length];
         int size = file.length;
-        data[0] = 19;                                   /* CODE */
+        data[0] = 19; /* CODE */
         data[1] = (byte) (size & 0xff);
         data[2] = (byte) ((size >> 8) & 0x3f);
         data[3] = 0;
-        data[4] = (byte) 0x80;                          /* start 0x8000 */
+        data[4] = (byte) 0x80; /* start 0x8000 */
         data[5] = (byte) 0xff;
         data[6] = (byte) 0xff;
         data[7] = (byte) ((size >> 14) & 0x1f);
@@ -39,7 +48,7 @@ public final class SamFileDisk extends DiscImage {
     }
 
     public int[] getSectorID(int cylinder, int head, int index) {
-        return new int[] { cylinder, head, index + 1, 2 };
+        return new int[] {cylinder, head, index + 1, 2};
     }
 
     public byte[] readSector(int cylinder, int head, int c, int h, int r, int n) {
@@ -72,12 +81,13 @@ public final class SamFileDisk extends DiscImage {
             out[239] = data[7];
             out[240] = data[1];
             out[241] = data[2];
-            out[242] = 2;                       /* auto-execute, normal paging */
+            out[242] = 2; /* auto-execute, normal paging */
             out[243] = data[3];
             out[244] = data[4];
         } else if (c >= DIR_TRACKS) {
-            int offset = (h * CYLS + c - DIR_TRACKS) * (SECTORS * (SECTOR_SIZE - 2))
-                    + index * (SECTOR_SIZE - 2);
+            int offset =
+                    (h * CYLS + c - DIR_TRACKS) * (SECTORS * (SECTOR_SIZE - 2))
+                            + index * (SECTOR_SIZE - 2);
             int len = Math.min(SECTOR_SIZE - 2, data.length - offset);
             if (len > 0) {
                 System.arraycopy(data, offset, out, 0, len);
@@ -93,8 +103,7 @@ public final class SamFileDisk extends DiscImage {
         return out;
     }
 
-    public void writeSector(int cylinder, int head, int c, int h,
-            int r, int n, byte[] sectorData) {
+    public void writeSector(int cylinder, int head, int c, int h, int r, int n, byte[] sectorData) {
         /* read-only synthetic disk */
     }
 

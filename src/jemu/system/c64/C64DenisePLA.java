@@ -1,11 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Central C64 PLA/banking decoder following Denise's libc64/system/map.cpp.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c64;
 
 /**
  * Central C64 PLA/banking decoder following Denise's libc64/system/map.cpp.
  *
- * This class is intentionally small and side-effect free: C64.java and
- * C64Memory.java ask it what the visible CPU mapping is instead of duplicating
- * banking rules in several places.
+ * <p>This class is intentionally small and side-effect free: C64.java and C64Memory.java ask it
+ * what the visible CPU mapping is instead of duplicating banking rules in several places.
  */
 public final class C64DenisePLA {
 

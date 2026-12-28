@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation of the Oric 8x8 keyboard matrix.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.oric;
 
 import java.awt.event.KeyEvent;
@@ -7,13 +17,12 @@ import java.util.Map;
 /**
  * Emulation of the Oric 8x8 keyboard matrix.
  *
- * <p>The Oric scans its keys by selecting a row (VIA port B, PB0-PB2) and a set
- * of columns (AY-3-8912 I/O port A), then testing PB3 ("key pressed").  This
- * class keeps the matrix state set from {@link java.awt.event.KeyEvent}s and
- * answers the scans.</p>
+ * <p>The Oric scans its keys by selecting a row (VIA port B, PB0-PB2) and a set of columns
+ * (AY-3-8912 I/O port A), then testing PB3 ("key pressed"). This class keeps the matrix state set
+ * from {@link java.awt.event.KeyEvent}s and answers the scans.
  *
- * <p>The mapping is the reference Oric keyboard layout (the logical matrix used
- * by the Oric technical documentation).</p>
+ * <p>The mapping is the reference Oric keyboard layout (the logical matrix used by the Oric
+ * technical documentation).
  */
 public class OricKeyboard {
 
@@ -92,7 +101,7 @@ public class OricKeyboard {
     }
 
     private void addMapping(int awtKey, int row, int columnBit) {
-        keyMap.put(Integer.valueOf(awtKey), new int[]{ row, columnBit });
+        keyMap.put(Integer.valueOf(awtKey), new int[] {row, columnBit});
     }
 
     public void keyPressed(int keyCode) {
@@ -114,11 +123,11 @@ public class OricKeyboard {
     }
 
     /**
-     * Returns true if any of the keys in the given row are pressed on one of
-     * the columns selected by the AY-3-8912 I/O port A.
+     * Returns true if any of the keys in the given row are pressed on one of the columns selected
+     * by the AY-3-8912 I/O port A.
      *
      * @param selectedRow the row (0-7) selected on VIA port B
-     * @param portA       AY-3-8912 I/O port A (column scanner output)
+     * @param portA AY-3-8912 I/O port A (column scanner output)
      */
     public boolean isKeyPressed(int selectedRow, int portA) {
         int selectedColumns = (~portA) & 0xFF;
@@ -126,5 +135,7 @@ public class OricKeyboard {
     }
 
     /** Direct row value (for debugging / testing). */
-    public int getMatrixRow(int row) { return keyMatrix[row & 7]; }
+    public int getMatrixRow(int row) {
+        return keyMatrix[row & 7];
+    }
 }

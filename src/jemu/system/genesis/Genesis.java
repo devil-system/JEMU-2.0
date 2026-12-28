@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Sega Mega Drive/Genesis hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.genesis;
 
 import java.awt.Dimension;
@@ -15,7 +25,6 @@ import jemu.util.diss.Diss68000;
 public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     private static final int MAX_ROM_SIZE = 8 * 1024 * 1024;
 
-
     /* ══════════════════════════════════════════════════════════════
        CLOCK CONSTANTS
        ══════════════════════════════════════════════════════════════
@@ -28,36 +37,36 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     */
 
     private static final int MASTER_CLOCK_NTSC = 53693175;
-    private static final int MASTER_CLOCK_PAL  = 53203424;
+    private static final int MASTER_CLOCK_PAL = 53203424;
 
-    private static final int CPU_CLOCK_NTSC  = MASTER_CLOCK_NTSC / 7;  // ~7,670,454
-    private static final int CPU_CLOCK_PAL   = MASTER_CLOCK_PAL  / 7;  // ~7,600,489
+    private static final int CPU_CLOCK_NTSC = MASTER_CLOCK_NTSC / 7; // ~7,670,454
+    private static final int CPU_CLOCK_PAL = MASTER_CLOCK_PAL / 7; // ~7,600,489
 
-    private static final int Z80_CLOCK_NTSC  = MASTER_CLOCK_NTSC / 15; // ~3,579,545
-    private static final int Z80_CLOCK_PAL   = MASTER_CLOCK_PAL  / 15; // ~3,546,895
+    private static final int Z80_CLOCK_NTSC = MASTER_CLOCK_NTSC / 15; // ~3,579,545
+    private static final int Z80_CLOCK_PAL = MASTER_CLOCK_PAL / 15; // ~3,546,895
 
-    private static final int PSG_CLOCK_NTSC  = Z80_CLOCK_NTSC;
-    private static final int PSG_CLOCK_PAL   = Z80_CLOCK_PAL;
+    private static final int PSG_CLOCK_NTSC = Z80_CLOCK_NTSC;
+    private static final int PSG_CLOCK_PAL = Z80_CLOCK_PAL;
 
     // Scanline timing: 3420 master clocks per line → 3420/7 ≈ 488.57 68K cycles/line
     // We use a fractional accumulator for accuracy
-    private static final int MCLK_PER_LINE   = 3420;
+    private static final int MCLK_PER_LINE = 3420;
 
     /* ══════════════════════════════════════════════════════════════
-       INSTANCE STATE
-       ══════════════════════════════════════════════════════════════ */
+    INSTANCE STATE
+    ══════════════════════════════════════════════════════════════ */
 
-    private int cpuClock   = CPU_CLOCK_NTSC;
-    private int psgClock   = PSG_CLOCK_NTSC;
-    private int z80Clock   = Z80_CLOCK_NTSC;
-    private int ymClock    = CPU_CLOCK_NTSC;
+    private int cpuClock = CPU_CLOCK_NTSC;
+    private int psgClock = PSG_CLOCK_NTSC;
+    private int z80Clock = Z80_CLOCK_NTSC;
+    private int ymClock = CPU_CLOCK_NTSC;
     private int linesPerFrame = GenesisVDP.LINES_PER_FRAME_NTSC;
 
     // Fractional cycle-per-line tracking
-    private int cyclesPerLineWhole;      // integer part of mclk_per_line / 7
-    private int cyclesPerLineFracNum;     // fractional numerator
-    private int cyclesPerLineFracDen;     // fractional denominator (always 7)
-    private int lineFracAccum;            // fractional accumulator
+    private int cyclesPerLineWhole; // integer part of mclk_per_line / 7
+    private int cyclesPerLineFracNum; // fractional numerator
+    private int cyclesPerLineFracDen; // fractional denominator (always 7)
+    private int lineFracAccum; // fractional accumulator
 
     private final GenesisCartridge cartridge = new GenesisCartridge();
     private final GenesisController controller = new GenesisController();
@@ -81,11 +90,11 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     private int frameCounter;
 
     /* ══════════════════════════════════════════════════════════════
-       CONSTRUCTOR
-       ══════════════════════════════════════════════════════════════ */
+    CONSTRUCTOR
+    ══════════════════════════════════════════════════════════════ */
 
     protected boolean isPAL, isNTSC;
-    
+
     public Genesis(String name) {
         super(name);
         setBasePath("genesis");
@@ -140,8 +149,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       INITIALISE / RESET
-       ══════════════════════════════════════════════════════════════ */
+    INITIALISE / RESET
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public void initialise() {
@@ -180,8 +189,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
 
         // Apply version register from cartridge
         if (cartridgeLoaded) {
-            memory.setVersionRegister(buildVersionRegister(
-                    linesPerFrame == GenesisVDP.LINES_PER_FRAME_PAL));
+            memory.setVersionRegister(
+                    buildVersionRegister(linesPerFrame == GenesisVDP.LINES_PER_FRAME_PAL));
         }
 
         computeCurrentLineCycleTarget();
@@ -342,9 +351,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /**
-     * Called by the 68K CPU when it acknowledges an interrupt.
-     * On the Genesis, interrupts use autovectors, so we return the
-     * appropriate autovector number (level + 24) or -1 to signal
+     * Called by the 68K CPU when it acknowledges an interrupt. On the Genesis, interrupts use
+     * autovectors, so we return the appropriate autovector number (level + 24) or -1 to signal
      * autovector mode if the CPU handles it internally.
      */
     @Override
@@ -375,8 +383,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       ROM LOADING
-       ══════════════════════════════════════════════════════════════ */
+    ROM LOADING
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
@@ -388,10 +396,11 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
         cartridge.load(name, data);
 
         // Load SRAM if it exists
-        try{
-        loadSRAM(name);
+        try {
+            loadSRAM(name);
 
-        } catch (Exception ex){}
+        } catch (Exception ex) {
+        }
         boolean palTiming = isPAL ? true : (isNTSC ? false : cartridge.isPAL());
         configureRegion(palTiming);
         cartridgeLoaded = true;
@@ -400,17 +409,19 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
         // Verify checksum (informational only)
         boolean checksumOk = cartridge.verifyChecksum();
 
-        System.out.println("Genesis ROM loaded: " + cartridge.getDisplayName()
-                + " (" + cartridge.getSize() + " bytes)"
-                + (palTiming ? " [PAL]" : " [NTSC]")
-                + ((isPAL || isNTSC) ? " [forced]" : "")
-                + (cartridge.hasSRAM() ? " [SRAM]" : "")
-                + (checksumOk ? "" : " [CHECKSUM MISMATCH]"));
+        System.out.println(
+                "Genesis ROM loaded: "
+                        + cartridge.getDisplayName()
+                        + " ("
+                        + cartridge.getSize()
+                        + " bytes)"
+                        + (palTiming ? " [PAL]" : " [NTSC]")
+                        + ((isPAL || isNTSC) ? " [forced]" : "")
+                        + (cartridge.hasSRAM() ? " [SRAM]" : "")
+                        + (checksumOk ? "" : " [CHECKSUM MISMATCH]"));
     }
 
-    /**
-     * Attempt to load SRAM data from a .srm file alongside the ROM.
-     */
+    /** Attempt to load SRAM data from a .srm file alongside the ROM. */
     private void loadSRAM(String romName) {
         if (!cartridge.hasSRAM()) return;
 
@@ -430,16 +441,16 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
 
     private void configureRegion(boolean pal) {
         if (pal) {
-            cpuClock  = CPU_CLOCK_PAL;
-            psgClock  = PSG_CLOCK_PAL;
-            z80Clock  = Z80_CLOCK_PAL;
-            ymClock   = CPU_CLOCK_PAL;
+            cpuClock = CPU_CLOCK_PAL;
+            psgClock = PSG_CLOCK_PAL;
+            z80Clock = Z80_CLOCK_PAL;
+            ymClock = CPU_CLOCK_PAL;
             linesPerFrame = GenesisVDP.LINES_PER_FRAME_PAL;
         } else {
-            cpuClock  = CPU_CLOCK_NTSC;
-            psgClock  = PSG_CLOCK_NTSC;
-            z80Clock  = Z80_CLOCK_NTSC;
-            ymClock   = CPU_CLOCK_NTSC;
+            cpuClock = CPU_CLOCK_NTSC;
+            psgClock = PSG_CLOCK_NTSC;
+            z80Clock = Z80_CLOCK_NTSC;
+            ymClock = CPU_CLOCK_NTSC;
             linesPerFrame = GenesisVDP.LINES_PER_FRAME_NTSC;
         }
 
@@ -468,21 +479,20 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /**
-     * Compute fractional cycles-per-line for accurate scanline timing.
-     * MCLK_PER_LINE (3420) / 7 = 488 remainder 4
-     * So each line is 488 or 489 68K cycles, with the fractional part
-     * distributed evenly across lines.
+     * Compute fractional cycles-per-line for accurate scanline timing. MCLK_PER_LINE (3420) / 7 =
+     * 488 remainder 4 So each line is 488 or 489 68K cycles, with the fractional part distributed
+     * evenly across lines.
      */
     private void computeCyclesPerLine() {
-        cyclesPerLineWhole   = MCLK_PER_LINE / 7;  // 488
-        cyclesPerLineFracNum = MCLK_PER_LINE % 7;   // 4
+        cyclesPerLineWhole = MCLK_PER_LINE / 7; // 488
+        cyclesPerLineFracNum = MCLK_PER_LINE % 7; // 4
         cyclesPerLineFracDen = 7;
         lineFracAccum = 0;
     }
 
     /**
-     * Compute the exact cycle target for the current scanline,
-     * accounting for fractional cycle accumulation.
+     * Compute the exact cycle target for the current scanline, accounting for fractional cycle
+     * accumulation.
      */
     private void computeCurrentLineCycleTarget() {
         currentLineCycleTarget = cyclesPerLineWhole;
@@ -494,8 +504,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       DISPLAY
-       ══════════════════════════════════════════════════════════════ */
+    DISPLAY
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public void setDisplay(Display value) {
@@ -528,8 +538,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       INPUT
-       ══════════════════════════════════════════════════════════════ */
+    INPUT
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public void keyPressed(KeyEvent e) {
@@ -547,8 +557,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       ACCESSORS
-       ══════════════════════════════════════════════════════════════ */
+    ACCESSORS
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public GenesisMemory getMemory() {
@@ -582,8 +592,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       PORT I/O (unused on Genesis – no Z80-style I/O ports on 68K)
-       ══════════════════════════════════════════════════════════════ */
+    PORT I/O (unused on Genesis – no Z80-style I/O ports on 68K)
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public int readPort(int port) {
@@ -596,8 +606,8 @@ public class Genesis extends Computer implements InterruptAcknowledgeDevice {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       DISPOSE
-       ══════════════════════════════════════════════════════════════ */
+    DISPOSE
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public void dispose() {

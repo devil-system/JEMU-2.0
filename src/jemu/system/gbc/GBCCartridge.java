@@ -1,10 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Game Boy / GBC cartridge with MBC0-5 and SGB flag detection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gbc;
 
 import java.io.*;
 
 /**
- * Game Boy / GBC cartridge with MBC0-5 and SGB flag detection.
- * Supports battery-backed save RAM (.sav files).
+ * Game Boy / GBC cartridge with MBC0-5 and SGB flag detection. Supports battery-backed save RAM
+ * (.sav files).
  */
 public class GBCCartridge {
 
@@ -148,8 +158,8 @@ public class GBCCartridge {
     }
 
     /**
-     * Detects whether this cartridge type includes a battery.
-     * Battery-backed cartridges persist external RAM to storage.
+     * Detects whether this cartridge type includes a battery. Battery-backed cartridges persist
+     * external RAM to storage.
      */
     protected boolean detectBattery() {
         switch (cartType) {
@@ -170,37 +180,29 @@ public class GBCCartridge {
     // Battery Save/Load
     // ================================================================
 
-    /**
-     * Returns true if this cartridge has a battery for persistent saves.
-     */
+    /** Returns true if this cartridge has a battery for persistent saves. */
     public boolean hasBattery() {
         return hasBattery;
     }
 
-    /**
-     * Returns true if RAM has been written to since last save.
-     */
+    /** Returns true if RAM has been written to since last save. */
     public boolean isRamDirty() {
         return ramDirty;
     }
 
-    /**
-     * Sets the file path for the .sav file.
-     */
+    /** Sets the file path for the .sav file. */
     public void setSavePath(String path) {
         this.savePath = path;
     }
 
-    /**
-     * Gets the file path for the .sav file.
-     */
+    /** Gets the file path for the .sav file. */
     public String getSavePath() {
         return savePath;
     }
 
     /**
-     * Loads battery-backed RAM from a .sav file.
-     * Returns true if the save file was found and loaded successfully.
+     * Loads battery-backed RAM from a .sav file. Returns true if the save file was found and loaded
+     * successfully.
      */
     public boolean loadSaveRAM() {
         if (!hasBattery || savePath == null) {
@@ -229,8 +231,8 @@ public class GBCCartridge {
                 System.arraycopy(saveData, 0, ram, 0, copyLen);
 
                 ramDirty = false;
-                System.out.println("[Cartridge] Save RAM loaded: " + savePath
-                    + " (" + copyLen + " bytes)");
+                System.out.println(
+                        "[Cartridge] Save RAM loaded: " + savePath + " (" + copyLen + " bytes)");
                 return true;
             } finally {
                 fis.close();
@@ -241,10 +243,7 @@ public class GBCCartridge {
         }
     }
 
-    /**
-     * Saves battery-backed RAM to a .sav file.
-     * Returns true if saved successfully.
-     */
+    /** Saves battery-backed RAM to a .sav file. Returns true if saved successfully. */
     public boolean saveSaveRAM() {
         if (!hasBattery || savePath == null || ram == null) {
             return false;
@@ -281,8 +280,8 @@ public class GBCCartridge {
             }
 
             ramDirty = false;
-            System.out.println("[Cartridge] Save RAM written: " + savePath
-                + " (" + saveSize + " bytes)");
+            System.out.println(
+                    "[Cartridge] Save RAM written: " + savePath + " (" + saveSize + " bytes)");
             return true;
         } catch (IOException e) {
             System.err.println("[Cartridge] Failed to save RAM: " + e.getMessage());
@@ -311,32 +310,36 @@ public class GBCCartridge {
 
         int bank;
         switch (mbcType) {
-            case 1: {
-                int lo = romBank & 0x1F;
-                if (lo == 0) {
-                    lo = 1;
+            case 1:
+                {
+                    int lo = romBank & 0x1F;
+                    if (lo == 0) {
+                        lo = 1;
+                    }
+                    bank = ((ramBank & 0x03) << 5) | lo;
+                    break;
                 }
-                bank = ((ramBank & 0x03) << 5) | lo;
-                break;
-            }
-            case 2: {
-                bank = romBank & 0x0F;
-                if (bank == 0) {
-                    bank = 1;
+            case 2:
+                {
+                    bank = romBank & 0x0F;
+                    if (bank == 0) {
+                        bank = 1;
+                    }
+                    break;
                 }
-                break;
-            }
-            case 3: {
-                bank = romBank & 0x7F;
-                if (bank == 0) {
-                    bank = 1;
+            case 3:
+                {
+                    bank = romBank & 0x7F;
+                    if (bank == 0) {
+                        bank = 1;
+                    }
+                    break;
                 }
-                break;
-            }
-            case 5: {
-                bank = ((mbc5RomBankHi & 1) << 8) | (romBank & 0xFF);
-                break;
-            }
+            case 5:
+                {
+                    bank = ((mbc5RomBankHi & 1) << 8) | (romBank & 0xFF);
+                    break;
+                }
             default:
                 bank = 1;
                 break;
@@ -470,7 +473,8 @@ public class GBCCartridge {
             ramBank = value;
         } else {
             if (mbc3LatchClock == 0x00 && value == 0x01) {
-                /* latch RTC */ }
+                /* latch RTC */
+            }
             mbc3LatchClock = value;
         }
     }
@@ -519,8 +523,8 @@ public class GBCCartridge {
     }
 
     /**
-     * Returns true if the cartridge has SGB features. SGB flag 0x03 at 0x146
-     * AND old licensee code 0x33 at 0x14B.
+     * Returns true if the cartridge has SGB features. SGB flag 0x03 at 0x146 AND old licensee code
+     * 0x33 at 0x14B.
      */
     public boolean supportsSGB() {
         return sgbFlag == 0x03 && oldLicensee == 0x33;

@@ -1,19 +1,31 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      MOS 6522 VIA (Versatile Interface Adapter) Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.io;
 
 import jemu.core.device.Device;
 
 /**
  * MOS 6522 VIA (Versatile Interface Adapter) Emulation.
- * 
- * Corrected timer behavior to match real hardware:
- * - Timer 1 fires on underflow (0 -> FFFF), reloads in free-run
- * - Timer 2 continues counting after firing (only IRQ is one-shot)
- * - Proper cycle-accurate interrupt timing
+ *
+ * <p>Corrected timer behavior to match real hardware: - Timer 1 fires on underflow (0 -> FFFF),
+ * reloads in free-run - Timer 2 continues counting after firing (only IRQ is one-shot) - Proper
+ * cycle-accurate interrupt timing
  */
 public class VIA6522 extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // Register offsets
     public static final int REG_ORB = 0x00;
@@ -77,11 +89,11 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
 
     // Timer states
     protected boolean t1Running;
-    protected boolean t1Reload;     // flag: reload pending after underflow
-    protected boolean t1Fired;      // flag: has fired (one-shot mode)
+    protected boolean t1Reload; // flag: reload pending after underflow
+    protected boolean t1Fired; // flag: has fired (one-shot mode)
     protected boolean t2Running;
-    protected boolean t2Fired;      // flag: T2 has fired its one-shot IRQ
-    
+    protected boolean t2Fired; // flag: T2 has fired its one-shot IRQ
+
     // Pulse output restore flags
     protected boolean ca2PulsePending;
     protected boolean cb2PulsePending;
@@ -98,9 +110,7 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
     protected Device interruptDevice;
     protected int interruptMask;
 
-    /**
-     * Handler interface for CA2/CB2 output changes.
-     */
+    /** Handler interface for CA2/CB2 output changes. */
     public interface ControlLineHandler {
         void onStateChanged(boolean state);
     }
@@ -561,20 +571,59 @@ public class VIA6522 extends Device implements jemu.core.device.RegisterBusActiv
 
     /** Snapshot export: fixed-order register/control values (see setSnapshotState). */
     public int[] getSnapshotState() {
-        return new int[] { ora, orb, ddra, ddrb, t1c, t1l, t2c, t2l, sr, acr, pcr, ifr, ier,
-            ca1 ? 1 : 0, ca2 ? 1 : 0, cb1 ? 1 : 0, cb2 ? 1 : 0,
-            t1Running ? 1 : 0, t1Reload ? 1 : 0, t1Fired ? 1 : 0,
-            t2Running ? 1 : 0, t2Fired ? 1 : 0 };
+        return new int[] {
+            ora,
+            orb,
+            ddra,
+            ddrb,
+            t1c,
+            t1l,
+            t2c,
+            t2l,
+            sr,
+            acr,
+            pcr,
+            ifr,
+            ier,
+            ca1 ? 1 : 0,
+            ca2 ? 1 : 0,
+            cb1 ? 1 : 0,
+            cb2 ? 1 : 0,
+            t1Running ? 1 : 0,
+            t1Reload ? 1 : 0,
+            t1Fired ? 1 : 0,
+            t2Running ? 1 : 0,
+            t2Fired ? 1 : 0
+        };
     }
 
-    /** Restores all registers + control lines from a snapshot (VIC-20 snapshot
-     *  format shared with JAMSI). Handlers / interrupt wiring are untouched. */
-    public void setSnapshotState(int ora, int orb, int ddra, int ddrb,
-            int t1c, int t1l, int t2c, int t2l, int sr,
-            int acr, int pcr, int ifr, int ier,
-            boolean ca1, boolean ca2, boolean cb1, boolean cb2,
-            boolean t1Running, boolean t1Reload, boolean t1Fired,
-            boolean t2Running, boolean t2Fired) {
+    /**
+     * Restores all registers + control lines from a snapshot (VIC-20 snapshot format shared with
+     * JAMSI). Handlers / interrupt wiring are untouched.
+     */
+    public void setSnapshotState(
+            int ora,
+            int orb,
+            int ddra,
+            int ddrb,
+            int t1c,
+            int t1l,
+            int t2c,
+            int t2l,
+            int sr,
+            int acr,
+            int pcr,
+            int ifr,
+            int ier,
+            boolean ca1,
+            boolean ca2,
+            boolean cb1,
+            boolean cb2,
+            boolean t1Running,
+            boolean t1Reload,
+            boolean t1Fired,
+            boolean t2Running,
+            boolean t2Fired) {
         this.ora = ora;
         this.orb = orb;
         this.ddra = ddra;

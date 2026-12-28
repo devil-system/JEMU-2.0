@@ -1,12 +1,28 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements MC6502 CPU execution and machine integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.cpu;
 
 import jemu.core.*;
 import jemu.core.device.*;
 
 public class MC6502 extends Processor {
-    private int boardReadByteDirect(int address){boardMemoryAccess(address,false);return memory.readByte(address);}
-    private int boardWriteByteDirect(int address,int value){boardMemoryAccess(address,true);return memory.writeByte(address,value);}
+    private int boardReadByteDirect(int address) {
+        boardMemoryAccess(address, false);
+        return memory.readByte(address);
+    }
 
+    private int boardWriteByteDirect(int address, int value) {
+        boardMemoryAccess(address, true);
+        return memory.writeByte(address, value);
+    }
 
     public static final int NMI_MASK = 0xffff0000;
     public static final int INT_MASK = 0x0000ffff;
@@ -33,16 +49,16 @@ public class MC6502 extends Processor {
     protected boolean pendingNmiPulse = false;
     protected Object kernalTrap;
     protected int lastInstructionCycles = 0;
-    
+
     /** Flag das anzeigt, dass die CPU durch KIL gestoppt wurde */
     protected boolean halted = false;
-    
+
     /** Maximale Zyklen die eine einzelne Instruktion verbrauchen darf (Sicherheit) */
     private static final int MAX_CYCLES_PER_INSTRUCTION = 100;
-    
+
     /** Zähler für Zyklen innerhalb einer Instruktion */
     private int instructionCycleCount = 0;
-    
+
     /** Flag für Single-Step-Modus (begrenzt cycle-Loops) */
     private boolean singleStepMode = false;
 
@@ -125,11 +141,23 @@ public class MC6502 extends Processor {
         return cycles;
     }
 
-    /** Restores the complete CPU state from a snapshot (VIC-20 snapshot
-     *  format shared with JAMSI). */
-    public void setSnapshotState(int a, int x, int y, int s, int pc, int p,
-            int interruptPending, boolean nmiEdgeDetected, int prevNMIState,
-            boolean pendingNmiPulse, boolean halted, boolean ready, long cycles) {
+    /**
+     * Restores the complete CPU state from a snapshot (VIC-20 snapshot format shared with JAMSI).
+     */
+    public void setSnapshotState(
+            int a,
+            int x,
+            int y,
+            int s,
+            int pc,
+            int p,
+            int interruptPending,
+            boolean nmiEdgeDetected,
+            int prevNMIState,
+            boolean pendingNmiPulse,
+            boolean halted,
+            boolean ready,
+            long cycles) {
         this.A = a;
         this.X = x;
         this.Y = y;
@@ -150,15 +178,26 @@ public class MC6502 extends Processor {
 
     /** Snapshot export: fixed-order register values (see setSnapshotState). */
     public int[] getSnapshotState() {
-        return new int[] { A, X, Y, S, PC, P, interruptPending,
-            nmiEdgeDetected ? 1 : 0, prevNMIState, pendingNmiPulse ? 1 : 0,
-            halted ? 1 : 0, ready ? 1 : 0 };
+        return new int[] {
+            A,
+            X,
+            Y,
+            S,
+            PC,
+            P,
+            interruptPending,
+            nmiEdgeDetected ? 1 : 0,
+            prevNMIState,
+            pendingNmiPulse ? 1 : 0,
+            halted ? 1 : 0,
+            ready ? 1 : 0
+        };
     }
 
     public boolean isReady() {
         return ready;
     }
-    
+
     public boolean isHalted() {
         return halted;
     }
@@ -376,8 +415,13 @@ public class MC6502 extends Processor {
     }
 
     /** CPU-specific bank selection; ordinary NMOS 6502 behavior by default. */
-    protected int loadAccumulatorIndirectY() { return indyrd(); }
-    protected void storeAccumulatorIndirectY() { writeByte(indywr(), A); }
+    protected int loadAccumulatorIndirectY() {
+        return indyrd();
+    }
+
+    protected void storeAccumulatorIndirectY() {
+        writeByte(indywr(), A);
+    }
 
     public final int indyrd() {
         int zp = fetch();
@@ -428,7 +472,7 @@ public class MC6502 extends Processor {
             ready = true;
             return;
         }
-        
+
         sampledInterrupt = interruptPending;
         sampledIrqMask = (P & FI) + 1;
         if (pendingNmiPulse) {
@@ -455,10 +499,9 @@ public class MC6502 extends Processor {
         }
         executeOneInstruction();
     }
-    
+
     /**
-     * Single-Step für den Debugger.
-     * Verwendet den singleStepMode um Endlosschleifen in
+     * Single-Step für den Debugger. Verwendet den singleStepMode um Endlosschleifen in
      * readByte/fetch/cycle zu verhindern.
      */
     @Override
@@ -467,7 +510,7 @@ public class MC6502 extends Processor {
             // CPU ist durch KIL gestoppt - zeige Status, aber blockiere nicht
             return;
         }
-        
+
         singleStepMode = true;
         instructionCycleCount = 0;
         try {
@@ -484,7 +527,7 @@ public class MC6502 extends Processor {
     public int executeOneInstruction() {
         long cyclesBefore = cycles;
         instructionCycleCount = 0;
-        
+
         if (halted) {
             // CPU ist durch KIL angehalten
             if (singleStepMode) {
@@ -496,14 +539,14 @@ public class MC6502 extends Processor {
             lastInstructionCycles = 1;
             return 1;
         }
-        
+
         if (nmiEdgeDetected) {
             nmiEdgeDetected = false;
-            halted = false;  // NMI hebt KIL auf
+            halted = false; // NMI hebt KIL auf
             doInterrupt(0xfffa);
         } else if ((sampledInterrupt & INT_MASK) != 0
                 && (sampledIrqMask == 0 ? (P & FI) : sampledIrqMask - 1) == 0) {
-            halted = false;  // IRQ hebt KIL auf (wenn FI nicht gesetzt)
+            halted = false; // IRQ hebt KIL auf (wenn FI nicht gesetzt)
             doInterrupt(0xfffe);
         } else {
             if (!checkKernalTrap()) {
@@ -537,9 +580,9 @@ public class MC6502 extends Processor {
             return false;
         }
         try {
-            java.lang.reflect.Method method = kernalTrap.getClass()
-                .getMethod("checkTrap", int.class, int[].class);
-            int[] regs = { A, X, Y, S, P };
+            java.lang.reflect.Method method =
+                    kernalTrap.getClass().getMethod("checkTrap", int.class, int[].class);
+            int[] regs = {A, X, Y, S, P};
             Boolean result = (Boolean) method.invoke(kernalTrap, PC, regs);
             if (result) {
                 A = regs[0];
@@ -561,287 +604,827 @@ public class MC6502 extends Processor {
     // --- Illegaler Opcode ---
 
     public final void illegal(int opcode) {
-        System.out.println("Illegal Opcode: $" + Util.hex((byte) opcode)
-            + " at $" + Util.hex((short) (PC - 1)));
+        System.out.println(
+                "Illegal Opcode: $"
+                        + Util.hex((byte) opcode)
+                        + " at $"
+                        + Util.hex((short) (PC - 1)));
     }
 
     // --- Opcode-Dispatch ---
 
     protected final void executeOpcode(int opcode) {
         switch (opcode) {
-            case 0x00: brk(); break;
-            case 0x01: setNZ(A |= readByte(indx())); break;
-            case 0x02: kil(); break;
-            case 0x03: slo(indx()); break;
-            case 0x04: readByte(fetch()); break;
-            case 0x05: setNZ(A |= readByte(fetch())); break;
-            case 0x06: asl(fetch()); break;
-            case 0x07: slo(fetch()); break;
-            case 0x08: readPC(); push(P | FB | FU); break;
-            case 0x09: setNZ(A |= fetch()); break;
-            case 0x0a: readPC(); aslA(); break;
-            case 0x0b: anc(); break;
-            case 0x0c: readByte(fetchWord()); break;
-            case 0x0d: setNZ(A |= readByte(fetchWord())); break;
-            case 0x0e: asl(fetchWord()); break;
-            case 0x0f: slo(fetchWord()); break;
+            case 0x00:
+                brk();
+                break;
+            case 0x01:
+                setNZ(A |= readByte(indx()));
+                break;
+            case 0x02:
+                kil();
+                break;
+            case 0x03:
+                slo(indx());
+                break;
+            case 0x04:
+                readByte(fetch());
+                break;
+            case 0x05:
+                setNZ(A |= readByte(fetch()));
+                break;
+            case 0x06:
+                asl(fetch());
+                break;
+            case 0x07:
+                slo(fetch());
+                break;
+            case 0x08:
+                readPC();
+                push(P | FB | FU);
+                break;
+            case 0x09:
+                setNZ(A |= fetch());
+                break;
+            case 0x0a:
+                readPC();
+                aslA();
+                break;
+            case 0x0b:
+                anc();
+                break;
+            case 0x0c:
+                readByte(fetchWord());
+                break;
+            case 0x0d:
+                setNZ(A |= readByte(fetchWord()));
+                break;
+            case 0x0e:
+                asl(fetchWord());
+                break;
+            case 0x0f:
+                slo(fetchWord());
+                break;
 
-            case 0x10: branch((P & FN) == 0); break;
-            case 0x11: setNZ(A |= indyrd()); break;
-            case 0x12: kil(); break;
-            case 0x13: slo(indywr()); break;
-            case 0x14: zprd(X); break;
-            case 0x15: setNZ(A |= zprd(X)); break;
-            case 0x16: asl(zprmw(X)); break;
-            case 0x17: slo(zprmw(X)); break;
-            case 0x18: readPC(); P &= ~FC; break;
-            case 0x19: setNZ(A |= absrd(Y)); break;
-            case 0x1a: readPC(); break;
-            case 0x1b: slo(absrmw(Y)); break;
-            case 0x1c: absrd(X); break;
-            case 0x1d: setNZ(A |= absrd(X)); break;
-            case 0x1e: asl(absrmw(X)); break;
-            case 0x1f: slo(absrmw(X)); break;
+            case 0x10:
+                branch((P & FN) == 0);
+                break;
+            case 0x11:
+                setNZ(A |= indyrd());
+                break;
+            case 0x12:
+                kil();
+                break;
+            case 0x13:
+                slo(indywr());
+                break;
+            case 0x14:
+                zprd(X);
+                break;
+            case 0x15:
+                setNZ(A |= zprd(X));
+                break;
+            case 0x16:
+                asl(zprmw(X));
+                break;
+            case 0x17:
+                slo(zprmw(X));
+                break;
+            case 0x18:
+                readPC();
+                P &= ~FC;
+                break;
+            case 0x19:
+                setNZ(A |= absrd(Y));
+                break;
+            case 0x1a:
+                readPC();
+                break;
+            case 0x1b:
+                slo(absrmw(Y));
+                break;
+            case 0x1c:
+                absrd(X);
+                break;
+            case 0x1d:
+                setNZ(A |= absrd(X));
+                break;
+            case 0x1e:
+                asl(absrmw(X));
+                break;
+            case 0x1f:
+                slo(absrmw(X));
+                break;
 
-            case 0x20: jsr(); break;
-            case 0x21: setNZ(A &= readByte(indx())); break;
-            case 0x22: kil(); break;
-            case 0x23: rla(indx()); break;
-            case 0x24: bit(fetch()); break;
-            case 0x25: setNZ(A &= readByte(fetch())); break;
-            case 0x26: rol(fetch()); break;
-            case 0x27: rla(fetch()); break;
-            case 0x28: plp(); break;
-            case 0x29: setNZ(A &= fetch()); break;
-            case 0x2a: readPC(); rolA(); break;
-            case 0x2b: anc(); break;
-            case 0x2c: bit(fetchWord()); break;
-            case 0x2d: setNZ(A &= readByte(fetchWord())); break;
-            case 0x2e: rol(fetchWord()); break;
-            case 0x2f: rla(fetchWord()); break;
+            case 0x20:
+                jsr();
+                break;
+            case 0x21:
+                setNZ(A &= readByte(indx()));
+                break;
+            case 0x22:
+                kil();
+                break;
+            case 0x23:
+                rla(indx());
+                break;
+            case 0x24:
+                bit(fetch());
+                break;
+            case 0x25:
+                setNZ(A &= readByte(fetch()));
+                break;
+            case 0x26:
+                rol(fetch());
+                break;
+            case 0x27:
+                rla(fetch());
+                break;
+            case 0x28:
+                plp();
+                break;
+            case 0x29:
+                setNZ(A &= fetch());
+                break;
+            case 0x2a:
+                readPC();
+                rolA();
+                break;
+            case 0x2b:
+                anc();
+                break;
+            case 0x2c:
+                bit(fetchWord());
+                break;
+            case 0x2d:
+                setNZ(A &= readByte(fetchWord()));
+                break;
+            case 0x2e:
+                rol(fetchWord());
+                break;
+            case 0x2f:
+                rla(fetchWord());
+                break;
 
-            case 0x30: branch((P & FN) != 0); break;
-            case 0x31: setNZ(A &= indyrd()); break;
-            case 0x32: kil(); break;
-            case 0x33: rla(indywr()); break;
-            case 0x34: zprd(X); break;
-            case 0x35: setNZ(A &= zprd(X)); break;
-            case 0x36: rol(zprmw(X)); break;
-            case 0x37: rla(zprmw(X)); break;
-            case 0x38: readPC(); P |= FC; break;
-            case 0x39: setNZ(A &= absrd(Y)); break;
-            case 0x3a: readPC(); break;
-            case 0x3b: rla(absrmw(Y)); break;
-            case 0x3c: absrd(X); break;
-            case 0x3d: setNZ(A &= absrd(X)); break;
-            case 0x3e: rol(absrmw(X)); break;
-            case 0x3f: rla(absrmw(X)); break;
+            case 0x30:
+                branch((P & FN) != 0);
+                break;
+            case 0x31:
+                setNZ(A &= indyrd());
+                break;
+            case 0x32:
+                kil();
+                break;
+            case 0x33:
+                rla(indywr());
+                break;
+            case 0x34:
+                zprd(X);
+                break;
+            case 0x35:
+                setNZ(A &= zprd(X));
+                break;
+            case 0x36:
+                rol(zprmw(X));
+                break;
+            case 0x37:
+                rla(zprmw(X));
+                break;
+            case 0x38:
+                readPC();
+                P |= FC;
+                break;
+            case 0x39:
+                setNZ(A &= absrd(Y));
+                break;
+            case 0x3a:
+                readPC();
+                break;
+            case 0x3b:
+                rla(absrmw(Y));
+                break;
+            case 0x3c:
+                absrd(X);
+                break;
+            case 0x3d:
+                setNZ(A &= absrd(X));
+                break;
+            case 0x3e:
+                rol(absrmw(X));
+                break;
+            case 0x3f:
+                rla(absrmw(X));
+                break;
 
-            case 0x40: rti(); break;
-            case 0x41: setNZ(A ^= readByte(indx())); break;
-            case 0x42: kil(); break;
-            case 0x43: sre(indx()); break;
-            case 0x44: readByte(fetch()); break;
-            case 0x45: setNZ(A ^= readByte(fetch())); break;
-            case 0x46: lsr(fetch()); break;
-            case 0x47: sre(fetch()); break;
-            case 0x48: readPC(); push(A); break;
-            case 0x49: setNZ(A ^= fetch()); break;
-            case 0x4a: readPC(); lsrA(); break;
-            case 0x4b: alr(); break;
-            case 0x4c: PC = fetchWord(); break;
-            case 0x4d: setNZ(A ^= readByte(fetchWord())); break;
-            case 0x4e: lsr(fetchWord()); break;
-            case 0x4f: sre(fetchWord()); break;
+            case 0x40:
+                rti();
+                break;
+            case 0x41:
+                setNZ(A ^= readByte(indx()));
+                break;
+            case 0x42:
+                kil();
+                break;
+            case 0x43:
+                sre(indx());
+                break;
+            case 0x44:
+                readByte(fetch());
+                break;
+            case 0x45:
+                setNZ(A ^= readByte(fetch()));
+                break;
+            case 0x46:
+                lsr(fetch());
+                break;
+            case 0x47:
+                sre(fetch());
+                break;
+            case 0x48:
+                readPC();
+                push(A);
+                break;
+            case 0x49:
+                setNZ(A ^= fetch());
+                break;
+            case 0x4a:
+                readPC();
+                lsrA();
+                break;
+            case 0x4b:
+                alr();
+                break;
+            case 0x4c:
+                PC = fetchWord();
+                break;
+            case 0x4d:
+                setNZ(A ^= readByte(fetchWord()));
+                break;
+            case 0x4e:
+                lsr(fetchWord());
+                break;
+            case 0x4f:
+                sre(fetchWord());
+                break;
 
-            case 0x50: branch((P & FV) == 0); break;
-            case 0x51: setNZ(A ^= indyrd()); break;
-            case 0x52: kil(); break;
-            case 0x53: sre(indywr()); break;
-            case 0x54: zprd(X); break;
-            case 0x55: setNZ(A ^= zprd(X)); break;
-            case 0x56: lsr(zprmw(X)); break;
-            case 0x57: sre(zprmw(X)); break;
-            case 0x58: readPC(); setP(P & ~FI); break;
-            case 0x59: setNZ(A ^= absrd(Y)); break;
-            case 0x5a: readPC(); break;
-            case 0x5b: sre(absrmw(Y)); break;
-            case 0x5c: absrd(X); break;
-            case 0x5d: setNZ(A ^= absrd(X)); break;
-            case 0x5e: lsr(absrmw(X)); break;
-            case 0x5f: sre(absrmw(X)); break;
+            case 0x50:
+                branch((P & FV) == 0);
+                break;
+            case 0x51:
+                setNZ(A ^= indyrd());
+                break;
+            case 0x52:
+                kil();
+                break;
+            case 0x53:
+                sre(indywr());
+                break;
+            case 0x54:
+                zprd(X);
+                break;
+            case 0x55:
+                setNZ(A ^= zprd(X));
+                break;
+            case 0x56:
+                lsr(zprmw(X));
+                break;
+            case 0x57:
+                sre(zprmw(X));
+                break;
+            case 0x58:
+                readPC();
+                setP(P & ~FI);
+                break;
+            case 0x59:
+                setNZ(A ^= absrd(Y));
+                break;
+            case 0x5a:
+                readPC();
+                break;
+            case 0x5b:
+                sre(absrmw(Y));
+                break;
+            case 0x5c:
+                absrd(X);
+                break;
+            case 0x5d:
+                setNZ(A ^= absrd(X));
+                break;
+            case 0x5e:
+                lsr(absrmw(X));
+                break;
+            case 0x5f:
+                sre(absrmw(X));
+                break;
 
-            case 0x60: rts(); break;
-            case 0x61: adc(readByte(indx())); break;
-            case 0x62: kil(); break;
-            case 0x63: rra(indx()); break;
-            case 0x64: readByte(fetch()); break;
-            case 0x65: adc(readByte(fetch())); break;
-            case 0x66: ror(fetch()); break;
-            case 0x67: rra(fetch()); break;
-            case 0x68: pla(); break;
-            case 0x69: adc(fetch()); break;
-            case 0x6a: readPC(); rorA(); break;
-            case 0x6b: arr(); break;
-            case 0x6c: jmpind(); break;
-            case 0x6d: adc(readByte(fetchWord())); break;
-            case 0x6e: ror(fetchWord()); break;
-            case 0x6f: rra(fetchWord()); break;
+            case 0x60:
+                rts();
+                break;
+            case 0x61:
+                adc(readByte(indx()));
+                break;
+            case 0x62:
+                kil();
+                break;
+            case 0x63:
+                rra(indx());
+                break;
+            case 0x64:
+                readByte(fetch());
+                break;
+            case 0x65:
+                adc(readByte(fetch()));
+                break;
+            case 0x66:
+                ror(fetch());
+                break;
+            case 0x67:
+                rra(fetch());
+                break;
+            case 0x68:
+                pla();
+                break;
+            case 0x69:
+                adc(fetch());
+                break;
+            case 0x6a:
+                readPC();
+                rorA();
+                break;
+            case 0x6b:
+                arr();
+                break;
+            case 0x6c:
+                jmpind();
+                break;
+            case 0x6d:
+                adc(readByte(fetchWord()));
+                break;
+            case 0x6e:
+                ror(fetchWord());
+                break;
+            case 0x6f:
+                rra(fetchWord());
+                break;
 
-            case 0x70: branch((P & FV) != 0); break;
-            case 0x71: adc(indyrd()); break;
-            case 0x72: kil(); break;
-            case 0x73: rra(indywr()); break;
-            case 0x74: zprd(X); break;
-            case 0x75: adc(zprd(X)); break;
-            case 0x76: ror(zprmw(X)); break;
-            case 0x77: rra(zprmw(X)); break;
-            case 0x78: readPC(); setP(P | FI); break;
-            case 0x79: adc(absrd(Y)); break;
-            case 0x7a: readPC(); break;
-            case 0x7b: rra(absrmw(Y)); break;
-            case 0x7c: absrd(X); break;
-            case 0x7d: adc(absrd(X)); break;
-            case 0x7e: ror(absrmw(X)); break;
-            case 0x7f: rra(absrmw(X)); break;
+            case 0x70:
+                branch((P & FV) != 0);
+                break;
+            case 0x71:
+                adc(indyrd());
+                break;
+            case 0x72:
+                kil();
+                break;
+            case 0x73:
+                rra(indywr());
+                break;
+            case 0x74:
+                zprd(X);
+                break;
+            case 0x75:
+                adc(zprd(X));
+                break;
+            case 0x76:
+                ror(zprmw(X));
+                break;
+            case 0x77:
+                rra(zprmw(X));
+                break;
+            case 0x78:
+                readPC();
+                setP(P | FI);
+                break;
+            case 0x79:
+                adc(absrd(Y));
+                break;
+            case 0x7a:
+                readPC();
+                break;
+            case 0x7b:
+                rra(absrmw(Y));
+                break;
+            case 0x7c:
+                absrd(X);
+                break;
+            case 0x7d:
+                adc(absrd(X));
+                break;
+            case 0x7e:
+                ror(absrmw(X));
+                break;
+            case 0x7f:
+                rra(absrmw(X));
+                break;
 
-            case 0x80: fetch(); break;
-            case 0x81: writeByte(indx(), A); break;
-            case 0x82: fetch(); break;
-            case 0x83: writeByte(indx(), A & X); break;
-            case 0x84: writeByte(fetch(), Y); break;
-            case 0x85: writeByte(fetch(), A); break;
-            case 0x86: writeByte(fetch(), X); break;
-            case 0x87: writeByte(fetch(), A & X); break;
-            case 0x88: readPC(); setNZ(Y = (Y - 1) & 0xff); break;
-            case 0x89: fetch(); break;
-            case 0x8a: readPC(); setNZ(A = X); break;
-            case 0x8b: xaa(); break;
-            case 0x8c: writeByte(fetchWord(), Y); break;
-            case 0x8d: writeByte(fetchWord(), A); break;
-            case 0x8e: writeByte(fetchWord(), X); break;
-            case 0x8f: writeByte(fetchWord(), A & X); break;
+            case 0x80:
+                fetch();
+                break;
+            case 0x81:
+                writeByte(indx(), A);
+                break;
+            case 0x82:
+                fetch();
+                break;
+            case 0x83:
+                writeByte(indx(), A & X);
+                break;
+            case 0x84:
+                writeByte(fetch(), Y);
+                break;
+            case 0x85:
+                writeByte(fetch(), A);
+                break;
+            case 0x86:
+                writeByte(fetch(), X);
+                break;
+            case 0x87:
+                writeByte(fetch(), A & X);
+                break;
+            case 0x88:
+                readPC();
+                setNZ(Y = (Y - 1) & 0xff);
+                break;
+            case 0x89:
+                fetch();
+                break;
+            case 0x8a:
+                readPC();
+                setNZ(A = X);
+                break;
+            case 0x8b:
+                xaa();
+                break;
+            case 0x8c:
+                writeByte(fetchWord(), Y);
+                break;
+            case 0x8d:
+                writeByte(fetchWord(), A);
+                break;
+            case 0x8e:
+                writeByte(fetchWord(), X);
+                break;
+            case 0x8f:
+                writeByte(fetchWord(), A & X);
+                break;
 
-            case 0x90: branch((P & FC) == 0); break;
-            case 0x91: storeAccumulatorIndirectY(); break;
-            case 0x92: kil(); break;
-            case 0x93: sha_indy(); break;
-            case 0x94: writeByte(zprmw(X), Y); break;
-            case 0x95: writeByte(zprmw(X), A); break;
-            case 0x96: writeByte(zprmw(Y), X); break;
-            case 0x97: writeByte(zprmw(Y), A & X); break;
-            case 0x98: readPC(); setNZ(A = Y); break;
-            case 0x99: writeByte(absrmw(Y), A); break;
-            case 0x9a: readPC(); S = X; break;
-            case 0x9b: tas(); break;
-            case 0x9c: shy(); break;
-            case 0x9d: writeByte(absrmw(X), A); break;
-            case 0x9e: shx(); break;
-            case 0x9f: sha_absy(); break;
+            case 0x90:
+                branch((P & FC) == 0);
+                break;
+            case 0x91:
+                storeAccumulatorIndirectY();
+                break;
+            case 0x92:
+                kil();
+                break;
+            case 0x93:
+                sha_indy();
+                break;
+            case 0x94:
+                writeByte(zprmw(X), Y);
+                break;
+            case 0x95:
+                writeByte(zprmw(X), A);
+                break;
+            case 0x96:
+                writeByte(zprmw(Y), X);
+                break;
+            case 0x97:
+                writeByte(zprmw(Y), A & X);
+                break;
+            case 0x98:
+                readPC();
+                setNZ(A = Y);
+                break;
+            case 0x99:
+                writeByte(absrmw(Y), A);
+                break;
+            case 0x9a:
+                readPC();
+                S = X;
+                break;
+            case 0x9b:
+                tas();
+                break;
+            case 0x9c:
+                shy();
+                break;
+            case 0x9d:
+                writeByte(absrmw(X), A);
+                break;
+            case 0x9e:
+                shx();
+                break;
+            case 0x9f:
+                sha_absy();
+                break;
 
-            case 0xa0: setNZ(Y = fetch()); break;
-            case 0xa1: setNZ(A = readByte(indx())); break;
-            case 0xa2: setNZ(X = fetch()); break;
-            case 0xa3: setNZ(A = X = readByte(indx())); break;
-            case 0xa4: setNZ(Y = readByte(fetch())); break;
-            case 0xa5: setNZ(A = readByte(fetch())); break;
-            case 0xa6: setNZ(X = readByte(fetch())); break;
-            case 0xa7: setNZ(A = X = readByte(fetch())); break;
-            case 0xa8: readPC(); setNZ(Y = A); break;
-            case 0xa9: setNZ(A = fetch()); break;
-            case 0xaa: readPC(); setNZ(X = A); break;
-            case 0xab: lax_imm(); break;
-            case 0xac: setNZ(Y = readByte(fetchWord())); break;
-            case 0xad: setNZ(A = readByte(fetchWord())); break;
-            case 0xae: setNZ(X = readByte(fetchWord())); break;
-            case 0xaf: setNZ(A = X = readByte(fetchWord())); break;
+            case 0xa0:
+                setNZ(Y = fetch());
+                break;
+            case 0xa1:
+                setNZ(A = readByte(indx()));
+                break;
+            case 0xa2:
+                setNZ(X = fetch());
+                break;
+            case 0xa3:
+                setNZ(A = X = readByte(indx()));
+                break;
+            case 0xa4:
+                setNZ(Y = readByte(fetch()));
+                break;
+            case 0xa5:
+                setNZ(A = readByte(fetch()));
+                break;
+            case 0xa6:
+                setNZ(X = readByte(fetch()));
+                break;
+            case 0xa7:
+                setNZ(A = X = readByte(fetch()));
+                break;
+            case 0xa8:
+                readPC();
+                setNZ(Y = A);
+                break;
+            case 0xa9:
+                setNZ(A = fetch());
+                break;
+            case 0xaa:
+                readPC();
+                setNZ(X = A);
+                break;
+            case 0xab:
+                lax_imm();
+                break;
+            case 0xac:
+                setNZ(Y = readByte(fetchWord()));
+                break;
+            case 0xad:
+                setNZ(A = readByte(fetchWord()));
+                break;
+            case 0xae:
+                setNZ(X = readByte(fetchWord()));
+                break;
+            case 0xaf:
+                setNZ(A = X = readByte(fetchWord()));
+                break;
 
-            case 0xb0: branch((P & FC) != 0); break;
-            case 0xb1: setNZ(A = loadAccumulatorIndirectY()); break;
-            case 0xb2: kil(); break;
-            case 0xb3: setNZ(A = X = indyrd()); break;
-            case 0xb4: setNZ(Y = zprd(X)); break;
-            case 0xb5: setNZ(A = zprd(X)); break;
-            case 0xb6: setNZ(X = zprd(Y)); break;
-            case 0xb7: setNZ(A = X = zprd(Y)); break;
-            case 0xb8: readPC(); P &= ~FV; break;
-            case 0xb9: setNZ(A = absrd(Y)); break;
-            case 0xba: readPC(); setNZ(X = S); break;
-            case 0xbb: las(); break;
-            case 0xbc: setNZ(Y = absrd(X)); break;
-            case 0xbd: setNZ(A = absrd(X)); break;
-            case 0xbe: setNZ(X = absrd(Y)); break;
-            case 0xbf: setNZ(A = X = absrd(Y)); break;
+            case 0xb0:
+                branch((P & FC) != 0);
+                break;
+            case 0xb1:
+                setNZ(A = loadAccumulatorIndirectY());
+                break;
+            case 0xb2:
+                kil();
+                break;
+            case 0xb3:
+                setNZ(A = X = indyrd());
+                break;
+            case 0xb4:
+                setNZ(Y = zprd(X));
+                break;
+            case 0xb5:
+                setNZ(A = zprd(X));
+                break;
+            case 0xb6:
+                setNZ(X = zprd(Y));
+                break;
+            case 0xb7:
+                setNZ(A = X = zprd(Y));
+                break;
+            case 0xb8:
+                readPC();
+                P &= ~FV;
+                break;
+            case 0xb9:
+                setNZ(A = absrd(Y));
+                break;
+            case 0xba:
+                readPC();
+                setNZ(X = S);
+                break;
+            case 0xbb:
+                las();
+                break;
+            case 0xbc:
+                setNZ(Y = absrd(X));
+                break;
+            case 0xbd:
+                setNZ(A = absrd(X));
+                break;
+            case 0xbe:
+                setNZ(X = absrd(Y));
+                break;
+            case 0xbf:
+                setNZ(A = X = absrd(Y));
+                break;
 
-            case 0xc0: cmp(Y, fetch()); break;
-            case 0xc1: cmp(A, readByte(indx())); break;
-            case 0xc2: fetch(); break;
-            case 0xc3: dcp(indx()); break;
-            case 0xc4: cmp(Y, readByte(fetch())); break;
-            case 0xc5: cmp(A, readByte(fetch())); break;
-            case 0xc6: dec(fetch()); break;
-            case 0xc7: dcp(fetch()); break;
-            case 0xc8: readPC(); setNZ(Y = (Y + 1) & 0xff); break;
-            case 0xc9: cmp(A, fetch()); break;
-            case 0xca: readPC(); setNZ(X = (X - 1) & 0xff); break;
-            case 0xcb: axs(); break;
-            case 0xcc: cmp(Y, readByte(fetchWord())); break;
-            case 0xcd: cmp(A, readByte(fetchWord())); break;
-            case 0xce: dec(fetchWord()); break;
-            case 0xcf: dcp(fetchWord()); break;
+            case 0xc0:
+                cmp(Y, fetch());
+                break;
+            case 0xc1:
+                cmp(A, readByte(indx()));
+                break;
+            case 0xc2:
+                fetch();
+                break;
+            case 0xc3:
+                dcp(indx());
+                break;
+            case 0xc4:
+                cmp(Y, readByte(fetch()));
+                break;
+            case 0xc5:
+                cmp(A, readByte(fetch()));
+                break;
+            case 0xc6:
+                dec(fetch());
+                break;
+            case 0xc7:
+                dcp(fetch());
+                break;
+            case 0xc8:
+                readPC();
+                setNZ(Y = (Y + 1) & 0xff);
+                break;
+            case 0xc9:
+                cmp(A, fetch());
+                break;
+            case 0xca:
+                readPC();
+                setNZ(X = (X - 1) & 0xff);
+                break;
+            case 0xcb:
+                axs();
+                break;
+            case 0xcc:
+                cmp(Y, readByte(fetchWord()));
+                break;
+            case 0xcd:
+                cmp(A, readByte(fetchWord()));
+                break;
+            case 0xce:
+                dec(fetchWord());
+                break;
+            case 0xcf:
+                dcp(fetchWord());
+                break;
 
-            case 0xd0: branch((P & FZ) == 0); break;
-            case 0xd1: cmp(A, indyrd()); break;
-            case 0xd2: kil(); break;
-            case 0xd3: dcp(indywr()); break;
-            case 0xd4: zprd(X); break;
-            case 0xd5: cmp(A, zprd(X)); break;
-            case 0xd6: dec(zprmw(X)); break;
-            case 0xd7: dcp(zprmw(X)); break;
-            case 0xd8: readPC(); P &= ~FD; break;
-            case 0xd9: cmp(A, absrd(Y)); break;
-            case 0xda: readPC(); break;
-            case 0xdb: dcp(absrmw(Y)); break;
-            case 0xdc: absrd(X); break;
-            case 0xdd: cmp(A, absrd(X)); break;
-            case 0xde: dec(absrmw(X)); break;
-            case 0xdf: dcp(absrmw(X)); break;
+            case 0xd0:
+                branch((P & FZ) == 0);
+                break;
+            case 0xd1:
+                cmp(A, indyrd());
+                break;
+            case 0xd2:
+                kil();
+                break;
+            case 0xd3:
+                dcp(indywr());
+                break;
+            case 0xd4:
+                zprd(X);
+                break;
+            case 0xd5:
+                cmp(A, zprd(X));
+                break;
+            case 0xd6:
+                dec(zprmw(X));
+                break;
+            case 0xd7:
+                dcp(zprmw(X));
+                break;
+            case 0xd8:
+                readPC();
+                P &= ~FD;
+                break;
+            case 0xd9:
+                cmp(A, absrd(Y));
+                break;
+            case 0xda:
+                readPC();
+                break;
+            case 0xdb:
+                dcp(absrmw(Y));
+                break;
+            case 0xdc:
+                absrd(X);
+                break;
+            case 0xdd:
+                cmp(A, absrd(X));
+                break;
+            case 0xde:
+                dec(absrmw(X));
+                break;
+            case 0xdf:
+                dcp(absrmw(X));
+                break;
 
-            case 0xe0: cmp(X, fetch()); break;
-            case 0xe1: sbc(readByte(indx())); break;
-            case 0xe2: fetch(); break;
-            case 0xe3: isc(indx()); break;
-            case 0xe4: cmp(X, readByte(fetch())); break;
-            case 0xe5: sbc(readByte(fetch())); break;
-            case 0xe6: inc(fetch()); break;
-            case 0xe7: isc(fetch()); break;
-            case 0xe8: readPC(); setNZ(X = (X + 1) & 0xff); break;
-            case 0xe9: sbc(fetch()); break;
-            case 0xea: readPC(); break;
-            case 0xeb: sbc(fetch()); break;
-            case 0xec: cmp(X, readByte(fetchWord())); break;
-            case 0xed: sbc(readByte(fetchWord())); break;
-            case 0xee: inc(fetchWord()); break;
-            case 0xef: isc(fetchWord()); break;
+            case 0xe0:
+                cmp(X, fetch());
+                break;
+            case 0xe1:
+                sbc(readByte(indx()));
+                break;
+            case 0xe2:
+                fetch();
+                break;
+            case 0xe3:
+                isc(indx());
+                break;
+            case 0xe4:
+                cmp(X, readByte(fetch()));
+                break;
+            case 0xe5:
+                sbc(readByte(fetch()));
+                break;
+            case 0xe6:
+                inc(fetch());
+                break;
+            case 0xe7:
+                isc(fetch());
+                break;
+            case 0xe8:
+                readPC();
+                setNZ(X = (X + 1) & 0xff);
+                break;
+            case 0xe9:
+                sbc(fetch());
+                break;
+            case 0xea:
+                readPC();
+                break;
+            case 0xeb:
+                sbc(fetch());
+                break;
+            case 0xec:
+                cmp(X, readByte(fetchWord()));
+                break;
+            case 0xed:
+                sbc(readByte(fetchWord()));
+                break;
+            case 0xee:
+                inc(fetchWord());
+                break;
+            case 0xef:
+                isc(fetchWord());
+                break;
 
-            case 0xf0: branch((P & FZ) != 0); break;
-            case 0xf1: sbc(indyrd()); break;
-            case 0xf2: kil(); break;
-            case 0xf3: isc(indywr()); break;
-            case 0xf4: zprd(X); break;
-            case 0xf5: sbc(zprd(X)); break;
-            case 0xf6: inc(zprmw(X)); break;
-            case 0xf7: isc(zprmw(X)); break;
-            case 0xf8: readPC(); P |= FD; break;
-            case 0xf9: sbc(absrd(Y)); break;
-            case 0xfa: readPC(); break;
-            case 0xfb: isc(absrmw(Y)); break;
-            case 0xfc: absrd(X); break;
-            case 0xfd: sbc(absrd(X)); break;
-            case 0xfe: inc(absrmw(X)); break;
-            case 0xff: isc(absrmw(X)); break;
+            case 0xf0:
+                branch((P & FZ) != 0);
+                break;
+            case 0xf1:
+                sbc(indyrd());
+                break;
+            case 0xf2:
+                kil();
+                break;
+            case 0xf3:
+                isc(indywr());
+                break;
+            case 0xf4:
+                zprd(X);
+                break;
+            case 0xf5:
+                sbc(zprd(X));
+                break;
+            case 0xf6:
+                inc(zprmw(X));
+                break;
+            case 0xf7:
+                isc(zprmw(X));
+                break;
+            case 0xf8:
+                readPC();
+                P |= FD;
+                break;
+            case 0xf9:
+                sbc(absrd(Y));
+                break;
+            case 0xfa:
+                readPC();
+                break;
+            case 0xfb:
+                isc(absrmw(Y));
+                break;
+            case 0xfc:
+                absrd(X);
+                break;
+            case 0xfd:
+                sbc(absrd(X));
+                break;
+            case 0xfe:
+                inc(absrmw(X));
+                break;
+            case 0xff:
+                isc(absrmw(X));
+                break;
 
-            default: illegal(opcode); break;
+            default:
+                illegal(opcode);
+                break;
         }
     }
 
@@ -1080,10 +1663,7 @@ public class MC6502 extends Processor {
 
     protected final void cmp(int reg, int val) {
         int r = reg - val;
-        P = (P & ~(FN | FZ | FC))
-            | (r >= 0 ? FC : 0)
-            | ((r & 0xff) == 0 ? FZ : 0)
-            | (r & 0x80);
+        P = (P & ~(FN | FZ | FC)) | (r >= 0 ? FC : 0) | ((r & 0xff) == 0 ? FZ : 0) | (r & 0x80);
     }
 
     protected final void dec(int a) {
@@ -1243,14 +1823,22 @@ public class MC6502 extends Processor {
 
     @Override
     public String getState() {
-        return "A=" + Util.hex((byte) A)
-            + " X=" + Util.hex((byte) X)
-            + " Y=" + Util.hex((byte) Y)
-            + " S=" + Util.hex((byte) S)
-            + " PC=" + Util.hex((short) PC)
-            + " P=" + Util.hex((byte) P)
-            + " [" + flagsToString() + "]"
-            + (halted ? " [HALTED]" : "");
+        return "A="
+                + Util.hex((byte) A)
+                + " X="
+                + Util.hex((byte) X)
+                + " Y="
+                + Util.hex((byte) Y)
+                + " S="
+                + Util.hex((byte) S)
+                + " PC="
+                + Util.hex((short) PC)
+                + " P="
+                + Util.hex((byte) P)
+                + " ["
+                + flagsToString()
+                + "]"
+                + (halted ? " [HALTED]" : "");
     }
 
     public String flagsToString() {
@@ -1275,9 +1863,12 @@ public class MC6502 extends Processor {
 
     protected static final Register[] REGISTERS = {
         new Register("Flags", 8, "NV-BDIZC"),
-        new Register("A", 8), new Register("S", 8, 1),
-        new Register("X", 8), new Register("P", 8, 1),
-        new Register("Y", 8), new Register("PC", 16, 1)
+        new Register("A", 8),
+        new Register("S", 8, 1),
+        new Register("X", 8),
+        new Register("P", 8, 1),
+        new Register("Y", 8),
+        new Register("PC", 16, 1)
     };
 
     @Override
@@ -1288,14 +1879,22 @@ public class MC6502 extends Processor {
     @Override
     public int getRegisterValue(int index) {
         switch (index) {
-            case 0: return P;
-            case 1: return A;
-            case 2: return S;
-            case 3: return X;
-            case 4: return P;
-            case 5: return Y;
-            case 6: return PC;
-            default: return 0;
+            case 0:
+                return P;
+            case 1:
+                return A;
+            case 2:
+                return S;
+            case 3:
+                return X;
+            case 4:
+                return P;
+            case 5:
+                return Y;
+            case 6:
+                return PC;
+            default:
+                return 0;
         }
     }
 }

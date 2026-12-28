@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Models a floppy drive and mounted disk media for Amiga 500.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 import jemu.core.device.storage.floppy.Drive;
@@ -11,12 +21,12 @@ final class AmigaFloppyDrive extends Drive {
     private static final int DRIVE_ID_PRESENT = 0x00000000;
 
     /**
-     * Anzahl tick()-Aufrufe nach dem letzten Step, bevor der Seek
-     * als beendet gilt und der Loop-Sound gestoppt wird.
-     * Bei ~709 kHz CIA-Takt entsprechen 3000 Ticks ca. 4 ms,
-     * was etwa der minimalen Step-Rate eines Amiga-Laufwerks entspricht.
+     * Anzahl tick()-Aufrufe nach dem letzten Step, bevor der Seek als beendet gilt und der
+     * Loop-Sound gestoppt wird. Bei ~709 kHz CIA-Takt entsprechen 3000 Ticks ca. 4 ms, was etwa der
+     * minimalen Step-Rate eines Amiga-Laufwerks entspricht.
      */
     private static final int SEEK_TIMEOUT_TICKS = 500;
+
     private static final int MOTOR_SPINDOWN_TICKS = Amiga500.CPU_CLOCK / 2;
 
     private final int unitNumber;
@@ -30,7 +40,7 @@ final class AmigaFloppyDrive extends Drive {
     private boolean selected;
     private boolean directionOut;
     private int lastStep = 1;
-private String currentDiskPath = "";
+    private String currentDiskPath = "";
     private byte[] trackBytes = new byte[0];
     private int byteIndex;
     private int previousByte;
@@ -54,7 +64,7 @@ private String currentDiskPath = "";
 
     // Seek-Sound State
     private boolean seeking;
-    private boolean seekDirectionIn;  // true = steigende Cylinder
+    private boolean seekDirectionIn; // true = steigende Cylinder
     private int seekStepCount;
     private int seekTimeoutCounter;
 
@@ -127,8 +137,7 @@ private String currentDiskPath = "";
         if (DEBUG) {
             System.out.printf(
                     "[DF%d] Disk inserted: %s cyl=%d side=%d writeProtected=%s%n",
-                    unitNumber, getDiskName(), getCylinder(), side,
-                    yn(isWriteProtected()));
+                    unitNumber, getDiskName(), getCylinder(), side, yn(isWriteProtected()));
         }
     }
 
@@ -152,8 +161,7 @@ private String currentDiskPath = "";
             indexTicks = 0;
             indexPulsePending = false;
         } else {
-            this.currentDiskPath = path == null || path.isEmpty()
-                    ? restoredDisk.getName() : path;
+            this.currentDiskPath = path == null || path.isEmpty() ? restoredDisk.getName() : path;
             imageDirty = false;
             setWriteProtected(false);
             setHead(side);
@@ -163,14 +171,19 @@ private String currentDiskPath = "";
         if (DEBUG) {
             System.out.printf(
                     "[DF%d] Disk restored: %s cyl=%d side=%d changed=%s writeProtected=%s%n",
-                    unitNumber, getDiskName(), getCylinder(), side,
-                    diskChanged, yn(isWriteProtected()));
+                    unitNumber,
+                    getDiskName(),
+                    getCylinder(),
+                    side,
+                    diskChanged,
+                    yn(isWriteProtected()));
         }
     }
 
     void restoreEmbeddedDiskImage(ADFImage restoredDisk, String originalPath) {
         restoreDiskImage(restoredDisk, originalPath);
-        if (originalPath == null || originalPath.isEmpty()
+        if (originalPath == null
+                || originalPath.isEmpty()
                 || !new java.io.File(originalPath).exists()) {
             // The snapshot remains fully usable without its former host
             // file.  Do not invent a relative save target on dispose.
@@ -183,9 +196,10 @@ private String currentDiskPath = "";
             setWriteProtected(false);
         }
     }
-public String getDiskPath() {
-    return currentDiskPath;
-}
+
+    public String getDiskPath() {
+        return currentDiskPath;
+    }
 
     void eject() {
         saveDisk();
@@ -202,8 +216,7 @@ public String getDiskPath() {
 
         if (DEBUG) {
             System.out.printf(
-                    "[DF%d] Disk ejected cyl=%d side=%d%n",
-                    unitNumber, getCylinder(), side);
+                    "[DF%d] Disk ejected cyl=%d side=%d%n", unitNumber, getCylinder(), side);
         }
     }
 
@@ -230,7 +243,8 @@ public String getDiskPath() {
         if (selected != wasSelected) {
             selectTransitions++;
             if (DEBUG) {
-                System.out.printf("[DF%d] SEL %s->%s motor=%s%n",
+                System.out.printf(
+                        "[DF%d] SEL %s->%s motor=%s%n",
                         unitNumber,
                         wasSelected ? "LOW" : "HIGH",
                         selected ? "LOW" : "HIGH",
@@ -258,8 +272,7 @@ public String getDiskPath() {
         if (latchedMotorOn != oldMotor) {
             motorTransitions++;
             if (DEBUG) {
-                System.out.printf("[DF%d] Motor: %s->%s%n",
-                        unitNumber, oldMotor, latchedMotorOn);
+                System.out.printf("[DF%d] Motor: %s->%s%n", unitNumber, oldMotor, latchedMotorOn);
             }
         }
 
@@ -273,8 +286,7 @@ public String getDiskPath() {
             int driveId = DRIVE_ID_PRESENT;
             idBitOut = ((driveId >>> 31) & 1) != 0;
             if (DEBUG) {
-                System.out.printf("[DF%d] Drive ID started (id=$%08X)%n",
-                        unitNumber, driveId);
+                System.out.printf("[DF%d] Drive ID started (id=$%08X)%n", unitNumber, driveId);
             }
         } else if (!oldMotor && latchedMotorOn) {
             idActive = false;
@@ -301,8 +313,8 @@ public String getDiskPath() {
         idBitOut = ((driveId >>> (31 - idShiftCounter)) & 1) != 0;
 
         if (DEBUG) {
-            System.out.printf("[DF%d] Drive ID bit %d = %s%n",
-                    unitNumber, idShiftCounter, idBitOut);
+            System.out.printf(
+                    "[DF%d] Drive ID bit %d = %s%n", unitNumber, idShiftCounter, idBitOut);
         }
     }
 
@@ -353,22 +365,17 @@ public String getDiskPath() {
             if (diskChanged && hasDisk()) {
                 diskChanged = false;
                 if (DEBUG) {
-                    System.out.printf("[DF%d] diskChanged CLEARED by step%n",
-                            unitNumber);
+                    System.out.printf("[DF%d] diskChanged CLEARED by step%n", unitNumber);
                 }
             }
 
             stepPulses++;
 
-            int max = disk == null
-                    ? ADFImage.MAX_CYLINDERS - 1
-                    : disk.getCylinders() - 1;
+            int max = disk == null ? ADFImage.MAX_CYLINDERS - 1 : disk.getCylinders() - 1;
 
             int oldCyl = getCylinder();
 
-            setCylinder(directionOut
-                    ? Math.max(0, oldCyl - 1)
-                    : Math.min(max, oldCyl + 1));
+            setCylinder(directionOut ? Math.max(0, oldCyl - 1) : Math.min(max, oldCyl + 1));
 
             int newCyl = getCylinder();
 
@@ -381,10 +388,12 @@ public String getDiskPath() {
             reloadTrack();
 
             if (DEBUG) {
-                System.out.printf("[DF%d] Step %s: cyl %d->%d changed=%s%n",
+                System.out.printf(
+                        "[DF%d] Step %s: cyl %d->%d changed=%s%n",
                         unitNumber,
                         directionOut ? "OUT" : "IN",
-                        oldCyl, getCylinder(),
+                        oldCyl,
+                        getCylinder(),
                         diskChanged);
             }
         }
@@ -396,11 +405,10 @@ public String getDiskPath() {
     /**
      * Seek-Sound State Machine.
      *
-     * Beim ersten Step wird der Seek gestartet und der Timeout-Zähler gesetzt.
-     * Bei jedem weiteren Step wird der Timeout zurückgesetzt.
-     * Wenn der Timeout in tick() abläuft, wird der Seek beendet:
-     *   - War es nur 1 Step: Einzelklick (TRACK/TRACKBACK) abspielen
-     *   - Waren es mehrere Steps: Loop (SEEK/SEEKBACK) stoppen
+     * <p>Beim ersten Step wird der Seek gestartet und der Timeout-Zähler gesetzt. Bei jedem
+     * weiteren Step wird der Timeout zurückgesetzt. Wenn der Timeout in tick() abläuft, wird der
+     * Seek beendet: - War es nur 1 Step: Einzelklick (TRACK/TRACKBACK) abspielen - Waren es mehrere
+     * Steps: Loop (SEEK/SEEKBACK) stoppen
      */
     private void handleStepSound(boolean stepIn) {
         if (!seeking) {
@@ -423,9 +431,9 @@ public String getDiskPath() {
             if (seekStepCount == 2) {
                 // Wechsel von "vielleicht Einzel-Step" zu "definitiv Seek"
                 if (seekDirectionIn) {
-//                    Samples.SEEKW.loop2();
+                    //                    Samples.SEEKW.loop2();
                 } else {
-//                    Samples.SEEKBACKW.loop2();
+                    //                    Samples.SEEKBACKW.loop2();
                 }
             }
 
@@ -435,9 +443,9 @@ public String getDiskPath() {
                 seekDirectionIn = stepIn;
                 if (seekStepCount >= 2) {
                     if (seekDirectionIn) {
-//                        Samples.SEEKW.loop2();
+                        //                        Samples.SEEKW.loop2();
                     } else {
-//                        Samples.SEEKBACKW.loop2();
+                        //                        Samples.SEEKBACKW.loop2();
                     }
                 }
             }
@@ -445,8 +453,7 @@ public String getDiskPath() {
     }
 
     /**
-     * Wird aufgerufen wenn der Seek-Timeout abläuft.
-     * Spielt den passenden Endsound und räumt auf.
+     * Wird aufgerufen wenn der Seek-Timeout abläuft. Spielt den passenden Endsound und räumt auf.
      */
     private void finishSeek() {
         if (seekStepCount == 1) {
@@ -501,8 +508,11 @@ public String getDiskPath() {
     }
 
     public void saveDisk() {
-        if (!hasDisk() || !imageDirty || isWriteProtected()
-                || currentDiskPath == null || currentDiskPath.isEmpty()) {
+        if (!hasDisk()
+                || !imageDirty
+                || isWriteProtected()
+                || currentDiskPath == null
+                || currentDiskPath.isEmpty()) {
             return;
         }
         flushTrack();
@@ -513,8 +523,7 @@ public String getDiskPath() {
                 System.out.printf("[DF%d] ADF saved: %s%n", unitNumber, currentDiskPath);
             }
         } catch (java.io.IOException ex) {
-            System.out.printf("[DF%d] ADF save skipped: %s%n",
-                    unitNumber, ex.getMessage());
+            System.out.printf("[DF%d] ADF save skipped: %s%n", unitNumber, ex.getMessage());
         }
     }
 
@@ -630,21 +639,21 @@ public String getDiskPath() {
 
     String debugState() {
         return String.format(
-                "DF%d: sel=%s mtr=%s cyl=%02d side=%d disk=%s chg=%s rdy=%s "
-                + "idAct=%s idCnt=%d steps=%d seek=%s seekSteps=%d",
-                unitNumber,
-                yn(selected),
-                yn(latchedMotorOn),
-                getCylinder(),
-                side,
-                yn(hasDisk()),
-                yn(isChanged()),
-                yn(isReady()),
-                yn(idActive),
-                idShiftCounter,
-                stepPulses,
-                yn(seeking),
-                seekStepCount)
+                        "DF%d: sel=%s mtr=%s cyl=%02d side=%d disk=%s chg=%s rdy=%s "
+                                + "idAct=%s idCnt=%d steps=%d seek=%s seekSteps=%d",
+                        unitNumber,
+                        yn(selected),
+                        yn(latchedMotorOn),
+                        getCylinder(),
+                        side,
+                        yn(hasDisk()),
+                        yn(isChanged()),
+                        yn(isReady()),
+                        yn(idActive),
+                        idShiftCounter,
+                        stepPulses,
+                        yn(seeking),
+                        seekStepCount)
                 + String.format(" spin=%d", motorSpinDownTicks);
     }
 
@@ -654,9 +663,7 @@ public String getDiskPath() {
 
     private void reloadTrack() {
         flushTrack();
-        trackBytes = hasDisk()
-                ? disk.getTrackBytes(getCylinder(), side)
-                : new byte[0];
+        trackBytes = hasDisk() ? disk.getTrackBytes(getCylinder(), side) : new byte[0];
         if (trackBytes.length == 0) {
             byteIndex = 0;
         } else if (byteIndex >= trackBytes.length) {

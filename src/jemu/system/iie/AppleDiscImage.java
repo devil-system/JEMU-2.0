@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Apple II nibblized disk image (DSK, NIB formats).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iie;
 
 import jemu.core.device.storage.floppy.*;
@@ -5,15 +15,13 @@ import java.io.*;
 
 /**
  * Apple II nibblized disk image (DSK, NIB formats).
- * 
- * Unlike sector-based disc images (used by FDCs like the uPD765),
- * Apple II disks are accessed as continuous streams of nibblized bytes
- * per track. The Disk II controller has no sector-level intelligence —
- * the software (DOS/ProDOS) is responsible for finding sectors.
  *
- * Supports:
- *   - DSK format (143,360 bytes, DOS 3.3 sector order, requires nibblization)
- *   - NIB format (232,960 bytes, pre-nibblized)
+ * <p>Unlike sector-based disc images (used by FDCs like the uPD765), Apple II disks are accessed as
+ * continuous streams of nibblized bytes per track. The Disk II controller has no sector-level
+ * intelligence — the software (DOS/ProDOS) is responsible for finding sectors.
+ *
+ * <p>Supports: - DSK format (143,360 bytes, DOS 3.3 sector order, requires nibblization) - NIB
+ * format (232,960 bytes, pre-nibblized)
  *
  * @author Markus
  */
@@ -21,16 +29,14 @@ public class AppleDiscImage extends DiscImage {
 
     // Constants
     public static final int NUM_TRACKS = 35;
-    public static final int TRACK_SIZE = 0x1A00;         // 6656 bytes per nibblized track
-    public static final int SECTOR_SIZE = 383;            // nibblized sector size
-    public static final int RAW_TRACK_SIZE = 256 * 16;    // 4096 bytes per raw track
-    public static final int DSK_SIZE = NUM_TRACKS * RAW_TRACK_SIZE;  // 143360 bytes
-    public static final int NIB_SIZE = NUM_TRACKS * TRACK_SIZE;      // 232960 bytes
+    public static final int TRACK_SIZE = 0x1A00; // 6656 bytes per nibblized track
+    public static final int SECTOR_SIZE = 383; // nibblized sector size
+    public static final int RAW_TRACK_SIZE = 256 * 16; // 4096 bytes per raw track
+    public static final int DSK_SIZE = NUM_TRACKS * RAW_TRACK_SIZE; // 143360 bytes
+    public static final int NIB_SIZE = NUM_TRACKS * TRACK_SIZE; // 232960 bytes
     public static final int DEFAULT_VOLUME = 254;
 
-    /**
-     * 6-bit value -> disk byte translation table.
-     */
+    /** 6-bit value -> disk byte translation table. */
     protected static final int[] BYTE_TRANSLATION = {
         0x96, 0x97, 0x9A, 0x9B, 0x9D, 0x9E, 0x9F, 0xA6,
         0xA7, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF, 0xB2, 0xB3,
@@ -42,16 +48,14 @@ public class AppleDiscImage extends DiscImage {
         0xF7, 0xF9, 0xFA, 0xFB, 0xFC, 0xFD, 0xFE, 0xFF
     };
 
-    /**
-     * DOS 3.3 sector skewing table.
-     */
+    /** DOS 3.3 sector skewing table. */
     protected static final int[] SKEWING_TABLE = {
         0, 7, 14, 6, 13, 5, 12, 4, 11, 3, 10, 2, 9, 1, 8, 15
     };
 
     // Track data
-    protected byte[][] trackData;     // Nibblized track data [track][bytes]
-    protected byte[][] rawTrackData;  // Raw sector data (for DSK save-back)
+    protected byte[][] trackData; // Nibblized track data [track][bytes]
+    protected byte[][] rawTrackData; // Raw sector data (for DSK save-back)
     protected int volume = DEFAULT_VOLUME;
 
     /**
@@ -64,20 +68,24 @@ public class AppleDiscImage extends DiscImage {
     public AppleDiscImage(String name, byte[] data) throws Exception {
         super(name);
         trackData = new byte[NUM_TRACKS][];
-        
+
         if (data.length >= DSK_SIZE && data.length < NIB_SIZE) {
             loadDSK(data);
         } else if (data.length >= NIB_SIZE) {
             loadNIB(data);
         } else {
-            throw new Exception("Unknown Apple disk format. Size: " + data.length
-                    + " (expected " + DSK_SIZE + " for DSK or " + NIB_SIZE + " for NIB)");
+            throw new Exception(
+                    "Unknown Apple disk format. Size: "
+                            + data.length
+                            + " (expected "
+                            + DSK_SIZE
+                            + " for DSK or "
+                            + NIB_SIZE
+                            + " for NIB)");
         }
     }
 
-    /**
-     * Load DSK format (143,360 bytes) - needs nibblization.
-     */
+    /** Load DSK format (143,360 bytes) - needs nibblization. */
     protected void loadDSK(byte[] data) {
         System.out.println("  Format: DSK (DOS 3.3 order)");
         rawTrackData = new byte[NUM_TRACKS][];
@@ -92,9 +100,7 @@ public class AppleDiscImage extends DiscImage {
         }
     }
 
-    /**
-     * Load NIB format (232,960 bytes) - already nibblized.
-     */
+    /** Load NIB format (232,960 bytes) - already nibblized. */
     protected void loadNIB(byte[] data) {
         System.out.println("  Format: NIB (pre-nibblized)");
 
@@ -145,14 +151,17 @@ public class AppleDiscImage extends DiscImage {
     public int[] getSectorID(int cylinder, int head, int index) {
         if (head != 0 || cylinder < 0 || cylinder >= NUM_TRACKS) return null;
         if (index < 0 || index >= 16) return null;
-        return new int[] { cylinder, head, index, 1 };
+        return new int[] {cylinder, head, index, 1};
     }
 
     @Override
     public byte[] readSector(int cylinder, int head, int c, int h, int r, int n) {
-        if (rawTrackData == null || head != 0
-                || cylinder < 0 || cylinder >= NUM_TRACKS
-                || r < 0 || r >= 16) {
+        if (rawTrackData == null
+                || head != 0
+                || cylinder < 0
+                || cylinder >= NUM_TRACKS
+                || r < 0
+                || r >= 16) {
             return null;
         }
         int physSector = SKEWING_TABLE[r];
@@ -163,14 +172,17 @@ public class AppleDiscImage extends DiscImage {
 
     @Override
     public void writeSector(int cylinder, int head, int c, int h, int r, int n, byte[] data) {
-        if (rawTrackData == null || head != 0
-                || cylinder < 0 || cylinder >= NUM_TRACKS
-                || r < 0 || r >= 16) {
+        if (rawTrackData == null
+                || head != 0
+                || cylinder < 0
+                || cylinder >= NUM_TRACKS
+                || r < 0
+                || r >= 16) {
             return;
         }
         int physSector = SKEWING_TABLE[r];
-        System.arraycopy(data, 0, rawTrackData[cylinder], physSector * 256,
-                Math.min(data.length, 256));
+        System.arraycopy(
+                data, 0, rawTrackData[cylinder], physSector * 256, Math.min(data.length, 256));
         trackData[cylinder] = nibblizeTrack(volume, cylinder, rawTrackData[cylinder]);
     }
 
@@ -194,8 +206,8 @@ public class AppleDiscImage extends DiscImage {
         return out;
     }
 
-    public static void nibblizeSector(int vol, int trk, int sector,
-                                       byte[] in, int inOfs, byte[] out, int i) {
+    public static void nibblizeSector(
+            int vol, int trk, int sector, byte[] in, int inOfs, byte[] out, int i) {
         int loop, checksum, prevValue, value;
         int[] sectorBuffer = new int[258];
         value = 0;
@@ -247,7 +259,7 @@ public class AppleDiscImage extends DiscImage {
         // 86 disk bytes (bottom 2 bits)
         prevValue = 0;
         for (loop = 0; loop < 86; loop++) {
-            value  = (sectorBuffer[loop] & 0x01) << 1;
+            value = (sectorBuffer[loop] & 0x01) << 1;
             value |= (sectorBuffer[loop] & 0x02) >> 1;
             value |= (sectorBuffer[loop + 86] & 0x01) << 3;
             value |= (sectorBuffer[loop + 86] & 0x02) << 1;

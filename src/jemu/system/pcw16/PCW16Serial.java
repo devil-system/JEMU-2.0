@@ -1,18 +1,27 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      The two 16550 UARTs behind the Winbond Super-I/O (ports 020-027 = serial 1 with
+ *               the Mouse-Systems mouse, 028-02F = serial 2) plus the parallel port (038-03A).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw16;
 
 /**
- * The two 16550 UARTs behind the Winbond Super-I/O (ports 020-027 = serial 1
- * with the Mouse-Systems mouse, 028-02F = serial 2) plus the parallel port
- * (038-03A).
+ * The two 16550 UARTs behind the Winbond Super-I/O (ports 020-027 = serial 1 with the Mouse-Systems
+ * mouse, 028-02F = serial 2) plus the parallel port (038-03A).
  *
- * Receive side is fully modelled: bytes pushed by the mouse (or any external
- * source) sit in a small FIFO, raise the data-ready bit in the LSR and, with
- * IER bit 0 enabled, the UART's interrupt line.  As in MAME, serial 1's line
- * is F8 bit 4 and serial 2's line is F8 bit 3.  The soft power switch hangs
- * off UART2's ring indicator, exactly like ANNE's AnneSerial::setPower.
+ * <p>Receive side is fully modelled: bytes pushed by the mouse (or any external source) sit in a
+ * small FIFO, raise the data-ready bit in the LSR and, with IER bit 0 enabled, the UART's interrupt
+ * line. As in MAME, serial 1's line is F8 bit 4 and serial 2's line is F8 bit 3. The soft power
+ * switch hangs off UART2's ring indicator, exactly like ANNE's AnneSerial::setPower.
  *
- * Byte pacing happens at the source (the mouse emits at 1200 baud); the UART
- * itself latches instantly like a real 16550 with the shift register fed.
+ * <p>Byte pacing happens at the source (the mouse emits at 1200 baud); the UART itself latches
+ * instantly like a real 16550 with the shift register fed.
  */
 final class PCW16Serial {
     private static final int FIFO_SIZE = 16;
@@ -89,35 +98,45 @@ final class PCW16Serial {
                     return (lcr[uart] & 0x80) != 0 ? 0x00 : ier[uart];
                 case 2: // IIR
                     return interruptPending(uart) ? 0x04 : 0x01;
-                case 3: return lcr[uart];
-                case 4: return mcr[uart];
-                case 5: { // LSR: THR empty, transmitter empty, data ready
-                    int lsr = 0x60;
-                    if (fifoCount[uart] > 0) {
-                        lsr |= 0x01;
+                case 3:
+                    return lcr[uart];
+                case 4:
+                    return mcr[uart];
+                case 5:
+                    { // LSR: THR empty, transmitter empty, data ready
+                        int lsr = 0x60;
+                        if (fifoCount[uart] > 0) {
+                            lsr |= 0x01;
+                        }
+                        return lsr;
                     }
-                    return lsr;
-                }
-                case 6: { // MSR: no modem lines wired (ANNE emulates no UART
-                          // at all and Rosanne runs fine); UART2 RI = power
-                          // switch.  Rosanne's idle loop spins on
-                          // "IN A,(2E) / JR NZ" until the MSR reads zero -
-                          // any stray CTS/DSR bit froze the whole desktop.
-                    int msr = 0x00;
-                    if (uart == 1 && ri) {
-                        msr |= 0x40;
+                case 6:
+                    { // MSR: no modem lines wired (ANNE emulates no UART
+                        // at all and Rosanne runs fine); UART2 RI = power
+                        // switch.  Rosanne's idle loop spins on
+                        // "IN A,(2E) / JR NZ" until the MSR reads zero -
+                        // any stray CTS/DSR bit froze the whole desktop.
+                        int msr = 0x00;
+                        if (uart == 1 && ri) {
+                            msr |= 0x40;
+                        }
+                        return msr;
                     }
-                    return msr;
-                }
-                case 7: return scratch[uart];
-                default: return 0xff;
+                case 7:
+                    return scratch[uart];
+                default:
+                    return 0xff;
             }
         }
         switch (low) {
-            case 0x38: return lptData;
-            case 0x39: return 0xdf; // printer idle: not busy, ack high...
-            case 0x3a: return lptControl;
-            default: return 0xff;
+            case 0x38:
+                return lptData;
+            case 0x39:
+                return 0xdf; // printer idle: not busy, ack high...
+            case 0x3a:
+                return lptControl;
+            default:
+                return 0xff;
         }
     }
 
@@ -126,24 +145,38 @@ final class PCW16Serial {
         if (low >= 0x20 && low <= 0x2f) {
             int uart = (low >> 3) & 1;
             switch (low & 7) {
-                case 0: break; // THR: transmitted into the void
+                case 0:
+                    break; // THR: transmitted into the void
                 case 1:
                     if ((lcr[uart] & 0x80) == 0) {
                         ier[uart] = value & 0x0f;
                     }
                     break;
-                case 2: break; // FCR
-                case 3: lcr[uart] = value; break;
-                case 4: mcr[uart] = value; break;
-                case 7: scratch[uart] = value; break;
-                default: break;
+                case 2:
+                    break; // FCR
+                case 3:
+                    lcr[uart] = value;
+                    break;
+                case 4:
+                    mcr[uart] = value;
+                    break;
+                case 7:
+                    scratch[uart] = value;
+                    break;
+                default:
+                    break;
             }
             return;
         }
         switch (low) {
-            case 0x38: lptData = value; break;
-            case 0x3a: lptControl = value; break;
-            default: break;
+            case 0x38:
+                lptData = value;
+                break;
+            case 0x3a:
+                lptControl = value;
+                break;
+            default:
+                break;
         }
     }
 }

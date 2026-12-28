@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates PC 386/486 hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.awt.Dimension;
@@ -28,7 +38,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     public static final int INDEX_50MHZ = 4;
     public static final int INDEX_66MHZ = 5;
 
-// Das Array mit den Taktgeschwindigkeiten in Hz
+    // Das Array mit den Taktgeschwindigkeiten in Hz
     public static final int[] CPU_SPEEDS = {
         20_000_000, // [0] 20 MHz
         25_000_000, // [1] 25 MHz
@@ -49,21 +59,20 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     private static final String LOCAL_STATE_DIR = "system/pc486/state/";
     private static final String RESOURCE_STATE_DIR = "system/pc486/state/";
 
-    protected final static boolean DEBUG = false;
+    protected static final boolean DEBUG = false;
     protected volatile boolean Profiling;
 
     /**
-     * Wenn true, erscheint beim Emulatorstart ein Hardware-Options-Fenster. Per
-     * JVM-Property kann es deaktiviert werden:
-     * -Djemu.pc486.configureHardware=false
+     * Wenn true, erscheint beim Emulatorstart ein Hardware-Options-Fenster. Per JVM-Property kann
+     * es deaktiviert werden: -Djemu.pc486.configureHardware=false
      */
-    private static final boolean configureHardware
-            = Boolean.parseBoolean(System.getProperty("jemu.pc486.configureHardware", "false"));
+    private static final boolean configureHardware =
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.configureHardware", "false"));
 
     private final PC486HardwareOptions.Options hardwareOptions;
     private int cpuClock;
     private transient long cyclesPerVideoFrame;
-    private int driveCount=1;
+    private int driveCount = 1;
     private final PC486CPU cpu;
     private final PC486VGA vga;
     private final PC486PIC pic;
@@ -84,19 +93,18 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     private final PC486MediaDrive primaryIdeSlaveDrive;
     private final PC486MediaDrive secondaryIdeMasterDrive;
     private final PC486MediaDrive secondaryIdeSlaveDrive;
-    /**
-     * CD-ROM Media Drive (Secondary Slave by default)
-     */
+    /** CD-ROM Media Drive (Secondary Slave by default) */
     private final PC486MediaDrive cdromDrive;
+
     private final Drive[] storageDrives;
-    private static final boolean HOST_HDD_BIOS = Boolean.parseBoolean(
-            System.getProperty("jemu.pc486.int13.interceptHardDisk", "true"));
+    private static final boolean HOST_HDD_BIOS =
+            Boolean.parseBoolean(System.getProperty("jemu.pc486.int13.interceptHardDisk", "true"));
     private final byte[] initialNvram;
     private long frameCycleAccumulator;
     private long frameCounter;
     private long totalCycles;
-    private static final int DEVICE_BATCH_CYCLES = Math.max(1,
-            Integer.getInteger("jemu.pc486.deviceBatchCycles", 16));
+    private static final int DEVICE_BATCH_CYCLES =
+            Math.max(1, Integer.getInteger("jemu.pc486.deviceBatchCycles", 16));
     private int pendingDeviceCycles;
 
     // Lightweight runtime profiler.  Aktiv wenn Profiling == true.
@@ -109,30 +117,45 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     private long profilingRenderCalls;
     private int consecutiveAutoSkippedFrames;
 
-
     protected final byte[] nvram = {
-        (byte)0x02,(byte)0xFF,(byte)0x47,(byte)0xFF,(byte)0x08,(byte)0xFF,(byte)0x07,(byte)0x25,
-        (byte)0x06,(byte)0x26,(byte)0x26,(byte)0x02,(byte)0x00,(byte)0x80,(byte)0x00,(byte)0x00,
-        (byte)0x50,(byte)0xB4,(byte)0xF0,(byte)0x03,(byte)0x0F,(byte)0x80,(byte)0x02,(byte)0x00,
-        (byte)0x7C,(byte)0x2F,(byte)0x00,(byte)0xFA,(byte)0xFF,(byte)0xFF,(byte)0x00,(byte)0x00,
-        (byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,
-        (byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x04,(byte)0x00,(byte)0x06,(byte)0x2F,
-        (byte)0x00,(byte)0x7C,(byte)0x20,(byte)0x00,(byte)0x00,(byte)0x01,(byte)0xFF,(byte)0xFF,
-        (byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0x0F,(byte)0xFE,(byte)0x8B,(byte)0xC8,(byte)0x41,
-        (byte)0xFF,(byte)0x5D,(byte)0xA4,(byte)0xFE,(byte)0x8F,(byte)0x80,(byte)0x20,(byte)0xFF,
-        (byte)0xED,(byte)0xEA,(byte)0x87,(byte)0xF8,(byte)0xFF,(byte)0xFF,(byte)0xFE,(byte)0xFD,
-        (byte)0x18,(byte)0x1F,(byte)0x9A,(byte)0xBC,(byte)0xF2,(byte)0xBC,(byte)0xFF,(byte)0xFF,
-        (byte)0xF5,(byte)0x7F,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0xFE,
-        (byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0x00,
-        (byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x04,(byte)0x00,
-        (byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,
-        (byte)0x00,(byte)0xFF,(byte)0xFF,(byte)0xFF,(byte)0x22,(byte)0x1C,(byte)0xFF,(byte)0xFF,
+        (byte) 0x02, (byte) 0xFF, (byte) 0x47, (byte) 0xFF, (byte) 0x08, (byte) 0xFF, (byte) 0x07,
+                (byte) 0x25,
+        (byte) 0x06, (byte) 0x26, (byte) 0x26, (byte) 0x02, (byte) 0x00, (byte) 0x80, (byte) 0x00,
+                (byte) 0x00,
+        (byte) 0x50, (byte) 0xB4, (byte) 0xF0, (byte) 0x03, (byte) 0x0F, (byte) 0x80, (byte) 0x02,
+                (byte) 0x00,
+        (byte) 0x7C, (byte) 0x2F, (byte) 0x00, (byte) 0xFA, (byte) 0xFF, (byte) 0xFF, (byte) 0x00,
+                (byte) 0x00,
+        (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00,
+                (byte) 0x00,
+        (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x04, (byte) 0x00, (byte) 0x06,
+                (byte) 0x2F,
+        (byte) 0x00, (byte) 0x7C, (byte) 0x20, (byte) 0x00, (byte) 0x00, (byte) 0x01, (byte) 0xFF,
+                (byte) 0xFF,
+        (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0x0F, (byte) 0xFE, (byte) 0x8B, (byte) 0xC8,
+                (byte) 0x41,
+        (byte) 0xFF, (byte) 0x5D, (byte) 0xA4, (byte) 0xFE, (byte) 0x8F, (byte) 0x80, (byte) 0x20,
+                (byte) 0xFF,
+        (byte) 0xED, (byte) 0xEA, (byte) 0x87, (byte) 0xF8, (byte) 0xFF, (byte) 0xFF, (byte) 0xFE,
+                (byte) 0xFD,
+        (byte) 0x18, (byte) 0x1F, (byte) 0x9A, (byte) 0xBC, (byte) 0xF2, (byte) 0xBC, (byte) 0xFF,
+                (byte) 0xFF,
+        (byte) 0xF5, (byte) 0x7F, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF,
+                (byte) 0xFE,
+        (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF,
+                (byte) 0x00,
+        (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x04,
+                (byte) 0x00,
+        (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x00,
+                (byte) 0x00,
+        (byte) 0x00, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0x22, (byte) 0x1C, (byte) 0xFF,
+                (byte) 0xFF,
     };
-    
+
     boolean checkRom = false;
+
     protected void checkROM() {
-        if (!checkRom)
-            return;
+        if (!checkRom) return;
         byte[] bram = getRom(romPath + "BIOS.MEM");
         int k = 0;
         String result = "    protected final byte[] nvram = {\n";
@@ -147,17 +170,15 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
                 k = 0;
             }
         }
-        result
-                += "    };";
+        result += "    };";
         System.out.println(result);
         if (result != null) {
             System.exit(0);
         }
     }
-    /**
-     * Zaehler fuer periodisches Auto-Save der BIOS-Einstellungen
-     */
+    /** Zaehler fuer periodisches Auto-Save der BIOS-Einstellungen */
     private long lastAutoSaveFrame;
+
     private static final long AUTO_SAVE_INTERVAL_FRAMES = 300; // Alle 5 Sekunden bei 60fps
 
     public PC486(String name) {
@@ -168,10 +189,20 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         cyclesPerVideoFrame = Math.max(1, cpuClock / FRAME_RATE);
         hardwareOptions = PC486HardwareOptions.defaultsAndApplyProperties();
 
-        byte[] bios = getRom(romPath + (name != null && name.startsWith("PC386") ? "opt495sx.ami" : BIOS_NAME));
+        byte[] bios =
+                getRom(
+                        romPath
+                                + (name != null && name.startsWith("PC386")
+                                        ? "opt495sx.ami"
+                                        : BIOS_NAME));
         videoBiosName = System.getProperty("jemu.pc486.videoBios", DEFAULT_VGA_BIOS);
-        byte[] videoBios = getRom((name != null && name.startsWith("PC386") ? "system/pc486/rom/" : romPath) + "video/" + videoBiosName);
-        if(videoBios==null)throw new IllegalArgumentException("Video BIOS not found: "+videoBiosName);
+        byte[] videoBios =
+                getRom(
+                        (name != null && name.startsWith("PC386") ? "system/pc486/rom/" : romPath)
+                                + "video/"
+                                + videoBiosName);
+        if (videoBios == null)
+            throw new IllegalArgumentException("Video BIOS not found: " + videoBiosName);
         checkROM();
         initialNvram = new byte[256];
         System.arraycopy(nvram, 0, initialNvram, 0, 128);
@@ -179,7 +210,10 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         if (name != null && name.startsWith("PC386"))
             System.arraycopy(PC486CMOS.ami386Defaults(), 0, initialNvram, 0, initialNvram.length);
 
-        cpu = name != null && name.startsWith("PC386") ? new PC386CPU(cpuClock) : PC486CPU.create(cpuClock);
+        cpu =
+                name != null && name.startsWith("PC386")
+                        ? new PC386CPU(cpuClock)
+                        : PC486CPU.create(cpuClock);
         vga = new PC486VGA(videoBios, videoBiosName);
         pic = new PC486PIC(cpu);
         pit = new PC486PIT(pic);
@@ -209,33 +243,52 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             secondaryIde.configureCdrom(PC486IDEChannel.SLAVE);
         }
 
-        primaryIdeMasterDrive = createIdeMediaDrive(
-                "Primary IDE Master", primaryIde, PC486IDEChannel.MASTER);
-        primaryIdeSlaveDrive = createIdeMediaDrive(
-                "Primary IDE Slave", primaryIde, PC486IDEChannel.SLAVE);
-        secondaryIdeMasterDrive = createIdeMediaDrive(
-                "Secondary IDE Master", secondaryIde, PC486IDEChannel.MASTER);
-        secondaryIdeSlaveDrive = createIdeMediaDrive(
-                "Secondary IDE Slave", secondaryIde, PC486IDEChannel.SLAVE);
+        primaryIdeMasterDrive =
+                createIdeMediaDrive("Primary IDE Master", primaryIde, PC486IDEChannel.MASTER);
+        primaryIdeSlaveDrive =
+                createIdeMediaDrive("Primary IDE Slave", primaryIde, PC486IDEChannel.SLAVE);
+        secondaryIdeMasterDrive =
+                createIdeMediaDrive("Secondary IDE Master", secondaryIde, PC486IDEChannel.MASTER);
+        secondaryIdeSlaveDrive =
+                createIdeMediaDrive("Secondary IDE Slave", secondaryIde, PC486IDEChannel.SLAVE);
 
         // CD-ROM Drive fuer die UI
-        cdromDrive = createCdromMediaDrive(
-                "CD-ROM Drive", secondaryIde, PC486IDEChannel.SLAVE);
+        cdromDrive = createCdromMediaDrive("CD-ROM Drive", secondaryIde, PC486IDEChannel.SLAVE);
 
-        storageDrives = new Drive[]{
-            floppyDriveA,
-            floppyDriveB,
-            primaryIdeMasterDrive,
-            primaryIdeSlaveDrive,
-            secondaryIdeMasterDrive,
-            secondaryIdeSlaveDrive,
-            cdromDrive
-        };
+        storageDrives =
+                new Drive[] {
+                    floppyDriveA,
+                    floppyDriveB,
+                    primaryIdeMasterDrive,
+                    primaryIdeSlaveDrive,
+                    secondaryIdeMasterDrive,
+                    secondaryIdeSlaveDrive,
+                    cdromDrive
+                };
         primaryIde.setCmos(cmos, 0);
-        soundBlaster = new PC486SoundBlaster(pic, dma, pit,
-                hardwareOptions.soundBlasterEnabled, hardwareOptions.threadedAudio);
-        memory = new PC486Memory(bios, videoBios, vga, pic, pit, cmos, keyboard, mouse,
-                pci, dma, floppy, primaryIde, secondaryIde, soundBlaster);
+        soundBlaster =
+                new PC486SoundBlaster(
+                        pic,
+                        dma,
+                        pit,
+                        hardwareOptions.soundBlasterEnabled,
+                        hardwareOptions.threadedAudio);
+        memory =
+                new PC486Memory(
+                        bios,
+                        videoBios,
+                        vga,
+                        pic,
+                        pit,
+                        cmos,
+                        keyboard,
+                        mouse,
+                        pci,
+                        dma,
+                        floppy,
+                        primaryIde,
+                        secondaryIde,
+                        soundBlaster);
         applyHardwareOptions();
 
         keyboard.setMemory(memory);
@@ -244,12 +297,13 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         // CPU selbst neu starten, sondern den vollen System-Reset-Flow
         // ausfuehren: CMOS sichern, HDD-Images explizit flushen, damit der
         // BIOS-POST nach dem Neustart eine konsistente MBR vorfindet.
-        cpu.setSystemResetListener(new PC486CPU.SystemResetListener() {
-            @Override
-            public void onSystemReset() {
-                cpuResetFromExternal();
-            }
-        });
+        cpu.setSystemResetListener(
+                new PC486CPU.SystemResetListener() {
+                    @Override
+                    public void onSystemReset() {
+                        cpuResetFromExternal();
+                    }
+                });
 
         // CMOS basePath setzen fuer persistente Speicherung
         cmos.setBasePath(this.filePath);
@@ -268,7 +322,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         // Device-Ticks in PC486CPU sind nur noch ein Diagnose-Schalter.
         if (!is386Model()) cmos.configureCpuIdentity(cpuBiosType());
         cmos.configureMemory(memory.getInstalledRamKB());
-        cmos.configureFloppy(driveCount>0);
+        cmos.configureFloppy(driveCount > 0);
         pit.setCpuClock(cpuClock);
         if (hardwareOptions.soundBlasterEnabled) {
             soundBlaster.setCpuClock(cpuClock);
@@ -310,78 +364,119 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             addDevice(soundBlaster, "Sound Blaster");
         }
 
-        System.out.println("[PC486] Initialized: CPU=" + (cpuClock / 1000000) + "MHz"
-                + " BIOS=" + (bios != null ? bios.length : 0) + " bytes"
-                + " VGA BIOS=" + (videoBios != null ? videoBios.length : 0) + " bytes"
-                + " CDROM=" + (hardwareOptions.cdromEnabled ? "Secondary Slave (ATAPI)" : "disabled")
-                + " SB=" + hardwareOptions.soundBlasterEnabled
-                + " GUS=" + hardwareOptions.interWaveEnabled
-                + " Mouse=" + hardwareOptions.mouseEnabled
-                + " S3=" + hardwareOptions.s3ExtensionsEnabled
-                + " SVGA=" + hardwareOptions.svgaBankingEnabled
-                + " " + cmos.getDebugState());
+        System.out.println(
+                "[PC486] Initialized: CPU="
+                        + (cpuClock / 1000000)
+                        + "MHz"
+                        + " BIOS="
+                        + (bios != null ? bios.length : 0)
+                        + " bytes"
+                        + " VGA BIOS="
+                        + (videoBios != null ? videoBios.length : 0)
+                        + " bytes"
+                        + " CDROM="
+                        + (hardwareOptions.cdromEnabled ? "Secondary Slave (ATAPI)" : "disabled")
+                        + " SB="
+                        + hardwareOptions.soundBlasterEnabled
+                        + " GUS="
+                        + hardwareOptions.interWaveEnabled
+                        + " Mouse="
+                        + hardwareOptions.mouseEnabled
+                        + " S3="
+                        + hardwareOptions.s3ExtensionsEnabled
+                        + " SVGA="
+                        + hardwareOptions.svgaBankingEnabled
+                        + " "
+                        + cmos.getDebugState());
 
-        if(configureHardware)showHardwareOptions();
+        if (configureHardware) showHardwareOptions();
     }
 
-    public void showHardwareOptions(){
-        PC486HardwareOptions.showIfRequested(true, hardwareOptions,
+    public void showHardwareOptions() {
+        PC486HardwareOptions.showIfRequested(
+                true,
+                hardwareOptions,
                 new Runnable() {
-            @Override
-            public void run() {
-                applyHardwareOptions();
-            }
-        },
+                    @Override
+                    public void run() {
+                        applyHardwareOptions();
+                    }
+                },
                 new Runnable() {
-            @Override
-            public void run() {
-                reset();
-            }
-        });
+                    @Override
+                    public void run() {
+                        reset();
+                    }
+                });
     }
 
-    public boolean is386Model() { return cpu instanceof PC386CPU; }
-
-    public int getCPUClockMHz(){return cpuClock/1000000;}
-    public void setCPUClockMHz(int mhz){
-        int clock=0;for(int hz:CPU_SPEEDS)if(hz/1000000==mhz)clock=hz;
-        if(clock==0)throw new IllegalArgumentException("CPU clock");
-        cpuClock=clock;cyclesPerVideoFrame=Math.max(1,clock/FRAME_RATE);cpu.setCyclesPerSecond(clock);pit.setCpuClock(clock);soundBlaster.setCpuClock(clock);reset();saveBiosSettings();
+    public boolean is386Model() {
+        return cpu instanceof PC386CPU;
     }
+
+    public int getCPUClockMHz() {
+        return cpuClock / 1000000;
+    }
+
+    public void setCPUClockMHz(int mhz) {
+        int clock = 0;
+        for (int hz : CPU_SPEEDS) if (hz / 1000000 == mhz) clock = hz;
+        if (clock == 0) throw new IllegalArgumentException("CPU clock");
+        cpuClock = clock;
+        cyclesPerVideoFrame = Math.max(1, clock / FRAME_RATE);
+        cpu.setCyclesPerSecond(clock);
+        pit.setCpuClock(clock);
+        soundBlaster.setCpuClock(clock);
+        reset();
+        saveBiosSettings();
+    }
+
     public void ejectFloppy() {
         floppyDriveA.removeDisc();
     }
 
-    public boolean isBlockDecoderEnabled() { return cpu.isBlockDecoderEnabled(); }
-    public void setBlockDecoderEnabled(boolean enabled) { cpu.setBlockDecoderEnabled(enabled); }
-    public String getBlockDecoderStatistics() { return cpu.getBlockDecoderStatistics(); }
+    public boolean isBlockDecoderEnabled() {
+        return cpu.isBlockDecoderEnabled();
+    }
+
+    public void setBlockDecoderEnabled(boolean enabled) {
+        cpu.setBlockDecoderEnabled(enabled);
+    }
+
+    public String getBlockDecoderStatistics() {
+        return cpu.getBlockDecoderStatistics();
+    }
 
     public String getExperimentalCpuTimingDescription() {
-        return isExperimentalCpuTimingEnabled() ? ((PC486TimedCPU)cpu).timingDescription() : null;
+        return isExperimentalCpuTimingEnabled() ? ((PC486TimedCPU) cpu).timingDescription() : null;
     }
 
     public boolean isExperimentalCpuTimingEnabled() {
-        return cpu instanceof PC486TimedCPU && ((PC486TimedCPU)cpu).isExperimentalEnabled();
+        return cpu instanceof PC486TimedCPU && ((PC486TimedCPU) cpu).isExperimentalEnabled();
     }
 
     public void setExperimentalCpuTimingEnabled(boolean enabled) {
-        if (!(cpu instanceof PC486TimedCPU)) throw new IllegalStateException("CPU timing option unavailable");
+        if (!(cpu instanceof PC486TimedCPU))
+            throw new IllegalStateException("CPU timing option unavailable");
         if (isExperimentalCpuTimingEnabled() == enabled) return;
-        ((PC486TimedCPU)cpu).setExperimentalEnabled(enabled);
+        ((PC486TimedCPU) cpu).setExperimentalEnabled(enabled);
         reset();
         saveBiosSettings();
     }
 
     public int getExperimentalCpuMultiplier() {
-        return isExperimentalCpuTimingEnabled() ? ((PC486TimedCPU)cpu).cacheTiming().multiplier() : 0;
+        return isExperimentalCpuTimingEnabled()
+                ? ((PC486TimedCPU) cpu).cacheTiming().multiplier()
+                : 0;
     }
 
     public void setExperimentalCpuModel(int multiplier, int mhz) {
-        if (!isExperimentalCpuTimingEnabled()) throw new IllegalStateException("Enable experimental CPU timing first");
+        if (!isExperimentalCpuTimingEnabled())
+            throw new IllegalStateException("Enable experimental CPU timing first");
         if ((multiplier != 1 || (mhz != 25 && mhz != 33 && mhz != 40 && mhz != 50))
                 && (multiplier != 2 || (mhz != 50 && mhz != 66)))
             throw new IllegalArgumentException("Intel 486 model");
-        ((PC486TimedCPU)cpu).cacheTiming().setMultiplier(multiplier);
+        ((PC486TimedCPU) cpu).cacheTiming().setMultiplier(multiplier);
         setCPUClockMHz(mhz);
     }
 
@@ -389,31 +484,58 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         cdromDrive.removeDisc();
     }
 
-    public int getRAMSizeKB(){return memory.getInstalledRamKB();}
-    public void setRAMSizeKB(int kb){memory.setInstalledRamKB(kb);cmos.configureMemory(kb);reset();}
+    public int getRAMSizeKB() {
+        return memory.getInstalledRamKB();
+    }
+
+    public void setRAMSizeKB(int kb) {
+        memory.setInstalledRamKB(kb);
+        cmos.configureMemory(kb);
+        reset();
+    }
     // The current FDC emulates one image-backed physical drive (A:).
-    public int getDriveCount(){return driveCount;}
-    public void setDriveCount(int count){if(count<0||count>1)throw new IllegalArgumentException("Drive count");driveCount=count;floppy.setEnabled(count>0);cmos.configureFloppy(count>0);reset();}
+    public int getDriveCount() {
+        return driveCount;
+    }
+
+    public void setDriveCount(int count) {
+        if (count < 0 || count > 1) throw new IllegalArgumentException("Drive count");
+        driveCount = count;
+        floppy.setEnabled(count > 0);
+        cmos.configureFloppy(count > 0);
+        reset();
+    }
 
     private void applyHardwareOptions() {
         hardwareOptions.normalize();
-        if(mouse!=null){mouse.setPs2Mode(!hardwareOptions.serialMouseEnabled);mouse.setCpu(cpu);cpu.setMouse(hardwareOptions.mouseEnabled?mouse:null);keyboard.setMouse(hardwareOptions.mouseEnabled&&mouse.isPs2()?mouse:null);}
+        if (mouse != null) {
+            mouse.setPs2Mode(!hardwareOptions.serialMouseEnabled);
+            mouse.setCpu(cpu);
+            cpu.setMouse(hardwareOptions.mouseEnabled ? mouse : null);
+            keyboard.setMouse(hardwareOptions.mouseEnabled && mouse.isPs2() ? mouse : null);
+        }
         hardwareOptions.applySystemProperties();
-        cpu.configureRuntimeTiming(hardwareOptions.effectiveRuntimeDeviceTicks(), hardwareOptions.fast486Timing);
+        cpu.configureRuntimeTiming(
+                hardwareOptions.effectiveRuntimeDeviceTicks(), hardwareOptions.fast486Timing);
         Profiling = hardwareOptions.runtimeProfile;
         cpu.setGuestCodeSampling(Profiling);
-        soundBlaster.configureHardwareOptions(hardwareOptions.soundBlasterIrq,
-                hardwareOptions.soundBlasterDma8, hardwareOptions.soundBlasterDma16);
-        vga.configureHardwareOptions(hardwareOptions.s3ExtensionsEnabled,
-                hardwareOptions.svgaBankingEnabled);
+        soundBlaster.configureHardwareOptions(
+                hardwareOptions.soundBlasterIrq,
+                hardwareOptions.soundBlasterDma8,
+                hardwareOptions.soundBlasterDma16);
+        vga.configureHardwareOptions(
+                hardwareOptions.s3ExtensionsEnabled, hardwareOptions.svgaBankingEnabled);
         memory.configureInterWave(hardwareOptions.interWaveEnabled);
-        memory.configureHardwareOptions(hardwareOptions.soundBlasterEnabled,
-                hardwareOptions.adlibEnabled, hardwareOptions.mpuEnabled,
+        memory.configureHardwareOptions(
+                hardwareOptions.soundBlasterEnabled,
+                hardwareOptions.adlibEnabled,
+                hardwareOptions.mpuEnabled,
                 hardwareOptions.mouseEnabled && hardwareOptions.serialMouseEnabled);
         if (mouse != null) {
-            mouse.setSerialMouseEnabled(hardwareOptions.mouseEnabled
-                    && !mouse.isPs2()
-                    && hardwareOptions.serialMouseEnabled);
+            mouse.setSerialMouseEnabled(
+                    hardwareOptions.mouseEnabled
+                            && !mouse.isPs2()
+                            && hardwareOptions.serialMouseEnabled);
         }
         if (hardwareOptions.cdromEnabled) {
             secondaryIde.configureCdrom(PC486IDEChannel.SLAVE);
@@ -430,95 +552,101 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
     }
 
-    private PC486MediaDrive createIdeMediaDrive(final String name,
-            final PC486IDEChannel channel, final int slot) {
-        return new PC486MediaDrive(name, new PC486MediaDrive.MediaHandler() {
-            @Override
-            public void load(byte[] data, File file, String imageName) {
-                if (channel.isCdromSlot(slot)) {
-                    // CD-ROM Slot: nicht als HDD laden
-                    return;
-                }
-                if (file == null && imageName != null) {
-                    // Manche UI-Pfade liefern grosse Images als byte[] und nur
-                    // den Namen der Datei. Fuer HDDs muss aber die echte Datei
-                    // geoeffnet werden, sonst sind FDISK/FORMAT nur temporaer
-                    // im RAM sichtbar und nach dem Neustart verloren.
-                    file = resolveLocalMediaFile(imageName);
-                }
-                // The boot disk must be present for the entire BIOS POST.
-                // Attaching it halfway through RAM/IDE detection can leave
-                // firmware data inconsistent with the controller seen by IOS.
-                boolean bootDisk = channel == primaryIde && slot == PC486IDEChannel.MASTER;
-                boolean resume = bootDisk && running;
-                if (bootDisk) stop();
-                try {
-                    if (file != null) {
-                        channel.loadImage(slot, file, imageName);
-                    } else {
-                        channel.loadImage(slot, data, imageName);
-                    }
-                    if (bootDisk) {
-                        System.out.println("[PC486] HDD0 media changed; restarting BIOS with a hard reset");
-                        reset();
-                    }
-                } finally {
-                    if (resume) start();
-                }
-            }
-        }, true);
-    }
-
-    /**
-     * Erstellt einen MediaDrive fuer den CD-ROM Slot. Erkennt .iso und .cue
-     * Dateien automatisch.
-     */
-    private PC486MediaDrive createCdromMediaDrive(final String name,
-            final PC486IDEChannel channel, final int slot) {
-        return new PC486MediaDrive(name, new PC486MediaDrive.MediaHandler() {
-            @Override
-            public void load(byte[] data, File file, String imageName) {
-                if (file == null && data == null) {
-                    // Eject
-                    channel.closeImage(slot);
-                    return;
-                }
-                if (file != null) {
-                    try {
-                        String lower = file.getName().toLowerCase();
-                        if (lower.endsWith(".cue")) {
-                            channel.loadCdromCue(slot, file, imageName);
-                        } else if (lower.endsWith(".iso")) {
-                            channel.loadCdromIso(slot, file, imageName);
-                        } else if (lower.endsWith(".bin")) {
-                            // .bin direkt: Versuche zugehoerige .cue zu finden
-                            File cueFile = findMatchingCue(file);
-                            if (cueFile != null) {
-                                channel.loadCdromCue(slot, cueFile, imageName);
-                            } else {
-                                // Kein CUE gefunden: als Raw-ISO behandeln
-                                System.out.println("[CDROM] No matching .cue found for "
-                                        + file.getName() + ", loading as raw ISO");
-                                channel.loadCdromIso(slot, file, imageName);
-                            }
-                        } else {
-                            // Unbekannte Erweiterung: als ISO versuchen
-                            channel.loadCdromIso(slot, file, imageName);
+    private PC486MediaDrive createIdeMediaDrive(
+            final String name, final PC486IDEChannel channel, final int slot) {
+        return new PC486MediaDrive(
+                name,
+                new PC486MediaDrive.MediaHandler() {
+                    @Override
+                    public void load(byte[] data, File file, String imageName) {
+                        if (channel.isCdromSlot(slot)) {
+                            // CD-ROM Slot: nicht als HDD laden
+                            return;
                         }
-                    } catch (Exception ex) {
-                        System.out.println("[CDROM] Error loading CD image: " + ex.getMessage());
-                        ex.printStackTrace();
+                        if (file == null && imageName != null) {
+                            // Manche UI-Pfade liefern grosse Images als byte[] und nur
+                            // den Namen der Datei. Fuer HDDs muss aber die echte Datei
+                            // geoeffnet werden, sonst sind FDISK/FORMAT nur temporaer
+                            // im RAM sichtbar und nach dem Neustart verloren.
+                            file = resolveLocalMediaFile(imageName);
+                        }
+                        // The boot disk must be present for the entire BIOS POST.
+                        // Attaching it halfway through RAM/IDE detection can leave
+                        // firmware data inconsistent with the controller seen by IOS.
+                        boolean bootDisk = channel == primaryIde && slot == PC486IDEChannel.MASTER;
+                        boolean resume = bootDisk && running;
+                        if (bootDisk) stop();
+                        try {
+                            if (file != null) {
+                                channel.loadImage(slot, file, imageName);
+                            } else {
+                                channel.loadImage(slot, data, imageName);
+                            }
+                            if (bootDisk) {
+                                System.out.println(
+                                        "[PC486] HDD0 media changed; restarting BIOS with a hard reset");
+                                reset();
+                            }
+                        } finally {
+                            if (resume) start();
+                        }
                     }
-                }
-                // byte[] data wird fuer CD-ROM nicht unterstuetzt
-                // (zu gross fuer Speicher)
-            }
-        });
+                },
+                true);
     }
 
     /**
-     * Sucht eine .cue Datei mit gleichem Basisnamen wie die .bin Datei.
+     * Erstellt einen MediaDrive fuer den CD-ROM Slot. Erkennt .iso und .cue Dateien automatisch.
      */
+    private PC486MediaDrive createCdromMediaDrive(
+            final String name, final PC486IDEChannel channel, final int slot) {
+        return new PC486MediaDrive(
+                name,
+                new PC486MediaDrive.MediaHandler() {
+                    @Override
+                    public void load(byte[] data, File file, String imageName) {
+                        if (file == null && data == null) {
+                            // Eject
+                            channel.closeImage(slot);
+                            return;
+                        }
+                        if (file != null) {
+                            try {
+                                String lower = file.getName().toLowerCase();
+                                if (lower.endsWith(".cue")) {
+                                    channel.loadCdromCue(slot, file, imageName);
+                                } else if (lower.endsWith(".iso")) {
+                                    channel.loadCdromIso(slot, file, imageName);
+                                } else if (lower.endsWith(".bin")) {
+                                    // .bin direkt: Versuche zugehoerige .cue zu finden
+                                    File cueFile = findMatchingCue(file);
+                                    if (cueFile != null) {
+                                        channel.loadCdromCue(slot, cueFile, imageName);
+                                    } else {
+                                        // Kein CUE gefunden: als Raw-ISO behandeln
+                                        System.out.println(
+                                                "[CDROM] No matching .cue found for "
+                                                        + file.getName()
+                                                        + ", loading as raw ISO");
+                                        channel.loadCdromIso(slot, file, imageName);
+                                    }
+                                } else {
+                                    // Unbekannte Erweiterung: als ISO versuchen
+                                    channel.loadCdromIso(slot, file, imageName);
+                                }
+                            } catch (Exception ex) {
+                                System.out.println(
+                                        "[CDROM] Error loading CD image: " + ex.getMessage());
+                                ex.printStackTrace();
+                            }
+                        }
+                        // byte[] data wird fuer CD-ROM nicht unterstuetzt
+                        // (zu gross fuer Speicher)
+                    }
+                });
+    }
+
+    /** Sucht eine .cue Datei mit gleichem Basisnamen wie die .bin Datei. */
     private static File findMatchingCue(File binFile) {
         String name = binFile.getName();
         int dot = name.lastIndexOf('.');
@@ -606,32 +734,28 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     /**
-     * Reset-Pfad fuer externe Reset-Quellen: Keyboard-Controller Port 0xFE (das
-     * typische Win95-Setup-Reboot-Kommando), Keyboard-Controller Kommando 0xD1
-     * (Pulse-Reset), und System Control Port A 0x92 Bit 0.
+     * Reset-Pfad fuer externe Reset-Quellen: Keyboard-Controller Port 0xFE (das typische
+     * Win95-Setup-Reboot-Kommando), Keyboard-Controller Kommando 0xD1 (Pulse-Reset), und System
+     * Control Port A 0x92 Bit 0.
      *
-     * Im Unterschied zum vollstaendigen {@link #reset()} wird hier das RAM
-     * nicht genullt und CMOS nicht neu aus dem ROM geladen: ein echter
-     * Port-0xFE-Reboot auf realer Hardware macht einen Warm-Boot und laesst
-     * RAM-Inhalte stehen. Das BIOS-POST erkennt das an CMOS-Shutdown-Status und
-     * fuehrt den passenden Initialisierungspfad durch.
+     * <p>Im Unterschied zum vollstaendigen {@link #reset()} wird hier das RAM nicht genullt und
+     * CMOS nicht neu aus dem ROM geladen: ein echter Port-0xFE-Reboot auf realer Hardware macht
+     * einen Warm-Boot und laesst RAM-Inhalte stehen. Das BIOS-POST erkennt das an
+     * CMOS-Shutdown-Status und fuehrt den passenden Initialisierungspfad durch.
      *
-     * Was wir hier ZUSÄTZLICH zu cpu.reset() erledigen, ist das, was eine reale
+     * <p>Was wir hier ZUSÄTZLICH zu cpu.reset() erledigen, ist das, was eine reale
      * Tastatur-Controller-Schaltung NICHT kann:
      *
-     * 1. BIOS-Einstellungen persistent in BIOS.MEM sichern (CMOS kann durch
-     * Win95-Setup verschmutzt sein und ein fehlgeschlagener Save-Before-Reboot
-     * hinterlaesst eine korrupte CMOS.MEM). 2. HDD-Images explizit auf die
-     * Festplatte schreiben (RandomAccessFile.flush() / fsync). Ohne das kann
-     * die letzte geschriebene Datei - typischerweise der MBR nach FDISK oder
-     * die IO.SYS nach FORMAT /S - noch im OS-Pagecache haengen und der
-     * BIOS-POST sieht nach dem Neustart eine unvollstaendige Platte. Das ist
-     * die klassische Ursache fuer "Press a key to reboot" nach einem
-     * Win95-Setup, das Setup erfolgreich abschliesst aber die Installation
-     * danach nicht mehr bootet. 3. CMOS Cold-Boot-Flags setzen (Diagnostic
-     * Status 0x0E und Shutdown Status 0x0F auf 0x00), damit das Award-BIOS
-     * einen sauberen Full-POST laufen laesst statt im halben Warm-Boot- Pfad
-     * mit stale Daten weiterzumachen.
+     * <p>1. BIOS-Einstellungen persistent in BIOS.MEM sichern (CMOS kann durch Win95-Setup
+     * verschmutzt sein und ein fehlgeschlagener Save-Before-Reboot hinterlaesst eine korrupte
+     * CMOS.MEM). 2. HDD-Images explizit auf die Festplatte schreiben (RandomAccessFile.flush() /
+     * fsync). Ohne das kann die letzte geschriebene Datei - typischerweise der MBR nach FDISK oder
+     * die IO.SYS nach FORMAT /S - noch im OS-Pagecache haengen und der BIOS-POST sieht nach dem
+     * Neustart eine unvollstaendige Platte. Das ist die klassische Ursache fuer "Press a key to
+     * reboot" nach einem Win95-Setup, das Setup erfolgreich abschliesst aber die Installation
+     * danach nicht mehr bootet. 3. CMOS Cold-Boot-Flags setzen (Diagnostic Status 0x0E und Shutdown
+     * Status 0x0F auf 0x00), damit das Award-BIOS einen sauberen Full-POST laufen laesst statt im
+     * halben Warm-Boot- Pfad mit stale Daten weiterzumachen.
      */
     public void cpuResetFromExternal() {
         boolean run = running;
@@ -734,19 +858,24 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         double cyclesPerSec = deltaCycles / seconds;
         double simPercent = cpuClock > 0 ? (cyclesPerSec * 100.0 / cpuClock) : 0.0;
         double fps = deltaFrames / seconds;
-        double avgRenderMs = profilingRenderCalls > 0
-                ? (profilingRenderNanos / 1_000_000.0) / profilingRenderCalls : 0.0;
-        double avgDisplayMs = profilingRenderCalls > 0
-                ? (profilingDisplayNanos / 1_000_000.0) / profilingRenderCalls : 0.0;
+        double avgRenderMs =
+                profilingRenderCalls > 0
+                        ? (profilingRenderNanos / 1_000_000.0) / profilingRenderCalls
+                        : 0.0;
+        double avgDisplayMs =
+                profilingRenderCalls > 0
+                        ? (profilingDisplayNanos / 1_000_000.0) / profilingRenderCalls
+                        : 0.0;
 
         String exceptionProfile = cpu.getAndResetExceptionProfile();
         String coreProfile = cpu.getAndResetGuestCodeSamples();
         long steps = cpu.getAndResetStepCountForProfile();
         double stepsPerSec = steps / seconds;
         double cyclesPerStep = steps > 0 ? ((double) deltaCycles / steps) : 0.0;
-        System.out.printf("[PC486/PROFILE] host=%.2fs sim=%.2fMHz %.0f%% ips=%.2fM cyc/step=%.2f "
-                + "fps=%.1f frames=%d render=%.2fms display=%.2fms frameSkip=%d "
-                + "extraTicks=%d mode=%s %s %s%n",
+        System.out.printf(
+                "[PC486/PROFILE] host=%.2fs sim=%.2fMHz %.0f%% ips=%.2fM cyc/step=%.2f "
+                        + "fps=%.1f frames=%d render=%.2fms display=%.2fms frameSkip=%d "
+                        + "extraTicks=%d mode=%s %s %s%n",
                 seconds,
                 cyclesPerSec / 1_000_000.0,
                 simPercent,
@@ -775,11 +904,10 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     /**
-     * PC-specific frame pacing with bounded auto-frameskip.  The legacy base
-     * implementation stores the accumulated lag count directly in frameSkip
-     * and can therefore suppress twenty consecutive PC frames after one host
-     * audio or disk hiccup.  Two skipped frames are enough to catch up while
-     * keeping the UI visibly alive.
+     * PC-specific frame pacing with bounded auto-frameskip. The legacy base implementation stores
+     * the accumulated lag count directly in frameSkip and can therefore suppress twenty consecutive
+     * PC frames after one host audio or disk hiccup. Two skipped frames are enough to catch up
+     * while keeping the UI visibly alive.
      */
     @Override
     protected void syncProcessor(long count, long deviation) {
@@ -819,8 +947,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             long hostWaitStart = System.currentTimeMillis();
             while ((time = timer != null ? timer.getCount() : System.currentTimeMillis())
                     < startTime) {
-                if (timer != null
-                        && System.currentTimeMillis() - hostWaitStart > maxResync) {
+                if (timer != null && System.currentTimeMillis() - hostWaitStart > maxResync) {
                     timer.resync();
                     startTime = timer.getCount();
                     break;
@@ -839,12 +966,11 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     /**
-     * Ein einzelner Peripherie-Tick: PIT, Tastatur, VGA und Sound werden um
-     * einen Takt vorgerueckt, anschliessend Frame-Pacing/Statistik.
+     * Ein einzelner Peripherie-Tick: PIT, Tastatur, VGA und Sound werden um einen Takt vorgerueckt,
+     * anschliessend Frame-Pacing/Statistik.
      *
-     * Wird sowohl aus {@link #cycle()} (CPU-intern) als auch aus
-     * {@link PC486CPU#step()} fuer die zusaetzlichen Geraete-Ticks pro Befehl
-     * aufgerufen (Geschwindigkeits-Korrektur, siehe
+     * <p>Wird sowohl aus {@link #cycle()} (CPU-intern) als auch aus {@link PC486CPU#step()} fuer
+     * die zusaetzlichen Geraete-Ticks pro Befehl aufgerufen (Geschwindigkeits-Korrektur, siehe
      * PC486CPU.EXTRA_DEVICE_TICKS).
      */
     @Override
@@ -855,7 +981,9 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         // Most clocks merely accumulate. Keep device/frame callbacks on the
         // same exact boundary while allowing this entry to inline into fetch.
         if (pendingDeviceCycles < DEVICE_BATCH_CYCLES
-                && frameCycleAccumulator < cyclesPerVideoFrame && !DEBUG && !Profiling) return;
+                && frameCycleAccumulator < cyclesPerVideoFrame
+                && !DEBUG
+                && !Profiling) return;
         finishDeviceClock();
     }
 
@@ -872,10 +1000,15 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
 
         if (DEBUG && (totalCycles % cpuClock) == 0 && totalCycles > 0) {
-            System.out.println("[PC486] " + getVgaDebugState()
-                    + " cycles=" + totalCycles
-                    + " frames=" + frameCounter
-                    + " " + cmos.getDebugState());
+            System.out.println(
+                    "[PC486] "
+                            + getVgaDebugState()
+                            + " cycles="
+                            + totalCycles
+                            + " frames="
+                            + frameCounter
+                            + " "
+                            + cmos.getDebugState());
         }
 
         if (Profiling && totalCycles >= profilingNextCheckCycle) {
@@ -883,38 +1016,48 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
     }
 
-    /** Advance instruction overhead without repeating the per-cycle dispatch.
-     * Split exactly at the existing peripheral and frame boundaries, preserving
-     * interrupt delivery and frame callbacks of tickDevicesOnce(). */
+    /**
+     * Advance instruction overhead without repeating the per-cycle dispatch. Split exactly at the
+     * existing peripheral and frame boundaries, preserving interrupt delivery and frame callbacks
+     * of tickDevicesOnce().
+     */
     @Override
     public void tickDevices(int count) {
-        if(DEBUG){
-            for(int i=0;i<count;i++)tickDevicesOnce();
+        if (DEBUG) {
+            for (int i = 0; i < count; i++) tickDevicesOnce();
             return;
         }
-        long frameLimit=cyclesPerVideoFrame;
-        if(count>0&&pendingDeviceCycles+count<DEVICE_BATCH_CYCLES
-                &&frameCycleAccumulator+count<frameLimit){
-            pendingDeviceCycles+=count;totalCycles+=count;frameCycleAccumulator+=count;
+        long frameLimit = cyclesPerVideoFrame;
+        if (count > 0
+                && pendingDeviceCycles + count < DEVICE_BATCH_CYCLES
+                && frameCycleAccumulator + count < frameLimit) {
+            pendingDeviceCycles += count;
+            totalCycles += count;
+            frameCycleAccumulator += count;
             return;
         }
-        while(count>0){
-            long cyclesPerFrame=cyclesPerVideoFrame;
-            int chunk=(int)Math.min((long)count,Math.min(
-                    DEVICE_BATCH_CYCLES-pendingDeviceCycles,
-                    Math.max(1,cyclesPerFrame-frameCycleAccumulator)));
-            pendingDeviceCycles+=chunk;
-            totalCycles+=chunk;
-            frameCycleAccumulator+=chunk;
-            count-=chunk;
-            if(pendingDeviceCycles>=DEVICE_BATCH_CYCLES)flushPendingDeviceCycles();
-            if(frameCycleAccumulator>=cyclesPerFrame){
-                frameCycleAccumulator-=cyclesPerFrame;
+        while (count > 0) {
+            long cyclesPerFrame = cyclesPerVideoFrame;
+            int chunk =
+                    (int)
+                            Math.min(
+                                    (long) count,
+                                    Math.min(
+                                            DEVICE_BATCH_CYCLES - pendingDeviceCycles,
+                                            Math.max(1, cyclesPerFrame - frameCycleAccumulator)));
+            pendingDeviceCycles += chunk;
+            totalCycles += chunk;
+            frameCycleAccumulator += chunk;
+            count -= chunk;
+            if (pendingDeviceCycles >= DEVICE_BATCH_CYCLES) flushPendingDeviceCycles();
+            if (frameCycleAccumulator >= cyclesPerFrame) {
+                frameCycleAccumulator -= cyclesPerFrame;
                 flushPendingDeviceCycles();
                 endFrame();
             }
         }
     }
+
     private void flushPendingDeviceCycles() {
         int cycles = pendingDeviceCycles;
         if (cycles <= 0) {
@@ -948,18 +1091,23 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
 
     /** Command-line mounts always target the named slot and never ask a dialog. */
     public void mountFloppy(int slot, String path) throws Exception {
-        if (slot != 0) throw new java.io.IOException("PC floppy B is not implemented; use --disk for A");
-        floppyDriveA.setRawDisk(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), path);
+        if (slot != 0)
+            throw new java.io.IOException("PC floppy B is not implemented; use --disk for A");
+        floppyDriveA.setRawDisk(
+                java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), path);
     }
+
     public void mountHardDisk(String path) throws Exception {
         primaryIdeMasterDrive.setRawMedia(new File(path), path);
     }
+
     public void mountCDROM(String path) throws Exception {
-        if (!hardwareOptions.cdromEnabled) throw new java.io.IOException("Enable the PC CD-ROM controller in Extras first");
+        if (!hardwareOptions.cdromEnabled)
+            throw new java.io.IOException("Enable the PC CD-ROM controller in Extras first");
         File file = new File(path);
         if (path.toLowerCase(java.util.Locale.ROOT).endsWith(".cue"))
-            secondaryIde.loadCdromCue(PC486IDEChannel.SLAVE,file,path);
-        else secondaryIde.loadCdromIso(PC486IDEChannel.SLAVE,file,path);
+            secondaryIde.loadCdromCue(PC486IDEChannel.SLAVE, file, path);
+        else secondaryIde.loadCdromIso(PC486IDEChannel.SLAVE, file, path);
     }
 
     @Override
@@ -993,8 +1141,11 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             // Kein CUE: als HDD-Image behandeln (Fallthrough)
         }
 
-        boolean floppyImage = lower.endsWith(".ima") || lower.endsWith(".vfd")
-                || lower.endsWith(".flp") || (localLength >= 0 && localLength <= 2 * 1024 * 1024);
+        boolean floppyImage =
+                lower.endsWith(".ima")
+                        || lower.endsWith(".vfd")
+                        || lower.endsWith(".flp")
+                        || (localLength >= 0 && localLength <= 2 * 1024 * 1024);
 
         if (floppyImage) {
             byte[] data = getFile(name);
@@ -1007,8 +1158,13 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
                 return;
             }
             target.setRawMedia(localFile, name);
-            System.out.println("[PC486] IDE image attached directly: " + localFile.getAbsolutePath()
-                    + " (" + localLength + " bytes) as " + target.getName());
+            System.out.println(
+                    "[PC486] IDE image attached directly: "
+                            + localFile.getAbsolutePath()
+                            + " ("
+                            + localLength
+                            + " bytes) as "
+                            + target.getName());
             warnIfNotBootable(localFile, name);
         } else {
             byte[] data = getFile(name);
@@ -1017,16 +1173,18 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
                 return;
             }
             target.setRawMedia(data, name);
-            System.out.println("[PC486] IDE resource loaded into memory: " + name
-                    + " (" + data.length + " bytes, writes are not persistent) as "
-                    + target.getName());
+            System.out.println(
+                    "[PC486] IDE resource loaded into memory: "
+                            + name
+                            + " ("
+                            + data.length
+                            + " bytes, writes are not persistent) as "
+                            + target.getName());
             warnIfNotBootable(data, name);
         }
     }
 
-    /**
-     * Laedt ein CD-ROM Image (.iso oder .cue/.bin).
-     */
+    /** Laedt ein CD-ROM Image (.iso oder .cue/.bin). */
     private void loadCdromImage(File file, String name) {
         try {
             String lower = file.getName().toLowerCase();
@@ -1054,7 +1212,9 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
 
         int firstEmpty = firstEmptyIdeSlot();
-        if (display == null || javax.swing.SwingUtilities.getWindowAncestor(display) == null || GraphicsEnvironment.isHeadless()) {
+        if (display == null
+                || javax.swing.SwingUtilities.getWindowAncestor(display) == null
+                || GraphicsEnvironment.isHeadless()) {
             // Nicht-interaktiver Program-/Image-Wechsel muss das Bootlaufwerk
             // ersetzen, nicht stillschweigend die naechste freie IDE-Position
             // belegen. Sonst bleibt ein altes kleines Image als Primary Master
@@ -1062,8 +1222,9 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             // Slave/zweite Platte. FDISK/FORMAT sieht dann auf C: scheinbar nur
             // die alte ~10-MB-Platte und Windows bootet mit falscher Umgebung.
             if (primaryIde.hasImage(PC486IDEChannel.MASTER)) {
-                System.out.println("[PC486] Replacing Primary IDE Master image: "
-                        + primaryIde.getImageName(PC486IDEChannel.MASTER));
+                System.out.println(
+                        "[PC486] Replacing Primary IDE Master image: "
+                                + primaryIde.getImageName(PC486IDEChannel.MASTER));
             }
             return primaryIdeMasterDrive;
         }
@@ -1071,19 +1232,21 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         String[] choices = new String[drives.length];
         for (int i = 0; i < drives.length; i++) {
             String imageName = ideImageName(i);
-            choices[i] = drives[i].getName()
-                    + (imageName == null ? " (frei)" : " (" + imageName + ")");
+            choices[i] =
+                    drives[i].getName() + (imageName == null ? " (frei)" : " (" + imageName + ")");
         }
 
         int initial = firstEmpty >= 0 ? firstEmpty : 0;
-        int selected = JOptionPane.showOptionDialog(null,
-                "Wo soll die weitere Festplatte eingehängt werden?",
-                "IDE-Festplatte einhängen",
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                choices,
-                choices[initial]);
+        int selected =
+                JOptionPane.showOptionDialog(
+                        null,
+                        "Wo soll die weitere Festplatte eingehängt werden?",
+                        "IDE-Festplatte einhängen",
+                        JOptionPane.DEFAULT_OPTION,
+                        JOptionPane.QUESTION_MESSAGE,
+                        null,
+                        choices,
+                        choices[initial]);
         return selected >= 0 && selected < drives.length ? drives[selected] : null;
     }
 
@@ -1168,7 +1331,9 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     private String defaultStatePath() {
-        return (is386Model() ? "system/pc386/state/" : LOCAL_STATE_DIR) + "slot_0" + STATE_EXTENSION;
+        return (is386Model() ? "system/pc386/state/" : LOCAL_STATE_DIR)
+                + "slot_0"
+                + STATE_EXTENSION;
     }
 
     public void saveState(String path) throws Exception {
@@ -1197,7 +1362,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             PC486SaveState state = PC486SaveState.loadFromFile(file.getPath());
             state.restore(this);
             cyclesPerVideoFrame = Math.max(1, cpuClock / FRAME_RATE);
-            hardwareOptions.serialMouseEnabled=!mouse.isPs2();
+            hardwareOptions.serialMouseEnabled = !mouse.isPs2();
             hardwareOptions.applySystemProperties();
             cpu.afterStateRestore();
             keyboard.afterStateRestore();
@@ -1274,9 +1439,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         return true;
     }
 
-    /**
-     * Diagnose-Hilfe: Pr\u00fcft, ob das Image die Boot-Signatur 0x55AA hat.
-     */
+    /** Diagnose-Hilfe: Pr\u00fcft, ob das Image die Boot-Signatur 0x55AA hat. */
     private static void warnIfNotBootable(byte[] data, String name) {
         if (data == null || data.length < 512) {
             System.out.println("[PC486] WARNING: " + name + " too small to be bootable");
@@ -1284,9 +1447,12 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
         int sig = (data[510] & 0xFF) | ((data[511] & 0xFF) << 8);
         if (sig != 0xAA55) {
-            System.out.println("[PC486] WARNING: " + name
-                    + " has no MBR/boot signature (0x" + Integer.toHexString(sig & 0xFFFF)
-                    + " instead of 0xAA55) - may not boot");
+            System.out.println(
+                    "[PC486] WARNING: "
+                            + name
+                            + " has no MBR/boot signature (0x"
+                            + Integer.toHexString(sig & 0xFFFF)
+                            + " instead of 0xAA55) - may not boot");
         }
     }
 
@@ -1299,14 +1465,19 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             input.seek(510);
             int sig = input.readUnsignedByte() | (input.readUnsignedByte() << 8);
             if (sig != 0xAA55) {
-                System.out.println("[PC486] WARNING: " + name
-                        + " has no MBR/boot signature (0x"
-                        + Integer.toHexString(sig & 0xFFFF)
-                        + " instead of 0xAA55) - may not boot");
+                System.out.println(
+                        "[PC486] WARNING: "
+                                + name
+                                + " has no MBR/boot signature (0x"
+                                + Integer.toHexString(sig & 0xFFFF)
+                                + " instead of 0xAA55) - may not boot");
             }
         } catch (Exception ex) {
-            System.out.println("[PC486] WARNING: Cannot inspect boot signature of " + name
-                    + ": " + ex.getMessage());
+            System.out.println(
+                    "[PC486] WARNING: Cannot inspect boot signature of "
+                            + name
+                            + ": "
+                            + ex.getMessage());
         }
     }
 
@@ -1322,15 +1493,16 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
 
     @Override
     public Drive[] getFloppyDrives() {
-        java.util.ArrayList<Drive> result=new java.util.ArrayList<Drive>();
-        if(driveCount>0)result.add(floppyDriveA);
-        for(int i=2;i<storageDrives.length;i++)result.add(storageDrives[i]);
+        java.util.ArrayList<Drive> result = new java.util.ArrayList<Drive>();
+        if (driveCount > 0) result.add(floppyDriveA);
+        for (int i = 2; i < storageDrives.length; i++) result.add(storageDrives[i]);
         return result.toArray(new Drive[result.size()]);
     }
 
     @Override
     public Dimension getDisplaySize(boolean large) {
-        return vga==null ? new Dimension(PC486VGA.WIDTH, PC486VGA.HEIGHT)
+        return vga == null
+                ? new Dimension(PC486VGA.WIDTH, PC486VGA.HEIGHT)
                 : new Dimension(vga.getOutputWidth(), vga.getOutputHeight());
     }
 
@@ -1359,9 +1531,9 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     public void keyReleased(KeyEvent e) {
         if (e.isControlDown()
                 && (e.getKeyCode() == KeyEvent.VK_F5
-                || e.getKeyCode() == KeyEvent.VK_F9
-                || e.getKeyCode() == KeyEvent.VK_F11
-                || e.getKeyCode() == KeyEvent.VK_F10)) {
+                        || e.getKeyCode() == KeyEvent.VK_F9
+                        || e.getKeyCode() == KeyEvent.VK_F11
+                        || e.getKeyCode() == KeyEvent.VK_F10)) {
             return;
         }
         keyboard.keyReleased(e);
@@ -1373,12 +1545,11 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     @Override
-    public void setPalette(int p) {
-    }
+    public void setPalette(int p) {}
 
     /**
-     * Speichert die aktuellen BIOS-Einstellungen (CMOS NVRAM) in die Datei
-     * BIOS.MEM wenn Aenderungen vorliegen.
+     * Speichert die aktuellen BIOS-Einstellungen (CMOS NVRAM) in die Datei BIOS.MEM wenn
+     * Aenderungen vorliegen.
      */
     public void saveBiosSettings() {
         if (cmos.isDirty()) {
@@ -1390,9 +1561,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         }
     }
 
-    /**
-     * Erzwingt das Speichern der BIOS-Einstellungen unabhaengig vom Dirty-Flag.
-     */
+    /** Erzwingt das Speichern der BIOS-Einstellungen unabhaengig vom Dirty-Flag. */
     public void forceSaveBiosSettings() {
         if (cmos.saveNvramToFile()) {
             System.out.println("[PC486] BIOS settings force-saved");
@@ -1402,8 +1571,8 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     /**
-     * Setzt die BIOS-Einstellungen auf den Auslieferungszustand zurueck. Laedt
-     * die originale .nvr-Datei und loescht die gespeicherte BIOS.MEM.
+     * Setzt die BIOS-Einstellungen auf den Auslieferungszustand zurueck. Laedt die originale
+     * .nvr-Datei und loescht die gespeicherte BIOS.MEM.
      */
     public void resetBiosSettings() {
         cmos.reset();
@@ -1411,13 +1580,14 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
 
         // Gespeicherte Datei loeschen
         String userHome = System.getProperty("user.home", ".");
-        java.io.File nvramFile = new java.io.File(
-                new java.io.File(new java.io.File(userHome, ".jemu"), filePath),
-                "BIOS.MEM");
+        java.io.File nvramFile =
+                new java.io.File(
+                        new java.io.File(new java.io.File(userHome, ".jemu"), filePath),
+                        "BIOS.MEM");
         if (nvramFile.exists()) {
             if (nvramFile.delete()) {
-                System.out.println("[PC486] Saved BIOS settings deleted: "
-                        + nvramFile.getAbsolutePath());
+                System.out.println(
+                        "[PC486] Saved BIOS settings deleted: " + nvramFile.getAbsolutePath());
             }
         }
 
@@ -1425,15 +1595,25 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     public String getVgaDebugState() {
-        return "post=$" + hex2(memory.getLastPostCodeForDebug())
-                + " shadow=" + memory.getBiosShadowWritesForDebug()
-                + "/" + memory.getOptionShadowWritesForDebug()
-                + " shadowRegs=" + pci.getShadowStateForDebug()
-                + " a000=" + vga.getA000WritesForDebug()
-                + " b800=" + vga.getB800WritesForDebug()
-                + " mode=" + vga.getModeForDebug()
-                + " vga=" + vga.getRegistersForDebug()
-                + " text=\"" + truncate(vga.getTextSampleForDebug(), 80) + "\"";
+        return "post=$"
+                + hex2(memory.getLastPostCodeForDebug())
+                + " shadow="
+                + memory.getBiosShadowWritesForDebug()
+                + "/"
+                + memory.getOptionShadowWritesForDebug()
+                + " shadowRegs="
+                + pci.getShadowStateForDebug()
+                + " a000="
+                + vga.getA000WritesForDebug()
+                + " b800="
+                + vga.getB800WritesForDebug()
+                + " mode="
+                + vga.getModeForDebug()
+                + " vga="
+                + vga.getRegistersForDebug()
+                + " text=\""
+                + truncate(vga.getTextSampleForDebug(), 80)
+                + "\"";
     }
 
     public String getVgaTextScreenForDebug() {
@@ -1542,15 +1722,14 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     /**
-     * Sorgt dafür, dass DOS-Maustreiber (CTMOUSE, MOUSE.COM usw.) die emulierte
-     * PS/2-Maus finden.
+     * Sorgt dafür, dass DOS-Maustreiber (CTMOUSE, MOUSE.COM usw.) die emulierte PS/2-Maus finden.
      *
-     * 0040:0010 (Equipment Word, low byte): Bit 2 = 1 → PS/2 mouse installed
+     * <p>0040:0010 (Equipment Word, low byte): Bit 2 = 1 → PS/2 mouse installed
      *
-     * 0040:0011 (Equipment Word, high byte) bleibt unverändert.
+     * <p>0040:0011 (Equipment Word, high byte) bleibt unverändert.
      *
-     * Manche Treiber checken zusätzlich diese Stelle: 0040:0096: Bit 4 = 1 →
-     * 101/102-Tastatur installiert (manche Quellen: PS/2-style pointing device)
+     * <p>Manche Treiber checken zusätzlich diese Stelle: 0040:0096: Bit 4 = 1 → 101/102-Tastatur
+     * installiert (manche Quellen: PS/2-style pointing device)
      */
     private void patchBdaForPs2Mouse() {
         if (memory == null || cpu == null || (cpu.getEFLAGS() & 0x200) == 0) {
@@ -1561,9 +1740,14 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         // conventional-memory size. In particular AMI tests 0000:0400 too.
         int head = readBdaWord(0x41a), tail = readBdaWord(0x41c);
         int baseKB = readBdaWord(0x413);
-        if (head < 0x1e || head > 0x3e || (head & 1) != 0
-                || tail < 0x1e || tail > 0x3e || (tail & 1) != 0
-                || baseKB < 128 || baseKB > 640) return;
+        if (head < 0x1e
+                || head > 0x3e
+                || (head & 1) != 0
+                || tail < 0x1e
+                || tail > 0x3e
+                || (tail & 1) != 0
+                || baseKB < 128
+                || baseKB > 640) return;
         // INT 13h uses contiguous BIOS drive numbers, independent of empty
         // IDE slots (e.g. primary master + secondary master, no slave).
         if (HOST_HDD_BIOS) {
@@ -1576,17 +1760,18 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
             int disks = memory.getInt13HardDiskCount();
             if (memory.readByte(0x475) != disks) memory.writeByte(0x475, disks);
         }
-        if (mouse==null||!mouse.isPs2()||!hardwareOptions.mouseEnabled) {
-            boolean serialMouse = hardwareOptions != null
-                    && hardwareOptions.mouseEnabled
-                    && hardwareOptions.serialMouseEnabled;
+        if (mouse == null || !mouse.isPs2() || !hardwareOptions.mouseEnabled) {
+            boolean serialMouse =
+                    hardwareOptions != null
+                            && hardwareOptions.mouseEnabled
+                            && hardwareOptions.serialMouseEnabled;
             writeBdaWord(0x400, serialMouse ? PC486Mouse.COM1_BASE : 0);
             writeBdaWord(0x402, 0);
             writeBdaWord(0x404, 0);
             writeBdaWord(0x406, 0);
             int equip = readBdaWord(0x410);
-            equip &= ~0x04;          // no PS/2 pointing device
-            equip &= ~(0x07 << 9);   // serial adapter count
+            equip &= ~0x04; // no PS/2 pointing device
+            equip &= ~(0x07 << 9); // serial adapter count
             if (serialMouse) {
                 equip |= 1 << 9;
                 memory.writeByte(0x47C, 1); // COM1 BIOS timeout
@@ -1607,8 +1792,7 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     private int readBdaWord(int address) {
-        return (memory.readByte(address) & 0xFF)
-                | ((memory.readByte(address + 1) & 0xFF) << 8);
+        return (memory.readByte(address) & 0xFF) | ((memory.readByte(address + 1) & 0xFF) << 8);
     }
 
     private void writeBdaWord(int address, int value) {
@@ -1653,7 +1837,8 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
     }
 
     private int cpuBiosType() {
-        if (isExperimentalCpuTimingEnabled()) return getExperimentalCpuMultiplier() == 2 ? 0x8b : 0x07;
+        if (isExperimentalCpuTimingEnabled())
+            return getExperimentalCpuMultiplier() == 2 ? 0x8b : 0x07;
         return cpuClock < 40000000 ? 0x87 : 0x8b;
     }
 
@@ -1661,9 +1846,9 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         int cpuType = cpuBiosType();
         // Keep JEMU's default NVRAM template consistent with the installed CPU.
         if (!is386Model()) {
-            initialNvram[0x3d] = nvram[0x3d] = (byte)cpuType;
-            initialNvram[0x3f] = (byte)PC486CMOS.cpuFlags(cpuType, initialNvram[0x3f] & 255);
-            nvram[0x3f] = (byte)PC486CMOS.cpuFlags(cpuType, nvram[0x3f] & 255);
+            initialNvram[0x3d] = nvram[0x3d] = (byte) cpuType;
+            initialNvram[0x3f] = (byte) PC486CMOS.cpuFlags(cpuType, initialNvram[0x3f] & 255);
+            nvram[0x3f] = (byte) PC486CMOS.cpuFlags(cpuType, nvram[0x3f] & 255);
         }
         pendingDeviceCycles = 0;
         memory.reset();
@@ -1695,12 +1880,11 @@ public class PC486 extends Computer implements PC486CPU.DeviceTicker {
         // wird ueber die vom CPU-Core gemeldeten Zyklen vorgerueckt.
         if (!is386Model()) cmos.configureCpuIdentity(cpuType);
         cmos.configureMemory(memory.getInstalledRamKB());
-        cmos.configureFloppy(driveCount>0);
+        cmos.configureFloppy(driveCount > 0);
         pit.setCpuClock(cpuClock);
         if (hardwareOptions.soundBlasterEnabled) {
             soundBlaster.setCpuClock(cpuClock);
         }
         patchBdaForPs2Mouse();
     }
-
 }

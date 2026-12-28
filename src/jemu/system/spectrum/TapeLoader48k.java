@@ -1,90 +1,86 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Tape loader for ZX Spectrum 48K.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.spectrum;
 
 /**
- * Tape loader for ZX Spectrum 48K.
- * Handles instant tape loading by intercepting ROM routines.
+ * Tape loader for ZX Spectrum 48K. Handles instant tape loading by intercepting ROM routines.
  *
  * @author Richard Wilson
  */
 public class TapeLoader48k {
-    
+
     // ROM addresses for tape routines (same for 48K and 128K in 48 BASIC mode)
-    public static final int LD_BYTES = 0x0556;      // Load bytes routine
-    public static final int SA_BYTES = 0x04C2;      // Save bytes routine
-    public static final int LD_BYTES_RET = 0x05E2;  // Return from load
-    
+    public static final int LD_BYTES = 0x0556; // Load bytes routine
+    public static final int SA_BYTES = 0x04C2; // Save bytes routine
+    public static final int LD_BYTES_RET = 0x05E2; // Return from load
+
     protected Spectrum spectrum;
     protected TapeImage tape;
     protected boolean instantLoad = true;
-    
+
     public TapeLoader48k(Spectrum spectrum) {
         this.spectrum = spectrum;
     }
-    
-    /**
-     * Set current tape image
-     */
+
+    /** Set current tape image */
     public void setTape(TapeImage tape) {
         this.tape = tape;
         if (tape != null) {
             tape.rewind();
         }
     }
-    
-    /**
-     * Get current tape image
-     */
+
+    /** Get current tape image */
     public TapeImage getTape() {
         return tape;
     }
-    
-    /**
-     * Enable/disable instant loading
-     */
+
+    /** Enable/disable instant loading */
     public void setInstantLoad(boolean enabled) {
         this.instantLoad = enabled;
     }
-    
-    /**
-     * Check if instant load is enabled
-     */
+
+    /** Check if instant load is enabled */
     public boolean isInstantLoad() {
         return instantLoad;
     }
-    
+
     /**
-     * Check if PC is at tape load routine and handle instant load
-     * Call this from the CPU cycle or trap
-     * 
+     * Check if PC is at tape load routine and handle instant load Call this from the CPU cycle or
+     * trap
+     *
      * @return true if load was handled
      */
     public boolean checkTapeLoad() {
         if (!instantLoad || tape == null) {
             return false;
         }
-        
+
         int pc = spectrum.z80.getProgramCounter();
-        
+
         // Check if at LD-BYTES routine entry
         if (pc == LD_BYTES) {
             return handleLoad();
         }
-        
+
         return false;
     }
-    
+
     /**
      * Handle instant tape load
-     * 
-     * On entry to LD-BYTES:
-     * - A = flag byte expected (0x00 for header, 0xFF for data)
-     * - DE = length of block
-     * - IX = destination address
-     * - Carry set = LOAD, Carry clear = VERIFY
-     * 
-     * On exit:
-     * - Carry set = success
-     * - Carry clear = error
+     *
+     * <p>On entry to LD-BYTES: - A = flag byte expected (0x00 for header, 0xFF for data) - DE =
+     * length of block - IX = destination address - Carry set = LOAD, Carry clear = VERIFY
+     *
+     * <p>On exit: - Carry set = success - Carry clear = error
      */
     protected boolean handleLoad() {
         if (tape == null || tape.isAtEnd()) {
@@ -93,13 +89,13 @@ public class TapeLoader48k {
             spectrum.z80.setPC(LD_BYTES_RET);
             return true;
         }
-        
+
         // Get parameters from Z80 registers
         int expectedFlag = spectrum.z80.getA();
         int length = spectrum.z80.getDE();
         int destAddr = spectrum.z80.getIX();
         boolean isLoad = spectrum.z80.getCarry();
-        
+
         // Get current tape block
         TapeBlock block = tape.getCurrentBlock();
         if (block == null) {
@@ -107,7 +103,7 @@ public class TapeLoader48k {
             spectrum.z80.setPC(LD_BYTES_RET);
             return true;
         }
-        
+
         // Check flag byte matches
         if (block.getFlag() != expectedFlag) {
             // Flag mismatch - try next block
@@ -116,43 +112,48 @@ public class TapeLoader48k {
             spectrum.z80.setPC(LD_BYTES_RET);
             return true;
         }
-        
+
         byte[] data = block.getData();
-        
+
         if (isLoad) {
             // LOAD - copy data to memory
             Memory memory = spectrum.getMemory();
             int copyLen = Math.min(length, data.length);
-            
+
             for (int i = 0; i < copyLen; i++) {
                 memory.writeByte((destAddr + i) & 0xFFFF, data[i] & 0xFF);
             }
-            
-            System.out.println("Instant load: " + copyLen + " bytes to " + 
-                String.format("0x%04X", destAddr) + " (block: " + block + ")");
+
+            System.out.println(
+                    "Instant load: "
+                            + copyLen
+                            + " bytes to "
+                            + String.format("0x%04X", destAddr)
+                            + " (block: "
+                            + block
+                            + ")");
         } else {
             // VERIFY - just check data matches (we'll assume it does)
-            System.out.println("Instant verify: " + length + " bytes at " + 
-                String.format("0x%04X", destAddr));
+            System.out.println(
+                    "Instant verify: " + length + " bytes at " + String.format("0x%04X", destAddr));
         }
-        
+
         // Move to next block
         tape.nextBlock();
-        
+
         // Set success and return
         spectrum.z80.setCarry(true);
         spectrum.z80.setPC(LD_BYTES_RET);
-        
+
         // Update registers as the ROM would
         spectrum.z80.setDE(0);
         spectrum.z80.setIX(destAddr + length);
-        
+
         return true;
     }
-    
+
     /**
-     * Handle edge-based tape loading (for real-time loading)
-     * This would be called from port reads
+     * Handle edge-based tape loading (for real-time loading) This would be called from port reads
      */
     public int readTapeInput() {
         // For real-time loading, return current tape signal level

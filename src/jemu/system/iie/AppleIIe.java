@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Apple IIe hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iie;
 
 import java.awt.*;
@@ -52,11 +62,11 @@ public class AppleIIe extends Computer {
     // === PADDLE / JOYSTICK TIMING ===
     protected boolean[] paddleTriggered = new boolean[4];
     protected int[] paddleCounter = new int[4];
-    protected int[] paddleValue = {128, 128, 128, 128};  // Center position
+    protected int[] paddleValue = {128, 128, 128, 128}; // Center position
 
     // Paddle timing: ~3ms for full range (0-255)
     // At ~1MHz, that's about 2800-3000 cycles for 255
-    protected static final int PADDLE_CYCLES_PER_UNIT = 11;  // ~2816 cycles / 256
+    protected static final int PADDLE_CYCLES_PER_UNIT = 11; // ~2816 cycles / 256
 
     // Debug
     protected boolean debugBoot = true;
@@ -86,16 +96,34 @@ public class AppleIIe extends Computer {
         }
     }
 
-    private int driveCount=-1;
-    public int getDriveCount(){return driveCount<0?(name.toUpperCase().contains("DRIVE")?2:0):driveCount;}
-    public void setDriveCount(int n){
-        if(n<0||n>2)throw new IllegalArgumentException("Drive count");
-        driveCount=n;disk.setDriveCount(n);
+    private int driveCount = -1;
+
+    public int getDriveCount() {
+        return driveCount < 0 ? (name.toUpperCase().contains("DRIVE") ? 2 : 0) : driveCount;
+    }
+
+    public void setDriveCount(int n) {
+        if (n < 0 || n > 2) throw new IllegalArgumentException("Drive count");
+        driveCount = n;
+        disk.setDriveCount(n);
         memory.clearSlotROM(6);
-        if(n>0){byte[] rom=getRom("system/iiedrive/rom/DISK2.ROM",0x100);if(rom==null)rom=getRom(romPath+"DISK2.ROM",0x100);if(rom==null)throw new IllegalStateException("DISK2.ROM missing");memory.loadSlotROM(6,rom);}
+        if (n > 0) {
+            byte[] rom = getRom("system/iiedrive/rom/DISK2.ROM", 0x100);
+            if (rom == null) rom = getRom(romPath + "DISK2.ROM", 0x100);
+            if (rom == null) throw new IllegalStateException("DISK2.ROM missing");
+            memory.loadSlotROM(6, rom);
+        }
         reset();
     }
-    @Override public Drive[] getFloppyDrives(){return getDriveCount()==0?new Drive[0]:getDriveCount()==1?new Drive[]{disk.getDrive(0)}:new Drive[]{disk.getDrive(0),disk.getDrive(1)};}
+
+    @Override
+    public Drive[] getFloppyDrives() {
+        return getDriveCount() == 0
+                ? new Drive[0]
+                : getDriveCount() == 1
+                        ? new Drive[] {disk.getDrive(0)}
+                        : new Drive[] {disk.getDrive(0), disk.getDrive(1)};
+    }
 
     @Override
     public void initialise() {
@@ -261,22 +289,22 @@ public class AppleIIe extends Computer {
     // === GAME I/O (Joystick/Paddles) ===
     protected int readGameIO(int address) {
         switch (address) {
-            // Push buttons (active high = 0x80)
-            case 0xC061:  // PB0 / Open Apple / Button 0
+                // Push buttons (active high = 0x80)
+            case 0xC061: // PB0 / Open Apple / Button 0
                 return keyboard.getButton0() ? 0x80 : 0x00;
-            case 0xC062:  // PB1 / Closed Apple / Button 1
+            case 0xC062: // PB1 / Closed Apple / Button 1
                 return keyboard.getButton1() ? 0x80 : 0x00;
-            case 0xC063:  // PB2 / Shift key / Button 2
+            case 0xC063: // PB2 / Shift key / Button 2
                 return keyboard.getButton2() ? 0x80 : 0x00;
 
-            // Paddle inputs (bit 7 = timer not expired)
-            case 0xC064:  // PDL0 / Joystick X
+                // Paddle inputs (bit 7 = timer not expired)
+            case 0xC064: // PDL0 / Joystick X
                 return paddleTriggered[0] && paddleCounter[0] > 0 ? 0x80 : 0x00;
-            case 0xC065:  // PDL1 / Joystick Y
+            case 0xC065: // PDL1 / Joystick Y
                 return paddleTriggered[1] && paddleCounter[1] > 0 ? 0x80 : 0x00;
-            case 0xC066:  // PDL2
+            case 0xC066: // PDL2
                 return paddleTriggered[2] && paddleCounter[2] > 0 ? 0x80 : 0x00;
-            case 0xC067:  // PDL3
+            case 0xC067: // PDL3
                 return paddleTriggered[3] && paddleCounter[3] > 0 ? 0x80 : 0x00;
         }
         return 0x00;
@@ -286,8 +314,8 @@ public class AppleIIe extends Computer {
         // Get joystick values from keyboard (numpad emulation)
         paddleValue[0] = keyboard.getJoystickX();
         paddleValue[1] = keyboard.getJoystickY();
-        paddleValue[2] = 128;  // Not used, center
-        paddleValue[3] = 128;  // Not used, center
+        paddleValue[2] = 128; // Not used, center
+        paddleValue[3] = 128; // Not used, center
 
         // Start timers
         for (int i = 0; i < 4; i++) {
@@ -316,7 +344,7 @@ public class AppleIIe extends Computer {
             case 0xC010:
                 return keyboard.read() & 0x7F;
             case 0xC011:
-                return memory.isLCBank2() ? 0x00 : 0x80;  // Note: inverted!
+                return memory.isLCBank2() ? 0x00 : 0x80; // Note: inverted!
             case 0xC012:
                 return memory.isLCRead() ? 0x80 : 0x00;
             case 0xC013:
@@ -615,9 +643,10 @@ public class AppleIIe extends Computer {
     }
 
     // === FILE LOADING ===
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>=getDriveCount())throw new java.io.IOException("Floppy not enabled: "+slot);
-        loadDiskImage(slot,path);
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot >= getDriveCount())
+            throw new java.io.IOException("Floppy not enabled: " + slot);
+        loadDiskImage(slot, path);
     }
 
     @Override
@@ -672,8 +701,12 @@ public class AppleIIe extends Computer {
             }
             byte[] data = baos.toByteArray();
 
-            System.out.println("Loading at $" + String.format("%04X", loadAddr)
-                    + " (" + data.length + " bytes)");
+            System.out.println(
+                    "Loading at $"
+                            + String.format("%04X", loadAddr)
+                            + " ("
+                            + data.length
+                            + " bytes)");
 
             for (int i = 0; i < data.length; i++) {
                 memory.writeByte(loadAddr + i, data[i] & 0xFF);
@@ -720,12 +753,24 @@ public class AppleIIe extends Computer {
     public void debugStatus() {
         System.out.println("=== Apple IIe Status ===");
         System.out.println("Cycles: " + cycles);
-        System.out.println("Display: text=" + text + " mixed=" + mixed
-                + " page2=" + page2 + " hires=" + hires);
-        System.out.println("Joystick: X=" + keyboard.getJoystickX()
-                + " Y=" + keyboard.getJoystickY()
-                + " B0=" + keyboard.getButton0()
-                + " B1=" + keyboard.getButton1());
+        System.out.println(
+                "Display: text="
+                        + text
+                        + " mixed="
+                        + mixed
+                        + " page2="
+                        + page2
+                        + " hires="
+                        + hires);
+        System.out.println(
+                "Joystick: X="
+                        + keyboard.getJoystickX()
+                        + " Y="
+                        + keyboard.getJoystickY()
+                        + " B0="
+                        + keyboard.getButton0()
+                        + " B1="
+                        + keyboard.getButton1());
         memory.debugMemoryMap();
     }
 }

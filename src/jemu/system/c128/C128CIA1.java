@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the C128 CIA1 hardware component for Commodore 128.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c128;
 
 import jemu.core.device.io.M6526;
@@ -5,8 +15,8 @@ import jemu.core.device.io.M6526;
 /**
  * CIA 1 for the C128.
  *
- * Port A ($DC00): keyboard column select plus joystick port 2.
- * Port B ($DC01): keyboard row read plus joystick port 1.
+ * <p>Port A ($DC00): keyboard column select plus joystick port 2. Port B ($DC01): keyboard row read
+ * plus joystick port 1.
  */
 public class C128CIA1 extends M6526 {
 
@@ -51,8 +61,7 @@ public class C128CIA1 extends M6526 {
         }
 
         if (debugEnabled) {
-            System.out.println("CIA: ICR read, returning $"
-                    + String.format("%02X", result));
+            System.out.println("CIA: ICR read, returning $" + String.format("%02X", result));
         }
 
         return result;
@@ -149,8 +158,7 @@ public class C128CIA1 extends M6526 {
             data &= keyboard.readColumnsForRowMask(rowMask);
 
             for (int row = 0; row < 8; row++) {
-                if ((rowMask & (1 << row)) == 0
-                        && keyboard.hasMultipleColumnsPressedInRow(row)) {
+                if ((rowMask & (1 << row)) == 0 && keyboard.hasMultipleColumnsPressedInRow(row)) {
                     outputHigh &= ~(1 << row);
                 }
             }

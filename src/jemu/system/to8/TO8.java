@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Thomson TO8/TO8D Emulator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.to8;
 
 import java.awt.Dimension;
@@ -11,9 +21,7 @@ import jemu.ui.Display;
 import jemu.util.diss.Disassembler;
 import jemu.util.diss.Diss6809;
 
-/**
- * Thomson TO8/TO8D Emulator
- */
+/** Thomson TO8/TO8D Emulator */
 public class TO8 extends Computer implements MC6809.PeriphHandler {
 
     protected static final int CYCLES_PER_SECOND = 1000000;
@@ -158,7 +166,6 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
     @Override
     public int periph(int pc, MC6809 cpu) {
         switch (pc) {
-
             case 0xF429:
             case 0xF42A:
                 scanMouse();
@@ -386,14 +393,18 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
                 System.out.println("Disc loading cancelled");
             }
         } else {
-            System.out.println("Failed to load disc image: " + name
-                    + " (data=" + (data != null) + ", diskdrive=" + (diskdrive != null) + ")");
+            System.out.println(
+                    "Failed to load disc image: "
+                            + name
+                            + " (data="
+                            + (data != null)
+                            + ", diskdrive="
+                            + (diskdrive != null)
+                            + ")");
         }
     }
 
-    /**
-     * Show dialog to select drive for disc image
-     */
+    /** Show dialog to select drive for disc image */
     private int selectDrive(String discName) {
         // Build options showing current disc status
         String[] options = new String[4];
@@ -401,8 +412,10 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
             String currentDisc = diskdrive.getDiscName(i);
             if (currentDisc != null) {
                 // Extract just the filename
-                int lastSlash = Math.max(currentDisc.lastIndexOf('/'), currentDisc.lastIndexOf('\\'));
-                String shortName = (lastSlash >= 0) ? currentDisc.substring(lastSlash + 1) : currentDisc;
+                int lastSlash =
+                        Math.max(currentDisc.lastIndexOf('/'), currentDisc.lastIndexOf('\\'));
+                String shortName =
+                        (lastSlash >= 0) ? currentDisc.substring(lastSlash + 1) : currentDisc;
                 options[i] = "Drive " + i + ": " + shortName;
             } else {
                 options[i] = "Drive " + i + ": (empty)";
@@ -414,15 +427,15 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
         String shortName = (lastSlash >= 0) ? discName.substring(lastSlash + 1) : discName;
 
         // Show dialog
-        Object result = javax.swing.JOptionPane.showInputDialog(
-                display,
-                "Select drive for:\n" + shortName,
-                "Insert Disc",
-                javax.swing.JOptionPane.QUESTION_MESSAGE,
-                null,
-                options,
-                options[0]
-        );
+        Object result =
+                javax.swing.JOptionPane.showInputDialog(
+                        display,
+                        "Select drive for:\n" + shortName,
+                        "Insert Disc",
+                        javax.swing.JOptionPane.QUESTION_MESSAGE,
+                        null,
+                        options,
+                        options[0]);
 
         if (result != null) {
             // Parse drive number from selection
@@ -436,7 +449,7 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
             }
         }
 
-        return -1;  // Cancelled
+        return -1; // Cancelled
     }
 
     @Override
@@ -445,8 +458,7 @@ public class TO8 extends Computer implements MC6809.PeriphHandler {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public Disassembler getDisassembler() {

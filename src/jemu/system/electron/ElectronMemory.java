@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Acorn Electron.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import java.util.Arrays;
@@ -13,9 +23,9 @@ import jemu.core.device.memory.Memory;
  * FC00-FEFF I/O (handled by {@link Electron})
  * </pre>
  *
- * The Electron ULA supplies the ROM latch.  Keeping that latch in this
- * device, rather than using BBCMemory, is important: slots 8 and 9 are the
- * keyboard read window and slots 10 and 11 contain BASIC on a stock Electron.
+ * The Electron ULA supplies the ROM latch. Keeping that latch in this device, rather than using
+ * BBCMemory, is important: slots 8 and 9 are the keyboard read window and slots 10 and 11 contain
+ * BASIC on a stock Electron.
  */
 public final class ElectronMemory extends Memory {
 
@@ -66,8 +76,7 @@ public final class ElectronMemory extends Memory {
             if (slot < cartridge.length && cartridgeLoaded[slot]) {
                 return cartridge[slot][address & 0x3fff] & 0xff;
             }
-            return slotEnabled[slot]
-                    ? sideways[slot][address & 0x3fff] & 0xff : 0xff;
+            return slotEnabled[slot] ? sideways[slot][address & 0x3fff] & 0xff : 0xff;
         }
         // FC00-FEFF is intercepted by Electron.  Returning the OS value here
         // keeps this standalone memory device useful in focused unit tests.
@@ -80,11 +89,11 @@ public final class ElectronMemory extends Memory {
         value &= 0xff;
         if (address < 0x8000) {
             ram[address] = (byte) value;
-        } else if (address < 0xc000 && (romLatch & 0x0f) < cartridge.length
+        } else if (address < 0xc000
+                && (romLatch & 0x0f) < cartridge.length
                 && cartridgeLoaded[romLatch & 0x0f]) {
             // Cartridge ROM is read-only.
-        } else if (address < 0xc000 && slotEnabled[romLatch]
-                && slotWritable[romLatch]) {
+        } else if (address < 0xc000 && slotEnabled[romLatch] && slotWritable[romLatch]) {
             sideways[romLatch][address & 0x3fff] = (byte) value;
         }
         // A standard Electron has no writable sideways RAM fitted.  Expansion
@@ -133,8 +142,7 @@ public final class ElectronMemory extends Memory {
         slot &= 0x0f;
         Arrays.fill(sideways[slot], (byte) 0xff);
         if (image != null) {
-            System.arraycopy(image, 0, sideways[slot], 0,
-                    Math.min(image.length, ROM_SIZE));
+            System.arraycopy(image, 0, sideways[slot], 0, Math.min(image.length, ROM_SIZE));
             slotLoaded[slot] = true;
             slotEnabled[slot] = true;
         } else {
@@ -163,15 +171,13 @@ public final class ElectronMemory extends Memory {
     }
 
     /**
-     * Load a raw Electron cartridge image.  The standard Plus 1 cartridge
-     * exposes the first 16 KiB at ROM number 0 and the next 16 KiB at ROM
-     * number 1 (the ROM latch selects the two halves).  Raw images must be
-     * 8 KiB aligned and are limited to the 32 KiB standard-cartridge space.
+     * Load a raw Electron cartridge image. The standard Plus 1 cartridge exposes the first 16 KiB
+     * at ROM number 0 and the next 16 KiB at ROM number 1 (the ROM latch selects the two halves).
+     * Raw images must be 8 KiB aligned and are limited to the 32 KiB standard-cartridge space.
      */
     public void loadCartridge(byte[] image) {
         if (image == null || image.length == 0 || image.length > 0x8000) {
-            throw new IllegalArgumentException(
-                    "Electron cartridge must contain 1..32768 bytes");
+            throw new IllegalArgumentException("Electron cartridge must contain 1..32768 bytes");
         }
         clearCartridge();
         if ((image.length & 0x1fff) != 0) {
@@ -181,13 +187,11 @@ public final class ElectronMemory extends Memory {
         cartridgeSize = image.length;
         loadCartridgePart(0, image, 0, Math.min(image.length, ROM_SIZE));
         if (image.length > ROM_SIZE) {
-            loadCartridgePart(1, image, ROM_SIZE,
-                    Math.min(image.length - ROM_SIZE, ROM_SIZE));
+            loadCartridgePart(1, image, ROM_SIZE, Math.min(image.length - ROM_SIZE, ROM_SIZE));
         }
     }
 
-    private void loadCartridgePart(int slot, byte[] image, int offset,
-            int length) {
+    private void loadCartridgePart(int slot, byte[] image, int offset, int length) {
         Arrays.fill(cartridge[slot], (byte) 0xff);
         System.arraycopy(image, offset, cartridge[slot], 0, length);
         cartridgeLoaded[slot] = true;

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates Plus/GX4000 ASIC sprites, palettes, DMA sound and raster interrupts.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import java.awt.*;
@@ -5,15 +15,20 @@ import jemu.core.cpu.*;
 import jemu.core.device.crtc.*;
 import jemu.core.renderer.*;
 
-/**
- * CPC Plus ASIC - Fixed DMA Sound Implementation
- */
-public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.core.device.VideoBusActivity.Source {
-    private int boardVideoRead(int address) { boardVideo.transfer(1); return mem[address]; }
+/** CPC Plus ASIC - Fixed DMA Sound Implementation */
+public class CPCPlusASIC extends MonitorRenderer
+        implements CRTCListener, jemu.core.device.VideoBusActivity.Source {
+    private int boardVideoRead(int address) {
+        boardVideo.transfer(1);
+        return mem[address];
+    }
 
-    private final transient jemu.core.device.VideoBusActivity boardVideo = new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity() { return boardVideo; }
+    private final transient jemu.core.device.VideoBusActivity boardVideo =
+            new jemu.core.device.VideoBusActivity();
 
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return boardVideo;
+    }
 
     protected static final int HOFFSET = 0x0b0000 - 0x800;
     protected static final int HOFFSEND = HOFFSET + 0x300000;
@@ -98,7 +113,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
             byte[] half = new byte[65536 * 8];
             fullMaps[mode] = full;
             halfMaps[mode] = half;
-            for (int i = 0; i < 65536 * 8;) {
+            for (int i = 0; i < 65536 * 8; ) {
                 int b1 = (i >> 3) & 0xff;
                 int b2 = (i >> 11) & 0xff;
                 decodeHalf(half, i, mode, b1);
@@ -118,8 +133,20 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     protected static void decodeHalf(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs] = map[offs + 1] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 2] = map[offs + 3] = (byte) (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        map[offs + 1] =
+                                (byte)
+                                        (((b & 0x80) >> 7)
+                                                | ((b & 0x08) >> 2)
+                                                | ((b & 0x20) >> 3)
+                                                | ((b & 0x02) << 2));
+                map[offs + 2] =
+                        map[offs + 3] =
+                                (byte)
+                                        (((b & 0x40) >> 6)
+                                                | ((b & 0x04) >> 1)
+                                                | ((b & 0x10) >> 2)
+                                                | ((b & 0x01) << 3));
                 break;
             case 1:
                 map[offs++] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2));
@@ -141,8 +168,24 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     protected static void decodeFull(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs] = map[offs + 1] = map[offs + 2] = map[offs + 3] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 4] = map[offs + 5] = map[offs + 6] = map[offs + 7] = (byte) (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        map[offs + 1] =
+                                map[offs + 2] =
+                                        map[offs + 3] =
+                                                (byte)
+                                                        (((b & 0x80) >> 7)
+                                                                | ((b & 0x08) >> 2)
+                                                                | ((b & 0x20) >> 3)
+                                                                | ((b & 0x02) << 2));
+                map[offs + 4] =
+                        map[offs + 5] =
+                                map[offs + 6] =
+                                        map[offs + 7] =
+                                                (byte)
+                                                        (((b & 0x40) >> 6)
+                                                                | ((b & 0x04) >> 1)
+                                                                | ((b & 0x10) >> 2)
+                                                                | ((b & 0x01) << 3));
                 break;
             case 1:
                 map[offs] = map[offs + 1] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2));
@@ -183,8 +226,10 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
         int red = argb >>> 16 & 0xff;
         int green = argb >>> 8 & 0xff;
         int blue = argb & 0xff;
-        int luma = Math.max(0, Math.min(255,
-                Math.round(red * 0.299f + green * 0.587f + blue * 0.114f)));
+        int luma =
+                Math.max(
+                        0,
+                        Math.min(255, Math.round(red * 0.299f + green * 0.587f + blue * 0.114f)));
         if (monitorMode == MONITOR_MONO) {
             return 0xff000000 | luma << 16 | luma << 8 | luma;
         }
@@ -205,9 +250,10 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
 
     protected void refreshVisiblePalette() {
         for (int pen = 0; pen <= 16; pen++) {
-            inks[pen] = asicUnlocked
-                    ? applyMonitor(palTranslate[plusPalette[pen] & 0xfff])
-                    : visibleGateColor(gatePalette[pen]);
+            inks[pen] =
+                    asicUnlocked
+                            ? applyMonitor(palTranslate[plusPalette[pen] & 0xfff])
+                            : visibleGateColor(gatePalette[pen]);
         }
         inks[32] = 0xff000000;
     }
@@ -274,12 +320,12 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     // DMA State - Matching reference implementation structure exactly
     // ========================================================================
     // DMA Register values (what the CPU writes to 0x6C00-0x6C0B)
-    protected int[] dmaAddrLow = new int[3];      // Low byte of DMA address
-    protected int[] dmaAddrHigh = new int[3];     // High byte of DMA address  
-    protected int[] dmaPrescale = new int[3];     // Prescaler value
+    protected int[] dmaAddrLow = new int[3]; // Low byte of DMA address
+    protected int[] dmaAddrHigh = new int[3]; // High byte of DMA address
+    protected int[] dmaPrescale = new int[3]; // Prescaler value
 
     // DMA Runtime state (internal counters)
-    protected int[] dmaCurrentAddr = new int[3];  // Current execution address
+    protected int[] dmaCurrentAddr = new int[3]; // Current execution address
     protected int[] dmaPrescaleCount = new int[3];
     protected int[] dmaPauseCount = new int[3];
     protected boolean[] dmaPauseActive = new boolean[3];
@@ -612,9 +658,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
             asicRAM[palOffset] = (byte) ((red << 4) | blue);
             asicRAM[palOffset + 1] = (byte) green;
         }
-        inks[index] = asicUnlocked
-                ? applyMonitor(palTranslate[color])
-                : visibleGateColor(gateInk);
+        inks[index] = asicUnlocked ? applyMonitor(palTranslate[color]) : visibleGateColor(gateInk);
     }
 
     public void setModeAndROMEnable(CPCPlusMemory memory, int value) {
@@ -734,8 +778,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
             case 0:
                 return spriteX[sprite] & 0xff;
             case 1:
-                return ((spriteX[sprite] >> 8) & 0x03) == 3
-                        ? 0xff : (spriteX[sprite] >> 8) & 0x03;
+                return ((spriteX[sprite] >> 8) & 0x03) == 3 ? 0xff : (spriteX[sprite] >> 8) & 0x03;
             case 2:
                 return spriteY[sprite] & 0xff;
             case 3:
@@ -867,7 +910,9 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
                         shadowRasterInterrupt = true;
                         activeInterrupts &= ~0x80;
                     }
-                    if (asicUnlocked && crtc != null && crtc.isHSync()
+                    if (asicUnlocked
+                            && crtc != null
+                            && crtc.isHSync()
                             && crtc.getLineNumber() == newPriLine) {
                         // The live comparator also samples a changed PRI
                         // during HSYNC (CPCCore/CPCEC), not just its start edge.
@@ -951,8 +996,8 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     }
 
     /**
-     * Write to DMA Control/Status Register (DCSR) at 0x6C0F Bits 0-2: Channel
-     * enable (1=enabled) Bits 4-6: Clear interrupt flags when written as 1
+     * Write to DMA Control/Status Register (DCSR) at 0x6C0F Bits 0-2: Channel enable (1=enabled)
+     * Bits 4-6: Clear interrupt flags when written as 1
      */
     protected void writeDMAControl(int value) {
         value &= 0xff;
@@ -990,10 +1035,9 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     /**
      * Enable a DMA channel - called when channel enable bit goes from 0 to 1.
      *
-     * Reference (DMA::HardReset / DMA::SetPrescalar in DMA_cpp.txt) starts
-     * the prescaler counter at 0 and counts UP to (prescalar_ + 1) before
-     * firing. Previously we pre-loaded the counter with the full prescaler
-     * value, which made the very first DMA tick fire immediately on enable
+     * <p>Reference (DMA::HardReset / DMA::SetPrescalar in DMA_cpp.txt) starts the prescaler counter
+     * at 0 and counts UP to (prescalar_ + 1) before firing. Previously we pre-loaded the counter
+     * with the full prescaler value, which made the very first DMA tick fire immediately on enable
      * instead of after the programmed delay.
      */
     protected void enableDMAChannel(int channel) {
@@ -1013,8 +1057,8 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     }
 
     /**
-     * Disable a DMA channel - called when channel enable bit goes from 1 to 0,
-     * or when STOP command is executed
+     * Disable a DMA channel - called when channel enable bit goes from 1 to 0, or when STOP command
+     * is executed
      */
     protected void disableDMAChannel(int channel) {
         dmaPrescaleCount[channel] = 0;
@@ -1027,9 +1071,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
         dmaIrqRequest[channel] = false;
     }
 
-    /**
-     * Clear DMA interrupt flags based on bits 4-6 of written value
-     */
+    /** Clear DMA interrupt flags based on bits 4-6 of written value */
     protected void clearDMAInterruptsManual(int value) {
         // Bits 4-6 of value: if set, clear corresponding interrupt flag
         int clearMask = (value >> 4) & 0x07;
@@ -1038,8 +1080,8 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     }
 
     /**
-     * Automatically clear DMA interrupts in priority order Called when
-     * acknowledging interrupt and bit 0 of IVR is 0
+     * Automatically clear DMA interrupts in priority order Called when acknowledging interrupt and
+     * bit 0 of IVR is 0
      */
     protected void clearDMAInterruptsAutomatic() {
         // Clear in priority order: DMA2 (highest) -> DMA1 -> DMA0 (lowest)
@@ -1059,9 +1101,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
         }
     }
 
-    /**
-     * Update DCSR mirror in ASIC RAM (0x6C00-0x6C0F all read as DCSR)
-     */
+    /** Update DCSR mirror in ASIC RAM (0x6C00-0x6C0F all read as DCSR) */
     protected void updateDCSRInRAM() {
         int dcsr = (interruptRequest & 0x7F) | dcsr2;
         for (int i = 0; i < 16; i++) {
@@ -1072,22 +1112,16 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     /**
      * Calculate interrupt vector based on highest-priority active interrupt.
      *
-     * Reference behavior (GateArray_cpp.txt / DMA_cpp.txt): a single
-     * `interrupt_io_data_` value is ASSIGNED for whichever source is
-     * currently being served - it is never OR-ed across sources, because
-     * the low 3 bits of the vector are an ID, not independent flags.
+     * <p>Reference behavior (GateArray_cpp.txt / DMA_cpp.txt): a single `interrupt_io_data_` value
+     * is ASSIGNED for whichever source is currently being served - it is never OR-ed across
+     * sources, because the low 3 bits of the vector are an ID, not independent flags.
      *
-     * Priority (highest to lowest): Raster -> DMA0 -> DMA1 -> DMA2.
-     * Vector low-bits per source:
-     *   Raster = 0x06
-     *   DMA0   = 0x04
-     *   DMA1   = 0x02
-     *   DMA2   = 0x00
+     * <p>Priority (highest to lowest): Raster -> DMA0 -> DMA1 -> DMA2. Vector low-bits per source:
+     * Raster = 0x06 DMA0 = 0x04 DMA1 = 0x02 DMA2 = 0x00
      *
-     * Bug fixed: previously this method OR-ed the bits together, so e.g.
-     * DMA0 (0x04) and DMA1 (0x02) pending at the same time produced
-     * 0x06 -- the RASTER vector -- causing the CPU to vector through
-     * the wrong ISR slot.
+     * <p>Bug fixed: previously this method OR-ed the bits together, so e.g. DMA0 (0x04) and DMA1
+     * (0x02) pending at the same time produced 0x06 -- the RASTER vector -- causing the CPU to
+     * vector through the wrong ISR slot.
      */
     protected int calculateInterruptVector() {
         int vector = interruptVector & 0xf8;
@@ -1112,9 +1146,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     // ========================================================================
     // DMA Processing - Exact match to reference ASIC_DMA_HandleChannel
     // ========================================================================
-    /**
-     * Process all enabled DMA channels - called once per HSync
-     */
+    /** Process all enabled DMA channels - called once per HSync */
     protected void processDMA() {
         // HSYNC starts a new arbiter pass. Individual fetch/execute/load
         // phases are consumed later by tickDMACharacter(), one per 1-MHz
@@ -1145,8 +1177,8 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
 
         int address = dmaAddrLow[channel] | (dmaAddrHigh[channel] << 8);
         dmaCurrentAddr[channel] = address;
-        dmaInstruction[channel] = memory.readBaseByte(address)
-                | (memory.readBaseByte((address + 1) & 0xffff) << 8);
+        dmaInstruction[channel] =
+                memory.readBaseByte(address) | (memory.readBaseByte((address + 1) & 0xffff) << 8);
         address = (address + 2) & 0xffff;
         dmaAddrLow[channel] = address & 0xfe;
         dmaAddrHigh[channel] = address >>> 8;
@@ -1223,31 +1255,27 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
                 fetchDMAInstruction(channel);
                 return;
             }
-            if (dmaCycle == DMA_EXECUTE_0 || dmaCycle == DMA_EXECUTE_1
+            if (dmaCycle == DMA_EXECUTE_0
+                    || dmaCycle == DMA_EXECUTE_1
                     || dmaCycle == DMA_EXECUTE_2) {
-                int channel = dmaCycle == DMA_EXECUTE_0 ? 0
-                        : dmaCycle == DMA_EXECUTE_1 ? 1 : 2;
-                int next = channel == 0 ? DMA_EXECUTE_1
-                        : channel == 1 ? DMA_EXECUTE_2 : DMA_INTERRUPT;
-                if ((interruptRequest & (1 << channel)) == 0
-                        || !dmaInstructionFetched[channel]) {
+                int channel = dmaCycle == DMA_EXECUTE_0 ? 0 : dmaCycle == DMA_EXECUTE_1 ? 1 : 2;
+                int next =
+                        channel == 0 ? DMA_EXECUTE_1 : channel == 1 ? DMA_EXECUTE_2 : DMA_INTERRUPT;
+                if ((interruptRequest & (1 << channel)) == 0 || !dmaInstructionFetched[channel]) {
                     dmaCycle = next;
                     continue;
                 }
-                dmaCycle = executeDMAInstruction(channel)
-                        ? DMA_LOAD_0 + channel * 2 : next;
+                dmaCycle = executeDMAInstruction(channel) ? DMA_LOAD_0 + channel * 2 : next;
                 return;
             }
-            if (dmaCycle == DMA_LOAD_0 || dmaCycle == DMA_LOAD_1
-                    || dmaCycle == DMA_LOAD_2) {
-                int channel = dmaCycle == DMA_LOAD_0 ? 0
-                        : dmaCycle == DMA_LOAD_1 ? 1 : 2;
+            if (dmaCycle == DMA_LOAD_0 || dmaCycle == DMA_LOAD_1 || dmaCycle == DMA_LOAD_2) {
+                int channel = dmaCycle == DMA_LOAD_0 ? 0 : dmaCycle == DMA_LOAD_1 ? 1 : 2;
                 int command = dmaInstruction[channel];
                 writeDmaPsg((command >>> 8) & 0x0f, command & 0xff);
                 dmaInstruction[channel] = 0;
                 dmaInstructionFetched[channel] = false;
-                dmaCycle = channel == 0 ? DMA_EXECUTE_1
-                        : channel == 1 ? DMA_EXECUTE_2 : DMA_INTERRUPT;
+                dmaCycle =
+                        channel == 0 ? DMA_EXECUTE_1 : channel == 1 ? DMA_EXECUTE_2 : DMA_INTERRUPT;
                 return;
             }
             if (dmaCycle == DMA_INTERRUPT) {
@@ -1270,9 +1298,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
         }
     }
 
-    /**
-     * Handle DMA channel - EXACT match to reference (no returns!)
-     */
+    /** Handle DMA channel - EXACT match to reference (no returns!) */
     protected void handleDMAChannel(int channel) {
         if (dmaPauseActive[channel]) {
             if (dmaPrescaleCount[channel] < dmaPrescale[channel]) {
@@ -1293,9 +1319,7 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
         executeDMACommand(channel);
     }
 
-    /**
-     * Execute DMA command - reads/writes address from/to DMA registers directly
-     */
+    /** Execute DMA command - reads/writes address from/to DMA registers directly */
     protected void executeDMACommand(int channel) {
         if (mem == null) {
             return;
@@ -1347,8 +1371,8 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
                 dmaPrescaleCount[channel] = 0;
                 dmaPauseActive[channel] = true;
 
-                boolean immediateFinish = (pauseCount == 0)
-                        || (dmaPrescale[channel] == 0 && pauseCount == 1);
+                boolean immediateFinish =
+                        (pauseCount == 0) || (dmaPrescale[channel] == 0 && pauseCount == 1);
                 if (immediateFinish) {
                     dmaPauseActive[channel] = false;
                 } else {
@@ -1408,19 +1432,19 @@ public class CPCPlusASIC extends MonitorRenderer implements CRTCListener, jemu.c
     // ========================================================================
     // ASIC-CRTC Integration
     // ========================================================================
-public boolean isRasterSplitLineMatch(int vcc, int ra) {
-    if (!asicUnlocked) {
-        return false;
-    }
+    public boolean isRasterSplitLineMatch(int vcc, int ra) {
+        if (!asicUnlocked) {
+            return false;
+        }
 
-    int splitLineValue = splitLine;  // Direkt verwenden, nicht aus RAM lesen!
-    if (splitLineValue == 0) {
-        return false;
-    }
+        int splitLineValue = splitLine; // Direkt verwenden, nicht aus RAM lesen!
+        if (splitLineValue == 0) {
+            return false;
+        }
 
-    int currentLine = ((vcc << 3) | (ra & 0x07)) & 0xff;
-    return currentLine == (splitLineValue & 0xff);
-}
+        int currentLine = ((vcc << 3) | (ra & 0x07)) & 0xff;
+        return currentLine == (splitLineValue & 0xff);
+    }
 
     public int getScreenSplitMA() {
         int high = asicRAM[MISC_START + 2] & 0x3f;
@@ -1433,8 +1457,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
             return;
         }
         int currentLine = crtc.getLineNumber();
-        if (currentLine != priLine
-                || (activeInterrupts & 0x80) != 0) {
+        if (currentLine != priLine || (activeInterrupts & 0x80) != 0) {
             return;
         }
 
@@ -1458,8 +1481,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
         updateInterruptState();
     }
 
-    public void onHSync() {
-    }
+    public void onHSync() {}
 
     protected boolean isRasterActive() {
         if (!asicUnlocked) {
@@ -1482,8 +1504,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
     protected void tickRasterInterruptCharacter() {
         if (priDelay == 0) return;
         priDelay--;
-        if (priDelay != 0
-                || !isRasterActive() || priPendingLine != priLine) return;
+        if (priDelay != 0 || !isRasterActive() || priPendingLine != priLine) return;
 
         raiseRasterInterrupt();
     }
@@ -1663,8 +1684,10 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
             r52 = 0;
         }
 
-        renderer = vSyncCount > 0 ? syncRenderer
-                : (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
+        renderer =
+                vSyncCount > 0
+                        ? syncRenderer
+                        : (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
     }
 
     @Override
@@ -1675,8 +1698,10 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
     @Override
     public void hDispStart() {
         activeDisplayCharacter = 0;
-        renderer = vSyncCount > 0 || crtc.isHSync() ? syncRenderer
-                : (crtc.isVDisp() ? defRenderer : borderRenderer);
+        renderer =
+                vSyncCount > 0 || crtc.isHSync()
+                        ? syncRenderer
+                        : (crtc.isVDisp() ? defRenderer : borderRenderer);
     }
 
     @Override
@@ -1688,8 +1713,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
     }
 
     @Override
-    public void vSyncEnd() {
-    }
+    public void vSyncEnd() {}
 
     @Override
     public void vSync(boolean interlace) {
@@ -1733,12 +1757,10 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
     }
 
     @Override
-    public void vDispStart() {
-    }
+    public void vDispStart() {}
 
     @Override
-    public void cursor() {
-    }
+    public void cursor() {}
 
     public void setRendering(boolean value) {
         rendering = value;
@@ -1764,7 +1786,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
         int screenWidth = halfSize ? 384 : 768;
 
         int sx = spriteX[spriteIndex];
-        int sy = spriteY[spriteIndex]-1; // -1 here for accurate position.
+        int sy = spriteY[spriteIndex] - 1; // -1 here for accurate position.
 
         if ((sx & 0x300) == 0x300) {
             sx |= 0xFFFFFC00;
@@ -1809,8 +1831,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
         int red = (low >> 4) & 0x0f;
         int green = high & 0x0f;
 
-        return applyMonitor(0xff000000
-                | ((red * 17) << 16) | ((green * 17) << 8) | (blue * 17));
+        return applyMonitor(0xff000000 | ((red * 17) << 16) | ((green * 17) << 8) | (blue * 17));
     }
 
     protected void renderPixelWithSprites(int pos, int value, boolean isBorderPixel) {
@@ -1869,8 +1890,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
             int xpos = spriteXPos[spriteIndex];
             int ypos = spriteYPos[spriteIndex];
 
-            if (xpos >= bpixelx - xz && xpos < bpixelx
-                    && ypos >= bpixely - yz && ypos < bpixely) {
+            if (xpos >= bpixelx - xz && xpos < bpixelx && ypos >= bpixely - yz && ypos < bpixely) {
 
                 int spx = xpos - (bpixelx - xz);
                 int spy = ypos - (bpixely - yz);
@@ -1900,9 +1920,10 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
             // A following acknowledge clears the visible raster latch. DMA
             // sources are acknowledged in DMA2 -> DMA1 -> DMA0 order.
             dcsr2 = 0;
-            int bit = (sources & 0x10) != 0 ? 0x10
-                    : (sources & 0x20) != 0 ? 0x20
-                    : (sources & 0x40) != 0 ? 0x40 : 0;
+            int bit =
+                    (sources & 0x10) != 0
+                            ? 0x10
+                            : (sources & 0x20) != 0 ? 0x20 : (sources & 0x40) != 0 ? 0x40 : 0;
             if (bit != 0) {
                 activeInterrupts &= ~bit;
                 if (interruptAck == 0) {
@@ -2013,8 +2034,7 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
     // ========================================================================
     protected abstract class Renderer {
 
-        public void render() {
-        }
+        public void render() {}
     }
 
     protected class BorderRenderer extends Renderer {
@@ -2057,7 +2077,9 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
                     }
                 } else {
                     int addr = getScreenAddress();
-                    int val = ((boardVideoRead(addr) & 0xFF) << 3) + ((boardVideoRead(addr + 1) & 0xFF) << 11);
+                    int val =
+                            ((boardVideoRead(addr) & 0xFF) << 3)
+                                    + ((boardVideoRead(addr + 1) & 0xFF) << 11);
 
                     for (int i = 0; i < 4; i++) {
                         renderPixelWithSprites(offset++, inks[halfMap[val++] & 0x1f], false);
@@ -2092,7 +2114,9 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
                     }
                 } else {
                     int addr = getScreenAddress();
-                    int val = ((boardVideoRead(addr) & 0xFF) << 4) + ((boardVideoRead(addr + 1) & 0xFF) << 12);
+                    int val =
+                            ((boardVideoRead(addr) & 0xFF) << 4)
+                                    + ((boardVideoRead(addr + 1) & 0xFF) << 12);
 
                     for (int i = 0; i < 16; i++) {
                         if (isBorder != null && offset < isBorder.length) {
@@ -2129,7 +2153,10 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
                         }
                     } else {
                         int addr = getScreenAddress();
-                        int val = ((boardVideoRead(addr) & 0xFF) << 3) + ((boardVideoRead(addr + 1) & 0xFF) << 11) + endPix;
+                        int val =
+                                ((boardVideoRead(addr) & 0xFF) << 3)
+                                        + ((boardVideoRead(addr + 1) & 0xFF) << 11)
+                                        + endPix;
 
                         for (int i = endPix; i < 8 && offset < pixels.length; i++) {
                             renderPixelWithSprites(offset++, inks[halfMap[val++] & 0x1f], false);
@@ -2167,7 +2194,9 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
                         }
                     } else {
                         int addr = getScreenAddress();
-                        int val = ((boardVideoRead(addr) & 0xFF) << 3) + ((boardVideoRead(addr + 1) & 0xFF) << 11);
+                        int val =
+                                ((boardVideoRead(addr) & 0xFF) << 3)
+                                        + ((boardVideoRead(addr + 1) & 0xFF) << 11);
 
                         for (int i = 0; i < endPix && offset < pixels.length; i++) {
                             renderPixelWithSprites(offset++, inks[halfMap[val++] & 0x1f], false);
@@ -2213,7 +2242,10 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
                         }
                     } else {
                         int addr = getScreenAddress();
-                        int val = ((boardVideoRead(addr) & 0xFF) << 4) + ((boardVideoRead(addr + 1) & 0xFF) << 12) + endPix;
+                        int val =
+                                ((boardVideoRead(addr) & 0xFF) << 4)
+                                        + ((boardVideoRead(addr + 1) & 0xFF) << 12)
+                                        + endPix;
 
                         for (int i = endPix; i < 16 && offset < pixels.length; i++) {
                             if (isBorder != null && offset < isBorder.length) {
@@ -2263,7 +2295,9 @@ public boolean isRasterSplitLineMatch(int vcc, int ra) {
                         }
                     } else {
                         int addr = getScreenAddress();
-                        int val = ((boardVideoRead(addr) & 0xFF) << 4) + ((boardVideoRead(addr + 1) & 0xFF) << 12);
+                        int val =
+                                ((boardVideoRead(addr) & 0xFF) << 4)
+                                        + ((boardVideoRead(addr + 1) & 0xFF) << 12);
 
                         for (int i = 0; i < endPix && offset < pixels.length; i++) {
                             if (isBorder != null && offset < isBorder.length) {

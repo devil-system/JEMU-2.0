@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the POKEY hardware component for Atari XL/XE.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.axl;
 
 import jemu.core.device.Device;
@@ -5,55 +15,59 @@ import jemu.core.device.sound.*;
 import jemu.core.device.storage.floppy.Drive;
 
 public class POKEY extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
-    public static final int IO_AUDF1  = 0xD200;
-    public static final int IO_AUDC1  = 0xD201;
-    public static final int IO_AUDF2  = 0xD202;
-    public static final int IO_AUDC2  = 0xD203;
-    public static final int IO_AUDF3  = 0xD204;
-    public static final int IO_AUDC3  = 0xD205;
-    public static final int IO_AUDF4  = 0xD206;
-    public static final int IO_AUDC4  = 0xD207;
+    public static final int IO_AUDF1 = 0xD200;
+    public static final int IO_AUDC1 = 0xD201;
+    public static final int IO_AUDF2 = 0xD202;
+    public static final int IO_AUDC2 = 0xD203;
+    public static final int IO_AUDF3 = 0xD204;
+    public static final int IO_AUDC3 = 0xD205;
+    public static final int IO_AUDF4 = 0xD206;
+    public static final int IO_AUDC4 = 0xD207;
     public static final int IO_AUDCTL = 0xD208;
     public static final int IO_STIMER = 0xD209;
     public static final int IO_SKREST = 0xD20A;
-    public static final int IO_POTGO  = 0xD20B;
+    public static final int IO_POTGO = 0xD20B;
     public static final int IO_SEROUT = 0xD20D;
-    public static final int IO_IRQEN  = 0xD20E;
-    public static final int IO_SKCTL  = 0xD20F;
+    public static final int IO_IRQEN = 0xD20E;
+    public static final int IO_SKCTL = 0xD20F;
 
     public static final int IO_KBCODE = 0xD209;
     public static final int IO_RANDOM = 0xD20A;
-    public static final int IO_SERIN  = 0xD20D;
-    public static final int IO_IRQST  = 0xD20E;
+    public static final int IO_SERIN = 0xD20D;
+    public static final int IO_IRQST = 0xD20E;
     public static final int IO_SKSTAT = 0xD20F;
 
     protected Atari800XL atari;
     protected SIOHandler sio;
-    
+
     Drive[] drive = new Drive[1];
 
-    public Drive[] getDrive(){
+    public Drive[] getDrive() {
         return drive;
     }
+
     protected long[] timerCycle = new long[4];
     protected static final long TIMER_NEVER = Long.MAX_VALUE;
 
     protected int[] counter = new int[4];
     protected int[] output = new int[4];
-    protected int[] audioDivBase = new int[]{28, 28, 28, 28};
+    protected int[] audioDivBase = new int[] {28, 28, 28, 28};
     protected int[] audioAcc = new int[4];
 
     protected int lfsr17 = 0x1FFFF;
-    protected int lfsr9  = 0x01FF;
-    protected int lfsr5  = 0x00;
-    protected int lfsr4  = 0x00;
+    protected int lfsr9 = 0x01FF;
+    protected int lfsr5 = 0x00;
+    protected int lfsr4 = 0x00;
     protected int hp1_latch = 0;
     protected int hp2_latch = 0;
-    
+
     // FIX: Interne Variablen für Write-Only Register, damit sie nicht das RAM überschreiben
     protected int audctl = 0x00;
     protected int skctl = 0x00;
@@ -81,21 +95,21 @@ public class POKEY extends Device implements jemu.core.device.RegisterBusActivit
         }
         resetLFSR();
         sio.reset();
-        
+
         audctl = 0x00;
         skctl = 0x00;
         irqen = 0x00;
 
         byte[] ram = atari.getAtariMemory().getRam();
-        ram[IO_SKSTAT] = (byte) 0xFF; 
-        ram[IO_IRQST]  = (byte) 0xFF; 
+        ram[IO_SKSTAT] = (byte) 0xFF;
+        ram[IO_IRQST] = (byte) 0xFF;
     }
 
     protected void resetLFSR() {
         lfsr17 = 0x1FFFF;
-        lfsr9  = 0x01FF;
-        lfsr5  = 0x00;
-        lfsr4  = 0x00;
+        lfsr9 = 0x01FF;
+        lfsr5 = 0x00;
+        lfsr4 = 0x00;
         hp1_latch = 0;
         hp2_latch = 0;
         for (int i = 0; i < 4; i++) audioAcc[i] = 0;
@@ -107,26 +121,29 @@ public class POKEY extends Device implements jemu.core.device.RegisterBusActivit
         if (timerCycle[0] != TIMER_NEVER && cycle >= timerCycle[0]) {
             ram[IO_IRQST] &= ~Atari800XL.IRQ_TIMER_1;
             int p = timerPeriod(1);
-            if (p > 0) { while (timerCycle[0] <= cycle) timerCycle[0] += p; }
-            else timerCycle[0] = TIMER_NEVER;
+            if (p > 0) {
+                while (timerCycle[0] <= cycle) timerCycle[0] += p;
+            } else timerCycle[0] = TIMER_NEVER;
         }
         if (timerCycle[1] != TIMER_NEVER && cycle >= timerCycle[1]) {
             ram[IO_IRQST] &= ~Atari800XL.IRQ_TIMER_2;
             int p = timerPeriod(2);
-            if (p > 0) { while (timerCycle[1] <= cycle) timerCycle[1] += p; }
-            else timerCycle[1] = TIMER_NEVER;
+            if (p > 0) {
+                while (timerCycle[1] <= cycle) timerCycle[1] += p;
+            } else timerCycle[1] = TIMER_NEVER;
         }
         if (timerCycle[3] != TIMER_NEVER && cycle >= timerCycle[3]) {
             ram[IO_IRQST] &= ~Atari800XL.IRQ_TIMER_4;
             int p = timerPeriod(4);
-            if (p > 0) { while (timerCycle[3] <= cycle) timerCycle[3] += p; }
-            else timerCycle[3] = TIMER_NEVER;
+            if (p > 0) {
+                while (timerCycle[3] <= cycle) timerCycle[3] += p;
+            } else timerCycle[3] = TIMER_NEVER;
         }
-        
+
         sio.tickTimers(cycle);
 
         if ((skctl & 0x03) != 0) {
-            stepPoly(); 
+            stepPoly();
 
             boolean pair12 = (audctl & 0x10) != 0;
             boolean pair34 = (audctl & 0x08) != 0;
@@ -241,10 +258,12 @@ public class POKEY extends Device implements jemu.core.device.RegisterBusActivit
         }
 
         switch (dist) {
-            case 0: case 4:
+            case 0:
+            case 4:
                 output[ch] = (audctl & 0x80) != 0 ? (lfsr9 & 1) : (lfsr17 & 1);
                 break;
-            case 2: case 6:
+            case 2:
+            case 6:
                 output[ch] = lfsr4 & 1;
                 break;
             default:
@@ -330,9 +349,12 @@ public class POKEY extends Device implements jemu.core.device.RegisterBusActivit
     protected void restartTimers() {
         long now = atari.getCPU().getCycles();
         int p;
-        p = timerPeriod(1); timerCycle[0] = p > 0 ? now + p : TIMER_NEVER;
-        p = timerPeriod(2); timerCycle[1] = p > 0 ? now + p : TIMER_NEVER;
-        p = timerPeriod(4); timerCycle[3] = p > 0 ? now + p : TIMER_NEVER;
+        p = timerPeriod(1);
+        timerCycle[0] = p > 0 ? now + p : TIMER_NEVER;
+        p = timerPeriod(2);
+        timerCycle[1] = p > 0 ? now + p : TIMER_NEVER;
+        p = timerPeriod(4);
+        timerCycle[3] = p > 0 ? now + p : TIMER_NEVER;
     }
 
     protected void updateAudioClocks(int audctl) {
@@ -348,18 +370,31 @@ public class POKEY extends Device implements jemu.core.device.RegisterBusActivit
         byte[] ram = atari.getAtariMemory().getRam();
         reg &= 0x0F;
         switch (reg) {
-            case 0x00: case 0x01: case 0x02: case 0x03:
-            case 0x04: case 0x05: case 0x06: case 0x07: return 228;
-            case 0x08: return 0xFF;
-            case 0x09: return ram[IO_KBCODE] & 0xFF;
-            case 0x0A: return lfsr17 & 0xFF;
-            case 0x0D: 
+            case 0x00:
+            case 0x01:
+            case 0x02:
+            case 0x03:
+            case 0x04:
+            case 0x05:
+            case 0x06:
+            case 0x07:
+                return 228;
+            case 0x08:
+                return 0xFF;
+            case 0x09:
+                return ram[IO_KBCODE] & 0xFF;
+            case 0x0A:
+                return lfsr17 & 0xFF;
+            case 0x0D:
                 // WICHTIG: Das Lesen von SERIN MUSS den "Data Ready" Interrupt löschen!
                 ram[IO_IRQST] |= Atari800XL.IRQ_SERIAL_IN_READY;
-                return sio.handleSerin(); 
-            case 0x0E: return ram[IO_IRQST] & 0xFF;
-            case 0x0F: return ram[IO_SKSTAT] & 0xFF;
-            default:   return 0xFF;
+                return sio.handleSerin();
+            case 0x0E:
+                return ram[IO_IRQST] & 0xFF;
+            case 0x0F:
+                return ram[IO_SKSTAT] & 0xFF;
+            default:
+                return 0xFF;
         }
     }
 
@@ -370,38 +405,44 @@ public class POKEY extends Device implements jemu.core.device.RegisterBusActivit
         value &= 0xFF;
 
         switch (reg) {
-            case 0x00: case 0x01: case 0x02: case 0x03:
-            case 0x04: case 0x05: case 0x06: case 0x07:
-                ram[IO_AUDF1 + reg] = (byte) value; 
+            case 0x00:
+            case 0x01:
+            case 0x02:
+            case 0x03:
+            case 0x04:
+            case 0x05:
+            case 0x06:
+            case 0x07:
+                ram[IO_AUDF1 + reg] = (byte) value;
                 break;
             case 0x08:
                 audctl = value;
                 updateAudioClocks(value);
-                restartTimers(); 
+                restartTimers();
                 break;
             case 0x09:
                 // Nix ins RAM schreiben (würde KBCODE kaputtmachen!)
-                restartTimers(); 
+                restartTimers();
                 break;
-            case 0x0A: 
-                ram[IO_SKSTAT] = (byte) 0xFF; 
+            case 0x0A:
+                ram[IO_SKSTAT] = (byte) 0xFF;
                 break;
-            case 0x0B: 
+            case 0x0B:
                 // POTGO benötigt kein RAM Backup
                 break;
-            case 0x0D: 
+            case 0x0D:
                 // WICHTIG: Das Schreiben in SEROUT MUSS den "Output Need" Interrupt löschen!
                 ram[IO_IRQST] |= Atari800XL.IRQ_SERIAL_OUT_NEED;
                 sio.handleSerout(value);
                 break;
-            case 0x0E:  
+            case 0x0E:
                 irqen = value; // Nur in interne Variable speichern
-                ram[IO_IRQST] |= (~value & 0xFF); 
+                ram[IO_IRQST] |= (~value & 0xFF);
                 break;
-            case 0x0F: 
+            case 0x0F:
                 int oldSkctl = skctl;
                 skctl = value;
-                
+
                 if ((oldSkctl & 0x03) == 0 && (value & 0x03) != 0) {
                     resetLFSR();
                     restartTimers();
@@ -412,6 +453,11 @@ public class POKEY extends Device implements jemu.core.device.RegisterBusActivit
         }
     }
 
-    public void loadDisk(byte[] data, String name) { sio.loadDisk(data, name); }
-    public SIOHandler getSIO() { return sio; }
+    public void loadDisk(byte[] data, String name) {
+        sio.loadDisk(data, name);
+    }
+
+    public SIOHandler getSIO() {
+        return sio;
+    }
 }

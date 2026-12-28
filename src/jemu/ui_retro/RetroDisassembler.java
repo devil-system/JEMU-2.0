@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Retro-styled Disassembler.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui_retro;
 
 import java.awt.*;
@@ -9,9 +19,7 @@ import jemu.util.diss.*;
 import javax.swing.*;
 import jemu.ui.EDisassembler;
 
-/**
- * Retro-styled Disassembler
- */
+/** Retro-styled Disassembler */
 public class RetroDisassembler extends EDisassembler {
 
     private final Color BG = DebuggerPalette.color(0x1E1E1E);
@@ -50,7 +58,8 @@ public class RetroDisassembler extends EDisassembler {
         int totalHeight = getHeight() - insets.top - insets.bottom;
 
         Graphics2D g2 = (Graphics2D) g;
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
+        g2.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         // Background
@@ -63,8 +72,11 @@ public class RetroDisassembler extends EDisassembler {
 
         // Gutter Line
         g2.setColor(GUTTER_LINE);
-        g2.drawLine(insets.left + GUTTER_WIDTH, insets.top,
-                    insets.left + GUTTER_WIDTH, insets.top + totalHeight);
+        g2.drawLine(
+                insets.left + GUTTER_WIDTH,
+                insets.top,
+                insets.left + GUTTER_WIDTH,
+                insets.top + totalHeight);
 
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
@@ -73,7 +85,7 @@ public class RetroDisassembler extends EDisassembler {
             Disassembler diss = computer.getDisassembler();
             if (diss != null) {
                 int ascent = fm.getAscent();
-                int[] addr = new int[]{address};
+                int[] addr = new int[] {address};
                 int h = lineHeight = fm.getHeight();
                 addresses = new int[(totalHeight + h - 1) / h];
                 int n = 0;
@@ -82,7 +94,9 @@ public class RetroDisassembler extends EDisassembler {
                 int rectX = insets.left + GUTTER_WIDTH + 1;
                 int rectW = totalWidth - GUTTER_WIDTH - 1;
 
-                for (int y = insets.top; y < insets.top + totalHeight && n < addresses.length; y += h) {
+                for (int y = insets.top;
+                        y < insets.top + totalHeight && n < addresses.length;
+                        y += h) {
                     addresses[n++] = addr[0];
 
                     boolean isPC = (addr[0] == pc);
@@ -116,9 +130,14 @@ public class RetroDisassembler extends EDisassembler {
                         g2.fillOval(markerX - 3, markerY - 3, markerSize + 6, markerSize + 6);
 
                         // Marker
-                        GradientPaint bpGrad = new GradientPaint(
-                            markerX, markerY, new Color(0xFF3333),
-                            markerX, markerY + markerSize, new Color(0xCC0000));
+                        GradientPaint bpGrad =
+                                new GradientPaint(
+                                        markerX,
+                                        markerY,
+                                        new Color(0xFF3333),
+                                        markerX,
+                                        markerY + markerSize,
+                                        new Color(0xCC0000));
                         g2.setPaint(bpGrad);
                         g2.fillOval(markerX, markerY, markerSize, markerSize);
 
@@ -137,7 +156,7 @@ public class RetroDisassembler extends EDisassembler {
                     // Disassembly Text
                     g2.setFont(getFont());
                     String line = diss.disassemble(computer.getMemory(), addr, true, 30);
-                    
+
                     // Syntax-Highlighting
                     if (isPC) {
                         g2.setColor(PC_FG);
@@ -154,32 +173,32 @@ public class RetroDisassembler extends EDisassembler {
     protected void drawSyntaxHighlighted(Graphics2D g2, String line, int x, int y) {
         // Einfaches Syntax-Highlighting: Bytes | Mnemonic | Operanden
         FontMetrics fm = g2.getFontMetrics();
-        
+
         // Versuche die Zeile zu parsen
         // Format typisch: "ADDR: XX XX XX  MNE OPERAND"
         String trimmed = line.trim();
-        
+
         if (trimmed.length() > 12) {
             // Hex Bytes (erste ~12 Zeichen nach Adresse)
             String hexPart = trimmed.substring(0, Math.min(12, trimmed.length()));
             g2.setColor(HEX_COLOR);
             g2.drawString(hexPart, x, y);
             x += fm.stringWidth(hexPart);
-            
+
             String rest = trimmed.substring(Math.min(12, trimmed.length()));
             if (rest.length() > 0) {
                 // Mnemonic (nächstes Wort)
                 String stripped = stripLeading(rest);
                 int leadingSpaces = rest.length() - stripped.length();
                 x += fm.stringWidth(rest.substring(0, leadingSpaces));
-                
+
                 int spaceIdx = stripped.indexOf(' ');
                 if (spaceIdx > 0) {
                     String mnemonic = stripped.substring(0, spaceIdx);
                     g2.setColor(MNEMONIC_COLOR);
                     g2.drawString(mnemonic, x, y);
                     x += fm.stringWidth(mnemonic);
-                    
+
                     String operands = stripped.substring(spaceIdx);
                     g2.setColor(OPERAND_COLOR);
                     g2.drawString(operands, x, y);
@@ -193,14 +212,15 @@ public class RetroDisassembler extends EDisassembler {
             g2.drawString(line, x, y);
         }
     }
+
     protected static String stripLeading(String s) {
-    if (s == null || s.isEmpty()) {
-        return s;
+        if (s == null || s.isEmpty()) {
+            return s;
+        }
+        int start = 0;
+        while (start < s.length() && Character.isWhitespace(s.charAt(start))) {
+            start++;
+        }
+        return s.substring(start);
     }
-    int start = 0;
-    while (start < s.length() && Character.isWhitespace(s.charAt(start))) {
-        start++;
-    }
-    return s.substring(start);
-}
 }

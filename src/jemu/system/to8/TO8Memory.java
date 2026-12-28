@@ -1,10 +1,18 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Thomson TO8/TO8D Memory with Banking and Hardware Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.to8;
 
 import jemu.core.device.memory.Memory;
 
-/**
- * Thomson TO8/TO8D Memory with Banking and Hardware Emulation
- */
+/** Thomson TO8/TO8D Memory with Banking and Hardware Emulation */
 public class TO8Memory extends Memory {
 
     protected static final int ROM_BASE = 0;
@@ -65,7 +73,8 @@ public class TO8Memory extends Memory {
 
         public void update(int index) {
             if (to8 != null && to8.video != null) {
-                to8.video.setColor(index, gr[index] & 0x0F, (gr[index] & 0xF0) >> 4, b[index] & 0x0F);
+                to8.video.setColor(
+                        index, gr[index] & 0x0F, (gr[index] & 0xF0) >> 4, b[index] & 0x0F);
             }
             setAllDirty();
         }
@@ -197,6 +206,7 @@ public class TO8Memory extends Memory {
 
         mem[19][0x125] = 0;
     }
+
     int e7c0ReadCount = 0;
     // ========================================================================
     // Memory read/write
@@ -272,17 +282,18 @@ public class TO8Memory extends Memory {
             case 0xE7D8:
                 return 0;
 
-            case 0xE7DA: {
-                int index = ge7db >> 1;
-                int val;
-                if ((ge7db & 1) == 1) {
-                    val = palChip.b[index];
-                } else {
-                    val = palChip.gr[index];
+            case 0xE7DA:
+                {
+                    int index = ge7db >> 1;
+                    int val;
+                    if ((ge7db & 1) == 1) {
+                        val = palChip.b[index];
+                    } else {
+                        val = palChip.gr[index];
+                    }
+                    ge7db = (ge7db + 1) & 0x1F;
+                    return val;
                 }
-                ge7db = (ge7db + 1) & 0x1F;
-                return val;
-            }
 
             case 0xE7DB:
                 return ge7db;
@@ -349,7 +360,6 @@ public class TO8Memory extends Memory {
         value &= 0xFF;
 
         switch (address) {
-
             case 0xE7C1:
                 crc = value;
                 if (((crc & 2) == 0) && ((prc & 0x20) == 0)) {
@@ -520,20 +530,21 @@ public class TO8Memory extends Memory {
             case 0xE7D8:
                 break;
 
-            case 0xE7DA: {
-                int index = ge7db >> 1;
-                if ((ge7db & 1) == 1) {
-                    value = 0xE0 | (value & 0x0F);
-                    palChip.b[index] = value;
-                    palChip.update(index);
-                } else {
-                    palChip.gr[index] = value;
-                    palChip.update(index);
+            case 0xE7DA:
+                {
+                    int index = ge7db >> 1;
+                    if ((ge7db & 1) == 1) {
+                        value = 0xE0 | (value & 0x0F);
+                        palChip.b[index] = value;
+                        palChip.update(index);
+                    } else {
+                        palChip.gr[index] = value;
+                        palChip.update(index);
+                    }
+                    ge7db = (ge7db + 1) & 0x1F;
+                    mem[16][0x7DB] = mem[18][0x7DB] = ge7db;
+                    break;
                 }
-                ge7db = (ge7db + 1) & 0x1F;
-                mem[16][0x7DB] = mem[18][0x7DB] = ge7db;
-                break;
-            }
 
             case 0xE7DB:
                 ge7db = value & 0x1F;
@@ -670,8 +681,8 @@ public class TO8Memory extends Memory {
 
     public void doVBLEnd() {
         // Timer-Flag wird jetzt in doVBL() gelöscht
-//    port0 &= 0xFE;
-//    mem[16][0x7C0] = mem[18][0x7C0] = port0;
+        //    port0 &= 0xFE;
+        //    mem[16][0x7C0] = mem[18][0x7C0] = port0;
     }
 
     public synchronized void mouseMove() {
@@ -788,7 +799,8 @@ public class TO8Memory extends Memory {
     // ========================================================================
     public void loadROM(int startBank, int endBank, byte[] data) {
         if (data == null || data.length == 0) {
-            System.err.println("Warning: ROM data is null/empty for banks " + startBank + "-" + endBank);
+            System.err.println(
+                    "Warning: ROM data is null/empty for banks " + startBank + "-" + endBank);
             return;
         }
         int offset = 0;

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Dragon 32/64 keyboard matrix.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.dragon;
 
 import java.awt.event.KeyEvent;
@@ -7,8 +17,8 @@ import jemu.system.coco.CocoMemory;
 /**
  * Dragon 32/64 keyboard matrix.
  *
- * Dragon and CoCo use the same PIA matrix wiring but arrange the first six
- * rows differently.  PIA0 PB selects a column and PIA0 PA reads the row.
+ * <p>Dragon and CoCo use the same PIA matrix wiring but arrange the first six rows differently.
+ * PIA0 PB selects a column and PIA0 PA reads the row.
  */
 public class DragonKeyboard extends CocoKeyboard {
 

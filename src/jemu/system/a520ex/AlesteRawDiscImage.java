@@ -1,11 +1,21 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Raw disk image for Aleste 520EX.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // a520ex/AlesteRawDiscImage.java
 package jemu.system.a520ex;
 
 import jemu.core.device.storage.floppy.*;
 
 /**
- * Raw disk image for Aleste 520EX.
- * Supports 3.5" DD: 80 tracks, 2 sides, 9 sectors per track, 512 bytes per sector (720KB).
+ * Raw disk image for Aleste 520EX. Supports 3.5" DD: 80 tracks, 2 sides, 9 sectors per track, 512
+ * bytes per sector (720KB).
  */
 public class AlesteRawDiscImage extends DiscImage {
 
@@ -27,10 +37,10 @@ public class AlesteRawDiscImage extends DiscImage {
         for (int track = 0; track < TRACKS; track++) {
             for (int side = 0; side < SIDES; side++) {
                 for (int sector = 0; sector < SECTORS; sector++) {
-                    ids[side][track][sector][0] = track;   // C
-                    ids[side][track][sector][1] = side;    // H
+                    ids[side][track][sector][0] = track; // C
+                    ids[side][track][sector][1] = side; // H
                     ids[side][track][sector][2] = sector + 1; // R (1-based)
-                    ids[side][track][sector][3] = 2;       // N (512 bytes)
+                    ids[side][track][sector][3] = 2; // N (512 bytes)
 
                     byte[] sectorData = new byte[SECTOR_SIZE];
                     if (offset + SECTOR_SIZE <= data.length) {

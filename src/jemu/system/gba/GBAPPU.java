@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates video with background and sprite processing for Game Boy Advance.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gba;
 
 import java.awt.*;
@@ -345,9 +355,12 @@ public class GBAPPU extends Renderer {
         }
         GBAIORegisters io = memory.getIO();
         while (cycles > 0) {
-            tick_target = lineCycle < SCANLINE_RENDER_CYCLE
-                    ? SCANLINE_RENDER_CYCLE
-                    : (lineCycle < HBLANK_START_CYCLE ? HBLANK_START_CYCLE : CYCLES_PER_LINE);
+            tick_target =
+                    lineCycle < SCANLINE_RENDER_CYCLE
+                            ? SCANLINE_RENDER_CYCLE
+                            : (lineCycle < HBLANK_START_CYCLE
+                                    ? HBLANK_START_CYCLE
+                                    : CYCLES_PER_LINE);
             tick_step = cycles < (tick_target - lineCycle) ? cycles : (tick_target - lineCycle);
             lineCycle += tick_step;
             cycles -= tick_step;
@@ -877,8 +890,10 @@ public class GBAPPU extends Renderer {
                     int irx = prs_dx - prs_halfW;
                     prs_relX = ((prs_pa * irx + prs_pb * prs_iry) >> 8) + prs_sprHalfW;
                     prs_relY = ((prs_pc * irx + prs_pd * prs_iry) >> 8) + prs_sprHalfH;
-                    if (prs_relX < 0 || prs_relX >= prs_sprW
-                            || prs_relY < 0 || prs_relY >= prs_sprH) {
+                    if (prs_relX < 0
+                            || prs_relX >= prs_sprW
+                            || prs_relY < 0
+                            || prs_relY >= prs_sprH) {
                         continue;
                     }
                 } else {
@@ -898,14 +913,24 @@ public class GBAPPU extends Renderer {
                 prs_cy = prs_relY & 7;
 
                 if (prs_is256) {
-                    prs_tileOff = (prs_dispcnt & 0x0040) != 0
-                            ? 0x10000 + (prs_tileNum * 32) + (prs_tileY * (prs_sprW >> 3) * 64 + prs_tileX * 64)
-                            : 0x10000 + ((prs_tileNum & ~1) * 32) + (prs_tileY * 1024 + prs_tileX * 64);
+                    prs_tileOff =
+                            (prs_dispcnt & 0x0040) != 0
+                                    ? 0x10000
+                                            + (prs_tileNum * 32)
+                                            + (prs_tileY * (prs_sprW >> 3) * 64 + prs_tileX * 64)
+                                    : 0x10000
+                                            + ((prs_tileNum & ~1) * 32)
+                                            + (prs_tileY * 1024 + prs_tileX * 64);
                     prs_pi = memory.readVRAM8(prs_tileOff + prs_cy * 8 + prs_cx) & 0xFF;
                 } else {
-                    prs_tileOff = (prs_dispcnt & 0x0040) != 0
-                            ? 0x10000 + (prs_tileNum * 32) + (prs_tileY * (prs_sprW >> 3) * 32 + prs_tileX * 32)
-                            : 0x10000 + (prs_tileNum * 32) + (prs_tileY * 1024 + prs_tileX * 32);
+                    prs_tileOff =
+                            (prs_dispcnt & 0x0040) != 0
+                                    ? 0x10000
+                                            + (prs_tileNum * 32)
+                                            + (prs_tileY * (prs_sprW >> 3) * 32 + prs_tileX * 32)
+                                    : 0x10000
+                                            + (prs_tileNum * 32)
+                                            + (prs_tileY * 1024 + prs_tileX * 32);
                     int raw = memory.readVRAM8(prs_tileOff + prs_cy * 4 + (prs_cx >> 1)) & 0xFF;
                     prs_pi = (prs_cx & 1) != 0 ? ((raw >> 4) & 0xF) : (raw & 0xF);
                     if (prs_pi != 0) {
@@ -1030,8 +1055,10 @@ public class GBAPPU extends Renderer {
                 switch (ace_mode) {
                     case BLEND_ALPHA:
                         ace_botIsTarget2 = isTarget2(ace_bIdx, ace_bldcnt);
-                        lineResult[x] = (ace_botIsTarget2 && ace_tIdx != ace_bIdx)
-                                ? blendAlpha(ace_top, ace_bot, ace_eva, ace_evb) : ace_top;
+                        lineResult[x] =
+                                (ace_botIsTarget2 && ace_tIdx != ace_bIdx)
+                                        ? blendAlpha(ace_top, ace_bot, ace_eva, ace_evb)
+                                        : ace_top;
                         break;
                     case BLEND_LIGHT:
                         lineResult[x] = blendLight(ace_top, ace_evy);
@@ -1058,33 +1085,34 @@ public class GBAPPU extends Renderer {
     }
 
     // ==================== WINDOW SYSTEM ====================
-private void buildWindowMasks(int y) {
-    GBAIORegisters io = memory.getIO();
-    for (int i = 0; i < 2; i++) {
-        bwm_minX = (io.winh[i] >> 8) & 0xFF;
-        bwm_maxX = io.winh[i] & 0xFF;
-        bwm_minY = (io.winv[i] >> 8) & 0xFF;
-        bwm_maxY = io.winv[i] & 0xFF;
+    private void buildWindowMasks(int y) {
+        GBAIORegisters io = memory.getIO();
+        for (int i = 0; i < 2; i++) {
+            bwm_minX = (io.winh[i] >> 8) & 0xFF;
+            bwm_maxX = io.winh[i] & 0xFF;
+            bwm_minY = (io.winv[i] >> 8) & 0xFF;
+            bwm_maxY = io.winv[i] & 0xFF;
 
-        bwm_inY = (bwm_minY <= bwm_maxY)
-                ? (y >= bwm_minY && y < bwm_maxY)
-                : (y >= bwm_minY || y < bwm_maxY);
+            bwm_inY =
+                    (bwm_minY <= bwm_maxY)
+                            ? (y >= bwm_minY && y < bwm_maxY)
+                            : (y >= bwm_minY || y < bwm_maxY);
 
-        if (!bwm_inY) {
-            for (int x = 0; x < SCREEN_WIDTH; x++) {
-                winMask[i][x] = false;
-            }
-        } else if (bwm_minX <= bwm_maxX) {
-            for (int x = 0; x < SCREEN_WIDTH; x++) {
-                winMask[i][x] = (x >= bwm_minX && x < bwm_maxX);
-            }
-        } else {
-            for (int x = 0; x < SCREEN_WIDTH; x++) {
-                winMask[i][x] = (x >= bwm_minX || x < bwm_maxX);
+            if (!bwm_inY) {
+                for (int x = 0; x < SCREEN_WIDTH; x++) {
+                    winMask[i][x] = false;
+                }
+            } else if (bwm_minX <= bwm_maxX) {
+                for (int x = 0; x < SCREEN_WIDTH; x++) {
+                    winMask[i][x] = (x >= bwm_minX && x < bwm_maxX);
+                }
+            } else {
+                for (int x = 0; x < SCREEN_WIDTH; x++) {
+                    winMask[i][x] = (x >= bwm_minX || x < bwm_maxX);
+                }
             }
         }
     }
-}
 
     private int findWindow(int x) {
         GBAIORegisters io = memory.getIO();
@@ -1184,10 +1212,14 @@ private void buildWindowMasks(int y) {
                     bfl_r = (bfl_c >> 16) & 0xFF;
                     bfl_g = (bfl_c >> 8) & 0xFF;
                     bfl_b = bfl_c & 0xFF;
-                    pixels[bfl_d0++] = 0xFF000000 | (bfl_r << 16) | ((bfl_g >> 1) << 8) | (bfl_b >> 1);
-                    pixels[bfl_d0++] = 0xFF000000 | ((bfl_r >> 1) << 16) | (bfl_g << 8) | (bfl_b >> 1);
-                    pixels[bfl_d1++] = 0xFF000000 | ((bfl_r >> 1) << 16) | ((bfl_g >> 1) << 8) | bfl_b;
-                    pixels[bfl_d1++] = 0xFF000000 | ((bfl_r >> 2) << 16) | ((bfl_g >> 2) << 8) | (bfl_b >> 2);
+                    pixels[bfl_d0++] =
+                            0xFF000000 | (bfl_r << 16) | ((bfl_g >> 1) << 8) | (bfl_b >> 1);
+                    pixels[bfl_d0++] =
+                            0xFF000000 | ((bfl_r >> 1) << 16) | (bfl_g << 8) | (bfl_b >> 1);
+                    pixels[bfl_d1++] =
+                            0xFF000000 | ((bfl_r >> 1) << 16) | ((bfl_g >> 1) << 8) | bfl_b;
+                    pixels[bfl_d1++] =
+                            0xFF000000 | ((bfl_r >> 2) << 16) | ((bfl_g >> 2) << 8) | (bfl_b >> 2);
                 }
             }
         } else {

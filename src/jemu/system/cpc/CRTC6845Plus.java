@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      CRTC 6845 Type 3 (CPC Plus / GX4000) Based on AMS40489 - the CRTC integrated
+ *               into the CPC Plus ASIC.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import jemu.core.device.*;
@@ -7,18 +18,15 @@ import jemu.core.cpu.Z80;
 /**
  * CRTC 6845 Type 3 (CPC Plus / GX4000)
  *
- * Based on AMS40489 - the CRTC integrated into the CPC Plus ASIC.
+ * <p>Based on AMS40489 - the CRTC integrated into the CPC Plus ASIC.
  *
- * Key differences from Type 0/1:
- * - VCC counter is 7-bit (0x7F mask) like all 6845 variants - the CRTC3/4
- *   line counter is NOT 8-bit (see reference CRTC_3_4_cpp.txt: "vcc_ = (++vcc_) & 0x7F")
- * - Specific register read/write masks (R12-R17 unreadable, R4=7bit, R5=5bit ...)
- * - HDispDelay taken from R8 bits 4-5 (skew); skew==3 disables display output
- * - R3 high nibble = VSync width; on Type 3/4 a value of 0 means 16 (both fields)
- * - ASIC screen split with delayed activation
- * - ASIC HSync notification for raster interrupts
- * - Burnin' Rubber VSync compatibility
- * - Register readback returns reg[selReg] directly
+ * <p>Key differences from Type 0/1: - VCC counter is 7-bit (0x7F mask) like all 6845 variants - the
+ * CRTC3/4 line counter is NOT 8-bit (see reference CRTC_3_4_cpp.txt: "vcc_ = (++vcc_) & 0x7F") -
+ * Specific register read/write masks (R12-R17 unreadable, R4=7bit, R5=5bit ...) - HDispDelay taken
+ * from R8 bits 4-5 (skew); skew==3 disables display output - R3 high nibble = VSync width; on Type
+ * 3/4 a value of 0 means 16 (both fields) - ASIC screen split with delayed activation - ASIC HSync
+ * notification for raster interrupts - Burnin' Rubber VSync compatibility - Register readback
+ * returns reg[selReg] directly
  */
 public class CRTC6845Plus extends CRTC {
 
@@ -48,21 +56,18 @@ public class CRTC6845Plus extends CRTC {
     };
 
     protected final int EVENT_HSYNC_START = 0x01;
-    protected final int EVENT_HDISP_END   = 0x02;
+    protected final int EVENT_HDISP_END = 0x02;
     protected final int EVENT_HDISP_START = 0x04;
     protected final int EVENT_VSYNC_START = 0x08;
-    protected final int EVENT_VSYNC_END   = 0x10;
+    protected final int EVENT_VSYNC_END = 0x10;
 
-    protected static final int[] CURSOR_FLASH_MASKS = { 0x40, 0x00, 0x10, 0x20 };
+    protected static final int[] CURSOR_FLASH_MASKS = {0x40, 0x00, 0x10, 0x20};
 
     // ========================================================================
     // TYPE 3 REGISTER MASKS
     // ========================================================================
 
-    /** 
-     * Read masks for CRTC Type 3 (AMS40489 / ASIC CRTC)
-     * R12-R17 return 0x00 (not readable)
-     */
+    /** Read masks for CRTC Type 3 (AMS40489 / ASIC CRTC) R12-R17 return 0x00 (not readable) */
     protected static final int[] TYPE3_READ_MASK = {
         0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
         0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00,
@@ -71,9 +76,8 @@ public class CRTC6845Plus extends CRTC {
     };
 
     /**
-     * Write masks for CRTC Type 3 (AMS40489 / ASIC CRTC)
-     * R4=7bit, R5=5bit, R6=7bit, R7=7bit, R8=0xF3, R9=5bit,
-     * R10=7bit, R11=5bit, R12=6bit, R13-R15=8bit
+     * Write masks for CRTC Type 3 (AMS40489 / ASIC CRTC) R4=7bit, R5=5bit, R6=7bit, R7=7bit,
+     * R8=0xF3, R9=5bit, R10=7bit, R11=5bit, R12=6bit, R13-R15=8bit
      */
     protected static final int[] TYPE3_WRITE_MASK = {
         0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x1F, 0x7F, 0x7F,
@@ -134,15 +138,16 @@ public class CRTC6845Plus extends CRTC {
     // Port decoding
     protected int registerSelectMask = 0x03;
     protected int registerSelectTest = 0x00;
-    protected int registerWriteMask  = 0x03;
-    protected int registerWriteTest  = 0x01;
-    protected int registerReadMask   = 0x03;
-    protected int registerReadTest   = 0x03;
+    protected int registerWriteMask = 0x03;
+    protected int registerWriteTest = 0x01;
+    protected int registerReadMask = 0x03;
+    protected int registerReadTest = 0x03;
     protected int registerStatusMask = 0x03;
     protected int registerStatusTest = 0x03;
 
     /** Currently selected register */
     protected int selReg;
+
     protected Z80 processor;
     protected int pendingRegister = -1;
     protected int pendingValue;
@@ -171,6 +176,7 @@ public class CRTC6845Plus extends CRTC {
 
     /** Vertical sync counter */
     protected int vSyncCount;
+
     protected boolean r7Match = false;
     protected boolean rasterMatchForced = false;
 
@@ -267,9 +273,7 @@ public class CRTC6845Plus extends CRTC {
     // MASK SETUP
     // ========================================================================
 
-    /**
-     * Apply Type 3 specific register masks and re-apply all register values
-     */
+    /** Apply Type 3 specific register masks and re-apply all register values */
     protected void setMasks() {
         for (int i = 0; i < 32; i++) {
             rdMask[i] = TYPE3_READ_MASK[i];
@@ -287,10 +291,7 @@ public class CRTC6845Plus extends CRTC {
 
     @Override
     public void reset() {
-        int[] defaults = {
-            63, 40, 46, 0x8e, 38, 0, 25, 30, 0, 7,
-            0, 0, 0x30, 0, 0, 0, 0, 0
-        };
+        int[] defaults = {63, 40, 46, 0x8e, 38, 0, 25, 30, 0, 7, 0, 0, 0x30, 0, 0, 0, 0, 0};
         java.util.Arrays.fill(reg, 0);
         java.util.Arrays.fill(orig, 0);
         for (int i = 0; i < defaults.length; i++) {
@@ -337,9 +338,7 @@ public class CRTC6845Plus extends CRTC {
         this.processor = processor;
     }
 
-    /**
-     * Set CPC system reference (needed for game-specific patches)
-     */
+    /** Set CPC system reference (needed for game-specific patches) */
     public void setCPCSystem(Object cpc) {
         this.cpcSystem = cpc;
     }
@@ -441,14 +440,15 @@ public class CRTC6845Plus extends CRTC {
                 if (--cursorWait == 0) {
                     listener.cursor();
                 }
-            } else if (maCurrent == cursorMA && getRA() >= cursorStart 
-                       && getRA() <= cursorEnd && hDisp) {
+            } else if (maCurrent == cursorMA
+                    && getRA() >= cursorStart
+                    && getRA() <= cursorEnd
+                    && hDisp) {
                 if ((cursorWait = cursorDelay) == 0) {
                     listener.cursor();
                 }
             }
         }
-
 
         // The delayed Type-3 data write becomes visible after this complete
         // character clock. Immediate OUT and block-I/O writes bypass it.
@@ -507,8 +507,8 @@ public class CRTC6845Plus extends CRTC {
     // ========================================================================
 
     /**
-     * Type 3 VSync check - does NOT increment VCC here.
-     * VCC is incremented separately in scanStart().
+     * Type 3 VSync check - does NOT increment VCC here. VCC is incremented separately in
+     * scanStart().
      */
     protected void checkVSync() {
         if (LineCounter != reg[7]) {
@@ -571,8 +571,7 @@ public class CRTC6845Plus extends CRTC {
                 }
             }
 
-            if (reg[7] < reg[6] && LineCounter == reg[7] 
-                && vSyncCount == reg[7]) {
+            if (reg[7] < reg[6] && LineCounter == reg[7] && vSyncCount == reg[7]) {
                 vtAdj = 1;
                 vSyncWidth = 0;
             }
@@ -597,10 +596,10 @@ public class CRTC6845Plus extends CRTC {
     }
 
     /**
-     * A Type-3 HSYNC pulse may still be active when C0 reaches R0. In that
-     * case Caprice/JAMSI assign the PRI edge to the newly entered raster line
-     * immediately at rollover, instead of waiting for that line's later HSYNC
-     * cutoff. The callback must therefore run after VCC/RA have advanced.
+     * A Type-3 HSYNC pulse may still be active when C0 reaches R0. In that case Caprice/JAMSI
+     * assign the PRI edge to the newly entered raster line immediately at rollover, instead of
+     * waiting for that line's later HSYNC cutoff. The callback must therefore run after VCC/RA have
+     * advanced.
      */
     protected void notifyAsicLineRollover() {
         if (asic == null) return;
@@ -629,8 +628,8 @@ public class CRTC6845Plus extends CRTC {
     // ========================================================================
 
     /**
-     * ASIC screen split with proper delayed activation.
-     * If split triggers during VSync, it's delayed by one extra scanStart.
+     * ASIC screen split with proper delayed activation. If split triggers during VSync, it's
+     * delayed by one extra scanStart.
      */
     protected void performScreenSplit() {
         if (asic == null) return;
@@ -662,9 +661,7 @@ public class CRTC6845Plus extends CRTC {
     // ASIC HSYNC NOTIFICATION
     // ========================================================================
 
-    /**
-     * Notify ASIC of HSync (deduplicated - only once per line)
-     */
+    /** Notify ASIC of HSync (deduplicated - only once per line) */
     protected void doAsicHSync() {
         if (asic == null) return;
         int currentLine = getVal();
@@ -678,9 +675,7 @@ public class CRTC6845Plus extends CRTC {
     // HSYNC WIDTH CHECK
     // ========================================================================
 
-    /**
-     * If hSyncWidth is 0, immediately end HSync
-     */
+    /** If hSyncWidth is 0, immediately end HSync */
     protected void checkHSync(boolean force) {
         if (force && inHSync) {
             inHSync = false;
@@ -704,8 +699,7 @@ public class CRTC6845Plus extends CRTC {
                 asic.asicEnableDisable(value);
             }
         } else if ((port & registerWriteMask) == registerWriteTest) {
-            writeSelectedRegister(value,
-                    processor != null && processor.isExtendedOutputCycle());
+            writeSelectedRegister(value, processor != null && processor.isExtendedOutputCycle());
         }
     }
 
@@ -728,8 +722,8 @@ public class CRTC6845Plus extends CRTC {
     }
 
     /**
-     * Type 3 readPort: returns reg[selReg] directly for status reads.
-     * R12-R17 return 0 due to read masks.
+     * Type 3 readPort: returns reg[selReg] directly for status reads. R12-R17 return 0 due to read
+     * masks.
      */
     public int readPort(int port) {
         int operation = (port >>> 8) & 3;
@@ -750,7 +744,8 @@ public class CRTC6845Plus extends CRTC {
             return value;
         }
         if (index == 3) {
-            return 0x5f | (RasterCounter == 0 ? 0x80 : 0)
+            return 0x5f
+                    | (RasterCounter == 0 ? 0x80 : 0)
                     | (RasterCounter == (reg[9] & 0x1f) ? 0 : 0x20);
         }
         return reg[index + 8] & 0xff;
@@ -847,21 +842,19 @@ public class CRTC6845Plus extends CRTC {
     // ========================================================================
 
     /**
-     * Type 3 (AMS40489): Both horizontal AND vertical sync widths are
-     * encoded in R3 - low nibble = HSync, high nibble = VSync.
+     * Type 3 (AMS40489): Both horizontal AND vertical sync widths are encoded in R3 - low nibble =
+     * HSync, high nibble = VSync.
      *
-     * NOTE: The reference (CRTC_cpp.txt, case 3) applies a "0 -> 16" override
-     * for BOTH widths. We deliberately DO NOT apply that override here because
-     * the JEMU pipeline uses a 4-bit (& 0x0F) hSyncCount, and the early
-     * checkHSync(false) escape relies on hSyncWidth==0 meaning
-     * "no HSync / cancel immediately". Several games (Burnin' Rubber being
-     * the canonical case) program R3=0 to suppress HSync; forcing width to
-     * 16 would leave the 4-bit counter unable to ever match, locking HSync
-     * forever and freezing the game.
+     * <p>NOTE: The reference (CRTC_cpp.txt, case 3) applies a "0 -> 16" override for BOTH widths.
+     * We deliberately DO NOT apply that override here because the JEMU pipeline uses a 4-bit (&
+     * 0x0F) hSyncCount, and the early checkHSync(false) escape relies on hSyncWidth==0 meaning "no
+     * HSync / cancel immediately". Several games (Burnin' Rubber being the canonical case) program
+     * R3=0 to suppress HSync; forcing width to 16 would leave the 4-bit counter unable to ever
+     * match, locking HSync forever and freezing the game.
      *
-     * The VSync side is unaffected: vSyncWidth==0 naturally produces a
-     * 16-cycle VSync due to the (vSyncCount+1) & 0x0F increment-then-compare,
-     * which matches what the reference's 0->16 override achieves.
+     * <p>The VSync side is unaffected: vSyncWidth==0 naturally produces a 16-cycle VSync due to the
+     * (vSyncCount+1) & 0x0F increment-then-compare, which matches what the reference's 0->16
+     * override achieves.
      */
     protected void setReg3(int value) {
         hSyncWidth = value & 0x0F;
@@ -888,8 +881,8 @@ public class CRTC6845Plus extends CRTC {
     // ========================================================================
 
     /**
-     * Check horizontal display state based on R8 display delay settings.
-     * Type 3 uses R8 bits 4-5 for display blanking control.
+     * Check horizontal display state based on R8 display delay settings. Type 3 uses R8 bits 4-5
+     * for display blanking control.
      */
     public void checkHDisp() {
         if (hDisp) {
@@ -954,24 +947,33 @@ public class CRTC6845Plus extends CRTC {
     // GETTERS
     // ========================================================================
 
-    public int getHCC() { return hCC; }
+    public int getHCC() {
+        return hCC;
+    }
 
-    public boolean isVDisp() { return vDisp; }
+    public boolean isVDisp() {
+        return vDisp;
+    }
 
-    public boolean isVSync() { return inVSync; }
+    public boolean isVSync() {
+        return inVSync;
+    }
 
-    public boolean isHSync() { return inHSync; }
+    public boolean isHSync() {
+        return inHSync;
+    }
 
-    public boolean isHDisp() { return hDisp; }
+    public boolean isHDisp() {
+        return hDisp;
+    }
 
-    public int getMA() { return maCurrent & 0x3FFF; }
+    public int getMA() {
+        return maCurrent & 0x3FFF;
+    }
 
-    /**
-     * Get Raster Address with vertical scroll offset applied
-     */
+    /** Get Raster Address with vertical scroll offset applied */
     public int getRA() {
-        int raster = interlaceVideo != 0
-                ? (RasterCounter << 1) | (frame & 1) : RasterCounter;
+        int raster = interlaceVideo != 0 ? (RasterCounter << 1) | (frame & 1) : RasterCounter;
         int scrolled = raster + maScroll;
         if (interlaceVideo == 0 && scrolled > maxRaster) {
             scrolled -= maxRaster + 1;
@@ -979,62 +981,80 @@ public class CRTC6845Plus extends CRTC {
         return scrolled & 0x07;
     }
 
-    /**
-     * Get raw Raster Address without scroll offset
-     */
+    /** Get raw Raster Address without scroll offset */
     public int getRa() {
-        return (interlaceVideo != 0
-                ? (RasterCounter << 1) | (frame & 1) : RasterCounter) & 0x07;
+        return (interlaceVideo != 0 ? (RasterCounter << 1) | (frame & 1) : RasterCounter) & 0x07;
     }
 
-    public int getScreenMA() { return maStore; }
+    public int getScreenMA() {
+        return maStore;
+    }
 
-    public int getVCC() { return LineCounter; }
+    public int getVCC() {
+        return LineCounter;
+    }
 
-    public int getVLC() { return RasterCounter; }
+    public int getVLC() {
+        return RasterCounter;
+    }
 
-    public int getReg(int index) { return reg[index]; }
+    public int getReg(int index) {
+        return reg[index];
+    }
 
-    public int getSelectedRegister() { return selReg; }
+    public int getSelectedRegister() {
+        return selReg;
+    }
 
-    public boolean isInterlace() { return interlace; }
+    public boolean isInterlace() {
+        return interlace;
+    }
 
-    public boolean isInterlaceVideo() { return interlaceVideo == 1; }
+    public boolean isInterlaceVideo() {
+        return interlaceVideo == 1;
+    }
 
-    public int getFrame() { return frame; }
+    public int getFrame() {
+        return frame;
+    }
 
-    public int getHSyncWidth() { return hSyncWidth; }
+    public int getHSyncWidth() {
+        return hSyncWidth;
+    }
 
-    public int getHSyncCount() { return hSyncCount; }
+    public int getHSyncCount() {
+        return hSyncCount;
+    }
 
-    public int getVSyncWidth() { return vSyncWidth; }
+    public int getVSyncWidth() {
+        return vSyncWidth;
+    }
 
     /**
-     * Combined line value: (VCC & 0x1F) << 3 | (RA & 0x07)
-     * Used for ASIC raster interrupt and HSync deduplication
+     * Combined line value: (VCC & 0x1F) << 3 | (RA & 0x07) Used for ASIC raster interrupt and HSync
+     * deduplication
      */
     public int getVal() {
         return ((LineCounter & 0x1F) << 3) + (RasterCounter & 0x07);
     }
 
     /**
-     * Full line number: (RA & 0x07) + (VCC & 0x7F) << 3
-     * Used for ASIC sprite and split screen calculations
+     * Full line number: (RA & 0x07) + (VCC & 0x7F) << 3 Used for ASIC sprite and split screen
+     * calculations
      */
     public int getLineNumber() {
         return (RasterCounter & 0x07) + ((LineCounter & 0x7F) << 3);
     }
 
-    /**
-     * Absolute raster line: VCC * 8 + RA
-     */
+    /** Absolute raster line: VCC * 8 + RA */
     public int getRasterLine() {
         return (LineCounter * 8 + RasterCounter) & 0xFFF;
     }
 
-    public int getRegister(int index){
+    public int getRegister(int index) {
         return reg[index];
     }
+
     @Override
     public int getRegisterValue(int index) {
         // R12/R13 = Display Start Address (high/low) combined as 16-bit word

@@ -1,21 +1,28 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Accurate MOS 6581/8580 SID emulation with $D418 Digi support.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.tools.sid2cpc.emulation.core.device.sound;
 
 import jemu.tools.sid2cpc.emulation.core.device.*;
 
-
 /**
  * Accurate MOS 6581/8580 SID emulation with $D418 Digi support.
  *
- * Based on analysis from reSID by Dag Lem and JaC64 by Joakim Eriksson.
+ * <p>Based on analysis from reSID by Dag Lem and JaC64 by Joakim Eriksson.
  *
- * Features: - Accurate ADSR timing with envelope counter periods - ADSR bugs
- * (pipeline delay, rate counter quirks) - Combined waveform lookup tables -
- * State-variable filter with proper iteration count - External RC filter (C64
- * audio output stage) - Proper hard sync and ring modulation - 6581/8580 model
- * differences - $D418 digital sample playback detection and mixing
+ * <p>Features: - Accurate ADSR timing with envelope counter periods - ADSR bugs (pipeline delay,
+ * rate counter quirks) - Combined waveform lookup tables - State-variable filter with proper
+ * iteration count - External RC filter (C64 audio output stage) - Proper hard sync and ring
+ * modulation - 6581/8580 model differences - $D418 digital sample playback detection and mixing
  */
 public class SID extends SoundDevice {
-
 
     public static final int PAL_CLOCK = 985248;
     public static final int NTSC_CLOCK = 1022727;
@@ -112,9 +119,9 @@ public class SID extends SoundDevice {
     // are selected simultaneously on real SID hardware
     // ======================================================================
     protected static final int[] WAVE_NONE = new int[4096];
-    protected static int[] WAVE_SAW_TRI;       // Sawtooth + Triangle
-    protected static int[] WAVE_PULSE_SAW;     // Pulse + Sawtooth  
-    protected static int[] WAVE_PULSE_TRI;     // Pulse + Triangle
+    protected static int[] WAVE_SAW_TRI; // Sawtooth + Triangle
+    protected static int[] WAVE_PULSE_SAW; // Pulse + Sawtooth
+    protected static int[] WAVE_PULSE_TRI; // Pulse + Triangle
     protected static int[] WAVE_PULSE_SAW_TRI; // Pulse + Sawtooth + Triangle
 
     // Initialize lookup tables
@@ -123,8 +130,8 @@ public class SID extends SoundDevice {
     }
 
     /**
-     * Initialize combined waveform lookup tables. These approximate the analog
-     * behavior of the real SID.
+     * Initialize combined waveform lookup tables. These approximate the analog behavior of the real
+     * SID.
      */
     protected static void initWaveformTables() {
         WAVE_SAW_TRI = new int[4096];
@@ -165,18 +172,18 @@ public class SID extends SoundDevice {
     protected Voice[] voice = new Voice[3];
 
     // Filter state
-    protected int filterCutoff;      // 11-bit cutoff register value
-    protected int filterResonance;   // 4-bit resonance
-    protected int filterVoiceMask;   // Which voices are filtered (bits 0-2)
+    protected int filterCutoff; // 11-bit cutoff register value
+    protected int filterResonance; // 4-bit resonance
+    protected int filterVoiceMask; // Which voices are filtered (bits 0-2)
     protected boolean filterExternal; // External input filtered (bit 3)
-    protected int filterMode;        // LP/BP/HP/3OFF
+    protected int filterMode; // LP/BP/HP/3OFF
 
     // State-variable filter (using double for accuracy)
-    protected double filterW0;       // Cutoff frequency coefficient
-    protected double filterQ;        // Resonance Q factor (1/Q actually)
-    protected double filterVlp;      // Low-pass state
-    protected double filterVbp;      // Band-pass state
-    protected double filterVhp;      // High-pass state
+    protected double filterW0; // Cutoff frequency coefficient
+    protected double filterQ; // Resonance Q factor (1/Q actually)
+    protected double filterVlp; // Low-pass state
+    protected double filterVbp; // Band-pass state
+    protected double filterVhp; // High-pass state
 
     // External filter state (C64 audio output stage simulation)
     protected double extFilterVlp;
@@ -219,60 +226,41 @@ public class SID extends SoundDevice {
     // ======================================================================
     // $D418 Digi playback detection and state
     // ======================================================================
-    /**
-     * True when rapid volume register writes indicate digi playback
-     */
+    /** True when rapid volume register writes indicate digi playback */
     protected boolean digiDetected = false;
 
-    /**
-     * Current digi sample value (scaled for mixing)
-     */
+    /** Current digi sample value (scaled for mixing) */
     protected int digiSample = 0;
+
     protected long digiArea = 0;
     protected long digiMixerArea = 0;
     protected int digiAreaCycles = 0;
 
-    /**
-     * Last volume value written
-     */
+    /** Last volume value written */
     protected int lastVolWrite = 0;
 
-    /**
-     * Count of volume changes within detection window
-     */
+    /** Count of volume changes within detection window */
     protected int volWriteCount = 0;
 
-    /**
-     * Cycles remaining in current detection window
-     */
+    /** Cycles remaining in current detection window */
     protected int volWriteCycleWindow = 0;
 
-    /**
-     * Number of volume changes needed to detect digi playback
-     */
+    /** Number of volume changes needed to detect digi playback */
     protected static final int DIGI_DETECT_THRESHOLD = 6;
 
-    /**
-     * Cycle window for digi detection (about 200 cycles = ~4 samples at 8kHz)
-     */
+    /** Cycle window for digi detection (about 200 cycles = ~4 samples at 8kHz) */
     protected static final int DIGI_DETECT_WINDOW = 200;
 
-    /**
-     * Cycles since last volume write (for timeout detection)
-     */
+    /** Cycles since last volume write (for timeout detection) */
     protected int cyclesSinceVolWrite = 0;
 
-    /**
-     * Timeout in cycles before digi mode is disabled
-     */
+    /** Timeout in cycles before digi mode is disabled */
     protected static final int DIGI_TIMEOUT_CYCLES = 2000;
 
     // ======================================================================
     // Constructors
     // ======================================================================
-    /**
-     * Creates a new SID instance with PAL clock.
-     */
+    /** Creates a new SID instance with PAL clock. */
     public SID() {
         this(PAL_CLOCK, false);
     }
@@ -332,9 +320,7 @@ public class SID extends SoundDevice {
         return player;
     }
 
-    /**
-     * Set the clock speed and recalculate timing.
-     */
+    /** Set the clock speed and recalculate timing. */
     public void setClockSpeed(int speed) {
         this.clockSpeed = speed;
         if (sampleRate > 0) {
@@ -344,24 +330,18 @@ public class SID extends SoundDevice {
         updateFilter();
     }
 
-    /**
-     * Set the SID model (6581 or 8580).
-     */
+    /** Set the SID model (6581 or 8580). */
     public void setModel8580(boolean is8580) {
         this.is8580 = is8580;
         updateFilter();
     }
 
-    /**
-     * Check if using 8580 model.
-     */
+    /** Check if using 8580 model. */
     public boolean isModel8580() {
         return is8580;
     }
 
-    /**
-     * Check if digi playback is currently detected.
-     */
+    /** Check if digi playback is currently detected. */
     public boolean isDigiDetected() {
         return digiDetected;
     }
@@ -421,9 +401,7 @@ public class SID extends SoundDevice {
         updateFilter();
     }
 
-    /**
-     * Writes to a SID register.
-     */
+    /** Writes to a SID register. */
     public void writePort(int address, int value) {
         address &= 0x1f;
         value &= 0xff;
@@ -495,14 +473,13 @@ public class SID extends SoundDevice {
     /**
      * Detect and handle $D418 digital sample playback.
      *
-     * Games like Ghostbusters, Impossible Mission, and many others rapidly
-     * write changing values to the volume register to produce digitized speech
-     * and sound effects. This technique works because the volume register
-     * directly controls the output DAC level.
+     * <p>Games like Ghostbusters, Impossible Mission, and many others rapidly write changing values
+     * to the volume register to produce digitized speech and sound effects. This technique works
+     * because the volume register directly controls the output DAC level.
      *
-     * Detection algorithm: - Track volume register writes within a short cycle
-     * window - If we see frequent writes with changing values, enable digi mode
-     * - If writes stop coming, disable digi mode after a timeout
+     * <p>Detection algorithm: - Track volume register writes within a short cycle window - If we
+     * see frequent writes with changing values, enable digi mode - If writes stop coming, disable
+     * digi mode after a timeout
      *
      * @param newVol The new volume value (0-15)
      */
@@ -541,9 +518,7 @@ public class SID extends SoundDevice {
         lastVolWrite = newVol;
     }
 
-    /**
-     * Reads from a SID register.
-     */
+    /** Reads from a SID register. */
     public int readPort(int address) {
         address &= 0x1f;
 
@@ -564,9 +539,7 @@ public class SID extends SoundDevice {
         }
     }
 
-    /**
-     * Calculate filter coefficients based on cutoff and resonance.
-     */
+    /** Calculate filter coefficients based on cutoff and resonance. */
     protected void updateFilter() {
         double fc;
 
@@ -604,9 +577,7 @@ public class SID extends SoundDevice {
         filterQ = 1.0 / filterQ;
     }
 
-    /**
-     * Execute one clock cycle.
-     */
+    /** Execute one clock cycle. */
     public void cycle() {
         // Clock all voices
         for (Voice v : voice) {
@@ -647,11 +618,15 @@ public class SID extends SoundDevice {
                 // The reference transfer already includes the volume DAC and
                 // all mixer offsets. Cancel the legacy 4-bit contribution;
                 // adding it again destroys the ordering of the sample levels.
-                digiMixerArea += SID6581DigiDac.output(regs[MODE_VOL],
-                        voice[0].envelope, voice[1].envelope, voice[2].envelope)
-                        - (volume - 8) * 2048;
+                digiMixerArea +=
+                        SID6581DigiDac.output(
+                                        regs[MODE_VOL],
+                                        voice[0].envelope,
+                                        voice[1].envelope,
+                                        voice[2].envelope)
+                                - (volume - 8) * 2048;
             } else {
-                digiMixerArea += (long)(voices * volume / 15.0 * 0.3);
+                digiMixerArea += (long) (voices * volume / 15.0 * 0.3);
             }
         }
         digiAreaCycles++;
@@ -663,9 +638,7 @@ public class SID extends SoundDevice {
         }
     }
 
-    /**
-     * Execute multiple clock cycles efficiently.
-     */
+    /** Execute multiple clock cycles efficiently. */
     public void clock(int cycles) {
         for (int i = 0; i < cycles; i++) {
             cycle();
@@ -673,18 +646,18 @@ public class SID extends SoundDevice {
     }
 
     protected boolean uses6581ConstantInputDac() {
-        if (is8580 || filterCutoff != 0x7ff || filterResonance != 0
-                || filterVoiceMask != 3 || filterExternal) return false;
+        if (is8580
+                || filterCutoff != 0x7ff
+                || filterResonance != 0
+                || filterVoiceMask != 3
+                || filterExternal) return false;
         for (Voice v : voice) {
-            if (!v.test || v.waveform != 4
-                    || v.waveformOutput != 4095) return false;
+            if (!v.test || v.waveform != 4 || v.waveformOutput != 4095) return false;
         }
         return true;
     }
 
-    /**
-     * Generate one audio sample.
-     */
+    /** Generate one audio sample. */
     protected double mixVoices(boolean singleCycle) {
         // Get voice outputs
         int v1Out = voice[0].getOutput();
@@ -710,8 +683,7 @@ public class SID extends SoundDevice {
         }
 
         // Voice 3 (can be muted by FILT_3OFF)
-        boolean voice3Muted = (filterMode & FILT_3OFF) != 0
-                && (filterVoiceMask & 0x04) == 0;
+        boolean voice3Muted = (filterMode & FILT_3OFF) != 0 && (filterVoiceMask & 0x04) == 0;
         if (!voice3Muted) {
             if ((filterVoiceMask & 0x04) != 0) {
                 filteredInput += v3Out;
@@ -721,8 +693,8 @@ public class SID extends SoundDevice {
         }
 
         // Apply the internal SID filter
-        double filteredOutput = singleCycle ? applyFilter(filteredInput, 1)
-                : applyFilter(filteredInput);
+        double filteredOutput =
+                singleCycle ? applyFilter(filteredInput, 1) : applyFilter(filteredInput);
 
         // Mix filtered and unfiltered
         return filteredOutput + unfilteredOutput;
@@ -739,13 +711,12 @@ public class SID extends SoundDevice {
             // some of the SID voices (attenuated) for games that use both
 
             // Apply normal volume scaling to SID voices
-            double sidOutput = digiAreaCycles == 0 ? 0
-                    : (double)digiMixerArea / digiAreaCycles;
+            double sidOutput = digiAreaCycles == 0 ? 0 : (double) digiMixerArea / digiAreaCycles;
 
             // Add the digi sample - this is the primary audio in digi mode
             // Scale it to be prominent but not clipping
-            double heldVolume = digiAreaCycles == 0 ? volume - 8
-                    : (double)digiArea / digiAreaCycles;
+            double heldVolume =
+                    digiAreaCycles == 0 ? volume - 8 : (double) digiArea / digiAreaCycles;
             double digiOutput = heldVolume * 2048.0;
 
             // Mix: digi is primary, SID voices are background
@@ -771,9 +742,7 @@ public class SID extends SoundDevice {
         digiAreaCycles = 0;
     }
 
-    /**
-     * Apply the internal SID state-variable filter.
-     */
+    /** Apply the internal SID state-variable filter. */
     protected double applyFilter(double input) {
         return applyFilter(input, 23);
     }
@@ -801,9 +770,7 @@ public class SID extends SoundDevice {
         return output;
     }
 
-    /**
-     * Initialize external filter coefficients.
-     */
+    /** Initialize external filter coefficients. */
     protected void initExternalFilter() {
         if (sampleRate <= 0) {
             sampleRate = 44100;
@@ -821,9 +788,7 @@ public class SID extends SoundDevice {
         extFilterW0lp = Math.max(0.1, Math.min(0.95, extFilterW0lp));
     }
 
-    /**
-     * Apply the external C64 audio output filter.
-     */
+    /** Apply the external C64 audio output filter. */
     protected double applyExternalFilter(double input) {
         // Low-pass filter
         extFilterVlp += extFilterW0lp * (input - extFilterVlp);
@@ -835,9 +800,7 @@ public class SID extends SoundDevice {
         return output;
     }
 
-    /**
-     * Write accumulated audio to the sound player.
-     */
+    /** Write accumulated audio to the sound player. */
     public void writeAudio() {
         if (player == null) {
             return;
@@ -865,14 +828,11 @@ public class SID extends SoundDevice {
         // Rapid D418 writes alone also occur in the legacy mixed music path:
         // boosting that whole mix changes its distortion and instrument timbre.
         // Preserve its previous gain/limiter instead of boosting all digi modes.
-        long output = uses6581ConstantInputDac()
-                ? (long)sample * 3 : softClip(sample);
-        return (int)Math.max(0L, Math.min(255L, (output >> 10) + 128));
+        long output = uses6581ConstantInputDac() ? (long) sample * 3 : softClip(sample);
+        return (int) Math.max(0L, Math.min(255L, (output >> 10) + 128));
     }
 
-    /**
-     * Soft clipping to avoid harsh distortion.
-     */
+    /** Soft clipping to avoid harsh distortion. */
     protected int softClip(int sample) {
         final int threshold = 28000;
         final int max = 32767;
@@ -892,58 +852,54 @@ public class SID extends SoundDevice {
         return sample;
     }
 
-    /**
-     * Set potentiometer X value.
-     */
+    /** Set potentiometer X value. */
     public void setPotX(int value) {
         potX = value & 0xff;
     }
 
-    /**
-     * Set potentiometer Y value.
-     */
+    /** Set potentiometer Y value. */
     public void setPotY(int value) {
         potY = value & 0xff;
     }
 
-    /**
-     * Get register value.
-     */
+    /** Get register value. */
     public int getRegister(int reg) {
         return regs[reg & 0x1f];
     }
 
-    /**
-     * Get voice state for debugging.
-     */
+    /** Get voice state for debugging. */
     public String getVoiceState(int voiceNum) {
         Voice v = voice[voiceNum];
         return String.format(
                 "V%d: freq=%04X pw=%03X acc=%06X wave=%X env=%02X(%s) gate=%b",
-                voiceNum, v.frequency, v.pulseWidth, v.accumulator,
-                v.waveform, v.envelope, v.getEnvelopeStateName(), v.gate
-        );
+                voiceNum,
+                v.frequency,
+                v.pulseWidth,
+                v.accumulator,
+                v.waveform,
+                v.envelope,
+                v.getEnvelopeStateName(),
+                v.gate);
     }
 
-    /**
-     * Get filter state for debugging.
-     */
+    /** Get filter state for debugging. */
     public String getFilterState() {
         return String.format(
                 "Filter: cutoff=%04X res=%X mode=%02X voices=%X vlp=%.1f vbp=%.1f vhp=%.1f",
-                filterCutoff, filterResonance, filterMode, filterVoiceMask,
-                filterVlp, filterVbp, filterVhp
-        );
+                filterCutoff,
+                filterResonance,
+                filterMode,
+                filterVoiceMask,
+                filterVlp,
+                filterVbp,
+                filterVhp);
     }
 
-    /**
-     * Get digi state for debugging.
-     */
+    /** Get digi state for debugging. */
     public String getDigiState() {
         return String.format(
                 "Digi: detected=%b sample=%d lastVol=%d writeCount=%d window=%d",
-                digiDetected, digiSample, lastVolWrite, volWriteCount, volWriteCycleWindow
-        );
+                digiDetected, digiSample, lastVolWrite, volWriteCount, volWriteCycleWindow);
     }
 
     // ======================================================================
@@ -1252,15 +1208,15 @@ public class SID extends SoundDevice {
         }
 
         protected int generateNoise() {
-            int output
-                    = ((shiftRegister & 0x400000) >> 11)
-                    | ((shiftRegister & 0x100000) >> 10)
-                    | ((shiftRegister & 0x010000) >> 7)
-                    | ((shiftRegister & 0x002000) >> 5)
-                    | ((shiftRegister & 0x000800) >> 4)
-                    | ((shiftRegister & 0x000080) >> 1)
-                    | ((shiftRegister & 0x000010) << 1)
-                    | ((shiftRegister & 0x000004) << 2);
+            int output =
+                    ((shiftRegister & 0x400000) >> 11)
+                            | ((shiftRegister & 0x100000) >> 10)
+                            | ((shiftRegister & 0x010000) >> 7)
+                            | ((shiftRegister & 0x002000) >> 5)
+                            | ((shiftRegister & 0x000800) >> 4)
+                            | ((shiftRegister & 0x000080) >> 1)
+                            | ((shiftRegister & 0x000010) << 1)
+                            | ((shiftRegister & 0x000004) << 2);
 
             output = (output & 0xff0) | ((output >> 8) & 0x00f);
 

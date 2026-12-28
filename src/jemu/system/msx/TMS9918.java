@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the TMS9918 hardware component for MSX.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx;
 
 import java.awt.*;
@@ -6,9 +16,12 @@ import jemu.core.renderer.*;
 import jemu.ui.*;
 
 public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     protected static final int DISPLAY_WIDTH = 256;
     protected static final int DISPLAY_HEIGHT = 192;
@@ -85,9 +98,17 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
         reset();
     }
 
-    protected void clearHostInterrupt() { if (msx != null) msx.clearVDPInterrupt(); }
-    protected void updateHostInterrupt() { if (msx != null) msx.updateVDPInterrupt(); }
-    protected void frameComplete() { if (msx != null) msx.vSync(); }
+    protected void clearHostInterrupt() {
+        if (msx != null) msx.clearVDPInterrupt();
+    }
+
+    protected void updateHostInterrupt() {
+        if (msx != null) msx.updateVDPInterrupt();
+    }
+
+    protected void frameComplete() {
+        if (msx != null) msx.vSync();
+    }
 
     public void setDisplay(Display display) {
         this.display = display;
@@ -269,8 +290,8 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
     protected void updateColorTable() {
         if (screenMode == 2) {
             // Mask operates on byte addresses within the table (13 bits = 8192 bytes)
-            colorTableBase = (regs[3] & 0x80) << 6;           // Bit 7 ? base address
-            colorTableMask = ((regs[3] & 0x7F) << 6) | 0x3F;  // Bits 0-6 ? byte mask
+            colorTableBase = (regs[3] & 0x80) << 6; // Bit 7 ? base address
+            colorTableMask = ((regs[3] & 0x7F) << 6) | 0x3F; // Bits 0-6 ? byte mask
         } else {
             colorTableBase = regs[3] << 6;
             colorTableMask = 0x3FFF;
@@ -279,8 +300,8 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
 
     protected void updatePatternTable() {
         if (screenMode == 2) {
-            patternTableBase = (regs[4] & 0x04) << 11;            // Bit 2 ? base address
-            patternTableMask = ((regs[4] & 0x03) << 11) | 0x7FF;  // Bits 0-1 ? byte mask
+            patternTableBase = (regs[4] & 0x04) << 11; // Bit 2 ? base address
+            patternTableMask = ((regs[4] & 0x03) << 11) | 0x7FF; // Bits 0-1 ? byte mask
         } else {
             patternTableBase = (regs[4] & 0x07) << 11;
             patternTableMask = 0x3FFF;
@@ -478,7 +499,7 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
 
         int charRow = line >> 3;
         int charLine = line & 0x07;
-        int zone = charRow >> 3;  // 0, 1, or 2
+        int zone = charRow >> 3; // 0, 1, or 2
 
         int pixelOffset = offset;
 
@@ -492,8 +513,8 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
 
             // Calculate byte offset within the 8192-byte table
             // zone<<8 adds 256 characters (2048 bytes) per zone
-            int charIndex = charCode + (zone << 8);  // 0..767
-            int byteOffset = charIndex * 8 + charLine;  // byte offset in table
+            int charIndex = charCode + (zone << 8); // 0..767
+            int byteOffset = charIndex * 8 + charLine; // byte offset in table
 
             int patternAddr = patternTableBase + (byteOffset & patternTableMask);
             int pattern = vram[patternAddr & 0x3FFF] & 0xFF;
@@ -599,7 +620,7 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
 
             // ============================================================
             // FIX: Y=208 terminates processing - no more sprites after this
-            // This is the crucial difference: in the original code, 
+            // This is the crucial difference: in the original code,
             // iterating backwards with 'continue' meant sprites before
             // the terminator were still processed
             // ============================================================
@@ -614,7 +635,7 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
             } else {
                 spriteY = y - 256;
             }
-            spriteY++;  // Sprites display one line lower
+            spriteY++; // Sprites display one line lower
 
             if (line >= spriteY && line < spriteY + effectiveHeight) {
                 activeSprites[activeCount++] = sprite;
@@ -651,7 +672,7 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
         // FIX: Render sprites in REVERSE priority order (lowest priority
         // first), so highest priority sprite (sprite 0) is drawn last
         // and overwrites lower priority sprites.
-        // 
+        //
         // The original code iterated 31->0 but used 'continue' for
         // Y=208 which didn't terminate properly. Now we have a clean
         // list of active sprites and render them correctly.
@@ -798,14 +819,20 @@ public class TMS9918 extends Renderer implements jemu.core.device.RegisterBusAct
         sb.append("  Sprite Magnify: ").append(spriteMag ? "2x" : "1x").append("\n");
         sb.append("\nRegisters:\n");
         for (int i = 0; i < 8; i++) {
-            sb.append("  R").append(i).append(": 0x").append(Integer.toHexString(regs[i])).append("\n");
+            sb.append("  R")
+                    .append(i)
+                    .append(": 0x")
+                    .append(Integer.toHexString(regs[i]))
+                    .append("\n");
         }
         sb.append("\nTable Addresses:\n");
         sb.append("  Name Table: 0x").append(Integer.toHexString(nameTableBase)).append("\n");
         sb.append("  Color Table: 0x").append(Integer.toHexString(colorTableBase)).append("\n");
         sb.append("  Pattern Table: 0x").append(Integer.toHexString(patternTableBase)).append("\n");
         sb.append("  Sprite Attr: 0x").append(Integer.toHexString(spriteAttrBase)).append("\n");
-        sb.append("  Sprite Pattern: 0x").append(Integer.toHexString(spritePatternBase)).append("\n");
+        sb.append("  Sprite Pattern: 0x")
+                .append(Integer.toHexString(spritePatternBase))
+                .append("\n");
         return sb.toString();
     }
 

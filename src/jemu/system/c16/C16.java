@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Commodore C16 / Plus4 Emulator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // =============================================================================
 // FILE: jemu/system/c16/C16.java
 // =============================================================================
@@ -15,11 +25,10 @@ import jemu.util.diss.*;
 /**
  * Commodore C16 / Plus4 Emulator.
  *
- * C16: 16KB RAM, BASIC + KERNAL ROMs
- * Plus/4: 64KB RAM, BASIC + KERNAL + 3-PLUS-1 Function ROMs
+ * <p>C16: 16KB RAM, BASIC + KERNAL ROMs Plus/4: 64KB RAM, BASIC + KERNAL + 3-PLUS-1 Function ROMs
  *
- * CPU: 7501/8501 (MOS 6502 compatible) at ~886 kHz (PAL single clock)
- * TED 7360/8360: Video, Sound, Timers, Keyboard, I/O - all in one chip
+ * <p>CPU: 7501/8501 (MOS 6502 compatible) at ~886 kHz (PAL single clock) TED 7360/8360: Video,
+ * Sound, Timers, Keyboard, I/O - all in one chip
  */
 public class C16 extends Computer {
 
@@ -41,9 +50,10 @@ public class C16 extends Computer {
     public C16(String name) {
         super(name);
 
-        isPlus4 = name.toUpperCase().contains("PLUS4")
-               || name.toUpperCase().contains("PLUS 4")
-               || name.toUpperCase().contains("CPLUS4");
+        isPlus4 =
+                name.toUpperCase().contains("PLUS4")
+                        || name.toUpperCase().contains("PLUS 4")
+                        || name.toUpperCase().contains("CPLUS4");
         ramSize = isPlus4 ? 65536 : 16384;
 
         // Create memory first, then TED, then wire everything
@@ -132,8 +142,8 @@ public class C16 extends Computer {
     }
 
     /**
-     * Called by the CPU on every cycle via setCycleDevice(this).
-     * This is the heartbeat of the emulator - one CPU cycle = two TED cycles.
+     * Called by the CPU on every cycle via setCycleDevice(this). This is the heartbeat of the
+     * emulator - one CPU cycle = two TED cycles.
      */
     @Override
     public void cycle() {
@@ -154,9 +164,7 @@ public class C16 extends Computer {
         }
     }
 
-    /**
-     * Called by TED at vsync. Pushes the frame to display and syncs timing.
-     */
+    /** Called by TED at vsync. Pushes the frame to display and syncs timing. */
     public void vSync() {
         if (frameSkip == 0 && display != null) {
             display.setStretchToScale(false);
@@ -201,10 +209,8 @@ public class C16 extends Computer {
         return large ? Display.SCALE_2 : Display.SCALE_1;
     }
 
-
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public void keyPressed(KeyEvent e) {
@@ -242,17 +248,22 @@ public class C16 extends Computer {
 
         // Update BASIC end-of-program pointers if loaded at $1001
         if (startAddr == 0x1001) {
-            ram[0x2d] = (byte)(endAddr & 0xff);
-            ram[0x2e] = (byte)((endAddr >> 8) & 0xff);
+            ram[0x2d] = (byte) (endAddr & 0xff);
+            ram[0x2e] = (byte) ((endAddr >> 8) & 0xff);
             ram[0x2f] = ram[0x2d];
             ram[0x30] = ram[0x2e];
             ram[0x31] = ram[0x2d];
             ram[0x32] = ram[0x2e];
         }
 
-        System.out.println("PRG loaded: $" + Util.hex((short) startAddr)
-                + " - $" + Util.hex((short) endAddr)
-                + " (" + len + " bytes)");
+        System.out.println(
+                "PRG loaded: $"
+                        + Util.hex((short) startAddr)
+                        + " - $"
+                        + Util.hex((short) endAddr)
+                        + " ("
+                        + len
+                        + " bytes)");
     }
 
     @Override
@@ -275,8 +286,8 @@ public class C16 extends Computer {
     public boolean isPlus4() {
         return isPlus4;
     }
-    
-        public int getBorderColor() {
+
+    public int getBorderColor() {
         return 0;
     }
     // Disassembler

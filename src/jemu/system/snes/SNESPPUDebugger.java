@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the SNESPPU Debugger hardware component for Super Nintendo.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.snes;
 
 import java.awt.*;
@@ -74,7 +84,12 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         int spriteCount;
         List<Integer> spriteIndices;
 
-        CombinedSpriteSnapshot(BufferedImage image, int width, int height, int spriteCount, List<Integer> indices) {
+        CombinedSpriteSnapshot(
+                BufferedImage image,
+                int width,
+                int height,
+                int spriteCount,
+                List<Integer> indices) {
             this.image = image;
             this.width = width;
             this.height = height;
@@ -109,12 +124,12 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
         boolean isAdjacentTo(SpriteInfo other, int tolerance) {
             // Expand bounds by tolerance
-            Rectangle expanded = new Rectangle(
-                    x - tolerance,
-                    y - tolerance,
-                    width + tolerance * 2,
-                    height + tolerance * 2
-            );
+            Rectangle expanded =
+                    new Rectangle(
+                            x - tolerance,
+                            y - tolerance,
+                            width + tolerance * 2,
+                            height + tolerance * 2);
             return expanded.intersects(other.getBounds());
         }
     }
@@ -221,27 +236,33 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         // Auto-capture checkbox
         autoCaptureCheckbox = new JCheckBox("Auto-Capture");
         autoCaptureCheckbox.setFocusable(false);
-        autoCaptureCheckbox.addActionListener(e -> {
-            autoCapture = autoCaptureCheckbox.isSelected();
-            if (autoCapture) {
-                String mode = captureCombined ? "Combined Sprites" : "Individual Sprites";
-                JOptionPane.showMessageDialog(this,
-                        "Auto-Capture enabled!\n\n" +
-                        "Mode: " + mode + "\n\n" +
-                        "Play through different areas of the game.\n" +
-                        "Unique sprites will be automatically collected.\n\n" +
-                        "Click 'Export Captured' when done.",
-                        "Auto-Capture", JOptionPane.INFORMATION_MESSAGE);
-            }
-        });
+        autoCaptureCheckbox.addActionListener(
+                e -> {
+                    autoCapture = autoCaptureCheckbox.isSelected();
+                    if (autoCapture) {
+                        String mode = captureCombined ? "Combined Sprites" : "Individual Sprites";
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "Auto-Capture enabled!\n\n"
+                                        + "Mode: "
+                                        + mode
+                                        + "\n\n"
+                                        + "Play through different areas of the game.\n"
+                                        + "Unique sprites will be automatically collected.\n\n"
+                                        + "Click 'Export Captured' when done.",
+                                "Auto-Capture",
+                                JOptionPane.INFORMATION_MESSAGE);
+                    }
+                });
 
         // Combined capture checkbox
         combinedCaptureCheckbox = new JCheckBox("Combined");
         combinedCaptureCheckbox.setFocusable(false);
         combinedCaptureCheckbox.setToolTipText("Capture multi-sprite characters as single images");
-        combinedCaptureCheckbox.addActionListener(e -> {
-            captureCombined = combinedCaptureCheckbox.isSelected();
-        });
+        combinedCaptureCheckbox.addActionListener(
+                e -> {
+                    captureCombined = combinedCaptureCheckbox.isSelected();
+                });
 
         // Capture count label
         captureCountLabel = new JLabel("Captured: 0");
@@ -253,8 +274,14 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         tabbedPane.addTab("BG2", createLayerPanel(bg2Label, exportBg2Btn));
         tabbedPane.addTab("BG3", createLayerPanel(bg3Label, exportBg3Btn));
         tabbedPane.addTab("BG4", createLayerPanel(bg4Label, exportBg4Btn));
-        tabbedPane.addTab("Sprites", createSpritePanel(spriteLabel, exportSpritesBtn,
-                exportSpriteSheetBtn, exportCapturedBtn, clearCapturedBtn));
+        tabbedPane.addTab(
+                "Sprites",
+                createSpritePanel(
+                        spriteLabel,
+                        exportSpritesBtn,
+                        exportSpriteSheetBtn,
+                        exportCapturedBtn,
+                        clearCapturedBtn));
 
         // Create checkbox panel
         JPanel checkBoxPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -290,8 +317,12 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         return panel;
     }
 
-    private JPanel createSpritePanel(JLabel label, JButton exportViewBtn, JButton exportSheetBtn,
-            JButton exportCapturedBtn, JButton clearCapturedBtn) {
+    private JPanel createSpritePanel(
+            JLabel label,
+            JButton exportViewBtn,
+            JButton exportSheetBtn,
+            JButton exportCapturedBtn,
+            JButton clearCapturedBtn) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(new JScrollPane(label), BorderLayout.CENTER);
 
@@ -372,9 +403,14 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             main.append(ppu.isMainScreenEnabled(layer) ? "1234O".charAt(layer) : '-');
             sub.append(ppu.isSubScreenEnabled(layer) ? "1234O".charAt(layer) : '-');
         }
-        setTitle(String.format("SNES PPU Debugger - mode %d, display %s, brightness %d, TM=%s, TS=%s",
-                ppu.getBGMode(), ppu.isDisplayDisable() ? "off" : "on",
-                ppu.getDisplayBrightness(), main, sub));
+        setTitle(
+                String.format(
+                        "SNES PPU Debugger - mode %d, display %s, brightness %d, TM=%s, TS=%s",
+                        ppu.getBGMode(),
+                        ppu.isDisplayDisable() ? "off" : "on",
+                        ppu.getDisplayBrightness(),
+                        main,
+                        sub));
     }
 
     // ==================== Auto-Capture Functions ====================
@@ -405,7 +441,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
                     int charIndex = ppu.objChar[sprite];
                     int palette = ppu.objPalette[sprite];
 
-                    capturedSprites.put(hash, new SpriteSnapshot(spriteImg, width, height, charIndex, palette));
+                    capturedSprites.put(
+                            hash, new SpriteSnapshot(spriteImg, width, height, charIndex, palette));
                 }
             }
         }
@@ -439,7 +476,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             int charIndex = ppu.objChar[sprite];
             int palette = ppu.objPalette[sprite];
 
-            visibleSprites.add(new SpriteInfo(sprite, sprX, sprY, width, height, charIndex, palette));
+            visibleSprites.add(
+                    new SpriteInfo(sprite, sprX, sprY, width, height, charIndex, palette));
         }
 
         // Find and capture sprite groups
@@ -463,13 +501,14 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
                         indices.add(info.index);
                     }
 
-                    capturedCombinedSprites.put(hash, new CombinedSpriteSnapshot(
-                            combinedImg,
-                            combinedImg.getWidth(),
-                            combinedImg.getHeight(),
-                            group.size(),
-                            indices
-                    ));
+                    capturedCombinedSprites.put(
+                            hash,
+                            new CombinedSpriteSnapshot(
+                                    combinedImg,
+                                    combinedImg.getWidth(),
+                                    combinedImg.getHeight(),
+                                    group.size(),
+                                    indices));
                 }
             }
         }
@@ -506,7 +545,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
                         Rectangle combinedBounds = calculateGroupBounds(group);
                         Rectangle newBounds = combinedBounds.union(other.getBounds());
 
-                        if (newBounds.width <= MAX_COMBINED_SIZE && newBounds.height <= MAX_COMBINED_SIZE) {
+                        if (newBounds.width <= MAX_COMBINED_SIZE
+                                && newBounds.height <= MAX_COMBINED_SIZE) {
                             other.used = true;
                             queue.add(other);
                         }
@@ -546,10 +586,11 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
             // Sort by position for consistent hashing
             List<SpriteInfo> sorted = new ArrayList<>(group);
-            sorted.sort((a, b) -> {
-                if (a.y != b.y) return Integer.compare(a.y, b.y);
-                return Integer.compare(a.x, b.x);
-            });
+            sorted.sort(
+                    (a, b) -> {
+                        if (a.y != b.y) return Integer.compare(a.y, b.y);
+                        return Integer.compare(a.x, b.x);
+                    });
 
             // Calculate relative positions
             Rectangle bounds = calculateGroupBounds(sorted);
@@ -625,7 +666,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             return null;
         }
 
-        BufferedImage image = new BufferedImage(bounds.width, bounds.height, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage image =
+                new BufferedImage(bounds.width, bounds.height, BufferedImage.TYPE_INT_ARGB);
         int[] pixels = new int[bounds.width * bounds.height];
 
         // Initialize as transparent
@@ -635,20 +677,36 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
         // Render each sprite in the group (back to front based on OAM order)
         List<SpriteInfo> sorted = new ArrayList<>(group);
-        sorted.sort((a, b) -> Integer.compare(b.index, a.index)); // Higher index = lower priority = render first
+        sorted.sort(
+                (a, b) ->
+                        Integer.compare(
+                                b.index, a.index)); // Higher index = lower priority = render first
 
         for (SpriteInfo sprite : sorted) {
-            renderSpriteToBuffer(pixels, bounds.width, bounds.height,
-                    sprite.x - bounds.x, sprite.y - bounds.y,
-                    sprite.index, vram, cgram);
+            renderSpriteToBuffer(
+                    pixels,
+                    bounds.width,
+                    bounds.height,
+                    sprite.x - bounds.x,
+                    sprite.y - bounds.y,
+                    sprite.index,
+                    vram,
+                    cgram);
         }
 
         image.setRGB(0, 0, bounds.width, bounds.height, pixels, 0, bounds.width);
         return image;
     }
 
-    private void renderSpriteToBuffer(int[] pixels, int bufferWidth, int bufferHeight,
-            int offsetX, int offsetY, int sprite, int[] vram, int[] cgram) {
+    private void renderSpriteToBuffer(
+            int[] pixels,
+            int bufferWidth,
+            int bufferHeight,
+            int offsetX,
+            int offsetY,
+            int sprite,
+            int[] vram,
+            int[] cgram) {
 
         int sprChar = ppu.objChar[sprite];
         int sprPalette = 128 + (ppu.objPalette[sprite] << 4);
@@ -684,16 +742,20 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
                     for (int px = 0; px < 8; px++) {
                         int fineX = hFlip ? px : (7 - px);
-                        int color = ((dataLo >> fineX) & 1)
-                                | (((dataLo >> (fineX + 8)) & 1) << 1)
-                                | (((dataHi >> fineX) & 1) << 2)
-                                | (((dataHi >> (fineX + 8)) & 1) << 3);
+                        int color =
+                                ((dataLo >> fineX) & 1)
+                                        | (((dataLo >> (fineX + 8)) & 1) << 1)
+                                        | (((dataHi >> fineX) & 1) << 2)
+                                        | (((dataHi >> (fineX + 8)) & 1) << 3);
 
                         if (color != 0) {
                             int destX = offsetX + tx * 8 + px;
                             int destY = offsetY + ty * 8 + py;
 
-                            if (destX >= 0 && destX < bufferWidth && destY >= 0 && destY < bufferHeight) {
+                            if (destX >= 0
+                                    && destX < bufferWidth
+                                    && destY >= 0
+                                    && destY < bufferHeight) {
                                 int snesColor = cgram[(sprPalette + color) & 0xFF] & 0x7FFF;
                                 int rgb = convertSNESColorOpaque(snesColor);
                                 pixels[destY * bufferWidth + destX] = rgb;
@@ -828,10 +890,11 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
                     for (int px = 0; px < 8; px++) {
                         int fineX = hFlip ? px : (7 - px);
-                        int color = ((dataLo >> fineX) & 1)
-                                | (((dataLo >> (fineX + 8)) & 1) << 1)
-                                | (((dataHi >> fineX) & 1) << 2)
-                                | (((dataHi >> (fineX + 8)) & 1) << 3);
+                        int color =
+                                ((dataLo >> fineX) & 1)
+                                        | (((dataLo >> (fineX + 8)) & 1) << 1)
+                                        | (((dataHi >> fineX) & 1) << 2)
+                                        | (((dataHi >> (fineX + 8)) & 1) << 3);
 
                         if (color != 0) {
                             int destX = tx * 8 + px;
@@ -868,11 +931,15 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
     }
 
     private void updateCaptureCountLabel() {
-        SwingUtilities.invokeLater(() -> {
-            int count = captureCombined ? capturedCombinedSprites.size() : capturedSprites.size();
-            String type = captureCombined ? " (combined)" : "";
-            captureCountLabel.setText("Captured: " + count + type);
-        });
+        SwingUtilities.invokeLater(
+                () -> {
+                    int count =
+                            captureCombined
+                                    ? capturedCombinedSprites.size()
+                                    : capturedSprites.size();
+                    String type = captureCombined ? " (combined)" : "";
+                    captureCountLabel.setText("Captured: " + count + type);
+                });
     }
 
     private void clearCapturedSprites() {
@@ -881,9 +948,11 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         capturedCombinedSprites.clear();
         updateCaptureCountLabel();
 
-        JOptionPane.showMessageDialog(this,
+        JOptionPane.showMessageDialog(
+                this,
                 "Cleared " + count + " captured sprites.",
-                "Cleared", JOptionPane.INFORMATION_MESSAGE);
+                "Cleared",
+                JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void exportAllCapturedSprites() {
@@ -896,11 +965,13 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
     private void exportIndividualSprites() {
         if (capturedSprites.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "No individual sprites captured yet!\n\n" +
-                    "Enable 'Auto-Capture' (without 'Combined') and play through the game\n" +
-                    "to collect sprites automatically.",
-                    "No Sprites", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No individual sprites captured yet!\n\n"
+                            + "Enable 'Auto-Capture' (without 'Combined') and play through the game\n"
+                            + "to collect sprites automatically.",
+                    "No Sprites",
+                    JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -926,7 +997,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         int sheetWidth = cols * cellWidth;
         int sheetHeight = rows * cellHeight;
 
-        BufferedImage sheet = new BufferedImage(sheetWidth, sheetHeight, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage sheet =
+                new BufferedImage(sheetWidth, sheetHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = sheet.createGraphics();
 
         // Fill with transparency
@@ -965,27 +1037,45 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
                 // Also export a metadata file
                 exportSpriteMetadata(file, capturedSprites);
 
-                JOptionPane.showMessageDialog(this,
-                        "Exported " + spriteCount + " unique sprites to:\n" + file.getName() +
-                        "\n\nSheet size: " + sheetWidth + "x" + sheetHeight +
-                        "\nCell size: " + cellWidth + "x" + cellHeight +
-                        "\nGrid: " + cols + "x" + rows,
-                        "Export Complete", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Exported "
+                                + spriteCount
+                                + " unique sprites to:\n"
+                                + file.getName()
+                                + "\n\nSheet size: "
+                                + sheetWidth
+                                + "x"
+                                + sheetHeight
+                                + "\nCell size: "
+                                + cellWidth
+                                + "x"
+                                + cellHeight
+                                + "\nGrid: "
+                                + cols
+                                + "x"
+                                + rows,
+                        "Export Complete",
+                        JOptionPane.INFORMATION_MESSAGE);
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Error exporting: " + ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
     private void exportCombinedSprites() {
         if (capturedCombinedSprites.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "No combined sprites captured yet!\n\n" +
-                    "Enable 'Auto-Capture' with 'Combined' checked and play through the game\n" +
-                    "to collect combined sprites automatically.",
-                    "No Sprites", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No combined sprites captured yet!\n\n"
+                            + "Enable 'Auto-Capture' with 'Combined' checked and play through the game\n"
+                            + "to collect combined sprites automatically.",
+                    "No Sprites",
+                    JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -1011,7 +1101,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         int sheetWidth = cols * cellWidth;
         int sheetHeight = rows * cellHeight;
 
-        BufferedImage sheet = new BufferedImage(sheetWidth, sheetHeight, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage sheet =
+                new BufferedImage(sheetWidth, sheetHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = sheet.createGraphics();
 
         // Fill with transparency
@@ -1050,16 +1141,32 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
                 // Also export a metadata file
                 exportCombinedSpriteMetadata(file, capturedCombinedSprites);
 
-                JOptionPane.showMessageDialog(this,
-                        "Exported " + spriteCount + " combined sprites to:\n" + file.getName() +
-                        "\n\nSheet size: " + sheetWidth + "x" + sheetHeight +
-                        "\nMax sprite size: " + maxWidth + "x" + maxHeight +
-                        "\nGrid: " + cols + "x" + rows,
-                        "Export Complete", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Exported "
+                                + spriteCount
+                                + " combined sprites to:\n"
+                                + file.getName()
+                                + "\n\nSheet size: "
+                                + sheetWidth
+                                + "x"
+                                + sheetHeight
+                                + "\nMax sprite size: "
+                                + maxWidth
+                                + "x"
+                                + maxHeight
+                                + "\nGrid: "
+                                + cols
+                                + "x"
+                                + rows,
+                        "Export Complete",
+                        JOptionPane.INFORMATION_MESSAGE);
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Error exporting: " + ex.getMessage(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -1090,7 +1197,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         }
     }
 
-    private void exportCombinedSpriteMetadata(File imageFile, Map<String, CombinedSpriteSnapshot> sprites) {
+    private void exportCombinedSpriteMetadata(
+            File imageFile, Map<String, CombinedSpriteSnapshot> sprites) {
         File metaFile = new File(imageFile.getAbsolutePath().replace(".png", "_meta.txt"));
 
         try (java.io.PrintWriter writer = new java.io.PrintWriter(metaFile)) {
@@ -1121,7 +1229,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
     // ==================== Export Functions ====================
     private void exportBackground(int bgIndex, String name) {
         if (ppu == null) {
-            JOptionPane.showMessageDialog(this, "PPU not initialized", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "PPU not initialized", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -1136,16 +1245,25 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             try {
                 BufferedImage exportImage = createTransparentBackgroundImage(bgIndex);
                 ImageIO.write(exportImage, "PNG", file);
-                JOptionPane.showMessageDialog(this, "Exported to: " + file.getName(), "Export Complete", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Exported to: " + file.getName(),
+                        "Export Complete",
+                        JOptionPane.INFORMATION_MESSAGE);
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Error exporting: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Error exporting: " + ex.getMessage(),
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
     private void exportSpriteView() {
         if (ppu == null) {
-            JOptionPane.showMessageDialog(this, "PPU not initialized", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "PPU not initialized", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -1160,16 +1278,25 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             try {
                 BufferedImage exportImage = createTransparentSpriteViewImage();
                 ImageIO.write(exportImage, "PNG", file);
-                JOptionPane.showMessageDialog(this, "Exported to: " + file.getName(), "Export Complete", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Exported to: " + file.getName(),
+                        "Export Complete",
+                        JOptionPane.INFORMATION_MESSAGE);
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Error exporting: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Error exporting: " + ex.getMessage(),
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
     private void exportSpriteSheet() {
         if (ppu == null) {
-            JOptionPane.showMessageDialog(this, "PPU not initialized", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "PPU not initialized", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -1184,11 +1311,17 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             try {
                 BufferedImage spriteSheet = createSpriteSheet();
                 ImageIO.write(spriteSheet, "PNG", file);
-                JOptionPane.showMessageDialog(this,
+                JOptionPane.showMessageDialog(
+                        this,
                         "Exported " + countActiveSprites() + " sprites to: " + file.getName(),
-                        "Export Complete", JOptionPane.INFORMATION_MESSAGE);
+                        "Export Complete",
+                        JOptionPane.INFORMATION_MESSAGE);
             } catch (IOException ex) {
-                JOptionPane.showMessageDialog(this, "Error exporting: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Error exporting: " + ex.getMessage(),
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -1251,13 +1384,35 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             int lineHScroll = ppu.bgHOffsetPerLine[bgIndex][rasterLine];
             int lineVScroll = ppu.bgVOffsetPerLine[bgIndex][rasterLine];
             if (isHiRes) {
-                renderBGScanlineHiResTransparent(pixels, width, y, bgIndex, vram, cgram,
-                        tiledataAddr, screenAddr, screenSize,
-                        largeTile, lineHScroll, lineVScroll, bpp);
+                renderBGScanlineHiResTransparent(
+                        pixels,
+                        width,
+                        y,
+                        bgIndex,
+                        vram,
+                        cgram,
+                        tiledataAddr,
+                        screenAddr,
+                        screenSize,
+                        largeTile,
+                        lineHScroll,
+                        lineVScroll,
+                        bpp);
             } else {
-                renderBGScanlineTransparent(pixels, width, y, bgIndex, vram, cgram,
-                        tiledataAddr, screenAddr, screenSize,
-                        largeTile, lineHScroll, lineVScroll, bpp);
+                renderBGScanlineTransparent(
+                        pixels,
+                        width,
+                        y,
+                        bgIndex,
+                        vram,
+                        cgram,
+                        tiledataAddr,
+                        screenAddr,
+                        screenSize,
+                        largeTile,
+                        lineHScroll,
+                        lineVScroll,
+                        bpp);
             }
         }
 
@@ -1306,7 +1461,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         int sheetWidth = SPRITE_SHEET_COLUMNS * cellWidth;
         int sheetHeight = SPRITE_SHEET_ROWS * cellHeight;
 
-        BufferedImage sheet = new BufferedImage(sheetWidth, sheetHeight, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage sheet =
+                new BufferedImage(sheetWidth, sheetHeight, BufferedImage.TYPE_INT_ARGB);
         int[] pixels = new int[sheetWidth * sheetHeight];
 
         // Initialize as fully transparent
@@ -1326,8 +1482,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         return sheet;
     }
 
-    private void renderSpriteToCellTransparent(int[] pixels, int stride, int cellX, int cellY,
-            int sprite, int[] vram, int[] cgram) {
+    private void renderSpriteToCellTransparent(
+            int[] pixels, int stride, int cellX, int cellY, int sprite, int[] vram, int[] cgram) {
         int sprChar = ppu.objChar[sprite];
         int sprPalette = 128 + (ppu.objPalette[sprite] << 4);
         boolean hFlip = ppu.objHFlip[sprite];
@@ -1362,10 +1518,11 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
                     for (int px = 0; px < 8; px++) {
                         int fineX = hFlip ? px : (7 - px);
-                        int color = ((dataLo >> fineX) & 1)
-                                | (((dataLo >> (fineX + 8)) & 1) << 1)
-                                | (((dataHi >> fineX) & 1) << 2)
-                                | (((dataHi >> (fineX + 8)) & 1) << 3);
+                        int color =
+                                ((dataLo >> fineX) & 1)
+                                        | (((dataLo >> (fineX + 8)) & 1) << 1)
+                                        | (((dataHi >> fineX) & 1) << 2)
+                                        | (((dataHi >> (fineX + 8)) & 1) << 3);
 
                         if (color != 0) {
                             int destX = cellX + tx * 8 + px;
@@ -1382,8 +1539,15 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         }
     }
 
-    private void renderSpriteToPixels(int[] pixels, int width, int height, int sprite,
-            int[] vram, int[] cgram, int visibleHeight, boolean usePosition) {
+    private void renderSpriteToPixels(
+            int[] pixels,
+            int width,
+            int height,
+            int sprite,
+            int[] vram,
+            int[] cgram,
+            int visibleHeight,
+            boolean usePosition) {
         int sprX = usePosition ? ppu.objX[sprite] : 0;
         int sprY = usePosition ? ppu.objY[sprite] : 0;
         int sprChar = ppu.objChar[sprite];
@@ -1424,17 +1588,20 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
                     for (int px = 0; px < 8; px++) {
                         int fineX = hFlip ? px : (7 - px);
-                        int color = ((dataLo >> fineX) & 1)
-                                | (((dataLo >> (fineX + 8)) & 1) << 1)
-                                | (((dataHi >> fineX) & 1) << 2)
-                                | (((dataHi >> (fineX + 8)) & 1) << 3);
+                        int color =
+                                ((dataLo >> fineX) & 1)
+                                        | (((dataLo >> (fineX + 8)) & 1) << 1)
+                                        | (((dataHi >> fineX) & 1) << 2)
+                                        | (((dataHi >> (fineX + 8)) & 1) << 3);
 
                         if (color != 0) {
                             int finalX = sprX + tx * 8 + px;
                             int finalY = (sprY + ty * 8 + py) % 256;
 
-                            if (finalX >= 0 && finalX < SNESPPU.SCREEN_WIDTH
-                                    && finalY >= 0 && finalY < visibleHeight) {
+                            if (finalX >= 0
+                                    && finalX < SNESPPU.SCREEN_WIDTH
+                                    && finalY >= 0
+                                    && finalY < visibleHeight) {
 
                                 int snesColor = cgram[(sprPalette + color) & 0xFF] & 0x7FFF;
                                 int rgb = convertSNESColorOpaque(snesColor);
@@ -1452,10 +1619,20 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
     }
 
     // ==================== Transparent Rendering ====================
-    private void renderBGScanlineTransparent(int[] pixels, int stride, int y, int bgIndex,
-            int[] vram, int[] cgram, int tiledataAddr,
-            int screenAddr, int screenSize, boolean largeTile,
-            int hScroll, int vScroll, int bpp) {
+    private void renderBGScanlineTransparent(
+            int[] pixels,
+            int stride,
+            int y,
+            int bgIndex,
+            int[] vram,
+            int[] cgram,
+            int tiledataAddr,
+            int screenAddr,
+            int screenSize,
+            boolean largeTile,
+            int hScroll,
+            int vScroll,
+            int bpp) {
 
         int hScreenBit = (screenSize & 1);
         int vScreenBit = (screenSize >> 1) & 1;
@@ -1527,10 +1704,20 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         }
     }
 
-    private void renderBGScanlineHiResTransparent(int[] pixels, int stride, int y, int bgIndex,
-            int[] vram, int[] cgram, int tiledataAddr,
-            int screenAddr, int screenSize, boolean largeTile,
-            int hScroll, int vScroll, int bpp) {
+    private void renderBGScanlineHiResTransparent(
+            int[] pixels,
+            int stride,
+            int y,
+            int bgIndex,
+            int[] vram,
+            int[] cgram,
+            int tiledataAddr,
+            int screenAddr,
+            int screenSize,
+            boolean largeTile,
+            int hScroll,
+            int vScroll,
+            int bpp) {
 
         int hScreenBit = (screenSize & 1);
         int vScreenBit = (screenSize >> 1) & 1;
@@ -1659,7 +1846,8 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         image.setRGB(0, 0, width, height, pixels, 0, width);
     }
 
-    private void setPixelDoubledOpaque(int[] pixels, int stride, int height, int x, int y, int rgb) {
+    private void setPixelDoubledOpaque(
+            int[] pixels, int stride, int height, int x, int y, int rgb) {
         if (y < height && x < stride) {
             pixels[y * stride + x] = rgb;
             if (SNESPPU.USE_HIRES) {
@@ -1740,22 +1928,47 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
             int lineHScroll = ppu.bgHOffsetPerLine[bgIndex][rasterLine];
             int lineVScroll = ppu.bgVOffsetPerLine[bgIndex][rasterLine];
             if (isHiRes) {
-                renderBGScanlineHiRes(pixels, width, y, bgIndex, vram, cgram,
-                        tiledataAddr, screenAddr, screenSize,
-                        largeTile, lineHScroll, lineVScroll, bpp);
+                renderBGScanlineHiRes(
+                        pixels,
+                        width,
+                        y,
+                        bgIndex,
+                        vram,
+                        cgram,
+                        tiledataAddr,
+                        screenAddr,
+                        screenSize,
+                        largeTile,
+                        lineHScroll,
+                        lineVScroll,
+                        bpp);
             } else {
-                renderBGScanline(pixels, width, y, bgIndex, vram, cgram,
-                        tiledataAddr, screenAddr, screenSize,
-                        largeTile, lineHScroll, lineVScroll, bpp);
+                renderBGScanline(
+                        pixels,
+                        width,
+                        y,
+                        bgIndex,
+                        vram,
+                        cgram,
+                        tiledataAddr,
+                        screenAddr,
+                        screenSize,
+                        largeTile,
+                        lineHScroll,
+                        lineVScroll,
+                        bpp);
             }
         }
 
         image.setRGB(0, 0, width, height, pixels, 0, width);
 
         Graphics2D g = image.createGraphics();
-        drawInfoText(g, String.format("Mode %d BG%d %dbpp %s H:%d V:%d",
-                bgMode, bgIndex + 1, bpp, isHiRes ? "HiRes" : "",
-                hScroll, vScroll), height);
+        drawInfoText(
+                g,
+                String.format(
+                        "Mode %d BG%d %dbpp %s H:%d V:%d",
+                        bgMode, bgIndex + 1, bpp, isHiRes ? "HiRes" : "", hScroll, vScroll),
+                height);
         g.dispose();
     }
 
@@ -1767,10 +1980,20 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         g.drawString(text, 2, height - 5);
     }
 
-    private void renderBGScanline(int[] pixels, int stride, int y, int bgIndex,
-            int[] vram, int[] cgram, int tiledataAddr,
-            int screenAddr, int screenSize, boolean largeTile,
-            int hScroll, int vScroll, int bpp) {
+    private void renderBGScanline(
+            int[] pixels,
+            int stride,
+            int y,
+            int bgIndex,
+            int[] vram,
+            int[] cgram,
+            int tiledataAddr,
+            int screenAddr,
+            int screenSize,
+            boolean largeTile,
+            int hScroll,
+            int vScroll,
+            int bpp) {
 
         int hScreenBit = (screenSize & 1);
         int vScreenBit = (screenSize >> 1) & 1;
@@ -1842,10 +2065,20 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         }
     }
 
-    private void renderBGScanlineHiRes(int[] pixels, int stride, int y, int bgIndex,
-            int[] vram, int[] cgram, int tiledataAddr,
-            int screenAddr, int screenSize, boolean largeTile,
-            int hScroll, int vScroll, int bpp) {
+    private void renderBGScanlineHiRes(
+            int[] pixels,
+            int stride,
+            int y,
+            int bgIndex,
+            int[] vram,
+            int[] cgram,
+            int tiledataAddr,
+            int screenAddr,
+            int screenSize,
+            boolean largeTile,
+            int hScroll,
+            int vScroll,
+            int bpp) {
 
         int hScreenBit = (screenSize & 1);
         int vScreenBit = (screenSize >> 1) & 1;
@@ -1968,8 +2201,11 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         image.setRGB(0, 0, width, height, pixels, 0, width);
 
         Graphics2D g = image.createGraphics();
-        drawInfoText(g, String.format("Mode 7 BG%d H:%d V:%d",
-                bgIndex + 1, ppu.hoffsetMode7, ppu.voffsetMode7), height);
+        drawInfoText(
+                g,
+                String.format(
+                        "Mode 7 BG%d H:%d V:%d", bgIndex + 1, ppu.hoffsetMode7, ppu.voffsetMode7),
+                height);
         g.dispose();
     }
 
@@ -2024,15 +2260,27 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
         if (autoCapture) {
             captureInfo = captureCombined ? " | Capturing combined..." : " | Capturing...";
         }
-        drawInfoText(g, String.format("OBJ Size: %dx%d / %dx%d%s",
-                SNESPPU.OBJ_WIDTH[objSize][0], SNESPPU.OBJ_HEIGHT[objSize][0],
-                SNESPPU.OBJ_WIDTH[objSize][1], SNESPPU.OBJ_HEIGHT[objSize][1],
-                captureInfo), height);
+        drawInfoText(
+                g,
+                String.format(
+                        "OBJ Size: %dx%d / %dx%d%s",
+                        SNESPPU.OBJ_WIDTH[objSize][0],
+                        SNESPPU.OBJ_HEIGHT[objSize][0],
+                        SNESPPU.OBJ_WIDTH[objSize][1],
+                        SNESPPU.OBJ_HEIGHT[objSize][1],
+                        captureInfo),
+                height);
         g.dispose();
     }
 
-    private void renderSpriteToPixelsDisplay(int[] pixels, int width, int height, int sprite,
-            int[] vram, int[] cgram, int visibleHeight) {
+    private void renderSpriteToPixelsDisplay(
+            int[] pixels,
+            int width,
+            int height,
+            int sprite,
+            int[] vram,
+            int[] cgram,
+            int visibleHeight) {
         int sprX = ppu.objX[sprite];
         int sprY = ppu.objY[sprite];
         int sprChar = ppu.objChar[sprite];
@@ -2073,17 +2321,20 @@ public class SNESPPUDebugger extends javax.swing.JFrame {
 
                     for (int px = 0; px < 8; px++) {
                         int fineX = hFlip ? px : (7 - px);
-                        int color = ((dataLo >> fineX) & 1)
-                                | (((dataLo >> (fineX + 8)) & 1) << 1)
-                                | (((dataHi >> fineX) & 1) << 2)
-                                | (((dataHi >> (fineX + 8)) & 1) << 3);
+                        int color =
+                                ((dataLo >> fineX) & 1)
+                                        | (((dataLo >> (fineX + 8)) & 1) << 1)
+                                        | (((dataHi >> fineX) & 1) << 2)
+                                        | (((dataHi >> (fineX + 8)) & 1) << 3);
 
                         if (color != 0) {
                             int finalX = sprX + tx * 8 + px;
                             int finalY = (sprY + ty * 8 + py) % 256;
 
-                            if (finalX >= 0 && finalX < SNESPPU.SCREEN_WIDTH
-                                    && finalY >= 0 && finalY < visibleHeight) {
+                            if (finalX >= 0
+                                    && finalX < SNESPPU.SCREEN_WIDTH
+                                    && finalY >= 0
+                                    && finalY < visibleHeight) {
 
                                 int snesColor = cgram[(sprPalette + color) & 0xFF] & 0x7FFF;
                                 int rgb = convertSNESColor(snesColor);

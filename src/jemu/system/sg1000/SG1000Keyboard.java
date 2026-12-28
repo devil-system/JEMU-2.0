@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Active-low joystick input for the two SG-1000 controller ports.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.sg1000;
 
 import java.awt.event.KeyEvent;
@@ -34,14 +44,27 @@ public class SG1000Keyboard extends MatrixKeyboard {
     private void setKey(int keyCode, boolean pressed) {
         int bit = -1;
         switch (keyCode) {
-            // Player 1: cursor keys, Z/X fire buttons.
-            case KeyEvent.VK_UP:    bit = 0; break;
-            case KeyEvent.VK_DOWN:  bit = 1; break;
-            case KeyEvent.VK_LEFT:  bit = 2; break;
-            case KeyEvent.VK_RIGHT: bit = 3; break;
-            case KeyEvent.VK_Z:     bit = 4; break;
-            case KeyEvent.VK_X:     bit = 5; break;
-            default: break;
+                // Player 1: cursor keys, Z/X fire buttons.
+            case KeyEvent.VK_UP:
+                bit = 0;
+                break;
+            case KeyEvent.VK_DOWN:
+                bit = 1;
+                break;
+            case KeyEvent.VK_LEFT:
+                bit = 2;
+                break;
+            case KeyEvent.VK_RIGHT:
+                bit = 3;
+                break;
+            case KeyEvent.VK_Z:
+                bit = 4;
+                break;
+            case KeyEvent.VK_X:
+                bit = 5;
+                break;
+            default:
+                break;
         }
         if (bit >= 0) {
             controller1 = updateBit(controller1, bit, pressed);
@@ -50,13 +73,26 @@ public class SG1000Keyboard extends MatrixKeyboard {
 
         // A second, convenient keyboard layout for player 2.
         switch (keyCode) {
-            case KeyEvent.VK_W: bit = 0; break;
-            case KeyEvent.VK_S: bit = 1; break;
-            case KeyEvent.VK_A: bit = 2; break;
-            case KeyEvent.VK_D: bit = 3; break;
-            case KeyEvent.VK_N: bit = 4; break;
-            case KeyEvent.VK_M: bit = 5; break;
-            default: return;
+            case KeyEvent.VK_W:
+                bit = 0;
+                break;
+            case KeyEvent.VK_S:
+                bit = 1;
+                break;
+            case KeyEvent.VK_A:
+                bit = 2;
+                break;
+            case KeyEvent.VK_D:
+                bit = 3;
+                break;
+            case KeyEvent.VK_N:
+                bit = 4;
+                break;
+            case KeyEvent.VK_M:
+                bit = 5;
+                break;
+            default:
+                return;
         }
         controller2 = updateBit(controller2, bit, pressed);
     }
@@ -83,8 +119,10 @@ public class SG1000Keyboard extends MatrixKeyboard {
         return value;
     }
 
-    /** Compatibility accessors for callers that treat each controller as a
-     * single six-bit active-low value. */
+    /**
+     * Compatibility accessors for callers that treat each controller as a single six-bit active-low
+     * value.
+     */
     public int getController1() {
         return controller1;
     }

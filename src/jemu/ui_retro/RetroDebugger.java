@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Retro-Style Debugger Panel.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui_retro;
 
 import java.awt.*;
@@ -12,9 +22,7 @@ import jemu.core.device.*;
 import jemu.core.device.memory.*;
 import jemu.util.diss.*;
 
-/**
- * Retro-Style Debugger Panel
- */
+/** Retro-Style Debugger Panel */
 public class RetroDebugger extends JPanel implements MouseListener, ActionListener {
 
     // ==================== Colors ====================
@@ -99,24 +107,26 @@ public class RetroDebugger extends JPanel implements MouseListener, ActionListen
         // Optional Board 3D: no compile-time dependency on the removable package.
         try {
             Class.forName("jemu.ui.board.BoardDebuggerTab")
-                .getMethod("install", Container.class, java.util.function.Supplier.class)
-                .invoke(null, this, (java.util.function.Supplier<Computer>) () -> computer);
+                    .getMethod("install", Container.class, java.util.function.Supplier.class)
+                    .invoke(null, this, (java.util.function.Supplier<Computer>) () -> computer);
         } catch (ClassNotFoundException ex) {
             // Board package intentionally absent.
         } catch (ReflectiveOperationException | LinkageError ex) {
             System.err.println("Optional Board 3D unavailable: " + ex);
         }
     }
-private void setupUIDefaults() {
-    UIManager.put("TabbedPane.selected", theme_BG_TAB_ACTIVE);
-    UIManager.put("TabbedPane.contentAreaColor", theme_BG_DARK);
-    UIManager.put("TabbedPane.background", theme_BG_TAB);
-    UIManager.put("TabbedPane.foreground", theme_TEXT);
-    UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
-    UIManager.put("TabbedPane.tabAreaBackground", theme_BG_DARK);
-    UIManager.put("TabbedPane.unselectedBackground", theme_BG_TAB);
-    UIManager.put("Panel.background", theme_BG_DARK);
-}
+
+    private void setupUIDefaults() {
+        UIManager.put("TabbedPane.selected", theme_BG_TAB_ACTIVE);
+        UIManager.put("TabbedPane.contentAreaColor", theme_BG_DARK);
+        UIManager.put("TabbedPane.background", theme_BG_TAB);
+        UIManager.put("TabbedPane.foreground", theme_TEXT);
+        UIManager.put("TabbedPane.contentBorderInsets", new Insets(0, 0, 0, 0));
+        UIManager.put("TabbedPane.tabAreaBackground", theme_BG_DARK);
+        UIManager.put("TabbedPane.unselectedBackground", theme_BG_TAB);
+        UIManager.put("Panel.background", theme_BG_DARK);
+    }
+
     protected void initComponents() {
         // Context Menu
         createContextMenu();
@@ -187,10 +197,10 @@ private void setupUIDefaults() {
         JPanel toolbar = new JPanel();
         toolbar.setLayout(new BoxLayout(toolbar, BoxLayout.X_AXIS));
         toolbar.setBackground(theme_BG_TOOLBAR);
-        toolbar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, theme_BORDER_COLOR),
-                BorderFactory.createEmptyBorder(4, 8, 4, 8)
-        ));
+        toolbar.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 1, 0, theme_BORDER_COLOR),
+                        BorderFactory.createEmptyBorder(4, 8, 4, 8)));
 
         // Title
         JLabel title = new JLabel("DEBUGGER");
@@ -225,24 +235,29 @@ private void setupUIDefaults() {
 
         // Breakpoint Buttons
         bToggleBP = new RetroDebugButton("* BP", theme_RED, "F9");
-        bToggleBP.addActionListener(e -> {
-            int addr = eDisassembler.getSelectionStart();
-            if (addr != -1 && computer != null) {
-                toggleBreakpoint(addr);
-            }
-        });
+        bToggleBP.addActionListener(
+                e -> {
+                    int addr = eDisassembler.getSelectionStart();
+                    if (addr != -1 && computer != null) {
+                        toggleBreakpoint(addr);
+                    }
+                });
         toolbar.add(bToggleBP);
         toolbar.add(Box.createHorizontalStrut(4));
 
         bClearBP = new RetroDebugButton("X Clear", theme_TEXT_DIM, null);
-        bClearBP.addActionListener(e -> {
-            int result = JOptionPane.showConfirmDialog(this,
-                    "Delete all breakpoints?", "Confirm",
-                    JOptionPane.YES_NO_OPTION);
-            if (result == JOptionPane.YES_OPTION) {
-                deleteAllBreakpoints();
-            }
-        });
+        bClearBP.addActionListener(
+                e -> {
+                    int result =
+                            JOptionPane.showConfirmDialog(
+                                    this,
+                                    "Delete all breakpoints?",
+                                    "Confirm",
+                                    JOptionPane.YES_NO_OPTION);
+                    if (result == JOptionPane.YES_OPTION) {
+                        deleteAllBreakpoints();
+                    }
+                });
         toolbar.add(bClearBP);
 
         toolbar.add(Box.createHorizontalStrut(10));
@@ -251,12 +266,13 @@ private void setupUIDefaults() {
 
         // Navigation
         bGoto = new RetroDebugButton("@ Goto", theme_YELLOW, null);
-        bGoto.addActionListener(e -> {
-            long address = getGotoAddress();
-            if (address != -1) {
-                eDisassembler.setAddress((int) address);
-            }
-        });
+        bGoto.addActionListener(
+                e -> {
+                    long address = getGotoAddress();
+                    if (address != -1) {
+                        eDisassembler.setAddress((int) address);
+                    }
+                });
         toolbar.add(bGoto);
         toolbar.add(Box.createHorizontalStrut(4));
 
@@ -287,10 +303,10 @@ private void setupUIDefaults() {
         JPanel bar = new JPanel();
         bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
         bar.setBackground(theme_BG_TOOLBAR);
-        bar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, theme_BORDER_COLOR),
-                BorderFactory.createEmptyBorder(3, 10, 3, 10)
-        ));
+        bar.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(1, 0, 0, 0, theme_BORDER_COLOR),
+                        BorderFactory.createEmptyBorder(3, 10, 3, 10)));
 
         lblStatus = new JLabel("Ready");
         lblStatus.setFont(new Font("Consolas", Font.PLAIN, 11));
@@ -309,15 +325,16 @@ private void setupUIDefaults() {
         lblCycleCount.setForeground(theme_YELLOW);
         lblCycleCount.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         lblCycleCount.setToolTipText("Double-click to reset");
-        lblCycleCount.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && computer != null) {
-                    startCycles = computer.getProcessor().getCycles();
-                    lblCycleCount.setText("0");
-                }
-            }
-        });
+        lblCycleCount.addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        if (e.getClickCount() == 2 && computer != null) {
+                            startCycles = computer.getProcessor().getCycles();
+                            lblCycleCount.setText("0");
+                        }
+                    }
+                });
         bar.add(lblCycleCount);
 
         return bar;
@@ -376,10 +393,10 @@ private void setupUIDefaults() {
         label.setForeground(theme_TEXT_DIM);
         label.setOpaque(true);
         label.setBackground(theme_BG_TAB);
-        label.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, theme_BORDER_COLOR),
-                BorderFactory.createEmptyBorder(4, 4, 4, 4)
-        ));
+        label.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 1, 0, theme_BORDER_COLOR),
+                        BorderFactory.createEmptyBorder(4, 4, 4, 4)));
 
         panel.add(label, BorderLayout.NORTH);
         panel.add(content, BorderLayout.CENTER);
@@ -387,76 +404,97 @@ private void setupUIDefaults() {
         return panel;
     }
 
-protected JTabbedPane createStyledTabbedPane() {
-    JTabbedPane tabs = new JTabbedPane();
-    tabs.setFont(new Font("Consolas", Font.BOLD, 10));
-    tabs.setOpaque(true);
-    tabs.setBackground(theme_BG_DARK);
-    tabs.setForeground(theme_TEXT);
-    tabs.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, theme_BORDER_COLOR));
+    protected JTabbedPane createStyledTabbedPane() {
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.setFont(new Font("Consolas", Font.BOLD, 10));
+        tabs.setOpaque(true);
+        tabs.setBackground(theme_BG_DARK);
+        tabs.setForeground(theme_TEXT);
+        tabs.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, theme_BORDER_COLOR));
 
-    tabs.setUI(new javax.swing.plaf.basic.BasicTabbedPaneUI() {
-        
-        @Override
-        protected void paintTabBackground(Graphics g, int tabPlacement,
-                int tabIndex, int x, int y, int w, int h, boolean isSelected) {
-            // Tab-Hintergrund manuell malen
-            if (isSelected) {
-                g.setColor(theme_BG_TAB_ACTIVE);
-            } else {
-                g.setColor(theme_BG_TAB);
-            }
-            g.fillRect(x, y, w, h);
-        }
+        tabs.setUI(
+                new javax.swing.plaf.basic.BasicTabbedPaneUI() {
 
-        @Override
-        protected void paintTabBorder(Graphics g, int tabPlacement,
-                int tabIndex, int x, int y, int w, int h, boolean isSelected) {
-            // Dezente Border
-            g.setColor(theme_BORDER_COLOR);
-            g.drawLine(x + w - 1, y, x + w - 1, y + h); // Rechte Linie
-            
-            if (isSelected) {
-                // Akzentlinie oben für aktiven Tab
-                g.setColor(theme_ACCENT);
-                g.fillRect(x, y, w, 2);
-            }
-        }
+                    @Override
+                    protected void paintTabBackground(
+                            Graphics g,
+                            int tabPlacement,
+                            int tabIndex,
+                            int x,
+                            int y,
+                            int w,
+                            int h,
+                            boolean isSelected) {
+                        // Tab-Hintergrund manuell malen
+                        if (isSelected) {
+                            g.setColor(theme_BG_TAB_ACTIVE);
+                        } else {
+                            g.setColor(theme_BG_TAB);
+                        }
+                        g.fillRect(x, y, w, h);
+                    }
 
-        @Override
-        protected void paintTabArea(Graphics g, int tabPlacement, int selectedIndex) {
-            // Hintergrund der gesamten Tab-Leiste
-            int tw = tabPane.getWidth();
-            int th = rects.length > 0 ? rects[0].height + rects[0].y + 2 : 25;
-            g.setColor(theme_BG_DARK);
-            g.fillRect(0, 0, tw, th);
-            
-            super.paintTabArea(g, tabPlacement, selectedIndex);
-        }
+                    @Override
+                    protected void paintTabBorder(
+                            Graphics g,
+                            int tabPlacement,
+                            int tabIndex,
+                            int x,
+                            int y,
+                            int w,
+                            int h,
+                            boolean isSelected) {
+                        // Dezente Border
+                        g.setColor(theme_BORDER_COLOR);
+                        g.drawLine(x + w - 1, y, x + w - 1, y + h); // Rechte Linie
 
-        @Override
-        protected void paintContentBorder(Graphics g, int tabPlacement, int selectedIndex) {
-            // Nur obere Trennlinie
-            int y = rects.length > 0 ? rects[0].height + rects[0].y : 25;
-            g.setColor(theme_BORDER_COLOR);
-            g.drawLine(0, y, tabPane.getWidth(), y);
-        }
-        
-        @Override
-        protected void paintFocusIndicator(Graphics g, int tabPlacement,
-                Rectangle[] rects, int tabIndex, Rectangle iconRect,
-                Rectangle textRect, boolean isSelected) {
-            // Keinen Focus-Rahmen malen (sieht cleaner aus)
-        }
+                        if (isSelected) {
+                            // Akzentlinie oben für aktiven Tab
+                            g.setColor(theme_ACCENT);
+                            g.fillRect(x, y, w, 2);
+                        }
+                    }
 
-        @Override
-        protected Insets getContentBorderInsets(int tabPlacement) {
-            return new Insets(1, 0, 0, 0);
-        }
-    });
+                    @Override
+                    protected void paintTabArea(Graphics g, int tabPlacement, int selectedIndex) {
+                        // Hintergrund der gesamten Tab-Leiste
+                        int tw = tabPane.getWidth();
+                        int th = rects.length > 0 ? rects[0].height + rects[0].y + 2 : 25;
+                        g.setColor(theme_BG_DARK);
+                        g.fillRect(0, 0, tw, th);
 
-    return tabs;
-}
+                        super.paintTabArea(g, tabPlacement, selectedIndex);
+                    }
+
+                    @Override
+                    protected void paintContentBorder(
+                            Graphics g, int tabPlacement, int selectedIndex) {
+                        // Nur obere Trennlinie
+                        int y = rects.length > 0 ? rects[0].height + rects[0].y : 25;
+                        g.setColor(theme_BORDER_COLOR);
+                        g.drawLine(0, y, tabPane.getWidth(), y);
+                    }
+
+                    @Override
+                    protected void paintFocusIndicator(
+                            Graphics g,
+                            int tabPlacement,
+                            Rectangle[] rects,
+                            int tabIndex,
+                            Rectangle iconRect,
+                            Rectangle textRect,
+                            boolean isSelected) {
+                        // Keinen Focus-Rahmen malen (sieht cleaner aus)
+                    }
+
+                    @Override
+                    protected Insets getContentBorderInsets(int tabPlacement) {
+                        return new Insets(1, 0, 0, 0);
+                    }
+                });
+
+        return tabs;
+    }
 
     protected void styleScrollBar(JScrollPane scrollPane) {
         JScrollBar vbar = scrollPane.getVerticalScrollBar();
@@ -473,68 +511,78 @@ protected JTabbedPane createStyledTabbedPane() {
         ActionMap am = getActionMap();
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "run");
-        am.put("run", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.clearRunToAddress();
-                    computer.start();
-                    lblStatus.setText("Running...");
-                    lblStatus.setForeground(theme_GREEN);
-                }
-            }
-        });
+        am.put(
+                "run",
+                new AbstractAction() {
+                    @Override
+                    public void actionPerformed(ActionEvent e) {
+                        if (computer != null) {
+                            computer.clearRunToAddress();
+                            computer.start();
+                            lblStatus.setText("Running...");
+                            lblStatus.setForeground(theme_GREEN);
+                        }
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), "stop");
-        am.put("stop", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.stop();
-                    lblStatus.setText("Stopped");
-                    lblStatus.setForeground(theme_RED);
-                }
-            }
-        });
+        am.put(
+                "stop",
+                new AbstractAction() {
+                    @Override
+                    public void actionPerformed(ActionEvent e) {
+                        if (computer != null) {
+                            computer.stop();
+                            lblStatus.setText("Stopped");
+                            lblStatus.setForeground(theme_RED);
+                        }
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0), "step");
-        am.put("step", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.clearRunToAddress();
-                    computer.getProcessor().singleStep();
-                    updateDisplay();
-                    computer.setFrameSkip(0);
-                    computer.updateDisplay(false);
-                }
-            }
-        });
+        am.put(
+                "step",
+                new AbstractAction() {
+                    @Override
+                    public void actionPerformed(ActionEvent e) {
+                        if (computer != null) {
+                            computer.clearRunToAddress();
+                            computer.getProcessor().singleStep();
+                            updateDisplay();
+                            computer.setFrameSkip(0);
+                            computer.updateDisplay(false);
+                        }
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F10, 0), "stepOver");
-        am.put("stepOver", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.clearRunToAddress();
-                    computer.stepOver();
-                    updateDisplay();
-                    computer.setFrameSkip(0);
-                    computer.updateDisplay(false);
-                }
-            }
-        });
+        am.put(
+                "stepOver",
+                new AbstractAction() {
+                    @Override
+                    public void actionPerformed(ActionEvent e) {
+                        if (computer != null) {
+                            computer.clearRunToAddress();
+                            computer.stepOver();
+                            updateDisplay();
+                            computer.setFrameSkip(0);
+                            computer.updateDisplay(false);
+                        }
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0), "toggleBP");
-        am.put("toggleBP", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                int addr = eDisassembler.getSelectionStart();
-                if (addr != -1 && computer != null) {
-                    toggleBreakpoint(addr);
-                }
-            }
-        });
+        am.put(
+                "toggleBP",
+                new AbstractAction() {
+                    @Override
+                    public void actionPerformed(ActionEvent e) {
+                        int addr = eDisassembler.getSelectionStart();
+                        if (addr != -1 && computer != null) {
+                            toggleBreakpoint(addr);
+                        }
+                    }
+                });
     }
 
     // ==================== Computer ====================
@@ -563,9 +611,7 @@ protected JTabbedPane createStyledTabbedPane() {
             int pc = computer.getProcessor().getProgramCounter();
             eDisassembler.setPC(pc);
             lblPC.setText("PC: " + Util.hex((short) pc));
-            lblCycleCount.setText(Long.toString(
-                    computer.getProcessor().getCycles() - startCycles
-            ));
+            lblCycleCount.setText(Long.toString(computer.getProcessor().getCycles() - startCycles));
             eRegisters.setValues();
             if (breakpointPanel != null) {
                 breakpointPanel.refresh();
@@ -701,8 +747,9 @@ protected JTabbedPane createStyledTabbedPane() {
         field.setFont(new Font("Consolas", Font.PLAIN, 14));
         field.setText("$");
 
-        int result = JOptionPane.showConfirmDialog(this, field,
-                "Go to Address", JOptionPane.OK_CANCEL_OPTION);
+        int result =
+                JOptionPane.showConfirmDialog(
+                        this, field, "Go to Address", JOptionPane.OK_CANCEL_OPTION);
 
         if (result != JOptionPane.OK_OPTION) {
             return -1;
@@ -731,7 +778,8 @@ protected JTabbedPane createStyledTabbedPane() {
         }
         fileDlg.setDialogTitle(title);
         return fileDlg.showSaveDialog(this) == JFileChooser.APPROVE_OPTION
-                ? fileDlg.getSelectedFile() : null;
+                ? fileDlg.getSelectedFile()
+                : null;
     }
 
     public void saveDisassembly() {
@@ -741,7 +789,7 @@ protected JTabbedPane createStyledTabbedPane() {
     public void saveDisassembly(int start, int end) {
         File file = showSaveDialog("Save Disassembly");
         if (file != null) {
-            int[] addr = new int[]{start};
+            int[] addr = new int[] {start};
             try (FileOutputStream io = new FileOutputStream(file)) {
                 Disassembler diss = computer.getDisassembler();
                 Memory mem = computer.getMemory();
@@ -786,18 +834,14 @@ protected JTabbedPane createStyledTabbedPane() {
     }
 
     @Override
-    public void mousePressed(MouseEvent evt) {
-    }
+    public void mousePressed(MouseEvent evt) {}
 
     @Override
-    public void mouseReleased(MouseEvent evt) {
-    }
+    public void mouseReleased(MouseEvent evt) {}
 
     @Override
-    public void mouseEntered(MouseEvent evt) {
-    }
+    public void mouseEntered(MouseEvent evt) {}
 
     @Override
-    public void mouseExited(MouseEvent evt) {
-    }
+    public void mouseExited(MouseEvent evt) {}
 }

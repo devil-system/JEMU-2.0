@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      A1200 (68EC020, full-32-bit view) CPU-visible memory bus.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a1200;
 
 import jemu.core.device.memory.Memory;
@@ -5,9 +15,8 @@ import jemu.core.device.memory.Memory;
 /**
  * A1200 (68EC020, full-32-bit view) CPU-visible memory bus.
  *
- * This is the A1200 equivalent of the A500 {@code Gary}/{@code AmigaMemoryMap}
- * but modelled for the 32-bit address space of our {@code MC68020} core and
- * the A1200 memory layout:
+ * <p>This is the A1200 equivalent of the A500 {@code Gary}/{@code AmigaMemoryMap} but modelled for
+ * the 32-bit address space of our {@code MC68020} core and the A1200 memory layout:
  *
  * <pre>
  *   $0000 0000 .. $001F FFFF   2 MB Chip RAM (AGA "Alice" window)
@@ -16,14 +25,14 @@ import jemu.core.device.memory.Memory;
  *   $00FC 0000 .. $00FF FFFF   512 KB Kickstart 3.1 ROM
  * </pre>
  *
- * While the ROM overlay is active (the default after reset) the bottom 512 KB
- * of the address space aliases the Kickstart ROM, so the CPU reads its reset
- * vectors from address 0 like real hardware.  Software clears the overlay by
- * writing to the CIAA (a small part of the still-to-be-ported chipset layer).
+ * While the ROM overlay is active (the default after reset) the bottom 512 KB of the address space
+ * aliases the Kickstart ROM, so the CPU reads its reset vectors from address 0 like real hardware.
+ * Software clears the overlay by writing to the CIAA (a small part of the still-to-be-ported
+ * chipset layer).
  *
- * This is a first milestone: chipset / CIAA / PCMCIA register traffic returns
- * an open-bus value and is not yet dispatched to hardware.  Chip RAM and ROM
- * are fully functional so the CPU core can be booted and regression-tested.
+ * <p>This is a first milestone: chipset / CIAA / PCMCIA register traffic returns an open-bus value
+ * and is not yet dispatched to hardware. Chip RAM and ROM are fully functional so the CPU core can
+ * be booted and regression-tested.
  *
  * @author JEMU
  */

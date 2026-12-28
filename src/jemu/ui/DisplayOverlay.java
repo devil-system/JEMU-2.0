@@ -1,27 +1,33 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides Display Overlay behavior in the emulator user interface.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui;
 
 public class DisplayOverlay extends DisplayOverlayFonts {
 
     public enum FontStyle {
-        CLASSIC, MODERN, RETRO, NOSTROMO, NEUTRAL, C64, PET, VIC, CPC, SPECTRUM
+        CLASSIC,
+        MODERN,
+        RETRO,
+        NOSTROMO,
+        NEUTRAL,
+        C64,
+        PET,
+        VIC,
+        CPC,
+        SPECTRUM
     }
+
     private static final int[] PALETTE = {
-        0x000000,
-        0xFFFFFF,
-        0xFF0000,
-        0x00FF00,
-        0x0000FF,
-        0xFFFF00,
-        0x222222,
-        0x444444,
-        0x00FFFF,
-        0xFF00FF,
-        0xFF8800,
-        0x88FF00,
-        0x0088FF,
-        0xFF88FF,
-        0x888888,
-        0xCCCCCC
+        0x000000, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFFF00, 0x222222, 0x444444, 0x00FFFF,
+        0xFF00FF, 0xFF8800, 0x88FF00, 0x0088FF, 0xFF88FF, 0x888888, 0xCCCCCC
     };
     private int textColorIndex = 1;
     private int bgColorIndex = 6;
@@ -51,32 +57,39 @@ public class DisplayOverlay extends DisplayOverlayFonts {
     private int errorAlpha = 255;
     private int errorFramesRemaining = 0;
     private static final int ERROR_DISPLAY_FRAMES = 300;
-    private static  int ERROR_BG_COLOR = 0xFF0000;
-    private static  int ERROR_TEXT_COLOR = 0xFFFFFF;
-    private static  int ERROR_BORDER_COLOR = 0x800000;
+    private static int ERROR_BG_COLOR = 0xFF0000;
+    private static int ERROR_TEXT_COLOR = 0xFFFFFF;
+    private static int ERROR_BORDER_COLOR = 0x800000;
     private static final long IMAGE_DISPLAY_NANOS = 3_000_000_000L;
+
     private static final class ImageOverlay {
         final int width, height;
         final int[] argb;
         final boolean opaque;
         final long expiresAt;
+
         ImageOverlay(java.awt.image.BufferedImage image) {
-            width = image.getWidth(); height = image.getHeight();
+            width = image.getWidth();
+            height = image.getHeight();
             argb = image.getRGB(0, 0, width, height, null, 0, width);
             boolean solid = true;
-            for (int pixel : argb) if ((pixel >>> 24) != 255) { solid = false; break; }
+            for (int pixel : argb)
+                if ((pixel >>> 24) != 255) {
+                    solid = false;
+                    break;
+                }
             opaque = solid;
             expiresAt = System.nanoTime() + IMAGE_DISPLAY_NANOS;
         }
     }
+
     private volatile ImageOverlay overlayImage = null;
     private FontStyle fontStyle = FontStyle.C64;
     private int[] pixels = null;
     private int bufferWidth = 0;
     private int bufferHeight = 0;
 
-    public DisplayOverlay() {
-    }
+    public DisplayOverlay() {}
 
     public void setBuffer(int[] pixels, int width, int height) {
         this.pixels = pixels;
@@ -187,7 +200,7 @@ public class DisplayOverlay extends DisplayOverlayFonts {
         name = name.replace("plus128", "plus");
         name = name.replace("4000128", "4000");
         name = name.toUpperCase();
-//        System.exit(0);
+        //        System.exit(0);
         if (name.toLowerCase().startsWith("pet")) {
             name = "PET";
         } else if (name.toLowerCase().contains("msx2")) {
@@ -248,8 +261,14 @@ public class DisplayOverlay extends DisplayOverlayFonts {
             java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(is);
             overlayImage = image == null ? null : new ImageOverlay(image);
             is.close();
-            System.out.println("showImage: Loaded " + path
-                    + " (" + image.getWidth() + "x" + image.getHeight() + ")");
+            System.out.println(
+                    "showImage: Loaded "
+                            + path
+                            + " ("
+                            + image.getWidth()
+                            + "x"
+                            + image.getHeight()
+                            + ")");
         } catch (Exception e) {
             System.out.println("showImage: Error loading " + filename + ": " + e.getMessage());
             overlayImage = null;
@@ -288,6 +307,7 @@ public class DisplayOverlay extends DisplayOverlayFonts {
     public int getPixelScale() {
         return pixelScale;
     }
+
     private int customTextColor = -1;
     private int customBgColor = -1;
     private int customBorderColor = -1;
@@ -391,16 +411,17 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                     if (px < 0 || px >= bufferWidth) {
                         continue;
                     }
-                    boolean inBorder = (py == y0 - pixelScale || py == y1
-                            || px == x0 - pixelScale || px == x1);
-                    boolean inBg = (px >= x0 && px < x1
-                            && py >= y0 && py < y1);
+                    boolean inBorder =
+                            (py == y0 - pixelScale
+                                    || py == y1
+                                    || px == x0 - pixelScale
+                                    || px == x1);
+                    boolean inBg = (px >= x0 && px < x1 && py >= y0 && py < y1);
                     if (showBorder && inBorder) {
-                        pixels[rowStart + px]
-                                = blendPixel(pixels[rowStart + px], borderColRGB, alpha);
+                        pixels[rowStart + px] =
+                                blendPixel(pixels[rowStart + px], borderColRGB, alpha);
                     } else if (showBackground && inBg) {
-                        pixels[rowStart + px]
-                                = blendPixel(pixels[rowStart + px], bgColor, alpha);
+                        pixels[rowStart + px] = blendPixel(pixels[rowStart + px], bgColor, alpha);
                     }
                 }
             }
@@ -427,14 +448,12 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                             }
                             int rowStart = screenY * bufferWidth;
                             for (int sx = 0; sx < pixelScale; sx++) {
-                                int screenX = overlayX + ci * charW
-                                        + col * pixelScale + sx;
+                                int screenX = overlayX + ci * charW + col * pixelScale + sx;
                                 if (screenX < 0 || screenX >= bufferWidth) {
                                     continue;
                                 }
-                                pixels[rowStart + screenX]
-                                        = blendPixel(pixels[rowStart + screenX],
-                                                textColor, alpha);
+                                pixels[rowStart + screenX] =
+                                        blendPixel(pixels[rowStart + screenX], textColor, alpha);
                             }
                         }
                     }
@@ -482,16 +501,17 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                     if (px < 0 || px >= bufferWidth) {
                         continue;
                     }
-                    boolean inBorder = (py == y0 - pixelScale || py == y1
-                            || px == x0 - pixelScale || px == x1);
-                    boolean inBg = (px >= x0 && px < x1
-                            && py >= y0 && py < y1);
+                    boolean inBorder =
+                            (py == y0 - pixelScale
+                                    || py == y1
+                                    || px == x0 - pixelScale
+                                    || px == x1);
+                    boolean inBg = (px >= x0 && px < x1 && py >= y0 && py < y1);
                     if (showBorder && inBorder) {
-                        pixels[rowStart + px]
-                                = blendPixel(pixels[rowStart + px], borderColRGB, alpha);
+                        pixels[rowStart + px] =
+                                blendPixel(pixels[rowStart + px], borderColRGB, alpha);
                     } else if (showBackground && inBg) {
-                        pixels[rowStart + px]
-                                = blendPixel(pixels[rowStart + px], bgColor, alpha);
+                        pixels[rowStart + px] = blendPixel(pixels[rowStart + px], bgColor, alpha);
                     }
                 }
             }
@@ -525,9 +545,8 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                                 if (screenX < 0 || screenX >= bufferWidth) {
                                     continue;
                                 }
-                                pixels[rowStart + screenX]
-                                        = blendPixel(pixels[rowStart + screenX],
-                                                textColor, alpha);
+                                pixels[rowStart + screenX] =
+                                        blendPixel(pixels[rowStart + screenX], textColor, alpha);
                             }
                         }
                     }
@@ -570,11 +589,15 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                     if (px < 0 || px >= bufferWidth) {
                         continue;
                     }
-                    boolean inBorder = (py == y0 - pixelScale || py == y1
-                            || px == x0 - pixelScale || px == x1);
+                    boolean inBorder =
+                            (py == y0 - pixelScale
+                                    || py == y1
+                                    || px == x0 - pixelScale
+                                    || px == x1);
                     boolean inBg = (px >= x0 && px < x1 && py >= y0 && py < y1);
                     if (showBorder && inBorder) {
-                        pixels[rowStart + px] = blendPixel(pixels[rowStart + px], borderColRGB, alpha);
+                        pixels[rowStart + px] =
+                                blendPixel(pixels[rowStart + px], borderColRGB, alpha);
                     } else if (showBackground && inBg) {
                         pixels[rowStart + px] = blendPixel(pixels[rowStart + px], bgColor, alpha);
                     }
@@ -607,8 +630,8 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                                 if (screenX < 0 || screenX >= bufferWidth) {
                                     continue;
                                 }
-                                pixels[rowStart + screenX]
-                                        = blendPixel(pixels[rowStart + screenX], textColor, alpha);
+                                pixels[rowStart + screenX] =
+                                        blendPixel(pixels[rowStart + screenX], textColor, alpha);
                             }
                         }
                     }
@@ -618,18 +641,18 @@ public class DisplayOverlay extends DisplayOverlayFonts {
         }
     }
 
-    public void resetErrorColors(){
-        if (storedErrorBack >=0){
+    public void resetErrorColors() {
+        if (storedErrorBack >= 0) {
             ERROR_BG_COLOR = storedErrorBack;
             ERROR_TEXT_COLOR = storedErrorText;
             ERROR_BORDER_COLOR = storedErrorBorder;
         }
     }
-    
+
     int storedErrorBack = -1, storedErrorText = -1, storedErrorBorder = -1;
 
     public void setErrorColor(int back, int text, int border) {
-        if (storedErrorBack == -1){
+        if (storedErrorBack == -1) {
             storedErrorBack = ERROR_BG_COLOR;
             storedErrorText = ERROR_TEXT_COLOR;
             storedErrorBorder = ERROR_BORDER_COLOR;
@@ -672,16 +695,17 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                     if (px < 0 || px >= bufferWidth) {
                         continue;
                     }
-                    boolean inBorder = (py == y0 - pixelScale || py == y1
-                            || px == x0 - pixelScale || px == x1);
-                    boolean inBg = (px >= x0 && px < x1
-                            && py >= y0 && py < y1);
+                    boolean inBorder =
+                            (py == y0 - pixelScale
+                                    || py == y1
+                                    || px == x0 - pixelScale
+                                    || px == x1);
+                    boolean inBg = (px >= x0 && px < x1 && py >= y0 && py < y1);
                     if (showBorder && inBorder) {
-                        pixels[rowStart + px]
-                                = blendPixel(pixels[rowStart + px], borderColRGB, alpha);
+                        pixels[rowStart + px] =
+                                blendPixel(pixels[rowStart + px], borderColRGB, alpha);
                     } else if (showBackground && inBg) {
-                        pixels[rowStart + px]
-                                = blendPixel(pixels[rowStart + px], bgColor, alpha);
+                        pixels[rowStart + px] = blendPixel(pixels[rowStart + px], bgColor, alpha);
                     }
                 }
             }
@@ -708,14 +732,12 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                             }
                             int rowStart = screenY * bufferWidth;
                             for (int sx = 0; sx < pixelScale; sx++) {
-                                int screenX = errorX + ci * charW
-                                        + col * pixelScale + sx;
+                                int screenX = errorX + ci * charW + col * pixelScale + sx;
                                 if (screenX < 0 || screenX >= bufferWidth) {
                                     continue;
                                 }
-                                pixels[rowStart + screenX]
-                                        = blendPixel(pixels[rowStart + screenX],
-                                                textColor, alpha);
+                                pixels[rowStart + screenX] =
+                                        blendPixel(pixels[rowStart + screenX], textColor, alpha);
                             }
                         }
                     }
@@ -742,7 +764,8 @@ public class DisplayOverlay extends DisplayOverlayFonts {
                 for (int x = 0; x < count; x++) {
                     int argb = image.argb[source + x], alpha = argb >>> 24;
                     if (alpha == 255) pixels[dest + x] = argb;
-                    else if (alpha != 0) pixels[dest + x] = blendPixel(pixels[dest + x], argb & 0xFFFFFF, alpha);
+                    else if (alpha != 0)
+                        pixels[dest + x] = blendPixel(pixels[dest + x], argb & 0xFFFFFF, alpha);
                 }
             }
         }
@@ -797,6 +820,7 @@ public class DisplayOverlay extends DisplayOverlayFonts {
     private static int clamp(int v, int min, int max) {
         return v < min ? min : (v > max ? max : v);
     }
+
     private static final int[][] FONT_CLASSIC = buildFontClassic();
     private static final int[][] FONT_MODERN = buildFontModern();
     private static final int[][] FONT_RETRO = buildFontRetro();

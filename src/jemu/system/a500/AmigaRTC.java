@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Amiga Real-Time Clock – OKI MSM6242RS.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 import java.util.Calendar;
@@ -5,34 +15,19 @@ import java.util.Calendar;
 /**
  * Amiga Real-Time Clock – OKI MSM6242RS.
  *
- * Fellow-kompatible Implementierung.
+ * <p>Fellow-kompatible Implementierung.
  *
- * Register-Layout (16 x 4 Bit):
- *   0  Sekunden   Einer
- *   1  Sekunden   Zehner
- *   2  Minuten    Einer
- *   3  Minuten    Zehner
- *   4  Stunden    Einer
- *   5  Stunden    Zehner
- *   6  Tag        Einer
- *   7  Tag        Zehner
- *   8  Monat      Einer
- *   9  Monat      Zehner
- *  10  Jahr       Einer    (tm_year % 10, also year-1900 basiert)
- *  11  Jahr       Zehner   (tm_year / 10, kann > 9 sein!)
- *  12  Wochentag  (0-6)
- *  13  Control D  (HOLD, BUSY, IRQ, 30s-Adj)
- *  14  Control E  (T1, T0, ITRPT, MASK)
- *  15  Control F  (TEST, 24/12, STOP, REST)
+ * <p>Register-Layout (16 x 4 Bit): 0 Sekunden Einer 1 Sekunden Zehner 2 Minuten Einer 3 Minuten
+ * Zehner 4 Stunden Einer 5 Stunden Zehner 6 Tag Einer 7 Tag Zehner 8 Monat Einer 9 Monat Zehner 10
+ * Jahr Einer (tm_year % 10, also year-1900 basiert) 11 Jahr Zehner (tm_year / 10, kann > 9 sein!)
+ * 12 Wochentag (0-6) 13 Control D (HOLD, BUSY, IRQ, 30s-Adj) 14 Control E (T1, T0, ITRPT, MASK) 15
+ * Control F (TEST, 24/12, STOP, REST)
  *
- * Adressdekodierung: reg = (address >> 2) & 0xF
- * Datenzugriff: nur ungerade Bytes, Bits D0-D3
+ * <p>Adressdekodierung: reg = (address >> 2) & 0xF Datenzugriff: nur ungerade Bytes, Bits D0-D3
  *
- * Jahr-Konvention (Fellow-kompatibel):
- *   Die RTC speichert tm_year (= Kalenderjahr - 1900).
- *   Fuer 2025: tm_year = 125, ones = 5, tens = 12.
- *   Das AmigaOS (battclock.resource + battmem.resource)
- *   kennt diese Konvention und rechnet korrekt um.
+ * <p>Jahr-Konvention (Fellow-kompatibel): Die RTC speichert tm_year (= Kalenderjahr - 1900). Fuer
+ * 2025: tm_year = 125, ones = 5, tens = 12. Das AmigaOS (battclock.resource + battmem.resource)
+ * kennt diese Konvention und rechnet korrekt um.
  */
 public final class AmigaRTC {
 
@@ -69,7 +64,7 @@ public final class AmigaRTC {
     public AmigaRTC(boolean present) {
         this.present = present;
         long now = System.currentTimeMillis();
-        rtcTimeMillis  = now;
+        rtcTimeMillis = now;
         hostMillisAtSet = now;
         weekdayModifier = 0;
         regE = 0;
@@ -91,9 +86,7 @@ public final class AmigaRTC {
         return present;
     }
 
-    /**
-     * Fellow-kompatibel: reg = (address >> 2) & 0xF
-     */
+    /** Fellow-kompatibel: reg = (address >> 2) & 0xF */
     private static int getRegisterNumber(int address) {
         return (address >>> 2) & 0x0F;
     }
@@ -103,8 +96,8 @@ public final class AmigaRTC {
     // ---------------------------------------------------------------
 
     /**
-     * Gibt die aktuelle oder eingefrorene RTC-Zeit zurueck.
-     * Exakt wie Fellow: GetCurrentOrHeldTime()
+     * Gibt die aktuelle oder eingefrorene RTC-Zeit zurueck. Exakt wie Fellow:
+     * GetCurrentOrHeldTime()
      */
     private Calendar getCurrentOrHeldTime() {
         if (hold && heldTime != null) {
@@ -117,12 +110,9 @@ public final class AmigaRTC {
         return cal;
     }
 
-    /**
-     * Setzt die RTC-Zeit.
-     * Exakt wie Fellow: SetCurrentTime()
-     */
+    /** Setzt die RTC-Zeit. Exakt wie Fellow: SetCurrentTime() */
     private void setCurrentTime(Calendar cal) {
-        rtcTimeMillis   = cal.getTimeInMillis();
+        rtcTimeMillis = cal.getTimeInMillis();
         hostMillisAtSet = System.currentTimeMillis();
         if (hold) {
             heldTime = (Calendar) cal.clone();
@@ -136,7 +126,7 @@ public final class AmigaRTC {
     public int readByte(int address) {
         if (!present) return 0xFF;
 
-        int reg   = getRegisterNumber(address);
+        int reg = getRegisterNumber(address);
         int value = readRegister(reg) & 0x0F;
 
         // Fellow: gerade Adresse = oberes Byte (0), ungerade = Nibble
@@ -152,14 +142,14 @@ public final class AmigaRTC {
     }
 
     public int readWord(int address) {
-        int hi = readByte(address)     & 0xFF;
+        int hi = readByte(address) & 0xFF;
         int lo = readByte(address + 1) & 0xFF;
         return (hi << 8) | lo;
     }
 
     public void writeWord(int address, int value) {
-        writeByte(address,     (value >>> 8) & 0xFF);
-        writeByte(address + 1,  value & 0xFF);
+        writeByte(address, (value >>> 8) & 0xFF);
+        writeByte(address + 1, value & 0xFF);
     }
 
     // ---------------------------------------------------------------
@@ -173,10 +163,10 @@ public final class AmigaRTC {
     private int readRegister(int reg) {
         Calendar cal = getCurrentOrHeldTime();
 
-        int sec   = cal.get(Calendar.SECOND);
-        int min   = cal.get(Calendar.MINUTE);
-        int hour  = cal.get(Calendar.HOUR_OF_DAY);
-        int day   = cal.get(Calendar.DAY_OF_MONTH);
+        int sec = cal.get(Calendar.SECOND);
+        int min = cal.get(Calendar.MINUTE);
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        int day = cal.get(Calendar.DAY_OF_MONTH);
         int month = cal.get(Calendar.MONTH) + 1; // Calendar.MONTH ist 0-basiert
 
         // Fellow-kompatibel: tm_year = year - 1900
@@ -186,23 +176,40 @@ public final class AmigaRTC {
         int tmWday = cal.get(Calendar.DAY_OF_WEEK) - 1; // Java: 1=Sonntag -> 0=Sonntag
 
         switch (reg & 0x0F) {
-            case 0:  return sec % 10;                           // S1
-            case 1:  return (sec / 10) % 10;                    // S10
-            case 2:  return min % 10;                           // MI1
-            case 3:  return (min / 10) % 10;                    // MI10
-            case 4:  return hour % 10;                          // H1
-            case 5:  return (hour / 10) % 10;                   // H10
-            case 6:  return day % 10;                           // D1
-            case 7:  return (day / 10) % 10;                    // D10
-            case 8:  return month % 10;                         // MO1
-            case 9:  return (month / 10) % 10;                  // MO10
-            case 10: return tmYear % 10;                        // Y1 (Fellow: tm_year % 10)
-            case 11: return tmYear / 10;                        // Y10 (Fellow: tm_year / 10, kann >9 sein!)
-            case 12: return ((tmWday + weekdayModifier) % 7) & 0x0F; // Wochentag
-            case 13: return getControlD();
-            case 14: return regE & 0x0F;
-            case 15: return getControlF();
-            default: return 0;
+            case 0:
+                return sec % 10; // S1
+            case 1:
+                return (sec / 10) % 10; // S10
+            case 2:
+                return min % 10; // MI1
+            case 3:
+                return (min / 10) % 10; // MI10
+            case 4:
+                return hour % 10; // H1
+            case 5:
+                return (hour / 10) % 10; // H10
+            case 6:
+                return day % 10; // D1
+            case 7:
+                return (day / 10) % 10; // D10
+            case 8:
+                return month % 10; // MO1
+            case 9:
+                return (month / 10) % 10; // MO10
+            case 10:
+                return tmYear % 10; // Y1 (Fellow: tm_year % 10)
+            case 11:
+                return tmYear / 10; // Y10 (Fellow: tm_year / 10, kann >9 sein!)
+            case 12:
+                return ((tmWday + weekdayModifier) % 7) & 0x0F; // Wochentag
+            case 13:
+                return getControlD();
+            case 14:
+                return regE & 0x0F;
+            case 15:
+                return getControlF();
+            default:
+                return 0;
         }
     }
 
@@ -214,22 +221,54 @@ public final class AmigaRTC {
         data &= 0x0F;
 
         switch (reg & 0x0F) {
-            case 0:  replaceDigit1(Calendar.SECOND,       data); break;
-            case 1:  replaceDigit10(Calendar.SECOND,      data); break;
-            case 2:  replaceDigit1(Calendar.MINUTE,       data); break;
-            case 3:  replaceDigit10(Calendar.MINUTE,      data); break;
-            case 4:  replaceDigit1(Calendar.HOUR_OF_DAY,  data); break;
-            case 5:  replaceDigit10(Calendar.HOUR_OF_DAY, data); break;
-            case 6:  replaceDigit1(Calendar.DAY_OF_MONTH, data); break;
-            case 7:  replaceDigit10(Calendar.DAY_OF_MONTH,data); break;
-            case 8:  setMonthDigit1(data);  break;
-            case 9:  setMonthDigit10(data); break;
-            case 10: setYearDigit1(data);   break;
-            case 11: setYearDigit10(data);  break;
-            case 12: setWeekday(data);      break;
-            case 13: setControlD(data);     break;
-            case 14: regE = data & 0x0F;    break;
-            case 15: setControlF(data);     break;
+            case 0:
+                replaceDigit1(Calendar.SECOND, data);
+                break;
+            case 1:
+                replaceDigit10(Calendar.SECOND, data);
+                break;
+            case 2:
+                replaceDigit1(Calendar.MINUTE, data);
+                break;
+            case 3:
+                replaceDigit10(Calendar.MINUTE, data);
+                break;
+            case 4:
+                replaceDigit1(Calendar.HOUR_OF_DAY, data);
+                break;
+            case 5:
+                replaceDigit10(Calendar.HOUR_OF_DAY, data);
+                break;
+            case 6:
+                replaceDigit1(Calendar.DAY_OF_MONTH, data);
+                break;
+            case 7:
+                replaceDigit10(Calendar.DAY_OF_MONTH, data);
+                break;
+            case 8:
+                setMonthDigit1(data);
+                break;
+            case 9:
+                setMonthDigit10(data);
+                break;
+            case 10:
+                setYearDigit1(data);
+                break;
+            case 11:
+                setYearDigit10(data);
+                break;
+            case 12:
+                setWeekday(data);
+                break;
+            case 13:
+                setControlD(data);
+                break;
+            case 14:
+                regE = data & 0x0F;
+                break;
+            case 15:
+                setControlF(data);
+                break;
         }
     }
 
@@ -237,10 +276,7 @@ public final class AmigaRTC {
     //  Digit-Ersetzung (Fellow-kompatibel)
     // ---------------------------------------------------------------
 
-    /**
-     * Ersetzt die Einerstelle eines Calendar-Feldes.
-     * Fellow: ReplaceFirstDigit
-     */
+    /** Ersetzt die Einerstelle eines Calendar-Feldes. Fellow: ReplaceFirstDigit */
     private void replaceDigit1(int field, int newDigit) {
         Calendar cal = getCurrentOrHeldTime();
         int v = cal.get(field);
@@ -249,10 +285,7 @@ public final class AmigaRTC {
         setCurrentTime(cal);
     }
 
-    /**
-     * Ersetzt die Zehnerstelle eines Calendar-Feldes.
-     * Fellow: ReplaceSecondDigit
-     */
+    /** Ersetzt die Zehnerstelle eines Calendar-Feldes. Fellow: ReplaceSecondDigit */
     private void replaceDigit10(int field, int newDigit) {
         Calendar cal = getCurrentOrHeldTime();
         int v = cal.get(field);
@@ -261,10 +294,7 @@ public final class AmigaRTC {
         setCurrentTime(cal);
     }
 
-    /**
-     * Monat Einerstelle.
-     * Fellow: SetMonthRegister — beachtet +1/-1 Offset
-     */
+    /** Monat Einerstelle. Fellow: SetMonthRegister — beachtet +1/-1 Offset */
     private void setMonthDigit1(int digit) {
         Calendar cal = getCurrentOrHeldTime();
         int m = cal.get(Calendar.MONTH) + 1; // 1-basiert
@@ -275,10 +305,7 @@ public final class AmigaRTC {
         setCurrentTime(cal);
     }
 
-    /**
-     * Monat Zehnerstelle.
-     * Fellow: SetTenMonthRegister
-     */
+    /** Monat Zehnerstelle. Fellow: SetTenMonthRegister */
     private void setMonthDigit10(int digit) {
         Calendar cal = getCurrentOrHeldTime();
         int m = cal.get(Calendar.MONTH) + 1;
@@ -290,24 +317,21 @@ public final class AmigaRTC {
     }
 
     /**
-     * Jahr Einerstelle.
-     * Fellow-kompatibel: arbeitet auf tm_year (year - 1900).
-     * Fellow: SetYearRegister ? SetFirstDigit auf tm_year
+     * Jahr Einerstelle. Fellow-kompatibel: arbeitet auf tm_year (year - 1900). Fellow:
+     * SetYearRegister ? SetFirstDigit auf tm_year
      */
     private void setYearDigit1(int digit) {
         Calendar cal = getCurrentOrHeldTime();
         int tmYear = cal.get(Calendar.YEAR) - 1900;
         tmYear = tmYear - (tmYear % 10) + (digit % 10);
-        if (tmYear < 70) tmYear += 100;  // Fellow: mktime braucht >= 70
+        if (tmYear < 70) tmYear += 100; // Fellow: mktime braucht >= 70
         cal.set(Calendar.YEAR, tmYear + 1900);
         setCurrentTime(cal);
     }
 
     /**
-     * Jahr Zehnerstelle.
-     * Fellow-kompatibel: ReplaceSecondDigitAllowBCDOverflow
-     * Fellow: tm_year = (tm_year % 10) + (data & 0xF) * 10
-     *         if (tm_year < 70) tm_year += 100
+     * Jahr Zehnerstelle. Fellow-kompatibel: ReplaceSecondDigitAllowBCDOverflow Fellow: tm_year =
+     * (tm_year % 10) + (data & 0xF) * 10 if (tm_year < 70) tm_year += 100
      */
     private void setYearDigit10(int digit) {
         Calendar cal = getCurrentOrHeldTime();
@@ -320,10 +344,7 @@ public final class AmigaRTC {
         setCurrentTime(cal);
     }
 
-    /**
-     * Wochentag setzen.
-     * Fellow: weekdayModifier = (data % 10) - tm_wday
-     */
+    /** Wochentag setzen. Fellow: weekdayModifier = (data % 10) - tm_wday */
     private void setWeekday(int data) {
         Calendar cal = getCurrentOrHeldTime();
         int tmWday = cal.get(Calendar.DAY_OF_WEEK) - 1;
@@ -363,15 +384,13 @@ public final class AmigaRTC {
     // ---------------------------------------------------------------
 
     private int getControlF() {
-        return (testMode ? 0x08 : 0)
-             | (mode24h  ? 0x04 : 0)
-             | (stop     ? 0x02 : 0);
+        return (testMode ? 0x08 : 0) | (mode24h ? 0x04 : 0) | (stop ? 0x02 : 0);
     }
 
     private void setControlF(int data) {
         testMode = (data & 0x08) != 0;
-        mode24h  = (data & 0x04) != 0;
-        stop     = (data & 0x02) != 0;
+        mode24h = (data & 0x04) != 0;
+        stop = (data & 0x02) != 0;
         // REST (Bit 0): self-clearing, reset sub-second counter
         if ((data & 0x01) != 0) {
             hostMillisAtSet = System.currentTimeMillis();
@@ -383,11 +402,11 @@ public final class AmigaRTC {
     // ---------------------------------------------------------------
 
     public void reset() {
-        hold     = false;
-        stop     = false;
-        mode24h  = true;
+        hold = false;
+        stop = false;
+        mode24h = true;
         testMode = false;
-        regE     = 0;
+        regE = 0;
         heldTime = null;
         // Battery-backed: rtcTimeMillis NICHT zuruecksetzen!
         hostMillisAtSet = System.currentTimeMillis();
@@ -407,15 +426,20 @@ public final class AmigaRTC {
         int tmYear = cal.get(Calendar.YEAR) - 1900;
         return String.format(
                 "RTC: %04d-%02d-%02d %02d:%02d:%02d "
-                + "(tmYear=%d y1=%d y10=%d) "
-                + "hold=%b stop=%b 24h=%b wdayMod=%d",
+                        + "(tmYear=%d y1=%d y10=%d) "
+                        + "hold=%b stop=%b 24h=%b wdayMod=%d",
                 cal.get(Calendar.YEAR),
                 cal.get(Calendar.MONTH) + 1,
                 cal.get(Calendar.DAY_OF_MONTH),
                 cal.get(Calendar.HOUR_OF_DAY),
                 cal.get(Calendar.MINUTE),
                 cal.get(Calendar.SECOND),
-                tmYear, tmYear % 10, tmYear / 10,
-                hold, stop, mode24h, weekdayModifier);
+                tmYear,
+                tmYear % 10,
+                tmYear / 10,
+                hold,
+                stop,
+                mode24h,
+                weekdayModifier);
     }
 }

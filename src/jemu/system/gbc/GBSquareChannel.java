@@ -1,12 +1,22 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the GB Square Channel hardware component for Game Boy/Game Boy Color.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gbc;
 
 public class GBSquareChannel {
 
     protected static final int[][] DUTY_TABLE = {
-        {0, 0, 0, 0, 0, 0, 0, 1},  // 12.5%
-        {1, 0, 0, 0, 0, 0, 0, 1},  // 25%
-        {1, 0, 0, 0, 0, 1, 1, 1},  // 50%
-        {0, 1, 1, 1, 1, 1, 1, 0},  // 75%
+        {0, 0, 0, 0, 0, 0, 0, 1}, // 12.5%
+        {1, 0, 0, 0, 0, 0, 0, 1}, // 25%
+        {1, 0, 0, 0, 0, 1, 1, 1}, // 50%
+        {0, 1, 1, 1, 1, 1, 1, 0}, // 75%
     };
 
     protected final boolean hasSweep;
@@ -50,15 +60,30 @@ public class GBSquareChannel {
     }
 
     public void reset() {
-        freqLo = 0; freqHi = 0; frequency = 0;
-        timerLoad = 0; timer = 0;
-        duty = 2; dutyPos = 0;
-        envInitial = 0; envAdd = false; envPeriod = 0; envTimer = 0; volume = 0;
-        lengthLoad = 0; lengthCounter = 0; lengthEnabled = false;
-        sweepPeriod = 0; sweepNeg = false; sweepShift = 0;
-        sweepTimer = 0; sweepFreq = 0; sweepEnabled = false;
+        freqLo = 0;
+        freqHi = 0;
+        frequency = 0;
+        timerLoad = 0;
+        timer = 0;
+        duty = 2;
+        dutyPos = 0;
+        envInitial = 0;
+        envAdd = false;
+        envPeriod = 0;
+        envTimer = 0;
+        volume = 0;
+        lengthLoad = 0;
+        lengthCounter = 0;
+        lengthEnabled = false;
+        sweepPeriod = 0;
+        sweepNeg = false;
+        sweepShift = 0;
+        sweepTimer = 0;
+        sweepFreq = 0;
+        sweepEnabled = false;
         sweepNegUsed = false;
-        dacEnabled = false; enabled = false;
+        dacEnabled = false;
+        enabled = false;
     }
 
     public void writeSweep(int v) {
@@ -121,8 +146,8 @@ public class GBSquareChannel {
     }
 
     /**
-     * Called every T-cycle. Timer counts down by 1 each T-cycle.
-     * Period is (2048 - frequency) * 4 T-cycles.
+     * Called every T-cycle. Timer counts down by 1 each T-cycle. Period is (2048 - frequency) * 4
+     * T-cycles.
      */
     public void clockTimer() {
         if (timer > 0) timer--;
@@ -186,9 +211,23 @@ public class GBSquareChannel {
         return DUTY_TABLE[duty][dutyPos] * volume;
     }
 
-    public boolean isEnabled() { return enabled && dacEnabled; }
-    public int getSweepReg() { return regSweep; }
-    public int getLengthReg() { return regLength; }
-    public int getEnvReg() { return regEnv; }
-    public int getFreqHiReg() { return regFreqHi; }
+    public boolean isEnabled() {
+        return enabled && dacEnabled;
+    }
+
+    public int getSweepReg() {
+        return regSweep;
+    }
+
+    public int getLengthReg() {
+        return regLength;
+    }
+
+    public int getEnvReg() {
+        return regEnv;
+    }
+
+    public int getFreqHiReg() {
+        return regFreqHi;
+    }
 }

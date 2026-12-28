@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the C64 SID Player hardware component for Commodore 64.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c64;
 
 import javax.swing.*;
@@ -11,10 +21,9 @@ import jemu.core.device.sound.*;
 /**
  * SID-Player fuer den C64-Emulator.
  *
- * Korrekte Zyklus-Synchronisation: - Die Player-CPU laeuft zyklengenau mit dem
- * C64 mit - executeOne() liefert die verbrauchten Zyklen zurueck - CIA-Timer
- * werden simuliert fuer CIA-Speed-Tunes - VU-Meter zeigen
- * SID-Registeraktivitaet
+ * <p>Korrekte Zyklus-Synchronisation: - Die Player-CPU laeuft zyklengenau mit dem C64 mit -
+ * executeOne() liefert die verbrauchten Zyklen zurueck - CIA-Timer werden simuliert fuer
+ * CIA-Speed-Tunes - VU-Meter zeigen SID-Registeraktivitaet
  */
 public class C64SIDPlayer extends JFrame {
 
@@ -95,7 +104,7 @@ public class C64SIDPlayer extends JFrame {
         this.paused = false;
         this.initialized = false;
 
-        cyclesPerFrame = C64.CYCLES_PER_SECOND / 50;  // PAL: 19704
+        cyclesPerFrame = C64.CYCLES_PER_SECOND / 50; // PAL: 19704
 
         initPlayerCPU();
         initFileChooser();
@@ -103,12 +112,13 @@ public class C64SIDPlayer extends JFrame {
         buildGUI();
 
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                closeSIDPlayer();
-            }
-        });
+        addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosing(WindowEvent e) {
+                        closeSIDPlayer();
+                    }
+                });
 
         setSize(440, 440);
         setResizable(false);
@@ -163,16 +173,18 @@ public class C64SIDPlayer extends JFrame {
         fileMenu.setMnemonic('F');
 
         JMenuItem openItem = new JMenuItem("Open SID File...");
-        openItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O,
-                Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        openItem.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_O, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
         openItem.addActionListener(e -> openFileDialog());
         fileMenu.add(openItem);
 
         fileMenu.addSeparator();
 
         JMenuItem closeItem = new JMenuItem("Close Player");
-        closeItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_W,
-                Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        closeItem.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_W, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
         closeItem.addActionListener(e -> closeSIDPlayer());
         fileMenu.add(closeItem);
 
@@ -198,14 +210,16 @@ public class C64SIDPlayer extends JFrame {
         playbackMenu.addSeparator();
 
         JMenuItem prevItem = new JMenuItem("Previous Song");
-        prevItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT,
-                Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        prevItem.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_LEFT, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
         prevItem.addActionListener(e -> prevSong());
         playbackMenu.add(prevItem);
 
         JMenuItem nextItem = new JMenuItem("Next Song");
-        nextItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT,
-                Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+        nextItem.setAccelerator(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_RIGHT, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
         nextItem.addActionListener(e -> nextSong());
         playbackMenu.add(nextItem);
 
@@ -243,14 +257,16 @@ public class C64SIDPlayer extends JFrame {
 
         JRadioButtonMenuItem palItem = new JRadioButtonMenuItem("PAL (50Hz)", true);
         JRadioButtonMenuItem ntscItem = new JRadioButtonMenuItem("NTSC (60Hz)", false);
-        palItem.addActionListener(e -> {
-            cyclesPerFrame = C64.CYCLES_PER_SECOND / 50;
-            System.out.println("Video: PAL 50Hz");
-        });
-        ntscItem.addActionListener(e -> {
-            cyclesPerFrame = C64.CYCLES_PER_SECOND / 60;
-            System.out.println("Video: NTSC 60Hz");
-        });
+        palItem.addActionListener(
+                e -> {
+                    cyclesPerFrame = C64.CYCLES_PER_SECOND / 50;
+                    System.out.println("Video: PAL 50Hz");
+                });
+        ntscItem.addActionListener(
+                e -> {
+                    cyclesPerFrame = C64.CYCLES_PER_SECOND / 60;
+                    System.out.println("Video: NTSC 60Hz");
+                });
         videoGroup.add(palItem);
         videoGroup.add(ntscItem);
         videoMenu.add(palItem);
@@ -300,32 +316,36 @@ public class C64SIDPlayer extends JFrame {
             setTitle("C64 SID Player - " + file.getName());
         } catch (Exception e) {
             System.out.println("SID Player: Error loading file: " + e.getMessage());
-            JOptionPane.showMessageDialog(this,
+            JOptionPane.showMessageDialog(
+                    this,
                     "Error loading SID file:\n" + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void showAbout() {
-        String msg = "\u266B C64 SID Player \u266B\n\n"
-                + "Part of JEMU C64 Emulator\n"
-                + "Supports PSID v1/v2/v3/v4\n"
-                + "CIA & VBI timing modes\n"
-                + "VU-Meter visualization";
-        JOptionPane.showMessageDialog(this, msg,
-                "About C64 SID Player", JOptionPane.INFORMATION_MESSAGE);
+        String msg =
+                "\u266B C64 SID Player \u266B\n\n"
+                        + "Part of JEMU C64 Emulator\n"
+                        + "Supports PSID v1/v2/v3/v4\n"
+                        + "CIA & VBI timing modes\n"
+                        + "VU-Meter visualization";
+        JOptionPane.showMessageDialog(
+                this, msg, "About C64 SID Player", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void showKeyboardHelp() {
-        String msg = "Ctrl+O       Open SID file\n"
-                + "Space          Play / Pause toggle\n"
-                + "S                Stop (reset to start)\n"
-                + "Left / Right  Previous / Next song\n"
-                + "1-9              Select song directly\n"
-                + "Ctrl+W        Close player\n"
-                + "ESC             Close player";
-        JOptionPane.showMessageDialog(this, msg,
-                "Keyboard Shortcuts", JOptionPane.INFORMATION_MESSAGE);
+        String msg =
+                "Ctrl+O       Open SID file\n"
+                        + "Space          Play / Pause toggle\n"
+                        + "S                Stop (reset to start)\n"
+                        + "Left / Right  Previous / Next song\n"
+                        + "1-9              Select song directly\n"
+                        + "Ctrl+W        Close player\n"
+                        + "ESC             Close player";
+        JOptionPane.showMessageDialog(
+                this, msg, "Keyboard Shortcuts", JOptionPane.INFORMATION_MESSAGE);
     }
 
     // =========================================================
@@ -436,11 +456,17 @@ public class C64SIDPlayer extends JFrame {
         updateGUI();
         playing = true;
 
-        System.out.println("SID Player: Song " + currentSong
-                + " / " + sidFile.getSongs()
-                + " Init=$" + String.format("%04X", initAddr)
-                + " Play=$" + String.format("%04X", sidFile.getPlayAddress())
-                + " Mode=" + (useCIATimer ? "CIA(" + ciaTimerALatch + " cyc)" : "VBI"));
+        System.out.println(
+                "SID Player: Song "
+                        + currentSong
+                        + " / "
+                        + sidFile.getSongs()
+                        + " Init=$"
+                        + String.format("%04X", initAddr)
+                        + " Play=$"
+                        + String.format("%04X", sidFile.getPlayAddress())
+                        + " Mode="
+                        + (useCIATimer ? "CIA(" + ciaTimerALatch + " cyc)" : "VBI"));
     }
 
     // =========================================================
@@ -576,9 +602,13 @@ public class C64SIDPlayer extends JFrame {
             if (useCIATimer) {
                 ciaTimerACounter = ciaTimerALatch;
                 ciaTimerAIRQ = false;
-                System.out.println("SID Player: CIA Timer = " + ciaTimerALatch
-                        + " cycles (" + String.format("%.1f",
-                                (double) C64.CYCLES_PER_SECOND / ciaTimerALatch) + " Hz)");
+                System.out.println(
+                        "SID Player: CIA Timer = "
+                                + ciaTimerALatch
+                                + " cycles ("
+                                + String.format(
+                                        "%.1f", (double) C64.CYCLES_PER_SECOND / ciaTimerALatch)
+                                + " Hz)");
             } else {
                 nextPlayCycle = cycleCounter + cyclesPerFrame;
             }
@@ -643,8 +673,7 @@ public class C64SIDPlayer extends JFrame {
         int playAddr = sidFile.getPlayAddress();
 
         if (playAddr == 0) {
-            playAddr = (playerRam[0xFFFE] & 0xFF)
-                    | ((playerRam[0xFFFF] & 0xFF) << 8);
+            playAddr = (playerRam[0xFFFE] & 0xFF) | ((playerRam[0xFFFF] & 0xFF) << 8);
             if (playAddr == TRAP_ADDRESS) {
                 return;
             }
@@ -653,8 +682,7 @@ public class C64SIDPlayer extends JFrame {
         // An IRQ vector is entered with P/PC on the stack and returns with
         // RTI. Explicit PSID play routines use a JSR-style frame and RTS.
         boolean irqEntry = sidFile.getPlayAddress() == 0;
-        playerCpu.setS(prepareReturnStack(playerRam, STACK_INIT,
-                TRAP_ADDRESS, irqEntry, 0x20));
+        playerCpu.setS(prepareReturnStack(playerRam, STACK_INIT, TRAP_ADDRESS, irqEntry, 0x20));
 
         playerCpu.setPC(playAddr);
         playerCpu.setFlags(0x20);
@@ -666,8 +694,8 @@ public class C64SIDPlayer extends JFrame {
     }
 
     /** Prepare a synthetic JSR or IRQ return without requiring a Swing window. */
-    static int prepareReturnStack(byte[] ram, int sp, int returnAddress,
-            boolean irqEntry, int status) {
+    static int prepareReturnStack(
+            byte[] ram, int sp, int returnAddress, boolean irqEntry, int status) {
         int stackedPC = irqEntry ? returnAddress : (returnAddress - 1) & 0xffff;
         ram[0x100 + sp] = (byte) (stackedPC >>> 8);
         sp = (sp - 1) & 0xff;
@@ -723,8 +751,7 @@ public class C64SIDPlayer extends JFrame {
                 if (level > vuLevels[v]) {
                     vuLevels[v] = level;
                 } else {
-                    vuLevels[v] = vuLevels[v]
-                            - Math.max(1, (vuLevels[v] - level) / 8);
+                    vuLevels[v] = vuLevels[v] - Math.max(1, (vuLevels[v] - level) / 8);
                 }
             } else {
                 vuLevels[v] = Math.max(0, vuLevels[v] - 4);
@@ -933,28 +960,53 @@ public class C64SIDPlayer extends JFrame {
         int totalW = 5 * btnW + 4 * gap;
         int startX = (440 - totalW) / 2;
 
-        prevButton = makeButton("\u25C0\u25C0 PREV", startX, btnY, btnW, 30,
-                new Color(0x30, 0x40, 0x90));
+        prevButton =
+                makeButton(
+                        "\u25C0\u25C0 PREV", startX, btnY, btnW, 30, new Color(0x30, 0x40, 0x90));
         prevButton.addActionListener(e -> prevSong());
         mainPanel.add(prevButton);
 
-        stopButton = makeButton("\u25A0 STOP", startX + (btnW + gap), btnY, btnW, 30,
-                new Color(0xA0, 0x20, 0x20));
+        stopButton =
+                makeButton(
+                        "\u25A0 STOP",
+                        startX + (btnW + gap),
+                        btnY,
+                        btnW,
+                        30,
+                        new Color(0xA0, 0x20, 0x20));
         stopButton.addActionListener(e -> stop());
         mainPanel.add(stopButton);
 
-        pauseButton = makeButton("\u2759\u2759 PAUSE", startX + 2 * (btnW + gap), btnY, btnW, 30,
-                new Color(0x90, 0x80, 0x20));
+        pauseButton =
+                makeButton(
+                        "\u2759\u2759 PAUSE",
+                        startX + 2 * (btnW + gap),
+                        btnY,
+                        btnW,
+                        30,
+                        new Color(0x90, 0x80, 0x20));
         pauseButton.addActionListener(e -> pause());
         mainPanel.add(pauseButton);
 
-        playButton = makeButton("\u25B6 PLAY", startX + 3 * (btnW + gap), btnY, btnW, 30,
-                new Color(0x20, 0x80, 0x20));
+        playButton =
+                makeButton(
+                        "\u25B6 PLAY",
+                        startX + 3 * (btnW + gap),
+                        btnY,
+                        btnW,
+                        30,
+                        new Color(0x20, 0x80, 0x20));
         playButton.addActionListener(e -> play());
         mainPanel.add(playButton);
 
-        nextButton = makeButton("NEXT \u25B6\u25B6", startX + 4 * (btnW + gap), btnY, btnW, 30,
-                new Color(0x30, 0x40, 0x90));
+        nextButton =
+                makeButton(
+                        "NEXT \u25B6\u25B6",
+                        startX + 4 * (btnW + gap),
+                        btnY,
+                        btnW,
+                        30,
+                        new Color(0x30, 0x40, 0x90));
         nextButton.addActionListener(e -> nextSong());
         mainPanel.add(nextButton);
         y += 36;
@@ -974,20 +1026,21 @@ public class C64SIDPlayer extends JFrame {
         songSlider.setMajorTickSpacing(1);
         songSlider.setPaintTicks(true);
         songSlider.setSnapToTicks(true);
-        songSlider.addChangeListener(e -> {
-            if (!songSlider.getValueIsAdjusting() && sidFile != null) {
-                int val = songSlider.getValue();
-                if (val != currentSong) {
-                    loadSong(val);
-                }
-            }
-        });
+        songSlider.addChangeListener(
+                e -> {
+                    if (!songSlider.getValueIsAdjusting() && sidFile != null) {
+                        int val = songSlider.getValue();
+                        if (val != currentSong) {
+                            loadSong(val);
+                        }
+                    }
+                });
         mainPanel.add(songSlider);
         y += 38;
 
         // Info bottom
-        JLabel infoLabel = new JLabel("Ctrl+O=Open  SPACE=Play/Pause  S=Stop",
-                SwingConstants.CENTER);
+        JLabel infoLabel =
+                new JLabel("Ctrl+O=Open  SPACE=Play/Pause  S=Stop", SwingConstants.CENTER);
         infoLabel.setBounds(10, y, 420, 14);
         infoLabel.setFont(smallFont);
         infoLabel.setForeground(new Color(0x50, 0x60, 0x90));
@@ -1000,72 +1053,88 @@ public class C64SIDPlayer extends JFrame {
         ActionMap am = mainPanel.getActionMap();
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "close");
-        am.put("close", new AbstractAction() {
-            public void actionPerformed(ActionEvent e) {
-                closeSIDPlayer();
-            }
-        });
+        am.put(
+                "close",
+                new AbstractAction() {
+                    public void actionPerformed(ActionEvent e) {
+                        closeSIDPlayer();
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "togglePlay");
-        am.put("togglePlay", new AbstractAction() {
-            public void actionPerformed(ActionEvent e) {
-                if (playing && !paused) {
-                    pause();
-                } else {
-                    play();
-                }
-            }
-        });
+        am.put(
+                "togglePlay",
+                new AbstractAction() {
+                    public void actionPerformed(ActionEvent e) {
+                        if (playing && !paused) {
+                            pause();
+                        } else {
+                            play();
+                        }
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_S, 0), "stop");
-        am.put("stop", new AbstractAction() {
-            public void actionPerformed(ActionEvent e) {
-                stop();
-            }
-        });
+        am.put(
+                "stop",
+                new AbstractAction() {
+                    public void actionPerformed(ActionEvent e) {
+                        stop();
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "prev");
-        am.put("prev", new AbstractAction() {
-            public void actionPerformed(ActionEvent e) {
-                prevSong();
-            }
-        });
+        am.put(
+                "prev",
+                new AbstractAction() {
+                    public void actionPerformed(ActionEvent e) {
+                        prevSong();
+                    }
+                });
 
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "next");
-        am.put("next", new AbstractAction() {
-            public void actionPerformed(ActionEvent e) {
-                nextSong();
-            }
-        });
+        am.put(
+                "next",
+                new AbstractAction() {
+                    public void actionPerformed(ActionEvent e) {
+                        nextSong();
+                    }
+                });
 
         // Number keys 1-9
         for (int n = 1; n <= 9; n++) {
             final int songNum = n;
             im.put(KeyStroke.getKeyStroke(KeyEvent.VK_0 + n, 0), "song" + n);
-            am.put("song" + n, new AbstractAction() {
-                public void actionPerformed(ActionEvent e) {
-                    if (sidFile != null && songNum <= sidFile.getSongs()) {
-                        loadSong(songNum);
-                    }
-                }
-            });
+            am.put(
+                    "song" + n,
+                    new AbstractAction() {
+                        public void actionPerformed(ActionEvent e) {
+                            if (sidFile != null && songNum <= sidFile.getSongs()) {
+                                loadSong(songNum);
+                            }
+                        }
+                    });
         }
 
-        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_O,
-                Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()), "open");
-        am.put("open", new AbstractAction() {
-            public void actionPerformed(ActionEvent e) {
-                openFileDialog();
-            }
-        });
+        im.put(
+                KeyStroke.getKeyStroke(
+                        KeyEvent.VK_O, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()),
+                "open");
+        am.put(
+                "open",
+                new AbstractAction() {
+                    public void actionPerformed(ActionEvent e) {
+                        openFileDialog();
+                    }
+                });
     }
 
     private JButton makeButton(String text, int x, int y, int w, int h, Color bg) {
         JButton btn = new JButton(text);
         btn.setBounds(x, y, w, h);
         btn.setFont(new Font("Monospaced", Font.PLAIN, 8));
-//        btn.setBackground(bg);
-//        btn.setForeground(Color.WHITE);
+        //        btn.setBackground(bg);
+        //        btn.setForeground(Color.WHITE);
         btn.setFocusPainted(false);
         btn.setBorderPainted(true);
         btn.setOpaque(true);
@@ -1093,8 +1162,14 @@ public class C64SIDPlayer extends JFrame {
             double hz = (double) C64.CYCLES_PER_SECOND / ciaTimerALatch;
             modeStr += String.format(" %.0fHz", hz);
         }
-        songLabel.setText(currentSong + " / " + sidFile.getSongs()
-                + "  [" + modeStr + "]  " + sidFile.getSIDModelString());
+        songLabel.setText(
+                currentSong
+                        + " / "
+                        + sidFile.getSongs()
+                        + "  ["
+                        + modeStr
+                        + "]  "
+                        + sidFile.getSIDModelString());
 
         int songs = sidFile.getSongs();
         songSlider.setMinimum(1);
@@ -1177,9 +1252,10 @@ public class C64SIDPlayer extends JFrame {
 
             // Enable antialiasing for text
             if (g instanceof Graphics2D) {
-                ((Graphics2D) g).setRenderingHint(
-                        RenderingHints.KEY_TEXT_ANTIALIASING,
-                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                ((Graphics2D) g)
+                        .setRenderingHint(
+                                RenderingHints.KEY_TEXT_ANTIALIASING,
+                                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             }
 
             g.setColor(BG_COLOR);
@@ -1242,8 +1318,7 @@ public class C64SIDPlayer extends JFrame {
                 String info = wfStr + (gate == 1 ? " G" : "  ");
 
                 int infoX = barX + segW * segments + 6;
-                g.setColor(gate == 1 ? new Color(0x00, 0xFF, 0x80)
-                        : new Color(0x60, 0x60, 0x80));
+                g.setColor(gate == 1 ? new Color(0x00, 0xFF, 0x80) : new Color(0x60, 0x60, 0x80));
                 g.drawString(info, infoX, y + barH - 3);
 
                 int freqBarY = y + barH + 1;

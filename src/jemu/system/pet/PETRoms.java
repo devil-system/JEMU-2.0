@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the PET Roms hardware component for Commodore PET.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pet;
 
 import java.util.ArrayList;
@@ -5,9 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * PET ROM Management
- */
+/** PET ROM Management */
 public class PETRoms {
 
     public static class RomEntry {
@@ -71,10 +79,10 @@ public class PETRoms {
     }
 
     public static String[] getAvailableVersions() {
-        return new String[] { "BASIC 1", "BASIC 2", "BASIC 4" };
+        return new String[] {"BASIC 1", "BASIC 2", "BASIC 4"};
     }
 
     public static int[] getVersionNumbers() {
-        return new int[] { 1, 2, 4 };
+        return new int[] {1, 2, 4};
     }
 }

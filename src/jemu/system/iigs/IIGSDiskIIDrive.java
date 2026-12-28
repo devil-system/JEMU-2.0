@@ -1,17 +1,26 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the IIGS Disk II Drive hardware component for Apple IIGS.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iigs;
 
 import jemu.core.device.storage.floppy.*;
 
 /**
  * Drive-Adapter für den IIGSDiskII Controller.
- * 
- * Diese Klasse erweitert die standard Drive-Klasse und delegiert
- * die eigentliche Disk-Steuerung an den IIGSDiskII Controller.
- * 
- * Besonderheit: Apple II Disk II arbeitet nicht wie ein FDC mit
- * Sektoren, sondern liest/schreibt einen kontinuierlichen Nibble-Stream.
- * Die Sector-Methoden sind hier hauptsächlich für Kompatibilität
- * mit dem jemu-Framework implementiert.
+ *
+ * <p>Diese Klasse erweitert die standard Drive-Klasse und delegiert die eigentliche Disk-Steuerung
+ * an den IIGSDiskII Controller.
+ *
+ * <p>Besonderheit: Apple II Disk II arbeitet nicht wie ein FDC mit Sektoren, sondern liest/schreibt
+ * einen kontinuierlichen Nibble-Stream. Die Sector-Methoden sind hier hauptsächlich für
+ * Kompatibilität mit dem jemu-Framework implementiert.
  */
 public class IIGSDiskIIDrive extends Drive {
 
@@ -21,12 +30,12 @@ public class IIGSDiskIIDrive extends Drive {
 
     /**
      * Konstruktor.
-     * 
+     *
      * @param controller Der Disk II Controller
      * @param driveNumber Laufwerksnummer (0 oder 1)
      */
     public IIGSDiskIIDrive(IIGSDiskII controller, int driveNumber) {
-        super(1);  // Single-sided für 5.25" Disks
+        super(1); // Single-sided für 5.25" Disks
         this.controller = controller;
         this.driveNumber = driveNumber;
         this.name = "Apple II Disk II Drive " + (driveNumber + 1);
@@ -34,7 +43,7 @@ public class IIGSDiskIIDrive extends Drive {
 
     /**
      * Setzt ein Disc-Image in das Laufwerk.
-     * 
+     *
      * @param heads HEAD_0, HEAD_1 oder BOTH_HEADS
      * @param value Das DiscImage (sollte IIGSDiscImage sein)
      */
@@ -45,9 +54,8 @@ public class IIGSDiskIIDrive extends Drive {
             if (value instanceof IIGSDiscImage) {
                 currentImage = (IIGSDiscImage) value;
                 try {
-                    controller.loadDiskData(driveNumber, 
-                                           currentImage.getName(), 
-                                           currentImage.getRawData());
+                    controller.loadDiskData(
+                            driveNumber, currentImage.getName(), currentImage.getRawData());
                 } catch (Exception e) {
                     System.err.println("Error loading disc: " + e.getMessage());
                     currentImage = null;
@@ -57,16 +65,15 @@ public class IIGSDiskIIDrive extends Drive {
                 controller.ejectDisk(driveNumber);
                 currentImage = null;
             } else {
-                System.err.println("IIGSDiskIIDrive requires IIGSDiscImage, got: " 
-                                   + value.getClass().getName());
+                System.err.println(
+                        "IIGSDiskIIDrive requires IIGSDiscImage, got: "
+                                + value.getClass().getName());
             }
             discs[0] = value;
         }
     }
 
-    /**
-     * Holt das aktuelle Disc-Image.
-     */
+    /** Holt das aktuelle Disc-Image. */
     @Override
     public DiscImage getDisc(int headFlag) {
         if ((headFlag & HEAD_0) != 0) {
@@ -75,25 +82,19 @@ public class IIGSDiskIIDrive extends Drive {
         return null;
     }
 
-    /**
-     * Prüft ob das Laufwerk bereit ist (Disk eingelegt).
-     */
+    /** Prüft ob das Laufwerk bereit ist (Disk eingelegt). */
     @Override
     public boolean isReady() {
         return controller.isDiskLoaded(driveNumber);
     }
 
-    /**
-     * Prüft ob das Laufwerk aktiv ist (Motor läuft).
-     */
+    /** Prüft ob das Laufwerk aktiv ist (Motor läuft). */
     @Override
     public boolean isActive() {
         return super.isActive();
     }
 
-    /**
-     * Prüft ob die Disk schreibgeschützt ist.
-     */
+    /** Prüft ob die Disk schreibgeschützt ist. */
     @Override
     public boolean isWriteProtected() {
         if (!controller.isDiskLoaded(driveNumber)) {
@@ -102,9 +103,7 @@ public class IIGSDiskIIDrive extends Drive {
         return controller.isWriteProtected(driveNumber);
     }
 
-    /**
-     * Setzt den Schreibschutz.
-     */
+    /** Setzt den Schreibschutz. */
     @Override
     public void setWriteProtected(boolean value) {
         controller.setWriteProtected(driveNumber, value);
@@ -113,9 +112,9 @@ public class IIGSDiskIIDrive extends Drive {
 
     /**
      * Setzt die aktuelle Spur.
-     * 
-     * Hinweis: Der Disk II Controller verwendet Half-Tracks intern,
-     * hier wird auf ganze Spuren gemappt.
+     *
+     * <p>Hinweis: Der Disk II Controller verwendet Half-Tracks intern, hier wird auf ganze Spuren
+     * gemappt.
      */
     @Override
     public void setCylinder(int value) {
@@ -125,9 +124,7 @@ public class IIGSDiskIIDrive extends Drive {
         // des Controllers, nicht direkt hier
     }
 
-    /**
-     * Holt die aktuelle Spur.
-     */
+    /** Holt die aktuelle Spur. */
     @Override
     public int getCylinder() {
         // Aktuelle Position vom Controller holen
@@ -137,7 +134,7 @@ public class IIGSDiskIIDrive extends Drive {
 
     /**
      * Bewegt den Kopf um eine Spur.
-     * 
+     *
      * @param dir -1 für nach innen, +1 für nach außen
      * @return true wenn Track 0 erreicht
      */
@@ -159,9 +156,7 @@ public class IIGSDiskIIDrive extends Drive {
 
     // ==================== Sector Access (für Kompatibilität) ====================
 
-    /**
-     * Holt die Anzahl der Sektoren auf der aktuellen Spur.
-     */
+    /** Holt die Anzahl der Sektoren auf der aktuellen Spur. */
     @Override
     public int getSectorCount() {
         if (!isReady()) {
@@ -173,9 +168,9 @@ public class IIGSDiskIIDrive extends Drive {
 
     /**
      * Holt die nächste Sektor-ID.
-     * 
-     * Hinweis: Apple II Disk II hat keine Hardware-Sektor-Suche,
-     * die Software sucht Sektoren im Nibble-Stream.
+     *
+     * <p>Hinweis: Apple II Disk II hat keine Hardware-Sektor-Suche, die Software sucht Sektoren im
+     * Nibble-Stream.
      */
     @Override
     public int[] getNextSectorID() {
@@ -189,14 +184,14 @@ public class IIGSDiskIIDrive extends Drive {
         sector = (sector + 1) % count;
         // Format: {cylinder, head, sector, size_code}
         // Size code 1 = 256 bytes
-        return new int[] { getCylinder(), 0, sector, 1 };
+        return new int[] {getCylinder(), 0, sector, 1};
     }
 
     /**
      * Liest einen Sektor.
-     * 
-     * Hinweis: Dies verwendet die Sektor-Level-Lesefunktion,
-     * nicht die Nibble-basierte Hardware-Emulation.
+     *
+     * <p>Hinweis: Dies verwendet die Sektor-Level-Lesefunktion, nicht die Nibble-basierte
+     * Hardware-Emulation.
      */
     @Override
     public byte[] getSector(int c, int h, int r, int n) {
@@ -206,9 +201,7 @@ public class IIGSDiskIIDrive extends Drive {
         return currentImage.readSector(c, h, c, h, r, n);
     }
 
-    /**
-     * Schreibt einen Sektor.
-     */
+    /** Schreibt einen Sektor. */
     @Override
     public void writeSector(int c, int h, int r, int n, byte[] data) {
         if (currentImage != null && !isWriteProtected()) {
@@ -218,39 +211,31 @@ public class IIGSDiskIIDrive extends Drive {
 
     // ==================== Zusätzliche Apple II spezifische Methoden ====================
 
-    /**
-     * Holt die aktuelle Track-Position als Float (für Half-Tracks).
-     */
+    /** Holt die aktuelle Track-Position als Float (für Half-Tracks). */
     public float getCurrentTrackFloat() {
         return controller.getCurrentTrack(driveNumber);
     }
 
-    /**
-     * Holt den Dateinamen der eingelegten Disk.
-     */
+    /** Holt den Dateinamen der eingelegten Disk. */
     public String getDiskFilename() {
         return controller.getDiskFilename(driveNumber);
     }
 
-    /**
-     * Wirft die Disk aus.
-     */
+    /** Wirft die Disk aus. */
     public void eject() {
         controller.ejectDisk(driveNumber);
         currentImage = null;
         discs[0] = null;
     }
 
-    /**
-     * Speichert die Disk (falls modifiziert).
-     */
+    /** Speichert die Disk (falls modifiziert). */
     public void save() throws Exception {
         controller.saveDisk(driveNumber);
     }
 
     /**
      * Lädt eine Disk-Datei direkt.
-     * 
+     *
      * @param filename Pfad zur Disk-Datei
      */
     public void loadDisk(String filename) throws Exception {
@@ -260,16 +245,12 @@ public class IIGSDiskIIDrive extends Drive {
         discs[0] = currentImage;
     }
 
-    /**
-     * Gibt den zugehörigen Controller zurück.
-     */
+    /** Gibt den zugehörigen Controller zurück. */
     public IIGSDiskII getController() {
         return controller;
     }
 
-    /**
-     * Gibt die Laufwerksnummer zurück.
-     */
+    /** Gibt die Laufwerksnummer zurück. */
     public int getDriveNumber() {
         return driveNumber;
     }

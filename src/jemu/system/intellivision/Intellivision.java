@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation of the original NTSC Mattel Intellivision (Master Component).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.intellivision;
 
 import java.awt.Dimension;
@@ -43,15 +53,31 @@ public class Intellivision extends Computer {
         setBasePath("intellivision");
     }
 
-    @Override public Processor getProcessor() { return cpu; }
-    @Override public Memory getMemory() { return memory; }
-    @Override public Disassembler getDisassembler() { return disassembler; }
-    @Override public void setPalette(int index) { }
+    @Override
+    public Processor getProcessor() {
+        return cpu;
+    }
+
+    @Override
+    public Memory getMemory() {
+        return memory;
+    }
+
+    @Override
+    public Disassembler getDisassembler() {
+        return disassembler;
+    }
+
+    @Override
+    public void setPalette(int index) {}
 
     @Override
     public int getBorderColor() {
         int color = stic.getBorderColor();
-        try { if (display != null) display.setBorderColor(color); } catch (Throwable ignored) { }
+        try {
+            if (display != null) display.setBorderColor(color);
+        } catch (Throwable ignored) {
+        }
         return color;
     }
 
@@ -61,25 +87,36 @@ public class Intellivision extends Computer {
         stic.setDisplay(value);
     }
 
-    @Override public Dimension getDisplaySize(boolean large) { return stic.getDisplaySize(); }
-    @Override public Dimension getDisplayScale(boolean large) { return large ? Display.SCALE_2 : Display.SCALE_1; }
+    @Override
+    public Dimension getDisplaySize(boolean large) {
+        return stic.getDisplaySize();
+    }
+
+    @Override
+    public Dimension getDisplayScale(boolean large) {
+        return large ? Display.SCALE_2 : Display.SCALE_1;
+    }
 
     @Override
     public void initialise() {
         byte[] exec = getRom(romPath + "exec.bin");
         byte[] grom = getRom(romPath + "grom.bin");
-        if (exec == null || exec.length != 8192) throw new IllegalStateException("Intellivision EXEC ROM must be 8192 bytes");
-        if (grom == null || grom.length != 2048) throw new IllegalStateException("Intellivision GROM must be 2048 bytes");
+        if (exec == null || exec.length != 8192)
+            throw new IllegalStateException("Intellivision EXEC ROM must be 8192 bytes");
+        if (grom == null || grom.length != 2048)
+            throw new IllegalStateException("Intellivision GROM must be 2048 bytes");
         memory.setExec(exec);
         stic.setGrom(grom);
         try {
             byte[] ecsrom = getRom(romPath + "ecs.bin");
             memory.setEcsRom(ecsrom);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+        }
         try {
             byte[] voicerom = getRom(romPath + "sp0256-012.bin");
             memory.getVoice().setRom(voicerom);
-        } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+        }
         setTimer(player);
         super.initialise();
         showMessage("Mattel Intellivision\nCP1610 @ 894.9 kHz\nInsert cartridge");
@@ -96,7 +133,11 @@ public class Intellivision extends Computer {
         player.resync();
     }
 
-    @Override public void dispose() { super.dispose(); player.dispose(); }
+    @Override
+    public void dispose() {
+        super.dispose();
+        player.dispose();
+    }
 
     /** Called once for every CP1610 machine cycle. */
     @Override
@@ -129,9 +170,10 @@ public class Intellivision extends Computer {
         audioCount += audioAdd;
         if ((audioCount & AUDIO_TEST) == 0) return;
         audioCount -= AUDIO_TEST;
-        int mix = memory.isEcsEnabled()
-                ? (psg.getSample() + memory.getEcsPsg().getSample()) / 6
-                : psg.getSample() / 3;
+        int mix =
+                memory.isEcsEnabled()
+                        ? (psg.getSample() + memory.getEcsPsg().getSample()) / 6
+                        : psg.getSample() / 3;
         if (memory.getVoice().isEnabled()) {
             mix += memory.getVoice().getSample();
         }
@@ -163,12 +205,15 @@ public class Intellivision extends Computer {
         if (!intellicart) {
             byte[] cfgBytes = null;
             try {
-//                int dot = name.lastIndexOf('.');
-//                String cfgName = (dot > 0 ? name.substring(0, dot) : name) + ".cfg";
-//                cfgBytes = getFile(cfgName);
-            } catch (Exception ignored) { }
+                //                int dot = name.lastIndexOf('.');
+                //                String cfgName = (dot > 0 ? name.substring(0, dot) : name) +
+                // ".cfg";
+                //                cfgBytes = getFile(cfgName);
+            } catch (Exception ignored) {
+            }
             if (cfgBytes != null && cfgBytes.length > 0) {
-                memory.loadCartridgeWithConfig(data, new String(cfgBytes, java.nio.charset.StandardCharsets.UTF_8));
+                memory.loadCartridgeWithConfig(
+                        data, new String(cfgBytes, java.nio.charset.StandardCharsets.UTF_8));
             } else {
                 memory.loadRawCartridge(data);
             }
@@ -177,21 +222,28 @@ public class Intellivision extends Computer {
         boolean voice = needsIntellivoice(lower) || ecs || memory.getVoice().isEnabled();
         memory.setEcsEnabled(ecs);
         memory.getVoice().setEnabled(voice);
-        showMessage((intellicart ? "Intellicart" : "Raw cartridge") + " loaded"
-                + (ecs ? "\nECS enabled" : "")
-                + (voice ? "\nIntellivoice enabled" : "") + "\nReset to start");
+        showMessage(
+                (intellicart ? "Intellicart" : "Raw cartridge")
+                        + " loaded"
+                        + (ecs ? "\nECS enabled" : "")
+                        + (voice ? "\nIntellivoice enabled" : "")
+                        + "\nReset to start");
         reset();
     }
 
     private static boolean needsIntellivoice(String name) {
-        return name.contains("b-17 bomber") || name.contains("bomb squad")
-                || name.contains("space spartans") || name.contains("tron solar sailer")
+        return name.contains("b-17 bomber")
+                || name.contains("bomb squad")
+                || name.contains("space spartans")
+                || name.contains("tron solar sailer")
                 || name.contains("world series major league baseball");
     }
 
     private static boolean needsEcs(String name) {
-        return name.contains("melody blaster") || name.contains("mind strike")
-                || name.contains("mr. basic") || name.contains("jetsons")
+        return name.contains("melody blaster")
+                || name.contains("mind strike")
+                || name.contains("mr. basic")
+                || name.contains("jetsons")
                 || name.contains("scooby doo")
                 || name.contains("world series major league baseball");
     }
@@ -200,7 +252,8 @@ public class Intellivision extends Computer {
 
     public void openIntellivoiceSynthesizer() {
         if (voiceSynthesizer == null || !voiceSynthesizer.isDisplayable()) {
-            voiceSynthesizer = new IntellivoiceSynthesizer(memory.getVoice(), memory.getVoice().getRom());
+            voiceSynthesizer =
+                    new IntellivoiceSynthesizer(memory.getVoice(), memory.getVoice().getRom());
         }
         voiceSynthesizer.setVisible(true);
         voiceSynthesizer.toFront();
@@ -224,9 +277,15 @@ public class Intellivision extends Computer {
         keyboard.keyReleased(event.getKeyCode());
     }
 
-    @Override public void displayLostFocus() { keyboard.reset(); }
+    @Override
+    public void displayLostFocus() {
+        keyboard.reset();
+    }
 
     protected void showMessage(String message) {
-        try { if (display != null) display.showMessage(10, 10, message); } catch (Throwable ignored) { }
+        try {
+            if (display != null) display.showMessage(10, 10, message);
+        } catch (Throwable ignored) {
+        }
     }
 }

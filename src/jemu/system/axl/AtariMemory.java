@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Atari XL/XE.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.axl;
 
 import jemu.core.device.memory.Memory;
@@ -5,13 +15,13 @@ import jemu.core.device.memory.Memory;
 public class AtariMemory extends Memory {
 
     protected Atari800XL atari;
-    protected byte[] ram = new byte[0x10000]; 
-    
+    protected byte[] ram = new byte[0x10000];
+
     protected byte[] osRom;
     protected byte[] selfTestRom;
     protected byte[] fpRom;
     protected byte[] basicRom;
-    
+
     protected int portB = 0xFD;
 
     public AtariMemory(Atari800XL atari) {
@@ -25,10 +35,10 @@ public class AtariMemory extends Memory {
         }
         osRom = new byte[0x1000];
         System.arraycopy(data, 0x0000, osRom, 0, 0x1000);
-        
+
         selfTestRom = new byte[0x0800];
         System.arraycopy(data, 0x1000, selfTestRom, 0, 0x0800);
-        
+
         fpRom = new byte[0x2800];
         System.arraycopy(data, 0x1800, fpRom, 0, 0x2800);
     }
@@ -42,8 +52,7 @@ public class AtariMemory extends Memory {
     }
 
     @Override
-    public void reset() {
-    }
+    public void reset() {}
 
     public void hardReset() {
         java.util.Arrays.fill(ram, (byte) 0);
@@ -76,7 +85,10 @@ public class AtariMemory extends Memory {
             if (address >= 0xD800 && address <= 0xFFFF && fpRom != null) {
                 return fpRom[address - 0xD800] & 0xFF;
             }
-            if ((portB & 0x80) == 0 && address >= 0x5000 && address <= 0x57FF && selfTestRom != null) {
+            if ((portB & 0x80) == 0
+                    && address >= 0x5000
+                    && address <= 0x57FF
+                    && selfTestRom != null) {
                 return selfTestRom[address - 0x5000] & 0xFF;
             }
         }
@@ -105,19 +117,27 @@ public class AtariMemory extends Memory {
         return value;
     }
 
-    protected int readIO(int address){
-        if(address>=0xD000&&address<=0xD0FF) return atari.getGTIA().readRegister(address&0x1F);
-        if(address>=0xD200&&address<=0xD2FF) return atari.getPOKEY().readRegister(address&0x0F);
-        if(address>=0xD300&&address<=0xD3FF) return atari.getPIA().readRegister(address&0x03);
-        if(address>=0xD400&&address<=0xD4FF) return atari.getANTIC().readRegister(address&0x0F);
+    protected int readIO(int address) {
+        if (address >= 0xD000 && address <= 0xD0FF)
+            return atari.getGTIA().readRegister(address & 0x1F);
+        if (address >= 0xD200 && address <= 0xD2FF)
+            return atari.getPOKEY().readRegister(address & 0x0F);
+        if (address >= 0xD300 && address <= 0xD3FF)
+            return atari.getPIA().readRegister(address & 0x03);
+        if (address >= 0xD400 && address <= 0xD4FF)
+            return atari.getANTIC().readRegister(address & 0x0F);
         return 0xFF;
     }
 
-    protected void writeIO(int address,int value){
-        if(address>=0xD000&&address<=0xD0FF) atari.getGTIA().writeRegister(address&0x1F,value);
-        else if(address>=0xD200&&address<=0xD2FF) atari.getPOKEY().writeRegister(address&0x0F,value);
-        else if(address>=0xD300&&address<=0xD3FF) atari.getPIA().writeRegister(address&0x03,value);
-        else if(address>=0xD400&&address<=0xD4FF) atari.getANTIC().writeRegister(address&0x0F,value);
+    protected void writeIO(int address, int value) {
+        if (address >= 0xD000 && address <= 0xD0FF)
+            atari.getGTIA().writeRegister(address & 0x1F, value);
+        else if (address >= 0xD200 && address <= 0xD2FF)
+            atari.getPOKEY().writeRegister(address & 0x0F, value);
+        else if (address >= 0xD300 && address <= 0xD3FF)
+            atari.getPIA().writeRegister(address & 0x03, value);
+        else if (address >= 0xD400 && address <= 0xD4FF)
+            atari.getANTIC().writeRegister(address & 0x0F, value);
     }
 
     public byte[] getRam() {

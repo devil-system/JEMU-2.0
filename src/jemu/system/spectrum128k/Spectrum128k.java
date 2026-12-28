@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates the ZX Spectrum 128K/+2/+3 computer from Sinclair/Amstrad.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.spectrum128k;
 
 import java.awt.*;
@@ -15,13 +25,12 @@ import jemu.util.diss.*;
 /**
  * Emulates the ZX Spectrum 128K/+2/+3 computer from Sinclair/Amstrad.
  *
- * Timing: - CPU: 3.5469 MHz (Z80A) - AY-3-8912: 1.7734 MHz (directly clocked,
- * CPU / 2) - Frame: 70908 T-states (50.01 Hz)
+ * <p>Timing: - CPU: 3.5469 MHz (Z80A) - AY-3-8912: 1.7734 MHz (directly clocked, CPU / 2) - Frame:
+ * 70908 T-states (50.01 Hz)
  *
- * The AY has an internal 8:1 divider, so effective tone generation is at ~221
- * kHz. We call psg.cycle() every 4 T-states (1 video cycle). Since AY runs at
- * CPU/2, we need to call it every OTHER video cycle, OR adjust the internal
- * divider.
+ * <p>The AY has an internal 8:1 divider, so effective tone generation is at ~221 kHz. We call
+ * psg.cycle() every 4 T-states (1 video cycle). Since AY runs at CPU/2, we need to call it every
+ * OTHER video cycle, OR adjust the internal divider.
  *
  * @author Richard Wilson
  */
@@ -76,11 +85,10 @@ public class Spectrum128k extends Computer {
     protected static final int PSG_INACTIVE = 0;
     protected static final int PSG_READ = AY_3_8910.BC2_MASK | AY_3_8910.BC1_MASK;
     protected static final int PSG_WRITE = AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK;
-    protected static final int PSG_LATCH = AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK | AY_3_8910.BC1_MASK;
+    protected static final int PSG_LATCH =
+            AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK | AY_3_8910.BC1_MASK;
 
-    /**
-     * Creates a new instance of Spectrum128k with specified type
-     */
+    /** Creates a new instance of Spectrum128k with specified type */
     public Spectrum128k(String name) {
         super(name);
         boolean is3Plus = "SPECTRUM128+3".equalsIgnoreCase(name);
@@ -116,9 +124,9 @@ public class Spectrum128k extends Computer {
         // Real AY at 1.7734 MHz / 8 = 221681 Hz
         // So we're running at half speed! Need to call twice as often or halve the divider.
         //
-        // Solution: Set clockSpeed to actual AY clock (1.7734 MHz) but since CPC also 
+        // Solution: Set clockSpeed to actual AY clock (1.7734 MHz) but since CPC also
         // uses this code, we can't change the AY class. Instead, call it every 2 T-states.
-        psg.setClockSpeed(CYCLES_PER_SECOND);  // This is used for reference, not timing
+        psg.setClockSpeed(CYCLES_PER_SECOND); // This is used for reference, not timing
 
         // Initialize tape loader
         tapeLoader = new TapeLoader(this);
@@ -126,12 +134,9 @@ public class Spectrum128k extends Computer {
         // Use PSG's sound player
         player = psg.getSoundPlayer();
         audioAdd = player.getClockAdder(AUDIO_TEST, CYCLES_PER_SECOND / 4);
-
     }
 
-    /**
-     * Initialize +3 specific hardware (FDC, extended paging)
-     */
+    /** Initialize +3 specific hardware (FDC, extended paging) */
     protected void initPlus3Hardware() {
         fdc = (UPD765A) addDevice(new UPD765A(4));
         fdc.setDrive(0, floppies[0] = new Drive(1));
@@ -141,8 +146,7 @@ public class Spectrum128k extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public void initialise() {
@@ -263,9 +267,7 @@ public class Spectrum128k extends Computer {
         }
     }
 
-    /**
-     * Mix beeper sound with AY chip output
-     */
+    /** Mix beeper sound with AY chip output */
     protected void writeMixedAudio() {
         int beeper = (soundByte & 0x7f);
 
@@ -498,9 +500,15 @@ public class Spectrum128k extends Computer {
             z80.setPC(getWord(hdr, 0));
 
             int hwMode = hdr[2] & 0xff;
-            boolean is128K = (extLen == 23 && hwMode >= 3)
-                    || (extLen >= 54 && (hwMode == 4 || hwMode == 5 || hwMode == 6
-                    || hwMode == 7 || hwMode == 8 || hwMode == 12));
+            boolean is128K =
+                    (extLen == 23 && hwMode >= 3)
+                            || (extLen >= 54
+                                    && (hwMode == 4
+                                            || hwMode == 5
+                                            || hwMode == 6
+                                            || hwMode == 7
+                                            || hwMode == 8
+                                            || hwMode == 12));
 
             if (is128K) {
                 int pagingValue = hdr[3] & 0xff;
@@ -700,13 +708,33 @@ public class Spectrum128k extends Computer {
         return video.border;
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,()->tapeLoader.getTape()!=null,"tap")
-            .transport(null,null,()->tapeLoader.getTape().rewind(),()->tapeLoader.setTape(null))
-            .name(()->tapeLoader.getTape().getFilename())
-            .progress(()->tapeLoader.getTape().getBlockCount()==0?0:100*tapeLoader.getTape().getCurrentBlockIndex()/tapeLoader.getTape().getBlockCount())
-            .status(()->"ROM-controlled instant loader; use LOAD. Block selection is available.")
-            .blocks(()->tapeLoader.getTape().getBlockCount(),()->tapeLoader.getTape().getCurrentBlockIndex(),
-                i->"Block "+(i+1)+": "+tapeLoader.getTape().getBlock(i).toString(),i->tapeLoader.getTape().setCurrentBlock(i));
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, () -> tapeLoader.getTape() != null, "tap")
+                .transport(
+                        null,
+                        null,
+                        () -> tapeLoader.getTape().rewind(),
+                        () -> tapeLoader.setTape(null))
+                .name(() -> tapeLoader.getTape().getFilename())
+                .progress(
+                        () ->
+                                tapeLoader.getTape().getBlockCount() == 0
+                                        ? 0
+                                        : 100
+                                                * tapeLoader.getTape().getCurrentBlockIndex()
+                                                / tapeLoader.getTape().getBlockCount())
+                .status(
+                        () ->
+                                "ROM-controlled instant loader; use LOAD. Block selection is available.")
+                .blocks(
+                        () -> tapeLoader.getTape().getBlockCount(),
+                        () -> tapeLoader.getTape().getCurrentBlockIndex(),
+                        i ->
+                                "Block "
+                                        + (i + 1)
+                                        + ": "
+                                        + tapeLoader.getTape().getBlock(i).toString(),
+                        i -> tapeLoader.getTape().setCurrentBlock(i));
     }
 }

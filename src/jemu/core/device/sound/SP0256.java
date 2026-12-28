@@ -1,20 +1,29 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      GI SP0256 Narrator Speech Processor + SPB640 speech buffer, as fitted to the
+ *               Blue Alpha VoiceBox.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.sound;
 
 /**
- * GI SP0256 Narrator Speech Processor + SPB640 speech buffer, as fitted to
- * the Blue Alpha VoiceBox.  Java port of SimCoupe's sp0256.cpp, which is
- * itself Joe Zbiciak's SP0256 emulation, ported to MESS by Tim Lindner and
- * adapted for SimCoupe by Simon Owen (sp0256.cpp: BSD-3-Clause).
+ * GI SP0256 Narrator Speech Processor + SPB640 speech buffer, as fitted to the Blue Alpha VoiceBox.
+ * Java port of SimCoupe's sp0256.cpp, which is itself Joe Zbiciak's SP0256 emulation, ported to
+ * MESS by Tim Lindner and adapted for SimCoupe by Simon Owen (sp0256.cpp: BSD-3-Clause).
  *
- * The chip's own microsequencer executes the compressed allophone data from
- * the external 2K AL2 ROM (loaded at bit-address 0x1000<<3); a 12-pole
- * LPC filter renders clock/312 scratch samples, which a moving-average window
- * resamples up to the host sample rate.
+ * <p>The chip's own microsequencer executes the compressed allophone data from the external 2K AL2
+ * ROM (loaded at bit-address 0x1000<<3); a 12-pole LPC filter renders clock/312 scratch samples,
+ * which a moving-average window resamples up to the host sample rate.
  */
 public class SP0256 {
     // See licenses/SP0256.txt for original core copyright and BSD-3-Clause notice.
 
-    private static final int SCBUF_SIZE = 4096;          /* power of 2 */
+    private static final int SCBUF_SIZE = 4096; /* power of 2 */
     private static final int SCBUF_MASK = SCBUF_SIZE - 1;
     private static final int PER_PAUSE = 64;
     private static final int PER_NOISE = 64;
@@ -34,7 +43,7 @@ public class SP0256 {
         final int[] fCoef = new int[6];
         final int[] bCoef = new int[6];
         final int[][] zData = new int[6][2];
-        final int[] r = new int[16];                     /* uint8 semantics */
+        final int[] r = new int[16]; /* uint8 semantics */
         int interp;
 
         /* Coefficient quantization table from the SP0250 data sheet. */
@@ -61,7 +70,8 @@ public class SP0256 {
             return (x & 0x80) != 0 ? QTBL[0x7f & -x] : -QTBL[x];
         }
 
-        private static int limit(int s) {                /* HIGH_QUALITY */
+        private static int limit(int s) {
+            /* HIGH_QUALITY */
             if (s > 8191) return 8191;
             if (s < -8192) return -8192;
             return s;
@@ -73,7 +83,7 @@ public class SP0256 {
             int oidx = outPos[0];
             for (i = 0; i < numSamp; i++) {
                 boolean doInt = false;
-                int samp;                                  /* uint16 semantics */
+                int samp; /* uint16 semantics */
                 if (per != 0) {
                     if (cnt <= 0) {
                         cnt += per;
@@ -155,8 +165,13 @@ public class SP0256 {
     /* ---------------- microsequencer data format ---------------- */
 
     private static int CR(int l, int s, int p, int d, int f, int c5, int ca) {
-        return (l & 15) | ((s & 15) << 4) | ((p & 15) << 8) | ((d & 1) << 12)
-                | ((f & 1) << 13) | ((c5 & 1) << 14) | ((ca & 1) << 15);
+        return (l & 15)
+                | ((s & 15) << 4)
+                | ((p & 15) << 8)
+                | ((d & 1) << 12)
+                | ((f & 1) << 13)
+                | ((c5 & 1) << 14)
+                | ((ca & 1) << 15);
     }
 
     private static final int CR_DELTA = CR(0, 0, 0, 1, 0, 0, 0);
@@ -164,147 +179,242 @@ public class SP0256 {
     private static final int CR_CLR5 = CR(0, 0, 0, 0, 0, 1, 0);
     private static final int CR_CLRA = CR(0, 0, 0, 0, 0, 0, 1);
 
-    private static final int AM = 0, PR = 1, B0 = 2, F0 = 3, B1 = 4, F1 = 5,
-            B2 = 6, F2 = 7, B3 = 8, F3 = 9, B4 = 10, F4 = 11, B5 = 12, F5 = 13,
-            IA = 14, IP = 15;
+    private static final int AM = 0,
+            PR = 1,
+            B0 = 2,
+            F0 = 3,
+            B1 = 4,
+            F1 = 5,
+            B2 = 6,
+            F2 = 7,
+            B3 = 8,
+            F3 = 9,
+            B4 = 10,
+            F4 = 11,
+            B5 = 12,
+            F5 = 13,
+            IA = 14,
+            IP = 15;
 
     /* Verbatim from SimCoupe's sp0256.cpp (data format control words). */
     private static final int[] DATAFMT = {
         /* OPCODE 1111: PAUSE */
         CR(0, 0, 0, 0, 0, 0, 1),
         /* OPCODE 0001: LOADALL */
-        CR(8, 0, AM, 0, 0, 0, 1), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(8, 0, B0, 0, 0, 0, 0), CR(8, 0, F0, 0, 0, 0, 0),
-        CR(8, 0, B1, 0, 0, 0, 0), CR(8, 0, F1, 0, 0, 0, 0),
-        CR(8, 0, B2, 0, 0, 0, 0), CR(8, 0, F2, 0, 0, 0, 0),
-        CR(8, 0, B3, 0, 0, 0, 0), CR(8, 0, F3, 0, 0, 0, 0),
-        CR(8, 0, B4, 0, 0, 0, 0), CR(8, 0, F4, 0, 0, 0, 0),
-        CR(8, 0, B5, 0, 0, 0, 0), CR(8, 0, F5, 0, 0, 0, 0),
-        CR(8, 0, IA, 0, 0, 0, 0), CR(8, 0, IP, 0, 0, 0, 0),
+        CR(8, 0, AM, 0, 0, 0, 1),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(8, 0, B0, 0, 0, 0, 0),
+        CR(8, 0, F0, 0, 0, 0, 0),
+        CR(8, 0, B1, 0, 0, 0, 0),
+        CR(8, 0, F1, 0, 0, 0, 0),
+        CR(8, 0, B2, 0, 0, 0, 0),
+        CR(8, 0, F2, 0, 0, 0, 0),
+        CR(8, 0, B3, 0, 0, 0, 0),
+        CR(8, 0, F3, 0, 0, 0, 0),
+        CR(8, 0, B4, 0, 0, 0, 0),
+        CR(8, 0, F4, 0, 0, 0, 0),
+        CR(8, 0, B5, 0, 0, 0, 0),
+        CR(8, 0, F5, 0, 0, 0, 0),
+        CR(8, 0, IA, 0, 0, 0, 0),
+        CR(8, 0, IP, 0, 0, 0, 0),
         /* OPCODE 0100: LOAD_4, mode 00/01 */
-        CR(6, 2, AM, 0, 0, 0, 1), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(4, 3, B3, 0, 0, 0, 0), CR(6, 2, F3, 0, 0, 0, 0),
-        CR(7, 1, B4, 0, 0, 0, 0), CR(6, 2, F4, 0, 0, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 1),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(4, 3, B3, 0, 0, 0, 0),
+        CR(6, 2, F3, 0, 0, 0, 0),
+        CR(7, 1, B4, 0, 0, 0, 0),
+        CR(6, 2, F4, 0, 0, 0, 0),
         /* mode 01 only */
-        CR(8, 0, B5, 0, 0, 0, 0), CR(8, 0, F5, 0, 0, 0, 0),
+        CR(8, 0, B5, 0, 0, 0, 0),
+        CR(8, 0, F5, 0, 0, 0, 0),
         /* mode 10/11 */
-        CR(6, 2, AM, 0, 0, 0, 1), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(6, 1, B3, 0, 0, 0, 0), CR(7, 1, F3, 0, 0, 0, 0),
-        CR(8, 0, B4, 0, 0, 0, 0), CR(8, 0, F4, 0, 0, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 1),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(6, 1, B3, 0, 0, 0, 0),
+        CR(7, 1, F3, 0, 0, 0, 0),
+        CR(8, 0, B4, 0, 0, 0, 0),
+        CR(8, 0, F4, 0, 0, 0, 0),
         /* mode 11 only */
-        CR(8, 0, B5, 0, 0, 0, 0), CR(8, 0, F5, 0, 0, 0, 0),
+        CR(8, 0, B5, 0, 0, 0, 0),
+        CR(8, 0, F5, 0, 0, 0, 0),
         /* OPCODE 0110: SETMSB_6, mode 00 */
         CR(0, 0, 0, 0, 0, 1, 0),
         /* mode 00/01 */
-        CR(6, 2, AM, 0, 0, 0, 0), CR(6, 2, F3, 0, 1, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 0),
+        CR(6, 2, F3, 0, 1, 0, 0),
         CR(6, 2, F4, 0, 1, 0, 0),
         /* mode 01 only */
         CR(8, 0, F5, 0, 1, 0, 0),
         /* mode 10 */
         CR(0, 0, 0, 0, 0, 1, 0),
         /* mode 10/11 */
-        CR(6, 2, AM, 0, 0, 0, 0), CR(7, 1, F3, 0, 1, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 0),
+        CR(7, 1, F3, 0, 1, 0, 0),
         CR(8, 0, F4, 0, 1, 0, 0),
         /* mode 11 only */
         CR(8, 0, F5, 0, 1, 0, 0),
         /* 43, 44 unused */
-        0, 0,
+        0,
+        0,
         /* OPCODE 1001: DELTA_9, mode 00/01 */
-        CR(4, 2, AM, 1, 0, 0, 0), CR(5, 0, PR, 1, 0, 0, 0),
-        CR(3, 4, B0, 1, 0, 0, 0), CR(3, 3, F0, 1, 0, 0, 0),
-        CR(3, 4, B1, 1, 0, 0, 0), CR(3, 3, F1, 1, 0, 0, 0),
-        CR(3, 4, B2, 1, 0, 0, 0), CR(3, 3, F2, 1, 0, 0, 0),
-        CR(3, 3, B3, 1, 0, 0, 0), CR(4, 2, F3, 1, 0, 0, 0),
-        CR(4, 1, B4, 1, 0, 0, 0), CR(4, 2, F4, 1, 0, 0, 0),
+        CR(4, 2, AM, 1, 0, 0, 0),
+        CR(5, 0, PR, 1, 0, 0, 0),
+        CR(3, 4, B0, 1, 0, 0, 0),
+        CR(3, 3, F0, 1, 0, 0, 0),
+        CR(3, 4, B1, 1, 0, 0, 0),
+        CR(3, 3, F1, 1, 0, 0, 0),
+        CR(3, 4, B2, 1, 0, 0, 0),
+        CR(3, 3, F2, 1, 0, 0, 0),
+        CR(3, 3, B3, 1, 0, 0, 0),
+        CR(4, 2, F3, 1, 0, 0, 0),
+        CR(4, 1, B4, 1, 0, 0, 0),
+        CR(4, 2, F4, 1, 0, 0, 0),
         /* mode 01 only */
-        CR(5, 0, B5, 1, 0, 0, 0), CR(5, 0, F5, 1, 0, 0, 0),
+        CR(5, 0, B5, 1, 0, 0, 0),
+        CR(5, 0, F5, 1, 0, 0, 0),
         /* mode 10/11 */
-        CR(4, 2, AM, 1, 0, 0, 0), CR(5, 0, PR, 1, 0, 0, 0),
-        CR(4, 1, B0, 1, 0, 0, 0), CR(4, 2, F0, 1, 0, 0, 0),
-        CR(4, 1, B1, 1, 0, 0, 0), CR(4, 2, F1, 1, 0, 0, 0),
-        CR(4, 1, B2, 1, 0, 0, 0), CR(4, 2, F2, 1, 0, 0, 0),
-        CR(4, 1, B3, 1, 0, 0, 0), CR(5, 1, F3, 1, 0, 0, 0),
-        CR(5, 0, B4, 1, 0, 0, 0), CR(5, 0, F4, 1, 0, 0, 0),
+        CR(4, 2, AM, 1, 0, 0, 0),
+        CR(5, 0, PR, 1, 0, 0, 0),
+        CR(4, 1, B0, 1, 0, 0, 0),
+        CR(4, 2, F0, 1, 0, 0, 0),
+        CR(4, 1, B1, 1, 0, 0, 0),
+        CR(4, 2, F1, 1, 0, 0, 0),
+        CR(4, 1, B2, 1, 0, 0, 0),
+        CR(4, 2, F2, 1, 0, 0, 0),
+        CR(4, 1, B3, 1, 0, 0, 0),
+        CR(5, 1, F3, 1, 0, 0, 0),
+        CR(5, 0, B4, 1, 0, 0, 0),
+        CR(5, 0, F4, 1, 0, 0, 0),
         /* mode 11 only */
-        CR(5, 0, B5, 1, 0, 0, 0), CR(5, 0, F5, 1, 0, 0, 0),
+        CR(5, 0, B5, 1, 0, 0, 0),
+        CR(5, 0, F5, 1, 0, 0, 0),
         /* OPCODE 1010: SETMSB_A, mode 00 */
         CR(0, 0, 0, 0, 0, 1, 0),
         /* mode 00/01 */
-        CR(6, 2, AM, 0, 0, 0, 0), CR(5, 3, F0, 0, 1, 0, 0),
-        CR(5, 3, F1, 0, 1, 0, 0), CR(5, 3, F2, 0, 1, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 0),
+        CR(5, 3, F0, 0, 1, 0, 0),
+        CR(5, 3, F1, 0, 1, 0, 0),
+        CR(5, 3, F2, 0, 1, 0, 0),
         /* mode 10 */
         CR(0, 0, 0, 0, 0, 1, 0),
         /* mode 10/11 */
-        CR(6, 2, AM, 0, 0, 0, 0), CR(6, 2, F0, 0, 1, 0, 0),
-        CR(6, 2, F1, 0, 1, 0, 0), CR(6, 2, F2, 0, 1, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 0),
+        CR(6, 2, F0, 0, 1, 0, 0),
+        CR(6, 2, F1, 0, 1, 0, 0),
+        CR(6, 2, F2, 0, 1, 0, 0),
         /* OPCODE 0010/1100: LOAD_2/LOAD_C, mode 00 */
-        CR(6, 2, AM, 0, 0, 0, 1), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(3, 4, B0, 0, 0, 0, 0), CR(5, 3, F0, 0, 0, 0, 0),
-        CR(3, 4, B1, 0, 0, 0, 0), CR(5, 3, F1, 0, 0, 0, 0),
-        CR(3, 4, B2, 0, 0, 0, 0), CR(5, 3, F2, 0, 0, 0, 0),
-        CR(4, 3, B3, 0, 0, 0, 0), CR(6, 2, F3, 0, 0, 0, 0),
-        CR(7, 1, B4, 0, 0, 0, 0), CR(6, 2, F4, 0, 0, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 1),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(3, 4, B0, 0, 0, 0, 0),
+        CR(5, 3, F0, 0, 0, 0, 0),
+        CR(3, 4, B1, 0, 0, 0, 0),
+        CR(5, 3, F1, 0, 0, 0, 0),
+        CR(3, 4, B2, 0, 0, 0, 0),
+        CR(5, 3, F2, 0, 0, 0, 0),
+        CR(4, 3, B3, 0, 0, 0, 0),
+        CR(6, 2, F3, 0, 0, 0, 0),
+        CR(7, 1, B4, 0, 0, 0, 0),
+        CR(6, 2, F4, 0, 0, 0, 0),
         /* LOAD_2 only */
-        CR(5, 0, IA, 0, 0, 0, 0), CR(5, 0, IP, 0, 0, 0, 0),
+        CR(5, 0, IA, 0, 0, 0, 0),
+        CR(5, 0, IP, 0, 0, 0, 0),
         /* mode 10 */
-        CR(6, 2, AM, 0, 0, 0, 1), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(6, 1, B0, 0, 0, 0, 0), CR(6, 2, F0, 0, 0, 0, 0),
-        CR(6, 1, B1, 0, 0, 0, 0), CR(6, 2, F1, 0, 0, 0, 0),
-        CR(6, 1, B2, 0, 0, 0, 0), CR(6, 2, F2, 0, 0, 0, 0),
-        CR(6, 1, B3, 0, 0, 0, 0), CR(7, 1, F3, 0, 0, 0, 0),
-        CR(8, 0, B4, 0, 0, 0, 0), CR(8, 0, F4, 0, 0, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 1),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(6, 1, B0, 0, 0, 0, 0),
+        CR(6, 2, F0, 0, 0, 0, 0),
+        CR(6, 1, B1, 0, 0, 0, 0),
+        CR(6, 2, F1, 0, 0, 0, 0),
+        CR(6, 1, B2, 0, 0, 0, 0),
+        CR(6, 2, F2, 0, 0, 0, 0),
+        CR(6, 1, B3, 0, 0, 0, 0),
+        CR(7, 1, F3, 0, 0, 0, 0),
+        CR(8, 0, B4, 0, 0, 0, 0),
+        CR(8, 0, F4, 0, 0, 0, 0),
         /* LOAD_2 only */
-        CR(5, 0, IA, 0, 0, 0, 0), CR(5, 0, IP, 0, 0, 0, 0),
+        CR(5, 0, IA, 0, 0, 0, 0),
+        CR(5, 0, IP, 0, 0, 0, 0),
         /* OPCODE 1101: DELTA_D, mode 00/01 */
-        CR(4, 2, AM, 1, 0, 0, 0), CR(5, 0, PR, 1, 0, 0, 0),
-        CR(3, 3, B3, 1, 0, 0, 0), CR(4, 2, F3, 1, 0, 0, 0),
-        CR(4, 1, B4, 1, 0, 0, 0), CR(4, 2, F4, 1, 0, 0, 0),
+        CR(4, 2, AM, 1, 0, 0, 0),
+        CR(5, 0, PR, 1, 0, 0, 0),
+        CR(3, 3, B3, 1, 0, 0, 0),
+        CR(4, 2, F3, 1, 0, 0, 0),
+        CR(4, 1, B4, 1, 0, 0, 0),
+        CR(4, 2, F4, 1, 0, 0, 0),
         /* mode 01 only */
-        CR(5, 0, B5, 1, 0, 0, 0), CR(5, 0, F5, 1, 0, 0, 0),
+        CR(5, 0, B5, 1, 0, 0, 0),
+        CR(5, 0, F5, 1, 0, 0, 0),
         /* mode 10/11 */
-        CR(4, 2, AM, 1, 0, 0, 0), CR(5, 0, PR, 1, 0, 0, 0),
-        CR(4, 1, B3, 1, 0, 0, 0), CR(5, 1, F3, 1, 0, 0, 0),
-        CR(5, 0, B4, 1, 0, 0, 0), CR(5, 0, F4, 1, 0, 0, 0),
+        CR(4, 2, AM, 1, 0, 0, 0),
+        CR(5, 0, PR, 1, 0, 0, 0),
+        CR(4, 1, B3, 1, 0, 0, 0),
+        CR(5, 1, F3, 1, 0, 0, 0),
+        CR(5, 0, B4, 1, 0, 0, 0),
+        CR(5, 0, F4, 1, 0, 0, 0),
         /* mode 11 only */
-        CR(5, 0, B5, 1, 0, 0, 0), CR(5, 0, F5, 1, 0, 0, 0),
+        CR(5, 0, B5, 1, 0, 0, 0),
+        CR(5, 0, F5, 1, 0, 0, 0),
         /* OPCODE 1110: LOAD_E */
-        CR(6, 2, AM, 0, 0, 0, 0), CR(8, 0, PR, 0, 0, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 0),
+        CR(8, 0, PR, 0, 0, 0, 0),
         /* OPCODE 0010/1100: LOAD_2/LOAD_C, mode 01 */
-        CR(6, 2, AM, 0, 0, 0, 1), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(3, 4, B0, 0, 0, 0, 0), CR(5, 3, F0, 0, 0, 0, 0),
-        CR(3, 4, B1, 0, 0, 0, 0), CR(5, 3, F1, 0, 0, 0, 0),
-        CR(3, 4, B2, 0, 0, 0, 0), CR(5, 3, F2, 0, 0, 0, 0),
-        CR(4, 3, B3, 0, 0, 0, 0), CR(6, 2, F3, 0, 0, 0, 0),
-        CR(7, 1, B4, 0, 0, 0, 0), CR(6, 2, F4, 0, 0, 0, 0),
-        CR(8, 0, B5, 0, 0, 0, 0), CR(8, 0, F5, 0, 0, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 1),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(3, 4, B0, 0, 0, 0, 0),
+        CR(5, 3, F0, 0, 0, 0, 0),
+        CR(3, 4, B1, 0, 0, 0, 0),
+        CR(5, 3, F1, 0, 0, 0, 0),
+        CR(3, 4, B2, 0, 0, 0, 0),
+        CR(5, 3, F2, 0, 0, 0, 0),
+        CR(4, 3, B3, 0, 0, 0, 0),
+        CR(6, 2, F3, 0, 0, 0, 0),
+        CR(7, 1, B4, 0, 0, 0, 0),
+        CR(6, 2, F4, 0, 0, 0, 0),
+        CR(8, 0, B5, 0, 0, 0, 0),
+        CR(8, 0, F5, 0, 0, 0, 0),
         /* LOAD_2 only */
-        CR(5, 0, IA, 0, 0, 0, 0), CR(5, 0, IP, 0, 0, 0, 0),
+        CR(5, 0, IA, 0, 0, 0, 0),
+        CR(5, 0, IP, 0, 0, 0, 0),
         /* mode 11 */
-        CR(6, 2, AM, 0, 0, 0, 1), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(6, 1, B0, 0, 0, 0, 0), CR(6, 2, F0, 0, 0, 0, 0),
-        CR(6, 1, B1, 0, 0, 0, 0), CR(6, 2, F1, 0, 0, 0, 0),
-        CR(6, 1, B2, 0, 0, 0, 0), CR(6, 2, F2, 0, 0, 0, 0),
-        CR(6, 1, B3, 0, 0, 0, 0), CR(7, 1, F3, 0, 0, 0, 0),
-        CR(8, 0, B4, 0, 0, 0, 0), CR(8, 0, F4, 0, 0, 0, 0),
-        CR(8, 0, B5, 0, 0, 0, 0), CR(8, 0, F5, 0, 0, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 1),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(6, 1, B0, 0, 0, 0, 0),
+        CR(6, 2, F0, 0, 0, 0, 0),
+        CR(6, 1, B1, 0, 0, 0, 0),
+        CR(6, 2, F1, 0, 0, 0, 0),
+        CR(6, 1, B2, 0, 0, 0, 0),
+        CR(6, 2, F2, 0, 0, 0, 0),
+        CR(6, 1, B3, 0, 0, 0, 0),
+        CR(7, 1, F3, 0, 0, 0, 0),
+        CR(8, 0, B4, 0, 0, 0, 0),
+        CR(8, 0, F4, 0, 0, 0, 0),
+        CR(8, 0, B5, 0, 0, 0, 0),
+        CR(8, 0, F5, 0, 0, 0, 0),
         /* LOAD_2 only */
-        CR(5, 0, IA, 0, 0, 0, 0), CR(5, 0, IP, 0, 0, 0, 0),
+        CR(5, 0, IA, 0, 0, 0, 0),
+        CR(5, 0, IP, 0, 0, 0, 0),
         /* OPCODE 0011/0101: SETMSB_3/SETMSB_5, mode 00 */
         CR(0, 0, 0, 0, 0, 1, 0),
         /* mode 00/01 */
-        CR(6, 2, AM, 0, 0, 0, 0), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(5, 3, F0, 0, 1, 0, 0), CR(5, 3, F1, 0, 1, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 0),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(5, 3, F0, 0, 1, 0, 0),
+        CR(5, 3, F1, 0, 1, 0, 0),
         CR(5, 3, F2, 0, 1, 0, 0),
         /* SETMSB_3 only */
-        CR(5, 0, IA, 0, 0, 0, 0), CR(5, 0, IP, 0, 0, 0, 0),
+        CR(5, 0, IA, 0, 0, 0, 0),
+        CR(5, 0, IP, 0, 0, 0, 0),
         /* mode 10 */
         CR(0, 0, 0, 0, 0, 1, 0),
         /* mode 10/11 */
-        CR(6, 2, AM, 0, 0, 0, 0), CR(8, 0, PR, 0, 0, 0, 0),
-        CR(6, 2, F0, 0, 1, 0, 0), CR(6, 2, F1, 0, 1, 0, 0),
+        CR(6, 2, AM, 0, 0, 0, 0),
+        CR(8, 0, PR, 0, 0, 0, 0),
+        CR(6, 2, F0, 0, 1, 0, 0),
+        CR(6, 2, F1, 0, 1, 0, 0),
         CR(6, 2, F2, 0, 1, 0, 0),
         /* SETMSB_3 only */
-        CR(5, 0, IA, 0, 0, 0, 0), CR(5, 0, IP, 0, 0, 0, 0)
+        CR(5, 0, IA, 0, 0, 0, 0),
+        CR(5, 0, IP, 0, 0, 0, 0)
     };
 
     /* idx table: [opcode][mode] pairs of (start,end) into DATAFMT. */
@@ -334,8 +444,8 @@ public class SP0256 {
     private final int[] scratch = new int[SCBUF_SIZE];
     private int scHead, scTail;
     private final Lpc12 filt = new Lpc12();
-    private int lrq = 0x8000;          /* != 0 when a load can be accepted */
-    private int ald;                   /* address-load latch, <0 none */
+    private int lrq = 0x8000; /* != 0 when a load can be accepted */
+    private int ald; /* address-load latch, <0 none */
     private int pc, stack;
     private boolean fifoSel;
     private boolean halted = true;
@@ -344,7 +454,7 @@ public class SP0256 {
     private final int[] fifo = new int[64];
 
     /* resampling window */
-    private final int rate;            /* host sample rate */
+    private final int rate; /* host sample rate */
     private final int[] window;
     private int windSum, windPtr, sampleFrc;
 
@@ -352,9 +462,13 @@ public class SP0256 {
     private final int[] emitBuf;
     private int emitLen, emitPos;
 
-    public SP0256(int sampleRate) { this(sampleRate, 4000000, 64, 400); }
+    public SP0256(int sampleRate) {
+        this(sampleRate, 4000000, 64, 400);
+    }
 
-    public SP0256(int sampleRate, int clockHz) { this(sampleRate, clockHz, 1, 312); }
+    public SP0256(int sampleRate, int clockHz) {
+        this(sampleRate, clockHz, 1, 312);
+    }
 
     private SP0256(int sampleRate, int clockHz, int batch, int divider) {
         if (sampleRate <= 0 || clockHz < 2000000 || clockHz > 5000000)
@@ -362,7 +476,8 @@ public class SP0256 {
         chipClock = clockHz;
         synthesisBatch = batch;
         clocksPerSample = divider;
-        emitBuf = new int[(int)(((long)sampleRate * clocksPerSample + clockHz - 1) / clockHz) + 1];
+        emitBuf =
+                new int[(int) (((long) sampleRate * clocksPerSample + clockHz - 1) / clockHz) + 1];
         rate = sampleRate;
         int wind = rate > 10000 ? rate / 5000 + 3 : 20000 / rate + 1;
         if (wind < 1) {
@@ -400,7 +515,9 @@ public class SP0256 {
     }
 
     /** LRQ status (0x8000 = ready), as SimCoupe's spb640_r(0). */
-    public boolean isStandby() { return halted && lrq != 0; }
+    public boolean isStandby() {
+        return halted && lrq != 0;
+    }
 
     public int lrq() {
         return lrq;
@@ -409,7 +526,7 @@ public class SP0256 {
     /** ALD data write (VoiceBox port write, SimCoupe's ald_w). */
     public void aldWrite(int data) {
         if (lrq == 0) {
-            return;                    /* busy: drop the write */
+            return; /* busy: drop the write */
         }
         if (halted) {
             // Idle filler is not a running allophone. Wake the sequencer at
@@ -470,41 +587,49 @@ public class SP0256 {
             boolean ctrlXfer = false;
 
             switch (opcode) {
-                case 0x0: {            /* RTS / SETPAGE */
-                    if (immed4 != 0) {
-                        page = Integer.reverse(immed4) >>> 13;
-                    } else {
-                        int btrg = stack;
-                        stack = 0;
-                        if (btrg == 0) {
-                            halted = true;
-                            pc = 0;
+                case 0x0:
+                    {
+                        /* RTS / SETPAGE */
+                        if (immed4 != 0) {
+                            page = Integer.reverse(immed4) >>> 13;
                         } else {
-                            pc = btrg;
+                            int btrg = stack;
+                            stack = 0;
+                            if (btrg == 0) {
+                                halted = true;
+                                pc = 0;
+                            } else {
+                                pc = btrg;
+                            }
+                            ctrlXfer = true;
                         }
+                        break;
+                    }
+                case 0xe: /* JMP / JSR */
+                case 0xd:
+                    {
+                        int btrg =
+                                page
+                                        | (Integer.reverse(immed4) >>> 17)
+                                        | (Integer.reverse(getb(8)) >>> 21);
                         ctrlXfer = true;
+                        if (opcode == 0xd) {
+                            stack = (pc + 7) & ~7;
+                        }
+                        pc = btrg;
+                        break;
                     }
-                    break;
-                }
-                case 0xe:              /* JMP / JSR */
-                case 0xd: {
-                    int btrg = page | (Integer.reverse(immed4) >>> 17)
-                            | (Integer.reverse(getb(8)) >>> 21);
-                    ctrlXfer = true;
-                    if (opcode == 0xd) {
-                        stack = (pc + 7) & ~7;
+                case 0x1:
+                    {
+                        /* SETMODE */
+                        mode = ((immed4 & 8) >> 2) | (immed4 & 4) | ((immed4 & 3) << 4);
+                        break;
                     }
-                    pc = btrg;
-                    break;
-                }
-                case 0x1: {            /* SETMODE */
-                    mode = ((immed4 & 8) >> 2) | (immed4 & 4) | ((immed4 & 3) << 4);
-                    break;
-                }
-                default: {
-                    repeat = immed4 | (mode & 0x30);
-                    break;
-                }
+                default:
+                    {
+                        repeat = immed4 | (mode & 0x30);
+                        break;
+                    }
             }
             if (opcode != 1) {
                 mode &= 0xf;
@@ -558,9 +683,9 @@ public class SP0256 {
                     if ((value & (1 << (len - 1))) != 0) {
                         value |= -1 << len;
                     }
-                    value = (byte) value;          /* int8 truncation */
+                    value = (byte) value; /* int8 truncation */
                 }
-                value = (byte) (value << shf);     /* int8 << shift */
+                value = (byte) (value << shf); /* int8 << shift */
 
                 silent = false;
 
@@ -576,7 +701,8 @@ public class SP0256 {
                 filt.r[prm] = value & 0xff;
             }
 
-            if (opcode == 0xf) {                   /* PAUSE */
+            if (opcode == 0xf) {
+                /* PAUSE */
                 silent = true;
                 filt.r[1] = PER_PAUSE;
             }
@@ -609,7 +735,7 @@ public class SP0256 {
                 scHead += doSamp;
                 didSamp += doSamp;
             } else {
-                int[] h = { scHead };
+                int[] h = {scHead};
                 didSamp += filt.update(doSamp, scratch, h);
                 scHead = h[0];
             }
@@ -618,11 +744,11 @@ public class SP0256 {
     }
 
     /**
-     * Pulls one audio sample at the host sample rate.  The 10 kHz scratch
-     * stream is resampled with SimCoupe's moving-average window filter.
+     * Pulls one audio sample at the host sample rate. The 10 kHz scratch stream is resampled with
+     * SimCoupe's moving-average window filter.
      */
     public int nextSample() {
-        for (;;) {
+        for (; ; ) {
             if (emitPos < emitLen) {
                 return emitBuf[emitPos++];
             }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates Atari 2600 TIA graphics, collision registers and audio channels.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari2600;
 
 import java.awt.*;
@@ -10,26 +20,29 @@ import jemu.ui.*;
 /**
  * TIA - Television Interface Adaptor (Atari 2600)
  *
- * Audio section implements cycle-accurate TIA sound generation matching
- * the Stella emulator and MAME's TIA implementation.
+ * <p>Audio section implements cycle-accurate TIA sound generation matching the Stella emulator and
+ * MAME's TIA implementation.
  *
- * Rendering uses 2x horizontal scaling: each TIA pixel is rendered as
- * two output pixels, resulting in a 320-pixel wide display.
+ * <p>Rendering uses 2x horizontal scaling: each TIA pixel is rendered as two output pixels,
+ * resulting in a 320-pixel wide display.
  *
  * @author Markus
  */
 public class TIA extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // =========================================================================
     // TIA WRITE REGISTERS
     // =========================================================================
-    public static final int VSYNC  = 0x00;
+    public static final int VSYNC = 0x00;
     public static final int VBLANK = 0x01;
-    public static final int WSYNC  = 0x02;
-    public static final int RSYNC  = 0x03;
+    public static final int WSYNC = 0x02;
+    public static final int RSYNC = 0x03;
     public static final int NUSIZ0 = 0x04;
     public static final int NUSIZ1 = 0x05;
     public static final int COLUP0 = 0x06;
@@ -37,68 +50,68 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     public static final int COLUPF = 0x08;
     public static final int COLUBK = 0x09;
     public static final int CTRLPF = 0x0A;
-    public static final int REFP0  = 0x0B;
-    public static final int REFP1  = 0x0C;
-    public static final int PF0    = 0x0D;
-    public static final int PF1    = 0x0E;
-    public static final int PF2    = 0x0F;
-    public static final int RESP0  = 0x10;
-    public static final int RESP1  = 0x11;
-    public static final int RESM0  = 0x12;
-    public static final int RESM1  = 0x13;
-    public static final int RESBL  = 0x14;
-    public static final int AUDC0  = 0x15;
-    public static final int AUDC1  = 0x16;
-    public static final int AUDF0  = 0x17;
-    public static final int AUDF1  = 0x18;
-    public static final int AUDV0  = 0x19;
-    public static final int AUDV1  = 0x1A;
-    public static final int GRP0   = 0x1B;
-    public static final int GRP1   = 0x1C;
-    public static final int ENAM0  = 0x1D;
-    public static final int ENAM1  = 0x1E;
-    public static final int ENABL  = 0x1F;
-    public static final int HMP0   = 0x20;
-    public static final int HMP1   = 0x21;
-    public static final int HMM0   = 0x22;
-    public static final int HMM1   = 0x23;
-    public static final int HMBL   = 0x24;
+    public static final int REFP0 = 0x0B;
+    public static final int REFP1 = 0x0C;
+    public static final int PF0 = 0x0D;
+    public static final int PF1 = 0x0E;
+    public static final int PF2 = 0x0F;
+    public static final int RESP0 = 0x10;
+    public static final int RESP1 = 0x11;
+    public static final int RESM0 = 0x12;
+    public static final int RESM1 = 0x13;
+    public static final int RESBL = 0x14;
+    public static final int AUDC0 = 0x15;
+    public static final int AUDC1 = 0x16;
+    public static final int AUDF0 = 0x17;
+    public static final int AUDF1 = 0x18;
+    public static final int AUDV0 = 0x19;
+    public static final int AUDV1 = 0x1A;
+    public static final int GRP0 = 0x1B;
+    public static final int GRP1 = 0x1C;
+    public static final int ENAM0 = 0x1D;
+    public static final int ENAM1 = 0x1E;
+    public static final int ENABL = 0x1F;
+    public static final int HMP0 = 0x20;
+    public static final int HMP1 = 0x21;
+    public static final int HMM0 = 0x22;
+    public static final int HMM1 = 0x23;
+    public static final int HMBL = 0x24;
     public static final int VDELP0 = 0x25;
     public static final int VDELP1 = 0x26;
     public static final int VDELBL = 0x27;
     public static final int RESMP0 = 0x28;
     public static final int RESMP1 = 0x29;
-    public static final int HMOVE  = 0x2A;
-    public static final int HMCLR  = 0x2B;
-    public static final int CXCLR  = 0x2C;
+    public static final int HMOVE = 0x2A;
+    public static final int HMCLR = 0x2B;
+    public static final int CXCLR = 0x2C;
 
     // =========================================================================
     // TIA READ REGISTERS
     // =========================================================================
-    public static final int CXM0P  = 0x00;
-    public static final int CXM1P  = 0x01;
+    public static final int CXM0P = 0x00;
+    public static final int CXM1P = 0x01;
     public static final int CXP0FB = 0x02;
     public static final int CXP1FB = 0x03;
     public static final int CXM0FB = 0x04;
     public static final int CXM1FB = 0x05;
     public static final int CXBLPF = 0x06;
     public static final int CXPPMM = 0x07;
-    public static final int INPT0  = 0x08;
-    public static final int INPT1  = 0x09;
-    public static final int INPT2  = 0x0A;
-    public static final int INPT3  = 0x0B;
-    public static final int INPT4  = 0x0C;
-    public static final int INPT5  = 0x0D;
+    public static final int INPT0 = 0x08;
+    public static final int INPT1 = 0x09;
+    public static final int INPT2 = 0x0A;
+    public static final int INPT3 = 0x0B;
+    public static final int INPT4 = 0x0C;
+    public static final int INPT5 = 0x0D;
 
     // =========================================================================
     // DISPLAY / TIMING CONSTANTS
     // =========================================================================
     protected static final int TIA_CLOCKS_PER_LINE = 228;
     protected static final int HBLANK_CLOCKS = 68;
-    protected static final int TIA_VISIBLE_WIDTH = 160;  // internal TIA resolution
-    protected static final int VISIBLE_WIDTH = 320;      // output width (2x scaled)
+    protected static final int TIA_VISIBLE_WIDTH = 160; // internal TIA resolution
+    protected static final int VISIBLE_WIDTH = 320; // output width (2x scaled)
     protected static final int VISIBLE_HEIGHT = 222;
-    protected static final int PIXEL_SCALE = 2;          // horizontal scale factor
+    protected static final int PIXEL_SCALE = 2; // horizontal scale factor
 
     protected static final int RENDER_TOP_MARGIN = 8;
     protected static final int DEFAULT_VBLANK_LINES = 37;
@@ -108,8 +121,7 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
 
     protected static final int WRITE_DELAY_TIA_CLOCKS = 6;
 
-    protected static final Dimension DISPLAY_SIZE
-            = new Dimension(VISIBLE_WIDTH, VISIBLE_HEIGHT);
+    protected static final Dimension DISPLAY_SIZE = new Dimension(VISIBLE_WIDTH, VISIBLE_HEIGHT);
 
     // =========================================================================
     // PENDING WRITES
@@ -119,6 +131,7 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
         int value;
         int delay;
     }
+
     protected LinkedList<PendingWrite> pendingWrites = new LinkedList<>();
 
     // =========================================================================
@@ -140,10 +153,8 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     protected boolean refp0 = false, refp1 = false;
     protected boolean vdelp0 = false, vdelp1 = false;
     protected int nusiz0 = 0, nusiz1 = 0;
-
     protected boolean enam0 = false, enam1 = false;
     protected boolean resmp0 = false, resmp1 = false;
-
     protected boolean enabl = false, enablOld = false;
     protected boolean vdelbl = false;
     protected int ballSize = 0;
@@ -341,8 +352,8 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
 
     protected void copyToDisplay() {
         if (pixels != null && renderBuffer != null) {
-            System.arraycopy(renderBuffer, 0, pixels, 0,
-                    Math.min(pixels.length, renderBuffer.length));
+            System.arraycopy(
+                    renderBuffer, 0, pixels, 0, Math.min(pixels.length, renderBuffer.length));
         }
     }
 
@@ -395,7 +406,7 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
         }
 
         if (vblank) {
-            renderBuffer[bufferIndex]     = 0xFF000000;
+            renderBuffer[bufferIndex] = 0xFF000000;
             renderBuffer[bufferIndex + 1] = 0xFF000000;
             return;
         }
@@ -418,14 +429,14 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
                 color = colubk;
             }
             int rgb = palette[(color >> 1) & 0x7F];
-            renderBuffer[bufferIndex]     = rgb;
+            renderBuffer[bufferIndex] = rgb;
             renderBuffer[bufferIndex + 1] = rgb;
             return;
         }
 
         int color = renderPixel(pixelX);
         int rgb = palette[(color >> 1) & 0x7F];
-        renderBuffer[bufferIndex]     = rgb;
+        renderBuffer[bufferIndex] = rgb;
         renderBuffer[bufferIndex + 1] = rgb;
     }
 
@@ -502,10 +513,14 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
 
         if (player == 0) {
             grp = vdelp0 ? grp0Old : grp0;
-            pos = posP0; nusiz = nusiz0; reflect = refp0;
+            pos = posP0;
+            nusiz = nusiz0;
+            reflect = refp0;
         } else {
             grp = vdelp1 ? grp1Old : grp1;
-            pos = posP1; nusiz = nusiz1; reflect = refp1;
+            pos = posP1;
+            nusiz = nusiz1;
+            reflect = refp1;
         }
         if (grp == 0) return false;
 
@@ -531,15 +546,24 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
 
     protected int[] getCopyOffsets(int nusizMode) {
         switch (nusizMode) {
-            case 0: return new int[]{0};
-            case 1: return new int[]{0, 16};
-            case 2: return new int[]{0, 32};
-            case 3: return new int[]{0, 16, 32};
-            case 4: return new int[]{0, 64};
-            case 5: return new int[]{0};
-            case 6: return new int[]{0, 32, 64};
-            case 7: return new int[]{0};
-            default: return new int[]{0};
+            case 0:
+                return new int[] {0};
+            case 1:
+                return new int[] {0, 16};
+            case 2:
+                return new int[] {0, 32};
+            case 3:
+                return new int[] {0, 16, 32};
+            case 4:
+                return new int[] {0, 64};
+            case 5:
+                return new int[] {0};
+            case 6:
+                return new int[] {0, 32, 64};
+            case 7:
+                return new int[] {0};
+            default:
+                return new int[] {0};
         }
     }
 
@@ -552,9 +576,15 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
         boolean resetToPlayer;
 
         if (missile == 0) {
-            enabled = enam0; pos = posM0; nusiz = nusiz0; resetToPlayer = resmp0;
+            enabled = enam0;
+            pos = posM0;
+            nusiz = nusiz0;
+            resetToPlayer = resmp0;
         } else {
-            enabled = enam1; pos = posM1; nusiz = nusiz1; resetToPlayer = resmp1;
+            enabled = enam1;
+            pos = posM1;
+            nusiz = nusiz1;
+            resetToPlayer = resmp1;
         }
         if (!enabled || resetToPlayer) return false;
 
@@ -584,12 +614,12 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     // =========================================================================
     // COLLISION DETECTION
     // =========================================================================
-    protected void updateCollisions(boolean p0, boolean p1,
-            boolean m0, boolean m1, boolean pf, boolean bl) {
-        if (m0 && p1) cxm0p  |= 0x80;
-        if (m0 && p0) cxm0p  |= 0x40;
-        if (m1 && p0) cxm1p  |= 0x80;
-        if (m1 && p1) cxm1p  |= 0x40;
+    protected void updateCollisions(
+            boolean p0, boolean p1, boolean m0, boolean m1, boolean pf, boolean bl) {
+        if (m0 && p1) cxm0p |= 0x80;
+        if (m0 && p0) cxm0p |= 0x40;
+        if (m1 && p0) cxm1p |= 0x80;
+        if (m1 && p1) cxm1p |= 0x40;
         if (p0 && pf) cxp0fb |= 0x80;
         if (p0 && bl) cxp0fb |= 0x40;
         if (p1 && pf) cxp1fb |= 0x80;
@@ -609,12 +639,26 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     public void writeRegister(int register, int value) {
         boardRegisters.transfer(-1);
         switch (register) {
-            case GRP0: case GRP1: case ENABL: case ENAM0: case ENAM1:
-            case PF0: case PF1: case PF2:
-            case COLUP0: case COLUP1: case COLUPF: case COLUBK:
-            case CTRLPF: case NUSIZ0: case NUSIZ1:
-            case REFP0: case REFP1:
-            case VDELP0: case VDELP1: case VDELBL:
+            case GRP0:
+            case GRP1:
+            case ENABL:
+            case ENAM0:
+            case ENAM1:
+            case PF0:
+            case PF1:
+            case PF2:
+            case COLUP0:
+            case COLUP1:
+            case COLUPF:
+            case COLUBK:
+            case CTRLPF:
+            case NUSIZ0:
+            case NUSIZ1:
+            case REFP0:
+            case REFP1:
+            case VDELP0:
+            case VDELP1:
+            case VDELBL:
                 queueDelayedWrite(register, value, WRITE_DELAY_TIA_CLOCKS);
                 break;
             default:
@@ -637,73 +681,148 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     // =========================================================================
     protected void applyWriteImmediate(int register, int value) {
         switch (register) {
-            case VSYNC: {
-                boolean wasVsync = vsync;
-                vsync = (value & 0x02) != 0;
-                if (wasVsync && !vsync) {
-                    linesSinceVsyncEnd = 0;
-                    vblankEndLine = -1;
+            case VSYNC:
+                {
+                    boolean wasVsync = vsync;
+                    vsync = (value & 0x02) != 0;
+                    if (wasVsync && !vsync) {
+                        linesSinceVsyncEnd = 0;
+                        vblankEndLine = -1;
+                    }
+                    break;
                 }
+            case VBLANK:
+                {
+                    boolean wasVblank = vblank;
+                    vblank = (value & 0x02) != 0;
+                    if (wasVblank && !vblank && vblankEndLine < 0) {
+                        vblankEndLine = linesSinceVsyncEnd;
+                        renderLineOffset = vblankEndLine - RENDER_TOP_MARGIN;
+                        renderOffsetValid = true;
+                        if (renderLineOffset < 0) renderLineOffset = 0;
+                    }
+                    if ((value & 0x40) != 0) inputLatchEnabled = true;
+                    if ((value & 0x80) != 0) {
+                        inputLatchEnabled = false;
+                        inputLatchP0 = false;
+                        inputLatchP1 = false;
+                    }
+                    break;
+                }
+            case NUSIZ0:
+                nusiz0 = value;
                 break;
-            }
-            case VBLANK: {
-                boolean wasVblank = vblank;
-                vblank = (value & 0x02) != 0;
-                if (wasVblank && !vblank && vblankEndLine < 0) {
-                    vblankEndLine = linesSinceVsyncEnd;
-                    renderLineOffset = vblankEndLine - RENDER_TOP_MARGIN;
-                    renderOffsetValid = true;
-                    if (renderLineOffset < 0) renderLineOffset = 0;
-                }
-                if ((value & 0x40) != 0) inputLatchEnabled = true;
-                if ((value & 0x80) != 0) {
-                    inputLatchEnabled = false;
-                    inputLatchP0 = false;
-                    inputLatchP1 = false;
-                }
+            case NUSIZ1:
+                nusiz1 = value;
                 break;
-            }
-            case NUSIZ0: nusiz0 = value; break;
-            case NUSIZ1: nusiz1 = value; break;
-            case COLUP0: colup0 = value & 0xFE; break;
-            case COLUP1: colup1 = value & 0xFE; break;
-            case COLUPF: colupf = value & 0xFE; break;
-            case COLUBK: colubk = value & 0xFE; break;
+            case COLUP0:
+                colup0 = value & 0xFE;
+                break;
+            case COLUP1:
+                colup1 = value & 0xFE;
+                break;
+            case COLUPF:
+                colupf = value & 0xFE;
+                break;
+            case COLUBK:
+                colubk = value & 0xFE;
+                break;
             case CTRLPF:
-                pfReflect  = (value & 0x01) != 0;
-                pfScore    = (value & 0x02) != 0;
+                pfReflect = (value & 0x01) != 0;
+                pfScore = (value & 0x02) != 0;
                 pfPriority = (value & 0x04) != 0;
-                ballSize   = (value >> 4) & 0x03;
+                ballSize = (value >> 4) & 0x03;
                 break;
-            case REFP0: refp0 = (value & 0x08) != 0; break;
-            case REFP1: refp1 = (value & 0x08) != 0; break;
-            case PF0: pf0 = value; break;
-            case PF1: pf1 = value; break;
-            case PF2: pf2 = value; break;
-            case RESP0: posP0 = calculateResetPosition(RESET_PIPELINE_DELAY_PLAYER); break;
-            case RESP1: posP1 = calculateResetPosition(RESET_PIPELINE_DELAY_PLAYER); break;
-            case RESM0: posM0 = calculateResetPosition(RESET_PIPELINE_DELAY_MISSILE_BALL); break;
-            case RESM1: posM1 = calculateResetPosition(RESET_PIPELINE_DELAY_MISSILE_BALL); break;
-            case RESBL: posBL = calculateResetPosition(RESET_PIPELINE_DELAY_MISSILE_BALL); break;
-            case AUDC0: audc0 = value & 0x0F; break;
-            case AUDC1: audc1 = value & 0x0F; break;
-            case AUDF0: audf0 = value & 0x1F; break;
-            case AUDF1: audf1 = value & 0x1F; break;
-            case AUDV0: audv0 = value & 0x0F; break;
-            case AUDV1: audv1 = value & 0x0F; break;
-            case GRP0: grp1Old = grp1; grp0 = value; break;
-            case GRP1: grp0Old = grp0; enablOld = enabl; grp1 = value; break;
-            case ENAM0: enam0 = (value & 0x02) != 0; break;
-            case ENAM1: enam1 = (value & 0x02) != 0; break;
-            case ENABL: enabl = (value & 0x02) != 0; break;
-            case HMP0: hmP0 = signExtend4((value >> 4) & 0x0F); break;
-            case HMP1: hmP1 = signExtend4((value >> 4) & 0x0F); break;
-            case HMM0: hmM0 = signExtend4((value >> 4) & 0x0F); break;
-            case HMM1: hmM1 = signExtend4((value >> 4) & 0x0F); break;
-            case HMBL: hmBL = signExtend4((value >> 4) & 0x0F); break;
-            case VDELP0: vdelp0 = (value & 0x01) != 0; break;
-            case VDELP1: vdelp1 = (value & 0x01) != 0; break;
-            case VDELBL: vdelbl = (value & 0x01) != 0; break;
+            case REFP0:
+                refp0 = (value & 0x08) != 0;
+                break;
+            case REFP1:
+                refp1 = (value & 0x08) != 0;
+                break;
+            case PF0:
+                pf0 = value;
+                break;
+            case PF1:
+                pf1 = value;
+                break;
+            case PF2:
+                pf2 = value;
+                break;
+            case RESP0:
+                posP0 = calculateResetPosition(RESET_PIPELINE_DELAY_PLAYER);
+                break;
+            case RESP1:
+                posP1 = calculateResetPosition(RESET_PIPELINE_DELAY_PLAYER);
+                break;
+            case RESM0:
+                posM0 = calculateResetPosition(RESET_PIPELINE_DELAY_MISSILE_BALL);
+                break;
+            case RESM1:
+                posM1 = calculateResetPosition(RESET_PIPELINE_DELAY_MISSILE_BALL);
+                break;
+            case RESBL:
+                posBL = calculateResetPosition(RESET_PIPELINE_DELAY_MISSILE_BALL);
+                break;
+            case AUDC0:
+                audc0 = value & 0x0F;
+                break;
+            case AUDC1:
+                audc1 = value & 0x0F;
+                break;
+            case AUDF0:
+                audf0 = value & 0x1F;
+                break;
+            case AUDF1:
+                audf1 = value & 0x1F;
+                break;
+            case AUDV0:
+                audv0 = value & 0x0F;
+                break;
+            case AUDV1:
+                audv1 = value & 0x0F;
+                break;
+            case GRP0:
+                grp1Old = grp1;
+                grp0 = value;
+                break;
+            case GRP1:
+                grp0Old = grp0;
+                enablOld = enabl;
+                grp1 = value;
+                break;
+            case ENAM0:
+                enam0 = (value & 0x02) != 0;
+                break;
+            case ENAM1:
+                enam1 = (value & 0x02) != 0;
+                break;
+            case ENABL:
+                enabl = (value & 0x02) != 0;
+                break;
+            case HMP0:
+                hmP0 = signExtend4((value >> 4) & 0x0F);
+                break;
+            case HMP1:
+                hmP1 = signExtend4((value >> 4) & 0x0F);
+                break;
+            case HMM0:
+                hmM0 = signExtend4((value >> 4) & 0x0F);
+                break;
+            case HMM1:
+                hmM1 = signExtend4((value >> 4) & 0x0F);
+                break;
+            case HMBL:
+                hmBL = signExtend4((value >> 4) & 0x0F);
+                break;
+            case VDELP0:
+                vdelp0 = (value & 0x01) != 0;
+                break;
+            case VDELP1:
+                vdelp1 = (value & 0x01) != 0;
+                break;
+            case VDELBL:
+                vdelbl = (value & 0x01) != 0;
+                break;
             case RESMP0:
                 resmp0 = (value & 0x02) != 0;
                 if (resmp0) posM0 = (posP0 + 4) % TIA_VISIBLE_WIDTH;
@@ -716,7 +835,9 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
                 applyHMOVE();
                 hmoveBlank = true;
                 break;
-            case HMCLR: hmP0 = hmP1 = hmM0 = hmM1 = hmBL = 0; break;
+            case HMCLR:
+                hmP0 = hmP1 = hmM0 = hmM1 = hmBL = 0;
+                break;
             case CXCLR:
                 cxm0p = cxm1p = cxp0fb = cxp1fb = 0;
                 cxm0fb = cxm1fb = cxblpf = cxppmm = 0;
@@ -752,18 +873,30 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     public int readRegister(int register) {
         boardRegisters.transfer(1);
         switch (register) {
-            case CXM0P:  return cxm0p;
-            case CXM1P:  return cxm1p;
-            case CXP0FB: return cxp0fb;
-            case CXP1FB: return cxp1fb;
-            case CXM0FB: return cxm0fb;
-            case CXM1FB: return cxm1fb;
-            case CXBLPF: return cxblpf;
-            case CXPPMM: return cxppmm;
-            case INPT0:  return 0x80;
-            case INPT1:  return 0x80;
-            case INPT2:  return 0x80;
-            case INPT3:  return 0x80;
+            case CXM0P:
+                return cxm0p;
+            case CXM1P:
+                return cxm1p;
+            case CXP0FB:
+                return cxp0fb;
+            case CXP1FB:
+                return cxp1fb;
+            case CXM0FB:
+                return cxm0fb;
+            case CXM1FB:
+                return cxm1fb;
+            case CXBLPF:
+                return cxblpf;
+            case CXPPMM:
+                return cxppmm;
+            case INPT0:
+                return 0x80;
+            case INPT1:
+                return 0x80;
+            case INPT2:
+                return 0x80;
+            case INPT3:
+                return 0x80;
             case INPT4:
                 if (keyboard != null && keyboard.isJoystickButton(0)) {
                     if (inputLatchEnabled) inputLatchP0 = true;
@@ -788,7 +921,10 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
         return ((value & 0x08) != 0) ? (value - 16) : value;
     }
 
-    public void latchInputs() { inputLatchEnabled = true; }
+    public void latchInputs() {
+        inputLatchEnabled = true;
+    }
+
     public void dumpPaddles() {
         inputLatchEnabled = false;
         inputLatchP0 = false;
@@ -810,8 +946,7 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
         processChannel(1, audc1, audf1, p4bit, p5bit);
     }
 
-    protected void processChannel(int ch, int audc, int audf,
-                                   boolean p4bit, boolean p5bit) {
+    protected void processChannel(int ch, int audc, int audf, boolean p4bit, boolean p5bit) {
         freqCounter[ch]--;
         if (freqCounter[ch] < 0) {
             freqCounter[ch] = audf;
@@ -916,8 +1051,7 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
         audioLowPassState += (centered - audioLowPassState) * LP_ALPHA;
 
         double hpInput = audioLowPassState;
-        audioHighPassState = (hpInput - audioHighPassPrev)
-                + (audioHighPassState * HP_ALPHA);
+        audioHighPassState = (hpInput - audioHighPassPrev) + (audioHighPassState * HP_ALPHA);
         audioHighPassPrev = hpInput;
 
         int out = 128 + (int) Math.round(audioHighPassState * OUTPUT_GAIN);
@@ -932,9 +1066,15 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     public void setPalette(int index) {
         paletteIndex = index;
         switch (index) {
-            case 0: palette = NTSCPalette.getPalette(); break;
-            case 1: palette = PALPalette.getPalette(); break;
-            case 2: palette = NTSCPalette.getBWPalette(); break;
+            case 0:
+                palette = NTSCPalette.getPalette();
+                break;
+            case 1:
+                palette = PALPalette.getPalette();
+                break;
+            case 2:
+                palette = NTSCPalette.getBWPalette();
+                break;
         }
     }
 
@@ -943,36 +1083,101 @@ public class TIA extends Renderer implements jemu.core.device.RegisterBusActivit
     // =========================================================================
     public void debugStatus() {
         System.out.println("=== TIA Status ===");
-        System.out.println("Display: " + VISIBLE_WIDTH + "x" + VISIBLE_HEIGHT
-                + " (TIA " + TIA_VISIBLE_WIDTH + " x" + PIXEL_SCALE + ")");
-        System.out.println("Colors: P0=$" + String.format("%02X", colup0)
-                + " P1=$" + String.format("%02X", colup1)
-                + " PF=$" + String.format("%02X", colupf)
-                + " BK=$" + String.format("%02X", colubk));
-        System.out.println("PF: " + String.format("%02X-%02X-%02X", pf0, pf1, pf2)
-                + " ref=" + pfReflect + " pri=" + pfPriority + " score=" + pfScore);
-        System.out.println("P0 pos=" + posP0 + " grp=$" + String.format("%02X", grp0)
-                + " ref=" + refp0 + " nusiz=" + nusiz0);
-        System.out.println("P1 pos=" + posP1 + " grp=$" + String.format("%02X", grp1)
-                + " ref=" + refp1 + " nusiz=" + nusiz1);
-        System.out.println("M0 pos=" + posM0 + " ena=" + enam0
-                + " M1 pos=" + posM1 + " ena=" + enam1);
+        System.out.println(
+                "Display: "
+                        + VISIBLE_WIDTH
+                        + "x"
+                        + VISIBLE_HEIGHT
+                        + " (TIA "
+                        + TIA_VISIBLE_WIDTH
+                        + " x"
+                        + PIXEL_SCALE
+                        + ")");
+        System.out.println(
+                "Colors: P0=$"
+                        + String.format("%02X", colup0)
+                        + " P1=$"
+                        + String.format("%02X", colup1)
+                        + " PF=$"
+                        + String.format("%02X", colupf)
+                        + " BK=$"
+                        + String.format("%02X", colubk));
+        System.out.println(
+                "PF: "
+                        + String.format("%02X-%02X-%02X", pf0, pf1, pf2)
+                        + " ref="
+                        + pfReflect
+                        + " pri="
+                        + pfPriority
+                        + " score="
+                        + pfScore);
+        System.out.println(
+                "P0 pos="
+                        + posP0
+                        + " grp=$"
+                        + String.format("%02X", grp0)
+                        + " ref="
+                        + refp0
+                        + " nusiz="
+                        + nusiz0);
+        System.out.println(
+                "P1 pos="
+                        + posP1
+                        + " grp=$"
+                        + String.format("%02X", grp1)
+                        + " ref="
+                        + refp1
+                        + " nusiz="
+                        + nusiz1);
+        System.out.println(
+                "M0 pos=" + posM0 + " ena=" + enam0 + " M1 pos=" + posM1 + " ena=" + enam1);
         System.out.println("BL pos=" + posBL + " ena=" + enabl + " size=" + (1 << ballSize));
-        System.out.println("HM: P0=" + hmP0 + " P1=" + hmP1
-                + " M0=" + hmM0 + " M1=" + hmM1 + " BL=" + hmBL);
-        System.out.println("VSYNC=" + vsync + " VBLANK=" + vblank
-                + " linesSinceVsyncEnd=" + linesSinceVsyncEnd
-                + " vblankEndLine=" + vblankEndLine
-                + " renderLineOffset=" + renderLineOffset);
+        System.out.println(
+                "HM: P0=" + hmP0 + " P1=" + hmP1 + " M0=" + hmM0 + " M1=" + hmM1 + " BL=" + hmBL);
+        System.out.println(
+                "VSYNC="
+                        + vsync
+                        + " VBLANK="
+                        + vblank
+                        + " linesSinceVsyncEnd="
+                        + linesSinceVsyncEnd
+                        + " vblankEndLine="
+                        + vblankEndLine
+                        + " renderLineOffset="
+                        + renderLineOffset);
         System.out.println("Pending writes: " + pendingWrites.size());
-        System.out.println("Audio: poly4=$" + Integer.toHexString(poly4)
-                + " poly5=$" + Integer.toHexString(poly5)
-                + " poly9=$" + Integer.toHexString(poly9));
-        System.out.println("  Ch0: AUDC=" + audc0 + " AUDF=" + audf0
-                + " AUDV=" + audv0 + " out=" + audioOutput[0]
-                + " freq=" + freqCounter[0] + " div3=" + div3Counter[0]);
-        System.out.println("  Ch1: AUDC=" + audc1 + " AUDF=" + audf1
-                + " AUDV=" + audv1 + " out=" + audioOutput[1]
-                + " freq=" + freqCounter[1] + " div3=" + div3Counter[1]);
+        System.out.println(
+                "Audio: poly4=$"
+                        + Integer.toHexString(poly4)
+                        + " poly5=$"
+                        + Integer.toHexString(poly5)
+                        + " poly9=$"
+                        + Integer.toHexString(poly9));
+        System.out.println(
+                "  Ch0: AUDC="
+                        + audc0
+                        + " AUDF="
+                        + audf0
+                        + " AUDV="
+                        + audv0
+                        + " out="
+                        + audioOutput[0]
+                        + " freq="
+                        + freqCounter[0]
+                        + " div3="
+                        + div3Counter[0]);
+        System.out.println(
+                "  Ch1: AUDC="
+                        + audc1
+                        + " AUDF="
+                        + audf1
+                        + " AUDV="
+                        + audv1
+                        + " out="
+                        + audioOutput[1]
+                        + " freq="
+                        + freqCounter[1]
+                        + " div3="
+                        + div3Counter[1]);
     }
 }

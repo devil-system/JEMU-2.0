@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Word-addressed Intellivision memory and peripheral bus.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.intellivision;
 
 import java.util.Arrays;
@@ -40,10 +50,21 @@ public final class IntellivisionMemory extends Memory {
         }
     }
 
-    public int[] getSystemRam() { return systemRam; }
-    public IntellivisionPSG getEcsPsg() { return ecsPsg; }
-    public Intellivoice getVoice() { return voice; }
-    public boolean isEcsEnabled() { return ecsEnabled; }
+    public int[] getSystemRam() {
+        return systemRam;
+    }
+
+    public IntellivisionPSG getEcsPsg() {
+        return ecsPsg;
+    }
+
+    public Intellivoice getVoice() {
+        return voice;
+    }
+
+    public boolean isEcsEnabled() {
+        return ecsEnabled;
+    }
 
     /** Loads the three 4K-word ECS ROM pages: $2000, $7000 and $E000. */
     public boolean setEcsRom(byte[] data) {
@@ -54,7 +75,9 @@ public final class IntellivisionMemory extends Memory {
         return true;
     }
 
-    public void setEcsEnabled(boolean value) { ecsEnabled = value; }
+    public void setEcsEnabled(boolean value) {
+        ecsEnabled = value;
+    }
 
     @Override
     public void reset() {
@@ -101,12 +124,16 @@ public final class IntellivisionMemory extends Memory {
         return true;
     }
 
-    /** Conventional raw .BIN/.INT mapping: big-endian words starting at $5000 (or $4800 for Imagic direct-boot). */
+    /**
+     * Conventional raw .BIN/.INT mapping: big-endian words starting at $5000 (or $4800 for Imagic
+     * direct-boot).
+     */
     public void loadRawCartridge(byte[] data) {
         clearCartridge();
         if (data == null || data.length < 2) return;
 
-        // Imagic / direct-entry games start with word $0001 and map at $4800 (e.g. Beauty and the Beast, Demon Attack)
+        // Imagic / direct-entry games start with word $0001 and map at $4800 (e.g. Beauty and the
+        // Beast, Demon Attack)
         int firstWord = ((data[0] & 0xff) << 8) | (data[1] & 0xff);
         if (firstWord == 0x0001) {
             mapRawChunk(data, 0, data.length, 0x4800);
@@ -129,7 +156,8 @@ public final class IntellivisionMemory extends Memory {
         int firstBytes = Math.min(data.length, 0x4000);
         mapRawChunk(data, 0, firstBytes, 0x5000);
         if (data.length > firstBytes) {
-            // Check if cartridge header references $9000 range (e.g. Commando, Diner, Super Pro Football)
+            // Check if cartridge header references $9000 range (e.g. Commando, Diner, Super Pro
+            // Football)
             boolean uses9000 = false;
             if (data.length >= 20) {
                 int bgHigh = data[15] & 0xff;
@@ -164,7 +192,10 @@ public final class IntellivisionMemory extends Memory {
                 String line = rawLine.trim();
                 if (line.isEmpty() || line.startsWith(";") || line.startsWith("#")) continue;
                 if (line.startsWith("[") && line.endsWith("]")) {
-                    currentSection = line.substring(1, line.length() - 1).trim().toLowerCase(java.util.Locale.ROOT);
+                    currentSection =
+                            line.substring(1, line.length() - 1)
+                                    .trim()
+                                    .toLowerCase(java.util.Locale.ROOT);
                     continue;
                 }
                 if ("mapping".equals(currentSection)) {
@@ -176,8 +207,10 @@ public final class IntellivisionMemory extends Memory {
                         int dest = Integer.parseInt(destStr, 16);
                         String[] rangeParts = range.split("-");
                         if (rangeParts.length == 2) {
-                            int startWord = Integer.parseInt(rangeParts[0].trim().replace("$", ""), 16);
-                            int endWord = Integer.parseInt(rangeParts[1].trim().replace("$", ""), 16);
+                            int startWord =
+                                    Integer.parseInt(rangeParts[0].trim().replace("$", ""), 16);
+                            int endWord =
+                                    Integer.parseInt(rangeParts[1].trim().replace("$", ""), 16);
                             int wordCount = endWord - startWord + 1;
                             int byteOffset = startWord * 2;
                             int byteLength = wordCount * 2;
@@ -234,13 +267,18 @@ public final class IntellivisionMemory extends Memory {
         if (address >= 0x3800 && address <= 0x3bff) return stic.readGram(address & 0x01ff);
         if (ecsEnabled) {
             if (address >= 0x2000 && address <= 0x2fff)
-                return (ecsBank[2] == 1) ? ecsRom[address - 0x2000] : (cartridgeMapped[address] ? cartridge[address] : 0xffff);
-            if (address >= 0x4000 && address <= 0x47ff)
-                return ecsRam[address - 0x4000] & 0xff;
+                return (ecsBank[2] == 1)
+                        ? ecsRom[address - 0x2000]
+                        : (cartridgeMapped[address] ? cartridge[address] : 0xffff);
+            if (address >= 0x4000 && address <= 0x47ff) return ecsRam[address - 0x4000] & 0xff;
             if (address >= 0x7000 && address <= 0x7fff)
-                return (ecsBank[7] == 0) ? ecsRom[0x1000 + address - 0x7000] : (cartridgeMapped[address] ? cartridge[address] : 0xffff);
+                return (ecsBank[7] == 0)
+                        ? ecsRom[0x1000 + address - 0x7000]
+                        : (cartridgeMapped[address] ? cartridge[address] : 0xffff);
             if (address >= 0xe000 && address <= 0xefff)
-                return (ecsBank[14] == 1) ? ecsRom[0x2000 + address - 0xe000] : (cartridgeMapped[address] ? cartridge[address] : 0xffff);
+                return (ecsBank[14] == 1)
+                        ? ecsRom[0x2000 + address - 0xe000]
+                        : (cartridgeMapped[address] ? cartridge[address] : 0xffff);
         }
         if (wsmlbMapper && address >= 0xf000)
             return wsmlbF000[((ecsBank[15] & 1) << 12) | (address - 0xf000)];

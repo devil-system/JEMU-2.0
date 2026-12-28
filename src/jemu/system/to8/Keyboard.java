@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Thomson TO8 Keyboard Based on reference Keyboard.java.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.to8;
 
 import java.awt.event.KeyEvent;
@@ -6,8 +16,7 @@ import jemu.core.device.keyboard.MatrixKeyboard;
 /**
  * Thomson TO8 Keyboard
  *
- * Based on reference Keyboard.java. Uses ftable[shift][scancode] = javaKeyCode
- * lookup.
+ * <p>Based on reference Keyboard.java. Uses ftable[shift][scancode] = javaKeyCode lookup.
  */
 public class Keyboard extends MatrixKeyboard {
 
@@ -161,11 +170,11 @@ public class Keyboard extends MatrixKeyboard {
         ftable[1][0xBF] = KeyEvent.VK_SEMICOLON;
 
         // Doppelpunkt (:) -> TO8 Scancodes: 0x47
-        ftable[1][0x3F] = KeyEvent.VK_COMMA;   // ;
-        ftable[1][0x47] = KeyEvent.VK_PERIOD;  // :
+        ftable[1][0x3F] = KeyEvent.VK_COMMA; // ;
+        ftable[1][0x47] = KeyEvent.VK_PERIOD; // :
 
         // Direkte PC-Tasten-Zuordnungen für Punkt (.) und Schrägstrich (/)
-        // Auf modernen Tastaturen drückt man "." ohne Shift. 
+        // Auf modernen Tastaturen drückt man "." ohne Shift.
         // Der Emulator sendet dann den TO8-Scancode 0xBF (was beim TO8 "Shift + ;" entspricht).
         ftable[0][0xBF] = KeyEvent.VK_PERIOD;
         ftable[1][0xBF] = KeyEvent.VK_PERIOD; // Falls Shift auf dem PC versehentlich gehalten wird
@@ -242,8 +251,7 @@ public class Keyboard extends MatrixKeyboard {
     }
 
     @Override
-    protected void keyChanged(int col, int row, int oldValue, int newValue) {
-    }
+    protected void keyChanged(int col, int row, int oldValue, int newValue) {}
 
     @Override
     public int readPort(int port) {
@@ -251,6 +259,5 @@ public class Keyboard extends MatrixKeyboard {
     }
 
     @Override
-    public void writePort(int port, int value) {
-    }
+    public void writePort(int port, int value) {}
 }

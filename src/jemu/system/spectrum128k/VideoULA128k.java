@@ -1,26 +1,31 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulate the Spectrum 128K Video ULA which provides pixel information to the
+ *               monitor.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.spectrum128k;
 
 import java.awt.*;
 import jemu.core.renderer.*;
 
 /**
- * Emulate the Spectrum 128K Video ULA which provides pixel information to the monitor.
- * Standalone version with dual screen bank support.
+ * Emulate the Spectrum 128K Video ULA which provides pixel information to the monitor. Standalone
+ * version with dual screen bank support.
  *
- * The Spectrum 128K display timing:
- * - 228 T-states per line (57 x 4T cycles)
- * - 311 lines per frame (63 before display, 192 display, 56 after)
- * - 70908 T-states per frame
- * - Screen area: 256x192 pixels = 32 columns x 24 character rows
- * - Each column takes 1 cycle (4 T-states = 8 pixels)
- * - Horizontal: 2 border + 32 screen + 2 border = 36 visible, + 21 blanking = 57 total
+ * <p>The Spectrum 128K display timing: - 228 T-states per line (57 x 4T cycles) - 311 lines per
+ * frame (63 before display, 192 display, 56 after) - 70908 T-states per frame - Screen area:
+ * 256x192 pixels = 32 columns x 24 character rows - Each column takes 1 cycle (4 T-states = 8
+ * pixels) - Horizontal: 2 border + 32 screen + 2 border = 36 visible, + 21 blanking = 57 total
  *
- * Spectrum screen memory layout:
- * Pixel data: 0x0000-0x17FF (6144 bytes)
- *   Address bits: 010RRCCC RRRSSSSS
- *   RR RRR = character row (0-23), CCC = pixel line within char (0-7), SSSSS = column (0-31)
- * Attribute data: 0x1800-0x1AFF (768 bytes)
- *   Address: 0x1800 + row*32 + col
+ * <p>Spectrum screen memory layout: Pixel data: 0x0000-0x17FF (6144 bytes) Address bits: 010RRCCC
+ * RRRSSSSS RR RRR = character row (0-23), CCC = pixel line within char (0-7), SSSSS = column (0-31)
+ * Attribute data: 0x1800-0x1AFF (768 bytes) Address: 0x1800 + row*32 + col
  *
  * @author Richard Wilson
  */
@@ -57,7 +62,7 @@ public class VideoULA128k extends Renderer {
     // Number of bottom border pixel rows to render
     protected static final int BOTTOM_BORDER_RENDER = 8;
 
-    protected ByteRenderer[] NO_REND     = new ByteRenderer[VISIBLE_COLS];
+    protected ByteRenderer[] NO_REND = new ByteRenderer[VISIBLE_COLS];
     protected ByteRenderer[] BORDER_REND = new ByteRenderer[VISIBLE_COLS];
     protected ByteRenderer[] SCREEN_REND = new ByteRenderer[VISIBLE_COLS];
 
@@ -66,19 +71,19 @@ public class VideoULA128k extends Renderer {
 
     protected Spectrum128k spectrum;
     protected Memory128k memory;
-    protected byte[] mem;                 // Current screen bank memory
-    protected int screenBank = 5;         // Default screen bank (5 or 7)
-    protected int col = 0;               // Current column within line (0..CYCLES_PER_LINE-1)
-    protected int visCol = 0;            // Visible column counter for rendering
+    protected byte[] mem; // Current screen bank memory
+    protected int screenBank = 5; // Default screen bank (5 or 7)
+    protected int col = 0; // Current column within line (0..CYCLES_PER_LINE-1)
+    protected int visCol = 0; // Visible column counter for rendering
     protected int[][] map = maps[0];
-    protected int pixelAddr = 0;          // Current pixel address within screen bank
-    protected int attrAddr = 0;           // Current attribute address within screen bank
-    protected int offset = 0;             // Offset into pixels[] array
-    protected int line = 0;              // Current line (0 = top of frame)
-    protected int border = 0;             // Border colour
-    protected ByteRenderer[] rend;        // Renderers for current line
+    protected int pixelAddr = 0; // Current pixel address within screen bank
+    protected int attrAddr = 0; // Current attribute address within screen bank
+    protected int offset = 0; // Offset into pixels[] array
+    protected int line = 0; // Current line (0 = top of frame)
+    protected int border = 0; // Border colour
+    protected ByteRenderer[] rend; // Renderers for current line
     protected boolean rendering;
-    protected int flashCounter = 0;       // Counter for flash timing
+    protected int flashCounter = 0; // Counter for flash timing
     protected boolean flashState = false; // Current flash state
 
     // Pre-computed screen address table for each display line (0-191)
@@ -95,9 +100,10 @@ public class VideoULA128k extends Renderer {
         ByteRenderer display = new DisplayRenderer();
 
         for (int c = 0; c < VISIBLE_COLS; c++) {
-            NO_REND[c]     = nothing;
+            NO_REND[c] = nothing;
             BORDER_REND[c] = borderRend;
-            SCREEN_REND[c] = (c >= BORDER_COLS && c < BORDER_COLS + DISPLAY_COLS) ? display : borderRend;
+            SCREEN_REND[c] =
+                    (c >= BORDER_COLS && c < BORDER_COLS + DISPLAY_COLS) ? display : borderRend;
         }
 
         // Build pixel lookup tables for both flash states
@@ -133,28 +139,20 @@ public class VideoULA128k extends Renderer {
     /**
      * Pre-compute the pixel and attribute addresses for each of the 192 display lines.
      *
-     * Spectrum pixel address format:
-     *   Bits: 010 RR CCC RRR SSSSS
-     *   Where: RR RRR = 5-bit character row (0-23), but split as top2 and bottom3
-     *          CCC = pixel line within character (0-7)
-     *          SSSSS = column (0-31)
-     *   Base address for column 0: 010 RR CCC RRR 00000
+     * <p>Spectrum pixel address format: Bits: 010 RR CCC RRR SSSSS Where: RR RRR = 5-bit character
+     * row (0-23), but split as top2 and bottom3 CCC = pixel line within character (0-7) SSSSS =
+     * column (0-31) Base address for column 0: 010 RR CCC RRR 00000
      *
-     * Which simplifies to:
-     *   line = charRow * 8 + pixelLine
-     *   charRow = line / 8  (0-23)
-     *   pixelLine = line % 8  (0-7)
-     *   top2 = (charRow >> 3) & 0x03
-     *   bottom3 = charRow & 0x07
-     *   addr = (top2 << 11) | (pixelLine << 8) | (bottom3 << 5)
+     * <p>Which simplifies to: line = charRow * 8 + pixelLine charRow = line / 8 (0-23) pixelLine =
+     * line % 8 (0-7) top2 = (charRow >> 3) & 0x03 bottom3 = charRow & 0x07 addr = (top2 << 11) |
+     * (pixelLine << 8) | (bottom3 << 5)
      *
-     * Attribute address:
-     *   0x1800 + charRow * 32
+     * <p>Attribute address: 0x1800 + charRow * 32
      */
     protected void buildAddressTables() {
         for (int y = 0; y < 192; y++) {
-            int charRow = y >> 3;       // 0-23
-            int pixelLine = y & 0x07;   // 0-7
+            int charRow = y >> 3; // 0-23
+            int pixelLine = y & 0x07; // 0-7
             int top2 = (charRow >> 3) & 0x03;
             int bottom3 = charRow & 0x07;
 
@@ -188,25 +186,19 @@ public class VideoULA128k extends Renderer {
         return IMAGE_SIZE;
     }
 
-    /**
-     * Set memory controller
-     */
+    /** Set memory controller */
     public void setMemory(Memory128k memory) {
         this.memory = memory;
         updateScreenMemory();
     }
 
-    /**
-     * Set which RAM bank to use for screen display (5 or 7)
-     */
+    /** Set which RAM bank to use for screen display (5 or 7) */
     public void setScreenBank(int bank) {
         screenBank = (bank == 7) ? 7 : 5;
         updateScreenMemory();
     }
 
-    /**
-     * Update the screen memory pointer to current bank
-     */
+    /** Update the screen memory pointer to current bank */
     protected void updateScreenMemory() {
         if (memory != null) {
             mem = memory.getScreenBank(screenBank);
@@ -221,10 +213,7 @@ public class VideoULA128k extends Renderer {
         return memory.writeByte(addr, value);
     }
 
-    /**
-     * Called every 4 T-states.
-     * Handles display generation and frame timing.
-     */
+    /** Called every 4 T-states. Handles display generation and frame timing. */
     public void cycle() {
         // Determine if we're in a visible portion and render
         if (rendering) {
@@ -247,7 +236,8 @@ public class VideoULA128k extends Renderer {
                 }
             }
             // Bottom border
-            else if (displayLine >= DISPLAY_LINES && displayLine < DISPLAY_LINES + BOTTOM_BORDER_RENDER) {
+            else if (displayLine >= DISPLAY_LINES
+                    && displayLine < DISPLAY_LINES + BOTTOM_BORDER_RENDER) {
                 if (col >= getHBorderStart() && visCol < VISIBLE_COLS) {
                     rend = BORDER_REND;
                     rend[visCol].render();
@@ -294,8 +284,8 @@ public class VideoULA128k extends Renderer {
     }
 
     /**
-     * Get the horizontal position where visible area starts (in 4T cycles).
-     * This determines when we start rendering visible pixels.
+     * Get the horizontal position where visible area starts (in 4T cycles). This determines when we
+     * start rendering visible pixels.
      */
     protected int getHBorderStart() {
         // Start rendering after horizontal blanking
@@ -304,8 +294,7 @@ public class VideoULA128k extends Renderer {
     }
 
     /**
-     * Read port - floating bus emulation.
-     * Returns the byte currently being read from screen memory,
+     * Read port - floating bus emulation. Returns the byte currently being read from screen memory,
      * or 0xFF if not in active display area.
      */
     public int readPort(int port) {
@@ -315,8 +304,10 @@ public class VideoULA128k extends Renderer {
         int displayCol = visCol - BORDER_COLS;
 
         // Only return screen data during active display fetch
-        if (displayLine >= 0 && displayLine < DISPLAY_LINES &&
-            displayCol >= 0 && displayCol < DISPLAY_COLS) {
+        if (displayLine >= 0
+                && displayLine < DISPLAY_LINES
+                && displayCol >= 0
+                && displayCol < DISPLAY_COLS) {
             int pa = linePixelAddr[displayLine] + displayCol;
             if (pa >= 0 && pa < mem.length) {
                 return mem[pa] & 0xff;
@@ -326,15 +317,14 @@ public class VideoULA128k extends Renderer {
     }
 
     protected class ByteRenderer {
-        public void render() { }
+        public void render() {}
     }
 
     protected class BorderRenderer extends ByteRenderer {
         @Override
         public void render() {
             if (offset + 8 <= pixels.length) {
-                for (int i = 0; i < 8; i++)
-                    pixels[offset++] = border;
+                for (int i = 0; i < 8; i++) pixels[offset++] = border;
             }
         }
     }

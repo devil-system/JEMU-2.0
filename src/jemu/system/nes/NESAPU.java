@@ -1,26 +1,35 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      NES APU implementation with fixed frame counter timing and support for external
+ *               expansion audio mixing.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
 import jemu.core.device.*;
 import jemu.core.device.sound.*;
 
 /**
- * NES APU implementation with fixed frame counter timing
- * and support for external expansion audio mixing.
+ * NES APU implementation with fixed frame counter timing and support for external expansion audio
+ * mixing.
  *
- * Supports:
- * - Pulse 1
- * - Pulse 2
- * - Triangle
- * - Noise
- * - DMC
- * - External audio input (for example FDS audio)
+ * <p>Supports: - Pulse 1 - Pulse 2 - Triangle - Noise - DMC - External audio input (for example FDS
+ * audio)
  *
  * @author Devil-System
  */
 public class NESAPU extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     protected static final double MASTER_GAIN = 0.80;
     protected static final double EXTERNAL_AUDIO_GAIN = 0.35;
@@ -33,10 +42,7 @@ public class NESAPU extends Device implements jemu.core.device.RegisterBusActivi
     protected NESNoise noise = new NESNoise();
     protected NESDMC dmc = new NESDMC();
 
-    /**
-     * External audio input level.
-     * Expected range: 0..63
-     */
+    /** External audio input level. Expected range: 0..63 */
     protected int externalAudio = 0;
 
     // Frame counter state
@@ -78,8 +84,7 @@ public class NESAPU extends Device implements jemu.core.device.RegisterBusActivi
     }
 
     /**
-     * Sets the current external audio level.
-     * This is used for expansion sound, such as FDS audio.
+     * Sets the current external audio level. This is used for expansion sound, such as FDS audio.
      */
     public void setExternalAudio(int value) {
         this.externalAudio = value & 0x3F;

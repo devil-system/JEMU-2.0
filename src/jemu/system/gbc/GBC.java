@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Game Boy / Game Boy Color / Super Game Boy Emulator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gbc;
 
 import java.awt.*;
@@ -12,14 +22,13 @@ import jemu.core.device.sound.*;
 import jemu.ui.*;
 import jemu.util.diss.*;
 
-/**
- * Game Boy / Game Boy Color / Super Game Boy Emulator.
- */
+/** Game Boy / Game Boy Color / Super Game Boy Emulator. */
 public class GBC extends Computer {
 
     public int getBorderColor() {
         return 0;
     }
+
     private static final int BORDER_MAGIC = 0x42524452; // "BRDR"
     private static final int BORDER_VERSION = 1;
 
@@ -38,7 +47,7 @@ public class GBC extends Computer {
     protected GBCCartridge cartridge = null;
 
     // SGB
-    protected GBCSgb sgb = null;   // NEU
+    protected GBCSgb sgb = null; // NEU
 
     boolean cgbMode = false;
     boolean doubleSpeed = false;
@@ -176,8 +185,8 @@ public class GBC extends Computer {
         String bootFile = romPath + (isGbc ? "cgb_boot.bin" : "dmg_boot.bin");
         byte[] bootRom = this.getRom(bootFile);
         if (bootRom != null && bootRom.length > 0) {
-            System.out.println("[GBC] Boot-ROM loaded: " + bootFile
-                    + " (" + bootRom.length + " bytes)");
+            System.out.println(
+                    "[GBC] Boot-ROM loaded: " + bootFile + " (" + bootRom.length + " bytes)");
             memory.setRom(bootRom);
         } else {
             System.out.println("[GBC] WARNING: No boot ROM found at " + bootFile);
@@ -209,7 +218,7 @@ public class GBC extends Computer {
             }
             joypad.setSGB(sgb);
             ppu.setSGBMode(true, sgb);
-            memory.setSGB(sgb);       // NEU: Memory kennt SGB
+            memory.setSGB(sgb); // NEU: Memory kennt SGB
             System.out.println("[GBC] SGB Mode aktiviert");
         } else {
             // Kein SGB
@@ -267,7 +276,10 @@ public class GBC extends Computer {
         loadCartridgeRAM();
         String stateInfo = "F5: Save state / F9: Load state";
         display.setErrorColor(0x00ff80, 0, 0x009060);
-        display.showError((display.getImageWidth() / 2) - ((stateInfo.length() * 8) / 2), display.getImageHeight() - 30, stateInfo);
+        display.showError(
+                (display.getImageWidth() / 2) - ((stateInfo.length() * 8) / 2),
+                display.getImageHeight() - 30,
+                stateInfo);
     }
 
     // =========================================================================
@@ -314,9 +326,7 @@ public class GBC extends Computer {
             return null;
         }
         int lastDot = romFilePath.lastIndexOf('.');
-        return (lastDot >= 0)
-                ? romFilePath.substring(0, lastDot) + ".ss0"
-                : romFilePath + ".ss0";
+        return (lastDot >= 0) ? romFilePath.substring(0, lastDot) + ".ss0" : romFilePath + ".ss0";
     }
 
     protected String deriveBorderPath(String romFilePath) {
@@ -324,9 +334,7 @@ public class GBC extends Computer {
             return null;
         }
         int lastDot = romFilePath.lastIndexOf('.');
-        return (lastDot >= 0)
-                ? romFilePath.substring(0, lastDot) + ".bor"
-                : romFilePath + ".bor";
+        return (lastDot >= 0) ? romFilePath.substring(0, lastDot) + ".bor" : romFilePath + ".bor";
     }
 
     public void saveState() {
@@ -385,8 +393,9 @@ public class GBC extends Computer {
             parent.mkdirs();
         }
 
-        java.io.DataOutputStream dos = new java.io.DataOutputStream(
-                new java.io.BufferedOutputStream(new java.io.FileOutputStream(file)));
+        java.io.DataOutputStream dos =
+                new java.io.DataOutputStream(
+                        new java.io.BufferedOutputStream(new java.io.FileOutputStream(file)));
         try {
             dos.writeInt(BORDER_MAGIC);
             dos.writeInt(BORDER_VERSION);
@@ -417,8 +426,9 @@ public class GBC extends Computer {
     }
 
     protected void loadBorder(String path) throws java.io.IOException {
-        java.io.DataInputStream dis = new java.io.DataInputStream(
-                new java.io.BufferedInputStream(new java.io.FileInputStream(path)));
+        java.io.DataInputStream dis =
+                new java.io.DataInputStream(
+                        new java.io.BufferedInputStream(new java.io.FileInputStream(path)));
         try {
             int magic = dis.readInt();
             if (magic != BORDER_MAGIC) {
@@ -433,15 +443,15 @@ public class GBC extends Computer {
             int charLen = dis.readInt();
             byte[] borderChar = new byte[charLen];
             dis.readFully(borderChar);
-            System.arraycopy(borderChar, 0, sgb.borderChar, 0,
-                    Math.min(charLen, sgb.borderChar.length));
+            System.arraycopy(
+                    borderChar, 0, sgb.borderChar, 0, Math.min(charLen, sgb.borderChar.length));
 
             // Border-Map
             int mapLen = dis.readInt();
             byte[] borderMap = new byte[mapLen];
             dis.readFully(borderMap);
-            System.arraycopy(borderMap, 0, sgb.borderMap, 0,
-                    Math.min(mapLen, sgb.borderMap.length));
+            System.arraycopy(
+                    borderMap, 0, sgb.borderMap, 0, Math.min(mapLen, sgb.borderMap.length));
 
             // Border-Paletten (Index 64-127)
             for (int i = 64; i < 128; i++) {
@@ -472,9 +482,7 @@ public class GBC extends Computer {
             return null;
         }
         int lastDot = romFilePath.lastIndexOf('.');
-        return (lastDot >= 0)
-                ? romFilePath.substring(0, lastDot) + ".sav"
-                : romFilePath + ".sav";
+        return (lastDot >= 0) ? romFilePath.substring(0, lastDot) + ".sav" : romFilePath + ".sav";
     }
 
     protected void setupSavePath() {
@@ -484,8 +492,7 @@ public class GBC extends Computer {
     }
 
     protected void loadCartridgeRAM() {
-        if (cartridge != null && cartridge.hasBattery()
-                && cartridge.getSavePath() != null) {
+        if (cartridge != null && cartridge.hasBattery() && cartridge.getSavePath() != null) {
             cartridge.loadSaveRAM();
         }
     }
@@ -520,12 +527,12 @@ public class GBC extends Computer {
         cartridge.load(in);
 
         cgbMode = cartridge.supportsCGB();
-//        if (!isGbc && cgbMode){
-//            return;
-//        }
-//        if (isSgb && cgbMode){
-//            return;
-//        }
+        //        if (!isGbc && cgbMode){
+        //            return;
+        //        }
+        //        if (isSgb && cgbMode){
+        //            return;
+        //        }
         memory.setCartridge(cartridge);
         if (isGbc) {
             ppu.setCGBMode(cgbMode);
@@ -540,15 +547,30 @@ public class GBC extends Computer {
 
         setupSavePath();
 
-        String info = "=== ROM Info ===\n"
-                + "Title:   " + cartridge.getTitle() + "\n"
-                + "Type:    " + cartridge.getCartridgeTypeName() + "\n"
-                + "ROM:     " + cartridge.getROMSizeKB() + " KB\n"
-                + "RAM:     " + cartridge.getRAMSizeKB() + " KB\n"
-                + "CGB:     " + (cgbMode ? "Yes" : "No (DMG)") + "\n"
-                + "SGB:     " + (cartridge.supportsSGB() ? "Yes" : "No") + "\n"
-                + "MBC:     " + cartridge.getMBCName() + "\n"
-                + "================";
+        String info =
+                "=== ROM Info ===\n"
+                        + "Title:   "
+                        + cartridge.getTitle()
+                        + "\n"
+                        + "Type:    "
+                        + cartridge.getCartridgeTypeName()
+                        + "\n"
+                        + "ROM:     "
+                        + cartridge.getROMSizeKB()
+                        + " KB\n"
+                        + "RAM:     "
+                        + cartridge.getRAMSizeKB()
+                        + " KB\n"
+                        + "CGB:     "
+                        + (cgbMode ? "Yes" : "No (DMG)")
+                        + "\n"
+                        + "SGB:     "
+                        + (cartridge.supportsSGB() ? "Yes" : "No")
+                        + "\n"
+                        + "MBC:     "
+                        + cartridge.getMBCName()
+                        + "\n"
+                        + "================";
         display.showMessage(10, 10, info, 128, 300);
 
         if (isSgb) {
@@ -667,7 +689,7 @@ public class GBC extends Computer {
 
     public GBCSgb getSGB() {
         return sgb;
-    }   // NEU
+    } // NEU
 
     public boolean isCGBMode() {
         return cgbMode;
@@ -683,7 +705,7 @@ public class GBC extends Computer {
 
     public boolean isSGBMode() {
         return isSgb && sgb != null;
-    }  // NEU
+    } // NEU
 
     public void setDebug(boolean debug) {
         this.debug = debug;

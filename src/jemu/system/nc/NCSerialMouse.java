@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coalesces host motion before serial encoding, keeping button transitions
+ *               ordered.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nc;
 
 import java.util.ArrayDeque;
@@ -17,7 +28,7 @@ final class NCSerialMouse {
             tail[0] += dx;
             tail[1] += dy;
         } else {
-            reports.addLast(new int[]{dx, dy, nextButtons});
+            reports.addLast(new int[] {dx, dy, nextButtons});
         }
         buttons = nextButtons;
         pending = true;
@@ -26,12 +37,18 @@ final class NCSerialMouse {
     synchronized Integer poll() {
         if (packetIndex == 3) {
             int[] report = reports.peekFirst();
-            if (report == null) { pending = false; return null; }
+            if (report == null) {
+                pending = false;
+                return null;
+            }
             int dx = Math.max(-128, Math.min(127, report[0]));
             int dy = Math.max(-128, Math.min(127, report[1]));
-            packet[0] = 0x40 | ((report[2] & 1) != 0 ? 32 : 0)
-                    | ((report[2] & 2) != 0 ? 16 : 0)
-                    | ((dx >>> 6) & 3) | ((dy >>> 4) & 12);
+            packet[0] =
+                    0x40
+                            | ((report[2] & 1) != 0 ? 32 : 0)
+                            | ((report[2] & 2) != 0 ? 16 : 0)
+                            | ((dx >>> 6) & 3)
+                            | ((dy >>> 4) & 12);
             packet[1] = dx & 63;
             packet[2] = dy & 63;
             report[0] -= dx;
@@ -45,6 +62,9 @@ final class NCSerialMouse {
     }
 
     synchronized void clear() {
-        reports.clear(); packetIndex = 3; buttons = 0; pending = false;
+        reports.clear();
+        packetIndex = 3;
+        buttons = 0;
+        pending = false;
     }
 }

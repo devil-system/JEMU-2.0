@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Mapper 7: AxROM 32KB PRG bank switching with one-screen mirroring.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -6,8 +16,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * Mapper 7: AxROM
- * 
- * 32KB PRG bank switching with one-screen mirroring.
+ *
+ * <p>32KB PRG bank switching with one-screen mirroring.
  */
 public class NESMapperAxROM extends NESMapper {
 
@@ -36,9 +46,10 @@ public class NESMapperAxROM extends NESMapper {
     public void writeCPU(int address, int value) {
         if (address >= 0x8000) {
             prgBank = value & 0x07;
-            setMirroring((value & 0x10) != 0 ? 
-                NESCartridge.MIRROR_ONESCREEN_HI : 
-                NESCartridge.MIRROR_ONESCREEN_LO);
+            setMirroring(
+                    (value & 0x10) != 0
+                            ? NESCartridge.MIRROR_ONESCREEN_HI
+                            : NESCartridge.MIRROR_ONESCREEN_LO);
         }
     }
 }

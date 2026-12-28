@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Gate Array hardware component for Amstrad CPC/Plus.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import java.awt.*;
@@ -6,24 +16,36 @@ import jemu.core.device.crtc.*;
 import jemu.core.renderer.*;
 
 /**
- * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c)
- * 2002 Company:
+ * Title: JEMU Description: The Java Emulation Platform Copyright: Copyright (c) 2002 Company:
  *
  * @author
  * @version 1.0
  */
-public class GateArray extends MonitorRenderer implements CRTCListener, jemu.core.device.VideoBusActivity.Source {
+public class GateArray extends MonitorRenderer
+        implements CRTCListener, jemu.core.device.VideoBusActivity.Source {
     // The free-running oscillator stays within 63..65 us. Its temporary PLL
     // correction needs headroom beyond that range to acquire phase at either
     // boundary (e.g. R0=64). Clamping both to 65 us leaves a stable but shifted
     // picture whenever the incoming pulse is ahead of the monitor retrace phase.
-    @Override protected int horizontalSyncMinimum() { return HSYNC_MIN - HSYNC_MAX_DEC; }
-    @Override protected int horizontalSyncMaximum() { return HSYNC_MAX + HSYNC_MAX_INC; }
-    private final transient jemu.core.device.VideoBusActivity videoBusActivity=new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity(){return videoBusActivity;}
+    @Override
+    protected int horizontalSyncMinimum() {
+        return HSYNC_MIN - HSYNC_MAX_DEC;
+    }
 
-    protected static final int HOFFSET = 0x0b0000 - 0x800;    // Offset of monitor (half pixel adjust)
-    protected static final int HOFFSEND = HOFFSET + 0x300000;  // End of offset
+    @Override
+    protected int horizontalSyncMaximum() {
+        return HSYNC_MAX + HSYNC_MAX_INC;
+    }
+
+    private final transient jemu.core.device.VideoBusActivity videoBusActivity =
+            new jemu.core.device.VideoBusActivity();
+
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return videoBusActivity;
+    }
+
+    protected static final int HOFFSET = 0x0b0000 - 0x800; // Offset of monitor (half pixel adjust)
+    protected static final int HOFFSEND = HOFFSET + 0x300000; // End of offset
 
     protected static Dimension HALF_DISPLAY_SIZE = new Dimension(384, 272);
     protected static Dimension FULL_DISPLAY_SIZE = new Dimension(768, 272);
@@ -42,7 +64,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     protected int newMode = 0;
     protected boolean inHSync = false;
     protected boolean outHSync = false;
-    protected int[] inks = new int[33];  // Ink 32 is black (for Sync renderer);
+    protected int[] inks = new int[33]; // Ink 32 is black (for Sync renderer);
     protected byte[] fullMap;
     protected byte[] halfMap;
     protected int offset = 0;
@@ -87,7 +109,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
             byte[] half = new byte[65536 * 8];
             fullMaps[mode] = full;
             halfMaps[mode] = half;
-            for (int i = 0; i < 65536 * 8;) {
+            for (int i = 0; i < 65536 * 8; ) {
                 int b1 = (i >> 3) & 0xff;
                 int b2 = (i >> 11) & 0xff;
                 decodeHalf(half, i, mode, b1);
@@ -107,8 +129,20 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     protected static void decodeHalf(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs] = map[offs + 1] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 2] = map[offs + 3] = (byte) (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        map[offs + 1] =
+                                (byte)
+                                        (((b & 0x80) >> 7)
+                                                | ((b & 0x08) >> 2)
+                                                | ((b & 0x20) >> 3)
+                                                | ((b & 0x02) << 2));
+                map[offs + 2] =
+                        map[offs + 3] =
+                                (byte)
+                                        (((b & 0x40) >> 6)
+                                                | ((b & 0x04) >> 1)
+                                                | ((b & 0x10) >> 2)
+                                                | ((b & 0x01) << 3));
                 break;
 
             case 1:
@@ -133,8 +167,24 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     protected static void decodeFull(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs] = map[offs + 1] = map[offs + 2] = map[offs + 3] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 4] = map[offs + 5] = map[offs + 6] = map[offs + 7] = (byte) (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        map[offs + 1] =
+                                map[offs + 2] =
+                                        map[offs + 3] =
+                                                (byte)
+                                                        (((b & 0x80) >> 7)
+                                                                | ((b & 0x08) >> 2)
+                                                                | ((b & 0x20) >> 3)
+                                                                | ((b & 0x02) << 2));
+                map[offs + 4] =
+                        map[offs + 5] =
+                                map[offs + 6] =
+                                        map[offs + 7] =
+                                                (byte)
+                                                        (((b & 0x40) >> 6)
+                                                                | ((b & 0x04) >> 1)
+                                                                | ((b & 0x10) >> 2)
+                                                                | ((b & 0x01) << 3));
                 break;
 
             case 1:
@@ -163,7 +213,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     public GateArray(CPC cpc) {
         super("Amstrad Gate Array");
 
-        setCycleFrequency(1000000);  // 1MHz
+        setCycleFrequency(1000000); // 1MHz
         this.cpc = cpc;
         z80 = cpc.z80;
         crtc = cpc.crtc;
@@ -280,11 +330,15 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
         }
         displayData = screenData & 0xffff;
         int addr = maTranslate[crtc.getMA()] + ((crtc.getRA() & 0x07) << 11);
-        screenData = (screenData & 0xffff) << 16 | (memory[addr] & 0xff)
-                | ((memory[addr + 1] & 0xff) << 8);
+        screenData =
+                (screenData & 0xffff) << 16
+                        | (memory[addr] & 0xff)
+                        | ((memory[addr + 1] & 0xff) << 8);
         videoBusActivity.transfer(2);
-        renderer = vSyncCount > 0 || crtc.isHSync() ? syncRenderer
-                : (delayedDisplayEnable ? defRenderer : borderRenderer);
+        renderer =
+                vSyncCount > 0 || crtc.isHSync()
+                        ? syncRenderer
+                        : (delayedDisplayEnable ? defRenderer : borderRenderer);
         delayedDisplayEnable = displayEnable;
         if (scanStarted) {
             if (hPos < HOFFSEND) {
@@ -349,8 +403,10 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
         endHSync();
         pendingHSyncIrq = true;
         pendingVSyncHSync = vSyncInt > 0;
-        renderer = vSyncCount > 0 ? syncRenderer
-                : (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
+        renderer =
+                vSyncCount > 0
+                        ? syncRenderer
+                        : (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
     }
 
     private void countHSyncIrq(boolean afterVSync) {
@@ -388,8 +444,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
     }
 
     @Override
-    public void vSyncEnd() {
-    }
+    public void vSyncEnd() {}
 
     @Override
     public void vSync(boolean interlace) {
@@ -397,8 +452,7 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
         cpc.vSync();
     }
 
-    public void vDispStart() {
-    }
+    public void vDispStart() {}
 
     public void setMemory(byte[] value) {
         memory = value;
@@ -415,13 +469,11 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
         return large ? FULL_DISPLAY_SIZE : HALF_DISPLAY_SIZE;
     }
 
-    public void cursor() {
-    }  // Not used on CPC
+    public void cursor() {} // Not used on CPC
 
     protected abstract class Renderer {
 
-        public void render() {
-        }
+        public void render() {}
     }
 
     protected class BorderRenderer extends Renderer {
@@ -452,7 +504,6 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                 pixels[offset++] = inks[halfMap[val++]];
             }
         }
-
     }
 
     protected class FullRenderer extends Renderer {
@@ -464,7 +515,6 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                 pixels[offset++] = inks[fullMap[val++]];
             }
         }
-
     }
 
     protected class HalfStartRenderer extends Renderer {
@@ -489,7 +539,6 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                 }
             }
         }
-
     }
 
     protected class HalfEndRenderer extends Renderer {
@@ -513,7 +562,6 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                 }
             }
         }
-
     }
 
     protected class FullStartRenderer extends Renderer {
@@ -538,7 +586,6 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                 }
             }
         }
-
     }
 
     protected class FullEndRenderer extends Renderer {
@@ -562,7 +609,5 @@ public class GateArray extends MonitorRenderer implements CRTCListener, jemu.cor
                 }
             }
         }
-
     }
-
 }

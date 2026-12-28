@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates the ZX Spectrum 128K/+3 ROM and RAM Memory with bank switching.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.spectrum128k;
 
 import jemu.core.device.memory.*;
@@ -5,16 +15,11 @@ import jemu.core.device.memory.*;
 /**
  * Emulates the ZX Spectrum 128K/+3 ROM and RAM Memory with bank switching.
  *
- * Normal paging mode (128K/+2/+3):
- * 0x0000-0x3FFF: ROM (switchable)
- * 0x4000-0x7FFF: RAM Bank 5 (fixed, contains screen)
- * 0x8000-0xBFFF: RAM Bank 2 (fixed)
- * 0xC000-0xFFFF: RAM Bank 0-7 (switchable)
+ * <p>Normal paging mode (128K/+2/+3): 0x0000-0x3FFF: ROM (switchable) 0x4000-0x7FFF: RAM Bank 5
+ * (fixed, contains screen) 0x8000-0xBFFF: RAM Bank 2 (fixed) 0xC000-0xFFFF: RAM Bank 0-7
+ * (switchable)
  *
- * +3 Special paging modes:
- * Mode 0: Banks 0,1,2,3
- * Mode 1: Banks 4,5,6,7
- * Mode 2: Banks 4,5,6,3
+ * <p>+3 Special paging modes: Mode 0: Banks 0,1,2,3 Mode 1: Banks 4,5,6,7 Mode 2: Banks 4,5,6,3
  * Mode 3: Banks 4,7,6,3
  *
  * @author Richard Wilson
@@ -45,10 +50,10 @@ public class Memory128k extends DynamicMemory {
     // Special paging configurations for +3
     // [config][slot] = bank number
     protected static final int[][] SPECIAL_PAGING = {
-        {0, 1, 2, 3},  // Mode 0
-        {4, 5, 6, 7},  // Mode 1
-        {4, 5, 6, 3},  // Mode 2
-        {4, 7, 6, 3}   // Mode 3
+        {0, 1, 2, 3}, // Mode 0
+        {4, 5, 6, 7}, // Mode 1
+        {4, 5, 6, 3}, // Mode 2
+        {4, 7, 6, 3} // Mode 3
     };
 
     /** Creates a new instance of Memory128k */
@@ -56,16 +61,12 @@ public class Memory128k extends DynamicMemory {
         super("ZX Spectrum 128K Memory", 0x10000, 1);
     }
 
-    /**
-     * Enable +3 mode (4 ROMs, special paging)
-     */
+    /** Enable +3 mode (4 ROMs, special paging) */
     public void setPlus3Mode(boolean enabled) {
         this.plus3Mode = enabled;
     }
 
-    /**
-     * Set ROM data for 128K/+2
-     */
+    /** Set ROM data for 128K/+2 */
     public void setROMs(byte[] rom128k, byte[] rom48k) {
         if (rom128k != null) {
             System.arraycopy(rom128k, 0, romBanks[0], 0, Math.min(rom128k.length, 0x4000));
@@ -75,9 +76,7 @@ public class Memory128k extends DynamicMemory {
         }
     }
 
-    /**
-     * Set ROM data for +3 (4 ROMs)
-     */
+    /** Set ROM data for +3 (4 ROMs) */
     public void setPlus3ROMs(byte[] rom0, byte[] rom1, byte[] rom2, byte[] rom3) {
         if (rom0 != null) System.arraycopy(rom0, 0, romBanks[0], 0, Math.min(rom0.length, 0x4000));
         if (rom1 != null) System.arraycopy(rom1, 0, romBanks[1], 0, Math.min(rom1.length, 0x4000));
@@ -86,11 +85,9 @@ public class Memory128k extends DynamicMemory {
     }
 
     /**
-     * Configure memory paging based on port 0x7FFD value
-     * Bit 0-2: RAM bank to page into 0xC000-0xFFFF
-     * Bit 3: Screen select (0=Bank 5, 1=Bank 7)
-     * Bit 4: ROM select low bit
-     * Bit 5: Disable paging (lock)
+     * Configure memory paging based on port 0x7FFD value Bit 0-2: RAM bank to page into
+     * 0xC000-0xFFFF Bit 3: Screen select (0=Bank 5, 1=Bank 7) Bit 4: ROM select low bit Bit 5:
+     * Disable paging (lock)
      */
     public void setPaging(int value) {
         port7FFD = value;
@@ -99,10 +96,8 @@ public class Memory128k extends DynamicMemory {
     }
 
     /**
-     * Configure +3 extended paging (port 0x1FFD)
-     * Bit 0: Special paging mode
-     * Bit 1-2: Special paging configuration (when bit 0 = 1)
-     * Bit 2: ROM select high bit (when bit 0 = 0)
+     * Configure +3 extended paging (port 0x1FFD) Bit 0: Special paging mode Bit 1-2: Special paging
+     * configuration (when bit 0 = 1) Bit 2: ROM select high bit (when bit 0 = 0)
      */
     public void setPlus3Paging(int value) {
         if (!plus3Mode) return;
@@ -117,14 +112,12 @@ public class Memory128k extends DynamicMemory {
         updateRomBank();
     }
 
-    /**
-     * Update ROM bank selection based on current port values
-     */
+    /** Update ROM bank selection based on current port values */
     protected void updateRomBank() {
         if (plus3Mode) {
             // +3: ROM bank = bit 4 of 0x7FFD (low) + bit 2 of 0x1FFD (high)
-            int romLow = (port7FFD & 0x10) >> 4;   // bit 0 of rom bank
-            int romHigh = (port1FFD & 0x04) >> 1;   // bit 1 of rom bank
+            int romLow = (port7FFD & 0x10) >> 4; // bit 0 of rom bank
+            int romHigh = (port1FFD & 0x04) >> 1; // bit 1 of rom bank
             currentRomBank = romHigh | romLow;
         } else {
             // 128K: Simple ROM select from bit 4
@@ -132,23 +125,19 @@ public class Memory128k extends DynamicMemory {
         }
     }
 
-    /**
-     * Get a specific RAM bank
-     */
+    /** Get a specific RAM bank */
     public byte[] getRamBank(int bank) {
         return ramBanks[bank & 0x07];
     }
 
-    /**
-     * Get screen memory bank
-     */
+    /** Get screen memory bank */
     public byte[] getScreenBank(int bank) {
         return ramBanks[bank & 0x07];
     }
 
     @Override
     public int readByte(int addr) {
-        addr &= 0xFFFF;  // Ensure 16-bit address
+        addr &= 0xFFFF; // Ensure 16-bit address
 
         if (specialPagingMode && plus3Mode) {
             // +3 Special paging mode - all RAM
@@ -175,7 +164,7 @@ public class Memory128k extends DynamicMemory {
 
     @Override
     public int writeByte(int addr, int value) {
-        addr &= 0xFFFF;  // Ensure 16-bit address
+        addr &= 0xFFFF; // Ensure 16-bit address
 
         if (specialPagingMode && plus3Mode) {
             // +3 Special paging mode - all RAM (writable, including slot 0)

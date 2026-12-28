@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Acorn Electron computer using the reusable JEMU MC6502 and a dedicated Electron
+ *               ULA/memory path.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import java.awt.Dimension;
@@ -18,9 +29,8 @@ import jemu.util.diss.Disassembler;
 import jemu.util.diss.Diss6502;
 
 /**
- * Acorn Electron computer using the reusable JEMU MC6502 and a dedicated
- * Electron ULA/memory path.  It is intentionally not registered in
- * Computer.COMPUTERS; callers may add their own system entry.
+ * Acorn Electron computer using the reusable JEMU MC6502 and a dedicated Electron ULA/memory path.
+ * It is intentionally not registered in Computer.COMPUTERS; callers may add their own system entry.
  */
 public class Electron extends Computer {
 
@@ -43,7 +53,8 @@ public class Electron extends Computer {
 
     protected final MC6502 cpu = (MC6502) addDevice(new MC6502(CPU_CLOCK));
     protected final ElectronMemory memory = (ElectronMemory) addDevice(new ElectronMemory());
-    protected final ElectronKeyboard keyboard = (ElectronKeyboard) addDevice(new ElectronKeyboard());
+    protected final ElectronKeyboard keyboard =
+            (ElectronKeyboard) addDevice(new ElectronKeyboard());
     protected final ElectronSound sound = (ElectronSound) addDevice(new ElectronSound());
     protected final ElectronVideo video = (ElectronVideo) addDevice(new ElectronVideo(memory));
     protected final ElectronULA ula = (ElectronULA) addDevice(new ElectronULA());
@@ -65,13 +76,18 @@ public class Electron extends Computer {
         // always reports an empty drive to the filing-system ROM.
         floppy.setDrive(0, floppies[0]);
         floppy.setDrive(1, floppies[1]);
-        ula.connect(memory, keyboard, video, sound, new Runnable() {
-            @Override
-            public void run() {
-                if (ula.isIRQ()) cpu.setIRQ(FRAME_IRQ);
-                else cpu.clearIRQ(FRAME_IRQ);
-            }
-        });
+        ula.connect(
+                memory,
+                keyboard,
+                video,
+                sound,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        if (ula.isIRQ()) cpu.setIRQ(FRAME_IRQ);
+                        else cpu.clearIRQ(FRAME_IRQ);
+                    }
+                });
         tape.connect(ula);
         cpu.setMemoryDevice(this);
         cpu.setCycleDevice(this);
@@ -92,8 +108,7 @@ public class Electron extends Computer {
         memory.loadSidewaysROM(11, basic);
         // Plus 3 disk ROM layout used by the Electron/Elkulator references:
         // ACP 1770 DFS in slot 3 and Plus 3 ADFS in slot 15.
-        memory.loadSidewaysROM(3,
-                getRom(romPath + "acp_dfs_2_20.rom"));
+        memory.loadSidewaysROM(3, getRom(romPath + "acp_dfs_2_20.rom"));
         // The Plus 1 ROM supplies the OS ADVAL/analogue interface used by
         // joystick-aware Electron software.  Its hardware registers are
         // emulated by ElectronJoystick at FC70/FC72.  AP2 advertises both a
@@ -107,8 +122,7 @@ public class Electron extends Computer {
         // ACP DFS uses expansion workspace in its sideways bank (B400+).
         // Match Elkulator's writable DFS bank; BASIC/ADFS remain read-only.
         memory.setSidewaysWritable(3, true);
-        memory.loadSidewaysROM(15,
-                getRom(romPath + "plus3_adfs.rom"));
+        memory.loadSidewaysROM(15, getRom(romPath + "plus3_adfs.rom"));
         // DFS is the default expansion.  ADFS is enabled only when an
         // ADFS image is inserted, so its higher ROM priority cannot take
         // over the normal SSD/DSD startup.
@@ -160,8 +174,10 @@ public class Electron extends Computer {
         // that a cartridge language ROM can start.  Once the CPU has entered
         // the cartridge language entry, restore the fitted service ROM; the
         // Plus 1 ADC/ADVAL support is then available during the game.
-        if (cartridgeBootPending && memory.hasCartridge()
-                && cpu.getPC() >= 0x8000 && cpu.getPC() < 0xc000
+        if (cartridgeBootPending
+                && memory.hasCartridge()
+                && cpu.getPC() >= 0x8000
+                && cpu.getPC() < 0xc000
                 && (memory.getRomLatch() & 0x0f) < 2) {
             memory.setSidewaysROMEnabled(12, true);
             cartridgeBootPending = false;
@@ -251,7 +267,10 @@ public class Electron extends Computer {
     }
 
     private void writeFloppy(int address, int value) {
-        if(Boolean.getBoolean("electron.diskTrace"))System.out.printf("ELK FDC %04X=%02X pc=%04X slot=%d%n",address,value&255,cpu.getProgramCounter(),memory.getRomLatch());
+        if (Boolean.getBoolean("electron.diskTrace"))
+            System.out.printf(
+                    "ELK FDC %04X=%02X pc=%04X slot=%d%n",
+                    address, value & 255, cpu.getProgramCounter(), memory.getRomLatch());
         if (address == 0xfcc0) {
             floppyControl = value & 0xff;
             // Plus 3 FCC0: bit 0 selects drive 0, bit 1 drive 1,
@@ -362,9 +381,9 @@ public class Electron extends Computer {
     }
 
     /**
-     * Queue the MOS command needed to select the filing system for a newly
-     * inserted image.  The command is entered through the keyboard matrix so
-     * the ROM performs its normal service-call and workspace initialisation.
+     * Queue the MOS command needed to select the filing system for a newly inserted image. The
+     * command is entered through the keyboard matrix so the ROM performs its normal service-call
+     * and workspace initialisation.
      */
     private void queueFilingSystemCommand(String formatName, int imageLength) {
         String lower = formatName.toLowerCase(java.util.Locale.ROOT);
@@ -414,8 +433,7 @@ public class Electron extends Computer {
             char value = autoCommand.charAt(autoCommandIndex);
             autoKeyCode = keyCodeForCommand(value);
             if (value == '*') {
-                keyboard.keyPressed(KeyEvent.VK_SHIFT,
-                        KeyEvent.KEY_LOCATION_UNKNOWN);
+                keyboard.keyPressed(KeyEvent.VK_SHIFT, KeyEvent.KEY_LOCATION_UNKNOWN);
                 autoShiftHeld = true;
             }
             keyboard.keyPressed(autoKeyCode, KeyEvent.KEY_LOCATION_UNKNOWN);
@@ -428,8 +446,7 @@ public class Electron extends Computer {
             // A filing-system command can continue paging ROMs and updating
             // MOS vectors after RETURN has been released.  Do not start the
             // next automatic command while that service call is still live.
-            autoCommandCounter = commandEnded
-                    ? AUTO_COMMAND_DELAY : AUTO_KEY_GAP;
+            autoCommandCounter = commandEnded ? AUTO_COMMAND_DELAY : AUTO_KEY_GAP;
         } else {
             autoCommandIndex++;
             if (autoCommandIndex >= autoCommand.length()) {
@@ -448,23 +465,39 @@ public class Electron extends Computer {
         if (value == '*') return KeyEvent.VK_QUOTE;
         if (value == '\r') return KeyEvent.VK_ENTER;
         switch (value) {
-            case 'A': return KeyEvent.VK_A;
-            case 'C': return KeyEvent.VK_C;
-            case 'D': return KeyEvent.VK_D;
-            case 'F': return KeyEvent.VK_F;
-            case 'I': return KeyEvent.VK_I;
-            case 'S': return KeyEvent.VK_S;
-            case 'X': return KeyEvent.VK_X;
-            case ' ': return KeyEvent.VK_SPACE;
-            case ',': return KeyEvent.VK_COMMA;
-            case '0': return KeyEvent.VK_0;
-            case '1': return KeyEvent.VK_1;
-            case '2': return KeyEvent.VK_2;
-            case '3': return KeyEvent.VK_3;
-            case '4': return KeyEvent.VK_4;
-            case '8': return KeyEvent.VK_8;
-            default: throw new IllegalArgumentException(
-                    "Unsupported Electron auto-command key: " + value);
+            case 'A':
+                return KeyEvent.VK_A;
+            case 'C':
+                return KeyEvent.VK_C;
+            case 'D':
+                return KeyEvent.VK_D;
+            case 'F':
+                return KeyEvent.VK_F;
+            case 'I':
+                return KeyEvent.VK_I;
+            case 'S':
+                return KeyEvent.VK_S;
+            case 'X':
+                return KeyEvent.VK_X;
+            case ' ':
+                return KeyEvent.VK_SPACE;
+            case ',':
+                return KeyEvent.VK_COMMA;
+            case '0':
+                return KeyEvent.VK_0;
+            case '1':
+                return KeyEvent.VK_1;
+            case '2':
+                return KeyEvent.VK_2;
+            case '3':
+                return KeyEvent.VK_3;
+            case '4':
+                return KeyEvent.VK_4;
+            case '8':
+                return KeyEvent.VK_8;
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported Electron auto-command key: " + value);
         }
     }
 
@@ -474,8 +507,7 @@ public class Electron extends Computer {
             autoKeyCode = 0;
         }
         if (autoShiftHeld) {
-            keyboard.keyReleased(KeyEvent.VK_SHIFT,
-                    KeyEvent.KEY_LOCATION_UNKNOWN);
+            keyboard.keyReleased(KeyEvent.VK_SHIFT, KeyEvent.KEY_LOCATION_UNKNOWN);
             autoShiftHeld = false;
         }
     }
@@ -500,8 +532,10 @@ public class Electron extends Computer {
             memory.setSidewaysROMEnabled(12, false);
             memory.setSidewaysROMEnabled(15, false);
             cartridgeBootPending = true;
-            System.out.println("Electron cartridge: " + pairedImage.length
-                    + " bytes loaded into ROM slot(s) 2/3");
+            System.out.println(
+                    "Electron cartridge: "
+                            + pairedImage.length
+                            + " bytes loaded into ROM slot(s) 2/3");
             reset();
             return;
         }
@@ -510,8 +544,10 @@ public class Electron extends Computer {
             memory.setSidewaysROMEnabled(12, true);
             cartridgeBootPending = false;
             tape.load(image, name);
-            System.out.println("Electron tape: " + name
-                    + " loaded (UEF/CSW pulse playback; type *TAPE then CHAIN\"\")");
+            System.out.println(
+                    "Electron tape: "
+                            + name
+                            + " loaded (UEF/CSW pulse playback; type *TAPE then CHAIN\"\")");
             reset();
             return;
         }
@@ -519,8 +555,7 @@ public class Electron extends Computer {
         memory.setSidewaysROMEnabled(12, true);
         cartridgeBootPending = false;
         ImageData loaded = unwrapZipImage(image, name);
-        ElectronDiscImage disc = createDiscImage(name, loaded.data,
-                loaded.formatName);
+        ElectronDiscImage disc = createDiscImage(name, loaded.data, loaded.formatName);
         Drive drive = floppies[0];
         drive.setDisc(disc.getHeads() == 1 ? Drive.HEAD_0 : Drive.BOTH_HEADS, disc);
         drive.setHead(0);
@@ -530,11 +565,10 @@ public class Electron extends Computer {
     }
 
     /**
-     * Combine the standard two-file cartridge form used by Electron software
-     * lists.  The files named *_1 and *_2 are the upper and lower ROMs
-     * respectively; the cartridge bus presents the lower ROM first (slot 2)
-     * and the upper ROM second (slot 3).  Thus the combined order is _2 + _1.
-     * If the sibling is absent, the selected file remains a normal raw ROM.
+     * Combine the standard two-file cartridge form used by Electron software lists. The files named
+     * *_1 and *_2 are the upper and lower ROMs respectively; the cartridge bus presents the lower
+     * ROM first (slot 2) and the upper ROM second (slot 3). Thus the combined order is _2 + _1. If
+     * the sibling is absent, the selected file remains a normal raw ROM.
      */
     private byte[] combineTwoPartCartridge(String name, byte[] selected)
             throws java.io.IOException {
@@ -554,14 +588,13 @@ public class Electron extends Computer {
         String second = name.substring(0, marker) + "_2" + name.substring(dot);
         byte[] upper = getFile(first);
         byte[] lowerRom = getFile(second);
-        if (upper == null || lowerRom == null || upper.length == 0
-                || lowerRom.length == 0) {
+        if (upper == null || lowerRom == null || upper.length == 0 || lowerRom.length == 0) {
             return selected;
         }
-        if ((upper.length & 0x1fff) != 0 || (lowerRom.length & 0x1fff) != 0
+        if ((upper.length & 0x1fff) != 0
+                || (lowerRom.length & 0x1fff) != 0
                 || upper.length + lowerRom.length > 0x8000) {
-            throw new java.io.IOException(
-                    "Invalid two-part Electron cartridge ROM size");
+            throw new java.io.IOException("Invalid two-part Electron cartridge ROM size");
         }
 
         byte[] combined = new byte[upper.length + lowerRom.length];
@@ -581,9 +614,9 @@ public class Electron extends Computer {
         }
     }
 
-    private ImageData unwrapZipImage(byte[] image, String formatName)
-            throws java.io.IOException {
-        if (image.length < 4 || (image[0] & 0xff) != 0x50
+    private ImageData unwrapZipImage(byte[] image, String formatName) throws java.io.IOException {
+        if (image.length < 4
+                || (image[0] & 0xff) != 0x50
                 || (image[1] & 0xff) != 0x4b
                 || (image[2] & 0xff) != 0x03
                 || (image[3] & 0xff) != 0x04) {
@@ -607,46 +640,71 @@ public class Electron extends Computer {
         return new ImageData(out.toByteArray(), entryName);
     }
 
-    private ElectronDiscImage createDiscImage(String name, byte[] image,
-            String formatName) throws java.io.IOException {
+    private ElectronDiscImage createDiscImage(String name, byte[] image, String formatName)
+            throws java.io.IOException {
         String lower = formatName.toLowerCase(java.util.Locale.ROOT);
         int heads;
         int sectors;
         int sectorSize;
         if (lower.endsWith(".ssd")) {
-            heads = 1; sectors = 10; sectorSize = 256;
+            heads = 1;
+            sectors = 10;
+            sectorSize = 256;
         } else if (lower.endsWith(".dsd")) {
-            heads = 2; sectors = 10; sectorSize = 256;
+            heads = 2;
+            sectors = 10;
+            sectorSize = 256;
         } else if (lower.endsWith(".adl")) {
-            heads = 2; sectors = 16; sectorSize = 256;
+            heads = 2;
+            sectors = 16;
+            sectorSize = 256;
         } else if (lower.endsWith(".adf")) {
             if (image.length > 700 * 1024) {
-                heads = 2; sectors = 5; sectorSize = 1024;
+                heads = 2;
+                sectors = 5;
+                sectorSize = 1024;
             } else {
-                heads = 1; sectors = 16; sectorSize = 256;
+                heads = 1;
+                sectors = 16;
+                sectorSize = 256;
             }
         } else {
             // Match Elkulator's size-based fallback for images without a
             // conventional extension.
             if (image.length == 800 * 1024) {
-                heads = 2; sectors = 5; sectorSize = 1024;
+                heads = 2;
+                sectors = 5;
+                sectorSize = 1024;
             } else if (image.length == 640 * 1024) {
-                heads = 2; sectors = 16; sectorSize = 256;
+                heads = 2;
+                sectors = 16;
+                sectorSize = 256;
             } else if (image.length <= 200 * 1024) {
-                heads = 1; sectors = 10; sectorSize = 256;
+                heads = 1;
+                sectors = 10;
+                sectorSize = 256;
             } else if (image.length <= 400 * 1024) {
-                heads = 2; sectors = 10; sectorSize = 256;
+                heads = 2;
+                sectors = 10;
+                sectorSize = 256;
             } else {
-                throw new java.io.IOException("Unknown Electron disc image size: "
-                        + image.length);
+                throw new java.io.IOException("Unknown Electron disc image size: " + image.length);
             }
         }
-        ElectronDiscImage disc = new ElectronDiscImage(name, image, heads,
-                sectors, sectorSize);
-        System.out.println("Electron disc geometry: " + disc.getTracks()
-                + " tracks, " + heads + " head(s), " + sectors
-                + " sectors/track, " + sectorSize + " bytes/sector"
-                + " (" + image.length + " bytes loaded)");
+        ElectronDiscImage disc = new ElectronDiscImage(name, image, heads, sectors, sectorSize);
+        System.out.println(
+                "Electron disc geometry: "
+                        + disc.getTracks()
+                        + " tracks, "
+                        + heads
+                        + " head(s), "
+                        + sectors
+                        + " sectors/track, "
+                        + sectorSize
+                        + " bytes/sector"
+                        + " ("
+                        + image.length
+                        + " bytes loaded)");
         return disc;
     }
 
@@ -660,10 +718,22 @@ public class Electron extends Computer {
         return disassembler;
     }
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,tape::isInserted,"uef","csw")
-            .transport(()->tape.setPaused(false),()->tape.setPaused(true),tape::rewind,tape::eject)
-            .name(tape::getImageName).progress(tape::getProgress)
-            .status(()->tape.isPaused()?"Paused":ula.isMotorOn()?"Playing / motor on":"Ready / software-controlled motor");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, tape::isInserted, "uef", "csw")
+                .transport(
+                        () -> tape.setPaused(false),
+                        () -> tape.setPaused(true),
+                        tape::rewind,
+                        tape::eject)
+                .name(tape::getImageName)
+                .progress(tape::getProgress)
+                .status(
+                        () ->
+                                tape.isPaused()
+                                        ? "Paused"
+                                        : ula.isMotorOn()
+                                                ? "Playing / motor on"
+                                                : "Ready / software-controlled motor");
     }
 }

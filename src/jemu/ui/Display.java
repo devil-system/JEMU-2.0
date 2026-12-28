@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Presents emulated frames and handles display sizing, input and visual effects.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui;
 
 import java.awt.*;
@@ -36,15 +46,21 @@ public class Display extends JComponent {
         repaint();
     }
 
-    public boolean hasStartupNotice() { return startupNotice != null; }
+    public boolean hasStartupNotice() {
+        return startupNotice != null;
+    }
 
     public void clearStartupNotice() {
-        if (startupNotice != null) { remove(startupNotice); startupNotice = null; }
+        if (startupNotice != null) {
+            remove(startupNotice);
+            startupNotice = null;
+        }
         revalidate();
         repaint();
     }
 
-    @Override public void doLayout() {
+    @Override
+    public void doLayout() {
         super.doLayout();
         if (startupNotice != null) startupNotice.setBounds(0, 0, getWidth(), getHeight());
     }
@@ -53,29 +69,54 @@ public class Display extends JComponent {
     private volatile BufferedImage acceleratedFrame;
     private static final boolean OPENGL_REQUESTED = Boolean.getBoolean("sun.java2d.opengl");
     /** Native expansion display; Java2D scales the complete frame bilinearly. */
-    public void setExternalFrame(BufferedImage frame){externalFrame=frame;}
-    public int getPointerSourceWidth(){BufferedImage frame=externalFrame;return frame==null?imageWidth:frame.getWidth();}
-    public int getPointerSourceHeight(){BufferedImage frame=externalFrame;return frame==null?imageHeight:frame.getHeight();}
+    public void setExternalFrame(BufferedImage frame) {
+        externalFrame = frame;
+    }
+
+    public int getPointerSourceWidth() {
+        BufferedImage frame = externalFrame;
+        return frame == null ? imageWidth : frame.getWidth();
+    }
+
+    public int getPointerSourceHeight() {
+        BufferedImage frame = externalFrame;
+        return frame == null ? imageHeight : frame.getHeight();
+    }
     /** On-screen source viewport, for scale-correct relative pointer input. */
-    public Dimension getPointerViewportSize(){return new Dimension(imageRect.width,imageRect.height);}
-    public Rectangle getPointerViewportBounds(){return fullscreen
-            ? new Rectangle(0,0,getWidth(),Math.max(0,getHeight()))
-            : new Rectangle(imageRect);}
+    public Dimension getPointerViewportSize() {
+        return new Dimension(imageRect.width, imageRect.height);
+    }
+
+    public Rectangle getPointerViewportBounds() {
+        return fullscreen
+                ? new Rectangle(0, 0, getWidth(), Math.max(0, getHeight()))
+                : new Rectangle(imageRect);
+    }
 
     JFrame parent;
 
-    public BufferedImage getImage(){
+    public BufferedImage getImage() {
         synchronized (framePipeline.presentationLock) {
             BufferedImage frame = framePipeline.frontImage();
-            if (frame == null) frame = acceleratedFrame != null ? acceleratedFrame
-                    : displayImage != null ? displayImage : image;
+            if (frame == null)
+                frame =
+                        acceleratedFrame != null
+                                ? acceleratedFrame
+                                : displayImage != null ? displayImage : image;
             if (frame == null) return null;
-            BufferedImage copy = new BufferedImage(frame.getWidth(), frame.getHeight(), BufferedImage.TYPE_INT_RGB);
+            BufferedImage copy =
+                    new BufferedImage(
+                            frame.getWidth(), frame.getHeight(), BufferedImage.TYPE_INT_RGB);
             Graphics2D g = copy.createGraphics();
-            try { g.drawImage(frame, 0, 0, null); } finally { g.dispose(); }
+            try {
+                g.drawImage(frame, 0, 0, null);
+            } finally {
+                g.dispose();
+            }
             return copy;
         }
     }
+
     public void setFrame(JFrame frame) {
         parent = frame;
     }
@@ -190,11 +231,13 @@ public class Display extends JComponent {
     private final DisplayFramePipeline framePipeline = new DisplayFramePipeline(this);
     private final DisplayFrame synchronousFrame = new DisplayFrame();
     private volatile boolean asynchronousImage;
-    private static final boolean ASYNC_IMAGE = !"false".equalsIgnoreCase(
-            System.getProperty("jemu.display.async", "true"));
+    private static final boolean ASYNC_IMAGE =
+            !"false".equalsIgnoreCase(System.getProperty("jemu.display.async", "true"));
 
     /** Diagnostic counters for host image processing; never guest frame clocks. */
-    public String getImageProcessingStatistics() { return framePipeline.statistics(); }
+    public String getImageProcessingStatistics() {
+        return framePipeline.statistics();
+    }
 
     private void leaveAsynchronousImage() {
         if (asynchronousImage) {
@@ -203,12 +246,12 @@ public class Display extends JComponent {
         }
     }
 
-    @Override public void removeNotify() {
+    @Override
+    public void removeNotify() {
         framePipeline.invalidate();
         asynchronousImage = false;
         super.removeNotify();
     }
-
 
     public Display() {
         crtProfile = CrtProfile.load();
@@ -257,8 +300,7 @@ public class Display extends JComponent {
     // =====================================================================
     private void loadLogo() {
         try {
-            java.io.InputStream logoStream
-                    = getClass().getResourceAsStream("newlogo.png");
+            java.io.InputStream logoStream = getClass().getResourceAsStream("newlogo.png");
             if (logoStream != null) {
                 logoImage = ImageIO.read(logoStream);
                 logoStream.close();
@@ -277,10 +319,13 @@ public class Display extends JComponent {
             showingLogo = true;
             logoDisplayStartTime = System.currentTimeMillis();
             logoShown = true;
-            Timer logoTimer = new Timer((int) LOGO_DISPLAY_DURATION, e -> {
-                showingLogo = false;
-                repaint();
-            });
+            Timer logoTimer =
+                    new Timer(
+                            (int) LOGO_DISPLAY_DURATION,
+                            e -> {
+                                showingLogo = false;
+                                repaint();
+                            });
             logoTimer.setRepeats(false);
             logoTimer.start();
             repaint();
@@ -336,8 +381,7 @@ public class Display extends JComponent {
         // Layout-Constraints merken
         LayoutManager layout = originalParent.getLayout();
         if (layout instanceof BorderLayout) {
-            originalConstraints
-                    = findBorderLayoutConstraint((BorderLayout) layout);
+            originalConstraints = findBorderLayoutConstraint((BorderLayout) layout);
         } else {
             originalConstraints = null;
         }
@@ -375,23 +419,25 @@ public class Display extends JComponent {
 
         fullscreenFrame.getContentPane().add(this);
 
-        fullscreenKeyListener = new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-                    exitFullscreen();
-                }
-            }
-        };
+        fullscreenKeyListener =
+                new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                            exitFullscreen();
+                        }
+                    }
+                };
         addKeyListener(fullscreenKeyListener);
         fullscreenFrame.addKeyListener(fullscreenKeyListener);
 
-        fullscreenFrame.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                exitFullscreen();
-            }
-        });
+        fullscreenFrame.addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosing(WindowEvent e) {
+                        exitFullscreen();
+                    }
+                });
 
         if (gd.isFullScreenSupported()) {
             gd.setFullScreenWindow(fullscreenFrame);
@@ -416,8 +462,7 @@ public class Display extends JComponent {
             return;
         }
 
-        GraphicsDevice gd
-                = fullscreenFrame.getGraphicsConfiguration().getDevice();
+        GraphicsDevice gd = fullscreenFrame.getGraphicsConfiguration().getDevice();
         if (gd.getFullScreenWindow() == fullscreenFrame) {
             gd.setFullScreenWindow(null);
         }
@@ -456,8 +501,7 @@ public class Display extends JComponent {
     }
 
     private void resizeDisplayForFullscreen(int screenWidth, int screenHeight) {
-        float aspectRatio
-                = (float) preFullscreenDisplayWidth / preFullscreenDisplayHeight;
+        float aspectRatio = (float) preFullscreenDisplayWidth / preFullscreenDisplayHeight;
 
         int newWidth, newHeight;
         if ((float) screenWidth / screenHeight > aspectRatio) {
@@ -676,7 +720,6 @@ public class Display extends JComponent {
                 displayWidth = (int) (rawWidth / 1.5);
                 displayHeight = (int) (rawHeight / 1.5);
                 System.out.println(displayWidth + "," + displayHeight);
-
             }
         } else {
 
@@ -707,8 +750,7 @@ public class Display extends JComponent {
             return;
         }
 
-        displayImage = new BufferedImage(
-                displayWidth, displayHeight, BufferedImage.TYPE_INT_RGB);
+        displayImage = new BufferedImage(displayWidth, displayHeight, BufferedImage.TYPE_INT_RGB);
         displayRaster = displayImage.getRaster();
 
         int totalPixels = displayWidth * displayHeight;
@@ -723,11 +765,11 @@ public class Display extends JComponent {
         effects.initBuffers(displayWidth, displayHeight, displayPixels, tempBuffer);
     }
 
-    private boolean automaticDownscale=true;
+    private boolean automaticDownscale = true;
 
     public void setImageSize(Dimension size, Dimension scale) {
-        automaticDownscale=true;
-        externalFrame=null;
+        automaticDownscale = true;
+        externalFrame = null;
         imageWidth = size.width;
         imageHeight = size.height;
         image = new BufferedImage(imageWidth, imageHeight, BufferedImage.TYPE_INT_RGB);
@@ -776,15 +818,14 @@ public class Display extends JComponent {
         int clientWidth = size.width - insets.left - insets.right;
         int clientHeight = size.height - insets.top - insets.bottom;
 
-        imageRect = new Rectangle(
-                insets.left + (clientWidth - displayWidth) / 2,
-                insets.top + (clientHeight - displayHeight) / 2,
-                displayWidth,
-                displayHeight
-        );
+        imageRect =
+                new Rectangle(
+                        insets.left + (clientWidth - displayWidth) / 2,
+                        insets.top + (clientHeight - displayHeight) / 2,
+                        displayWidth,
+                        displayHeight);
 
-        sameSize = (imageRect.width == displayWidth
-                && imageRect.height == displayHeight);
+        sameSize = (imageRect.width == displayWidth && imageRect.height == displayHeight);
     }
 
     public int[] getPixels() {
@@ -811,7 +852,8 @@ public class Display extends JComponent {
     // ===  HAUPTRENDER-METHODE                                           ===
     // =====================================================================
     private boolean canUseDirectDisplayPath() {
-        return externalFrame==null && !useFakeBorder
+        return externalFrame == null
+                && !useFakeBorder
                 && !useScaledDisplay
                 && !downscaled
                 && sourceRect == null
@@ -866,7 +908,8 @@ public class Display extends JComponent {
                     isLogoDisplayExpired();
                 }
 
-                if (!effects.crtFilterEnabled && !effects.vhsEffectEnabled
+                if (!effects.crtFilterEnabled
+                        && !effects.vhsEffectEnabled
                         && usesOpenGLConfiguration()) {
                     updateOpenGLImage(wait);
                     return;
@@ -892,7 +935,9 @@ public class Display extends JComponent {
                 overlay.render();
                 // External video is snapshotted by the bounded worker. Waiting for EDT
                 // painting here throttles the emulated CPU to host repaint latency.
-                if ((!wait || externalFrame != null) && ASYNC_IMAGE && framePipeline.submit(externalFrame)) {
+                if ((!wait || externalFrame != null)
+                        && ASYNC_IMAGE
+                        && framePipeline.submit(externalFrame)) {
                     asynchronousImage = true;
                     return;
                 }
@@ -907,11 +952,9 @@ public class Display extends JComponent {
                     effects.applyVHSEffectOptimized();
                 }
 
-                displayRaster.setDataElements(
-                        0, 0, displayWidth, displayHeight, displayPixels);
+                displayRaster.setDataElements(0, 0, displayWidth, displayHeight, displayPixels);
 
-                repaint(0, imageRect.x, imageRect.y,
-                        imageRect.width, imageRect.height);
+                repaint(0, imageRect.x, imageRect.y, imageRect.width, imageRect.height);
                 if (wait) {
                     waitPainted();
                 }
@@ -956,10 +999,14 @@ public class Display extends JComponent {
         repaint();
     }
 
-    CrtProfile getCrtProfile() { return CrtProfile.capture(effects, crtProfile.vhs); }
+    CrtProfile getCrtProfile() {
+        return CrtProfile.capture(effects, crtProfile.vhs);
+    }
+
     void setCrtProfile(CrtProfile profile) {
         framePipeline.invalidate();
-        crtProfile = profile.copy();crtProfile.apply(effects);
+        crtProfile = profile.copy();
+        crtProfile.apply(effects);
         effects.vhsEffectEnabled = effects.crtFilterEnabled && crtProfile.vhs;
         repaint();
     }
@@ -1126,9 +1173,13 @@ public class Display extends JComponent {
                     paintOpenGLImage(g, frame);
                 } else if (fullscreen) {
                     Dimension size = getSize();
-                    Graphics2D scaled=(Graphics2D)g.create();
-                    if(externalFrame!=null)scaled.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                    scaled.drawImage(presented,0,0,size.width,size.height,null);scaled.dispose();
+                    Graphics2D scaled = (Graphics2D) g.create();
+                    if (externalFrame != null)
+                        scaled.setRenderingHint(
+                                RenderingHints.KEY_INTERPOLATION,
+                                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    scaled.drawImage(presented, 0, 0, size.width, size.height, null);
+                    scaled.dispose();
                 } else {
                     g.drawImage(presented, imageRect.x, imageRect.y, null);
                 }
@@ -1151,8 +1202,10 @@ public class Display extends JComponent {
         int canvasY = fullscreen ? 0 : imageRect.y;
         int canvasWidth = fullscreen ? getWidth() : displayWidth;
         int canvasHeight = fullscreen ? getHeight() : displayHeight;
-        Rectangle source = frame == image && sourceRect != null
-                ? sourceRect : new Rectangle(0, 0, frame.getWidth(), frame.getHeight());
+        Rectangle source =
+                frame == image && sourceRect != null
+                        ? sourceRect
+                        : new Rectangle(0, 0, frame.getWidth(), frame.getHeight());
         int left = 0;
         int top = 0;
         int width = displayWidth;
@@ -1173,14 +1226,22 @@ public class Display extends JComponent {
                 scaled.setColor(new Color(borderColor));
                 scaled.fillRect(canvasX, canvasY, canvasWidth, canvasHeight);
             }
-            scaled.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    downscaled || frame != image ? RenderingHints.VALUE_INTERPOLATION_BILINEAR
+            scaled.setRenderingHint(
+                    RenderingHints.KEY_INTERPOLATION,
+                    downscaled || frame != image
+                            ? RenderingHints.VALUE_INTERPOLATION_BILINEAR
                             : RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            scaled.drawImage(frame, canvasX + left * canvasWidth / displayWidth,
+            scaled.drawImage(
+                    frame,
+                    canvasX + left * canvasWidth / displayWidth,
                     canvasY + top * canvasHeight / displayHeight,
                     canvasX + (left + width) * canvasWidth / displayWidth,
                     canvasY + (top + height) * canvasHeight / displayHeight,
-                    source.x, source.y, source.x + source.width, source.y + source.height, null);
+                    source.x,
+                    source.y,
+                    source.x + source.width,
+                    source.y + source.height,
+                    null);
         } finally {
             scaled.dispose();
         }
@@ -1204,8 +1265,7 @@ public class Display extends JComponent {
         Insets insets = getInsets();
         return new Dimension(
                 displayWidth + insets.left + insets.right,
-                displayHeight + insets.top + insets.bottom
-        );
+                displayHeight + insets.top + insets.bottom);
     }
 
     @Override
@@ -1251,7 +1311,9 @@ public class Display extends JComponent {
             return;
         }
         long deadline = System.nanoTime() + 100_000_000L;
-        while (!painted && isShowing() && !Thread.currentThread().isInterrupted()
+        while (!painted
+                && isShowing()
+                && !Thread.currentThread().isInterrupted()
                 && System.nanoTime() < deadline) {
             java.util.concurrent.locks.LockSupport.parkNanos(1_000_000L);
         }
@@ -1316,36 +1378,38 @@ public class Display extends JComponent {
     }
 
     /**
-     * Reinitialisiert die interne Bild-/Pixelstruktur zur Laufzeit, ohne
-     * Logo-Anzeige neu zu starten.
+     * Reinitialisiert die interne Bild-/Pixelstruktur zur Laufzeit, ohne Logo-Anzeige neu zu
+     * starten.
      *
-     * Wichtig fÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼r Wechsel zwischen normalem GB/GBC-Output und SGB-Output.
+     * <p>Wichtig fÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼r Wechsel zwischen normalem
+     * GB/GBC-Output und SGB-Output.
      */
     public void reconfigureImageSize(Dimension size, Dimension scale) {
-        reconfigureImageSize(size,scale,true);
+        reconfigureImageSize(size, scale, true);
     }
 
-    public void reconfigureImageSize(Dimension size, Dimension scale, boolean allowAutomaticDownscale) {
+    public void reconfigureImageSize(
+            Dimension size, Dimension scale, boolean allowAutomaticDownscale) {
         if (size == null) {
             return;
         }
 
         Dimension newScale = (scale != null) ? scale : SCALE_1;
 
-        boolean changed
-                = automaticDownscale != allowAutomaticDownscale
-                || image == null
-                || imageWidth != size.width
-                || imageHeight != size.height
-                || this.scale == null
-                || this.scale.width != newScale.width
-                || this.scale.height != newScale.height;
+        boolean changed =
+                automaticDownscale != allowAutomaticDownscale
+                        || image == null
+                        || imageWidth != size.width
+                        || imageHeight != size.height
+                        || this.scale == null
+                        || this.scale.width != newScale.width
+                        || this.scale.height != newScale.height;
 
         if (!changed) {
             return;
         }
 
-        automaticDownscale=allowAutomaticDownscale;
+        automaticDownscale = allowAutomaticDownscale;
         imageWidth = size.width;
         imageHeight = size.height;
 
@@ -1380,7 +1444,8 @@ public class Display extends JComponent {
             p.validate();
         }
 
-        // FenstergrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¶ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸e an neue PreferredSize anpassen
+        // FenstergrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¶ÃƒÆ’Ã†â€™Ãƒâ€
+        //  Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸e an neue PreferredSize anpassen
         if (!fullscreen) {
             Window w = SwingUtilities.getWindowAncestor(this);
             if (w != null) {

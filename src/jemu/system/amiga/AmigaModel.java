@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Common model facts; hardware implementations must consult profiles, not names.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.util.Locale;
@@ -20,10 +30,21 @@ public enum AmigaModel {
         this.cpuClock = cpuClock;
     }
 
-    public boolean hasAga() { return aga; }
-    public boolean hasIde() { return ide; }
-    public int getCpuClock() { return cpuClock; }
-    public int getCpuModel() { return this == A1200_040 ? 68040 : this == A1200_030 ? 68030 : aga ? 68020 : 68000; }
+    public boolean hasAga() {
+        return aga;
+    }
+
+    public boolean hasIde() {
+        return ide;
+    }
+
+    public int getCpuClock() {
+        return cpuClock;
+    }
+
+    public int getCpuModel() {
+        return this == A1200_040 ? 68040 : this == A1200_030 ? 68030 : aga ? 68020 : 68000;
+    }
 
     public static AmigaModel fromMachineName(String machineName) {
         String name = machineName == null ? "" : machineName.toLowerCase(Locale.ROOT);

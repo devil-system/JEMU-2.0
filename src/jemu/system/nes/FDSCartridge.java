@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Loads cartridge media and handles cartridge mapping for Nintendo Entertainment
+ *               System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // ===== FDSCartridge.java =====
 package jemu.system.nes;
 
@@ -5,24 +16,24 @@ import java.io.*;
 
 public class FDSCartridge {
 
-    public static final byte[] FDS_MAGIC       = { 0x46, 0x44, 0x53, 0x1A };
+    public static final byte[] FDS_MAGIC = {0x46, 0x44, 0x53, 0x1A};
     public static final String DISK_VERIFICATION = "*NINTENDO-HVC*";
-    public static final int    DISK_SIDE_SIZE  = 65500;
-    public static final int    MAX_SIDES       = 8;
+    public static final int DISK_SIDE_SIZE = 65500;
+    public static final int MAX_SIDES = 8;
 
     protected byte[][] diskSides;
-    protected int      sideCount;
-    protected boolean  hasHeader;
-    protected String   gameName         = "";
-    protected byte     manufacturerCode;
-    protected byte     gameType;
+    protected int sideCount;
+    protected boolean hasHeader;
+    protected String gameName = "";
+    protected byte manufacturerCode;
+    protected byte gameType;
 
-    public FDSCartridge() { }
+    public FDSCartridge() {}
 
     public void load(InputStream in) throws Exception {
         byte[] data = readAll(in);
-        int offset  = 0;
-        hasHeader   = false;
+        int offset = 0;
+        hasHeader = false;
 
         // --- Try 4-byte FDS magic header ("FDS\x1A") ---
         if (data.length >= 4
@@ -31,9 +42,9 @@ public class FDSCartridge {
                 && data[2] == FDS_MAGIC[2]
                 && data[3] == FDS_MAGIC[3]) {
 
-            hasHeader  = true;
-            sideCount  = data[4] & 0xFF;
-            offset     = 16;           // 16-byte header
+            hasHeader = true;
+            sideCount = data[4] & 0xFF;
+            offset = 16; // 16-byte header
             System.out.println("FDS Header gefunden: " + sideCount + " Seite(n)");
 
         } else {
@@ -42,15 +53,13 @@ public class FDSCartridge {
             // starts at offset 1 within block 0x01).
             // Some tools strip the 16-byte header; others don't add it at all.
             // We try to verify by reading the disk-info block marker.
-            offset    = 0;
+            offset = 0;
             sideCount = computeSideCount(data, offset);
-            System.out.println("FDS ohne Header: " + sideCount
-                    + " Seite(n) (berechnet)");
+            System.out.println("FDS ohne Header: " + sideCount + " Seite(n) (berechnet)");
         }
 
         if (sideCount > MAX_SIDES) {
-            System.out.println("Warnung: " + sideCount
-                    + " Seiten - kürze auf " + MAX_SIDES);
+            System.out.println("Warnung: " + sideCount + " Seiten - kürze auf " + MAX_SIDES);
             sideCount = MAX_SIDES;
         }
         if (sideCount == 0) sideCount = 1;
@@ -59,7 +68,7 @@ public class FDSCartridge {
         for (int i = 0; i < sideCount; i++) {
             diskSides[i] = new byte[DISK_SIDE_SIZE];
             int available = data.length - offset;
-            int toCopy    = Math.min(DISK_SIDE_SIZE, available);
+            int toCopy = Math.min(DISK_SIDE_SIZE, available);
             if (toCopy > 0) {
                 System.arraycopy(data, offset, diskSides[i], 0, toCopy);
             }
@@ -74,14 +83,14 @@ public class FDSCartridge {
     /** Compute number of sides from raw file size. */
     protected int computeSideCount(byte[] data, int offset) {
         int remaining = data.length - offset;
-        int sides     = remaining / DISK_SIDE_SIZE;
+        int sides = remaining / DISK_SIDE_SIZE;
         if (sides == 0) sides = 1;
         return sides;
     }
 
     /**
-     * Sanity-check: side 0 should start with block-type 0x01 and contain
-     * "*NINTENDO-HVC*" at bytes 1..14.
+     * Sanity-check: side 0 should start with block-type 0x01 and contain "*NINTENDO-HVC*" at bytes
+     * 1..14.
      */
     protected void verifyDiskImage() {
         if (diskSides == null || diskSides.length == 0) return;
@@ -89,8 +98,11 @@ public class FDSCartridge {
         if (side.length < 16) return;
 
         if ((side[0] & 0xFF) != 0x01) {
-            System.out.println("Warnung: Disk-Block 0 hat keinen Typ 0x01 "
-                    + "(gefunden: 0x" + Integer.toHexString(side[0] & 0xFF) + ")");
+            System.out.println(
+                    "Warnung: Disk-Block 0 hat keinen Typ 0x01 "
+                            + "(gefunden: 0x"
+                            + Integer.toHexString(side[0] & 0xFF)
+                            + ")");
             return;
         }
 
@@ -100,8 +112,7 @@ public class FDSCartridge {
         }
         String magic = sb.toString();
         if (!DISK_VERIFICATION.equals(magic)) {
-            System.out.println("Warnung: FDS-Magic nicht gefunden ('"
-                    + magic + "')");
+            System.out.println("Warnung: FDS-Magic nicht gefunden ('" + magic + "')");
         } else {
             System.out.println("FDS: Disk-Verifikation OK ('" + magic + "')");
         }
@@ -143,23 +154,41 @@ public class FDSCartridge {
     }
 
     // ---- Accessors ----
-    public int     getSideCount()        { return sideCount; }
-    public byte[]  getDiskSide(int side) {
+    public int getSideCount() {
+        return sideCount;
+    }
+
+    public byte[] getDiskSide(int side) {
         if (side < 0 || side >= sideCount) return null;
         return diskSides[side];
     }
-    public String  getGameName()         { return gameName; }
-    public byte    getManufacturerCode() { return manufacturerCode; }
-    public boolean hasHeader()           { return hasHeader; }
+
+    public String getGameName() {
+        return gameName;
+    }
+
+    public byte getManufacturerCode() {
+        return manufacturerCode;
+    }
+
+    public boolean hasHeader() {
+        return hasHeader;
+    }
 
     public String getManufacturerName() {
         switch (manufacturerCode & 0xFF) {
-            case 0x00: return "Unlicensed";
-            case 0x01: return "Nintendo";
-            case 0xA2: return "Namco";
-            case 0xD6: return "Epoch";
-            case 0xEB: return "Tonkin House";
-            default:   return String.format("0x%02X", manufacturerCode & 0xFF);
+            case 0x00:
+                return "Unlicensed";
+            case 0x01:
+                return "Nintendo";
+            case 0xA2:
+                return "Namco";
+            case 0xD6:
+                return "Epoch";
+            case 0xEB:
+                return "Tonkin House";
+            default:
+                return String.format("0x%02X", manufacturerCode & 0xFF);
         }
     }
 }

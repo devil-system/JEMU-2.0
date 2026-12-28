@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Atari 2600 (VCS) Emulator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari2600;
 
 import java.awt.*;
@@ -188,9 +198,7 @@ public class Atari2600 extends Computer {
         }
     }
 
-    /**
-     * Tick exactly one CPU cycle worth of hardware.
-     */
+    /** Tick exactly one CPU cycle worth of hardware. */
     protected void tickOneCycle() {
         cycles++;
 
@@ -363,7 +371,8 @@ public class Atari2600 extends Computer {
             byte[] data = baos.toByteArray();
 
             cartridge.loadROM(data);
-            System.out.println("Cartridge: " + data.length + " bytes, " + cartridge.getBankSwitchType());
+            System.out.println(
+                    "Cartridge: " + data.length + " bytes, " + cartridge.getBankSwitchType());
             reset();
         } finally {
             in.close();

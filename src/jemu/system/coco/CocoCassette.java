@@ -1,14 +1,27 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Loader for TRS-80 Color Computer cassette images (.cas).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.coco;
 
 /**
  * Loader for TRS-80 Color Computer cassette images (.cas).
  *
- * <p>Colour Computer BASIC / Disk BASIC writes cassettes using a standard
- * block format.  A file consists of:
+ * <p>Colour Computer BASIC / Disk BASIC writes cassettes using a standard block format. A file
+ * consists of:
+ *
  * <pre>
  *   [lead-in]  [block]*  [EOF block]
  * </pre>
+ *
  * where each block is:
+ *
  * <pre>
  *   ... 0x55 tone bytes ...
  *   0x3C                 (block marker / sync byte)
@@ -19,6 +32,7 @@ package jemu.system.coco;
  * </pre>
  *
  * <p>A header block (type 0x00) contains 15 bytes of meta-data:
+ *
  * <pre>
  *   +0..+7   filename (padded with spaces, sometimes 0x00 / 0xA0)
  *   +8       file type   : 0 = BASIC, 1 = data, 2 = machine-code
@@ -28,13 +42,12 @@ package jemu.system.coco;
  *   +13..+14 load address      (big-endian)
  * </pre>
  *
- * <p>Data blocks (type 0x01) follow the header, placed sequentially starting
- * at the load address from the header.  After the last data block an
- * EOF block (type 0xFF, length 0) marks the end of the file.
+ * <p>Data blocks (type 0x01) follow the header, placed sequentially starting at the load address
+ * from the header. After the last data block an EOF block (type 0xFF, length 0) marks the end of
+ * the file.
  *
- * <p>The raw bytes between blocks (the 600/1200 baud "transition" bytes that a
- * real tape produces between the checksum and the next 0x55 lead-in) are
- * ignored while scanning forward.
+ * <p>The raw bytes between blocks (the 600/1200 baud "transition" bytes that a real tape produces
+ * between the checksum and the next 0x55 lead-in) are ignored while scanning forward.
  */
 public class CocoCassette {
 
@@ -50,9 +63,8 @@ public class CocoCassette {
     /**
      * Load a .cas cassette image into the emulated CoCo memory.
      *
-     * <p>Returns info about what was loaded.  Throws if no valid blocks can be
-     * found.  The CPU registers (S, PC) are initialised so the loaded
-     * machine-code program executes directly.
+     * <p>Returns info about what was loaded. Throws if no valid blocks can be found. The CPU
+     * registers (S, PC) are initialised so the loaded machine-code program executes directly.
      */
     public static CassetteInfo load(Coco coco, String name) throws Exception {
         byte[] data = coco.getFile(name);
@@ -136,7 +148,7 @@ public class CocoCassette {
                 fileName = fileName.trim();
                 fileType = bdata[8] & 0xFF;
                 int asciiF = bdata[9] & 0xFF;
-                int gapF   = bdata[10] & 0xFF;
+                int gapF = bdata[10] & 0xFF;
                 execAddr = ((bdata[11] & 0xFF) << 8) | (bdata[12] & 0xFF);
                 int hdrLoad = ((bdata[13] & 0xFF) << 8) | (bdata[14] & 0xFF);
 
@@ -146,21 +158,30 @@ public class CocoCassette {
                 // CLOADM for machine-language (type 2) uses the header's load
                 // address, as does an explicit raw load.
                 if (fileType == 0 || fileType == 1) {
-                    loadAddr = ((coco.getMemory().readByte(0x19) & 0xFF) << 8)
-                             |  (coco.getMemory().readByte(0x1A) & 0xFF);
+                    loadAddr =
+                            ((coco.getMemory().readByte(0x19) & 0xFF) << 8)
+                                    | (coco.getMemory().readByte(0x1A) & 0xFF);
                 } else {
                     loadAddr = (hdrLoad != 0) ? hdrLoad : 0x0E00;
                 }
                 writeAddr = loadAddr;
                 gotHeader = true;
                 blocks++;
-                System.out.println("CoCo CAS header: '" + fileName
-                        + "' type=" + fileType
-                        + " asc=" + (asciiF == 0xFF ? "yes" : "no")
-                        + " hdrLoad=$" + Integer.toHexString(hdrLoad)
-                        + " effective=$" + Integer.toHexString(loadAddr)
-                        + " exec=$" + Integer.toHexString(execAddr)
-                        + " cksum=" + (cksumOk ? "ok" : "bad"));
+                System.out.println(
+                        "CoCo CAS header: '"
+                                + fileName
+                                + "' type="
+                                + fileType
+                                + " asc="
+                                + (asciiF == 0xFF ? "yes" : "no")
+                                + " hdrLoad=$"
+                                + Integer.toHexString(hdrLoad)
+                                + " effective=$"
+                                + Integer.toHexString(loadAddr)
+                                + " exec=$"
+                                + Integer.toHexString(execAddr)
+                                + " cksum="
+                                + (cksumOk ? "ok" : "bad"));
             } else if (btype == 0x01) {
                 // ---- data block ----
                 if (writeAddr < 0) {
@@ -182,8 +203,11 @@ public class CocoCassette {
                 break;
             } else {
                 // unknown block type - skip
-                System.out.println("CoCo CAS: unknown block type $"
-                        + Integer.toHexString(btype) + " len=" + blen);
+                System.out.println(
+                        "CoCo CAS: unknown block type $"
+                                + Integer.toHexString(btype)
+                                + " len="
+                                + blen);
             }
         }
 
@@ -218,28 +242,34 @@ public class CocoCassette {
             coco.getMemory().writeByte(0x1C, end & 0xFF);
             coco.getMemory().writeByte(0x1E, end >> 8);
             coco.getMemory().writeByte(0x1F, end & 0xFF);
-            coco.getMemory().writeByte(end - 1, 0x00);  // final zero terminator
+            coco.getMemory().writeByte(end - 1, 0x00); // final zero terminator
         }
 
-        System.out.println("CoCo cassette loaded: '" + fileName
-                + "' " + blocks + " block(s), " + bytes
-                + " bytes, load=$" + Integer.toHexString(loadAddr)
-                + " exec=$" + Integer.toHexString(info.execAddr));
+        System.out.println(
+                "CoCo cassette loaded: '"
+                        + fileName
+                        + "' "
+                        + blocks
+                        + " block(s), "
+                        + bytes
+                        + " bytes, load=$"
+                        + Integer.toHexString(loadAddr)
+                        + " exec=$"
+                        + Integer.toHexString(info.execAddr));
         return info;
     }
 
     /**
-     * Locate the start of the next tape block (a 0x3C sync marker that is
-     * preceded by a run of 0x55 tone bytes).  To be tolerant of dumps made
-     * with different tools we accept any 0x3C that is followed by a plausible
-     * type/length pair.
+     * Locate the start of the next tape block (a 0x3C sync marker that is preceded by a run of 0x55
+     * tone bytes). To be tolerant of dumps made with different tools we accept any 0x3C that is
+     * followed by a plausible type/length pair.
      */
     protected static int findBlockStart(byte[] data, int from) {
         for (int i = from; i < data.length - 3; i++) {
             int marker = data[i] & 0xFF;
             if (marker != 0x3C) continue;
             int btype = data[i + 1] & 0xFF;
-            int blen  = data[i + 2] & 0xFF;
+            int blen = data[i + 2] & 0xFF;
             if (btype > 2 && btype != 0xFF) continue;
             if (i + 3 + blen + 1 > data.length) continue;
             return i;

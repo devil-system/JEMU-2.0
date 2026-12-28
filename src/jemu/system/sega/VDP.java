@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Sega Master System / Game Gear VDP Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.sega;
 
 import java.awt.*;
@@ -8,14 +18,17 @@ import jemu.core.renderer.Renderer;
 /**
  * Sega Master System / Game Gear VDP Emulation.
  *
- * Game Gear differences: - 160x144 visible display (centered in 256x192) -
- * 12-bit color palette (4096 colors) vs 6-bit (64 colors) - 64 bytes CRAM vs 32
- * bytes - Game Gear overlay image with smaller game screen
+ * <p>Game Gear differences: - 160x144 visible display (centered in 256x192) - 12-bit color palette
+ * (4096 colors) vs 6-bit (64 colors) - 64 bytes CRAM vs 32 bytes - Game Gear overlay image with
+ * smaller game screen
  */
 public class VDP extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // Display dimensions (same for both systems in terms of buffer size)
     public static final int SMS_WIDTH = 256;
@@ -24,14 +37,14 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
     // Game Gear visible area within the 256x192 buffer
     public static final int GG_WIDTH = 160;
     public static final int GG_HEIGHT = 144;
-    public static final int GG_X_OFFSET = 48;  // (256 - 160) / 2
-    public static final int GG_Y_OFFSET = 24;  // (192 - 144) / 2
+    public static final int GG_X_OFFSET = 48; // (256 - 160) / 2
+    public static final int GG_Y_OFFSET = 24; // (192 - 144) / 2
 
     protected static final Dimension DISPLAY_SIZE = new Dimension(SMS_WIDTH, SMS_HEIGHT);
 
     // VRAM and CRAM
-    protected byte[] vRam = new byte[0x4000];    // 16KB Video RAM
-    protected int[] cRam = new int[64];           // 64 colours (32 SMS, 64 GG)
+    protected byte[] vRam = new byte[0x4000]; // 16KB Video RAM
+    protected int[] cRam = new int[64]; // 64 colours (32 SMS, 64 GG)
 
     // VDP Registers (16)
     protected int[] vdpReg = new int[16];
@@ -96,13 +109,13 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
 
     // Game Gear colour conversion lookup tables
     // GG format: ----BBBBGGGGRRRR (12 bits)
-    protected static final int[] GG_TO_ARGB_LOW = new int[256];  // First byte
-    protected static final int[] GG_TO_ARGB_HIGH = new int[16];  // Second byte (high nibble)
+    protected static final int[] GG_TO_ARGB_LOW = new int[256]; // First byte
+    protected static final int[] GG_TO_ARGB_HIGH = new int[16]; // Second byte (high nibble)
 
     static {
         // First byte contains: GGGGRRRR
         for (int i = 0; i < 256; i++) {
-            int r = (i & 0x0F) * 17;        // 0-15 -> 0-255
+            int r = (i & 0x0F) * 17; // 0-15 -> 0-255
             int g = ((i >> 4) & 0x0F) * 17;
             GG_TO_ARGB_LOW[i] = 0xFF000000 | (r << 16) | (g << 8);
         }
@@ -120,8 +133,10 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
             pixels = localPixels;
         } else {
             int[] target = value.getPixels();
-            pixels = target != null && target.length >= SMS_WIDTH * SMS_HEIGHT
-                    ? target : localPixels;
+            pixels =
+                    target != null && target.length >= SMS_WIDTH * SMS_HEIGHT
+                            ? target
+                            : localPixels;
         }
     }
 
@@ -162,7 +177,10 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
                 int dx = x - SMS_WIDTH / 2;
                 int dy = y - SMS_HEIGHT / 2;
                 double dist = Math.sqrt(dx * dx + dy * dy);
-                double maxDist = Math.sqrt((SMS_WIDTH / 2) * (SMS_WIDTH / 2) + (SMS_HEIGHT / 2) * (SMS_HEIGHT / 2));
+                double maxDist =
+                        Math.sqrt(
+                                (SMS_WIDTH / 2) * (SMS_WIDTH / 2)
+                                        + (SMS_HEIGHT / 2) * (SMS_HEIGHT / 2));
                 double vignette = 1.0 - (dist / maxDist) * 0.4;
 
                 r = (int) (r * vignette);
@@ -181,15 +199,13 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         reset();
     }
 
-    /**
-     * Draw a SEGA-style logo with the characteristic italic bold font.
-     */
+    /** Draw a SEGA-style logo with the characteristic italic bold font. */
     protected void drawSegaStyleLogo() {
         // SEGA blue colors
-        int mainColor = 0xFF1570C2;      // SEGA blue
-        int highlight = 0xFF2090E8;       // Lighter highlight
-        int shadow = 0xFF0A4080;          // Dark shadow
-        int outline = 0xFF082850;         // Dark outline
+        int mainColor = 0xFF1570C2; // SEGA blue
+        int highlight = 0xFF2090E8; // Lighter highlight
+        int shadow = 0xFF0A4080; // Dark shadow
+        int outline = 0xFF082850; // Dark outline
 
         // "SEGA" in big italic bold style (each letter ~12x14 pixels)
         // S - italic style
@@ -315,9 +331,28 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         int segaSpacing = 14;
 
         drawLetterWithEffects(segaS, segaX, segaY, 12, 12, mainColor, highlight, shadow, outline);
-        drawLetterWithEffects(segaE, segaX + segaSpacing, segaY, 12, 12, mainColor, highlight, shadow, outline);
-        drawLetterWithEffects(segaG, segaX + segaSpacing * 2, segaY, 12, 12, mainColor, highlight, shadow, outline);
-        drawLetterWithEffects(segaA, segaX + segaSpacing * 3, segaY, 12, 12, mainColor, highlight, shadow, outline);
+        drawLetterWithEffects(
+                segaE, segaX + segaSpacing, segaY, 12, 12, mainColor, highlight, shadow, outline);
+        drawLetterWithEffects(
+                segaG,
+                segaX + segaSpacing * 2,
+                segaY,
+                12,
+                12,
+                mainColor,
+                highlight,
+                shadow,
+                outline);
+        drawLetterWithEffects(
+                segaA,
+                segaX + segaSpacing * 3,
+                segaY,
+                12,
+                12,
+                mainColor,
+                highlight,
+                shadow,
+                outline);
 
         // Draw "GAME GEAR" below, centered
         int ggColor = 0xFF44CCFF;
@@ -332,28 +367,54 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
 
         // "GAME"
         drawLetterWithEffects(smallG, ggX, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
-        drawLetterWithEffects(smallA, ggX + ggSpacing, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
-        drawLetterWithEffects(smallM, ggX + ggSpacing * 2, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
-        drawLetterWithEffects(smallE, ggX + ggSpacing * 3, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
+        drawLetterWithEffects(
+                smallA, ggX + ggSpacing, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
+        drawLetterWithEffects(
+                smallM, ggX + ggSpacing * 2, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
+        drawLetterWithEffects(
+                smallE, ggX + ggSpacing * 3, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
 
         // "GEAR"
         int gearX = ggX + ggSpacing * 4 + wordGap;
         drawLetterWithEffects(smallG, gearX, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
-        drawLetterWithEffects(smallE, gearX + ggSpacing, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
-        drawLetterWithEffects(smallA, gearX + ggSpacing * 2, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
-        drawLetterWithEffects(smallR, gearX + ggSpacing * 3, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
+        drawLetterWithEffects(
+                smallE, gearX + ggSpacing, ggY, 8, 8, ggColor, ggHighlight, ggShadow, ggOutline);
+        drawLetterWithEffects(
+                smallA,
+                gearX + ggSpacing * 2,
+                ggY,
+                8,
+                8,
+                ggColor,
+                ggHighlight,
+                ggShadow,
+                ggOutline);
+        drawLetterWithEffects(
+                smallR,
+                gearX + ggSpacing * 3,
+                ggY,
+                8,
+                8,
+                ggColor,
+                ggHighlight,
+                ggShadow,
+                ggOutline);
 
         // Draw decorative line under logo
         drawHorizontalLine(60, 186, 25, mainColor, highlight);
     }
 
-    /**
-     * Draw a letter with SEGA-style 3D effect (outline, shadow, highlight).
-     */
-    protected void drawLetterWithEffects(int[][] pattern, int posX, int posY,
-            int width, int height,
-            int mainColor, int highlight,
-            int shadow, int outline) {
+    /** Draw a letter with SEGA-style 3D effect (outline, shadow, highlight). */
+    protected void drawLetterWithEffects(
+            int[][] pattern,
+            int posX,
+            int posY,
+            int width,
+            int height,
+            int mainColor,
+            int highlight,
+            int shadow,
+            int outline) {
         int patternHeight = pattern.length;
         int patternWidth = pattern[0].length;
 
@@ -399,9 +460,7 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         }
     }
 
-    /**
-     * Draw a decorative horizontal line with gradient effect.
-     */
+    /** Draw a decorative horizontal line with gradient effect. */
     protected void drawHorizontalLine(int x1, int x2, int y, int color1, int color2) {
         int length = x2 - x1;
         for (int x = x1; x <= x2; x++) {
@@ -414,9 +473,7 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         }
     }
 
-    /**
-     * Blend two colors together.
-     */
+    /** Blend two colors together. */
     protected int blendColors(int c1, int c2, float t) {
         int a1 = (c1 >> 24) & 0xFF, r1 = (c1 >> 16) & 0xFF, g1 = (c1 >> 8) & 0xFF, b1 = c1 & 0xFF;
         int a2 = (c2 >> 24) & 0xFF, r2 = (c2 >> 16) & 0xFF, g2 = (c2 >> 8) & 0xFF, b2 = c2 & 0xFF;
@@ -427,9 +484,7 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    /**
-     * Set a pixel safely (with bounds checking).
-     */
+    /** Set a pixel safely (with bounds checking). */
     protected void setPixelSafe(int x, int y, int color) {
         if (x >= 0 && x < SMS_WIDTH && y >= 0 && y < SMS_HEIGHT) {
             ggOverlayPixels[y * SMS_WIDTH + x] = color;
@@ -644,10 +699,10 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
             return;
         }
 
-        for (int i = spriteCol.length; i-- != 0;) {
+        for (int i = spriteCol.length; i-- != 0; ) {
             spriteCol[i] = false;
         }
-        for (int i = bgPriority.length; i-- != 0;) {
+        for (int i = bgPriority.length; i-- != 0; ) {
             bgPriority[i] = false;
         }
         // For Game Gear: First draw the overlay for this line
@@ -677,12 +732,12 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         }
     }
 
-    /**
-     * Check if a pixel position is within the Game Gear visible area.
-     */
+    /** Check if a pixel position is within the Game Gear visible area. */
     protected boolean isInGGViewport(int x, int y) {
-        return x >= GG_X_OFFSET && x < (GG_X_OFFSET + GG_WIDTH)
-                && y >= GG_Y_OFFSET && y < (GG_Y_OFFSET + GG_HEIGHT);
+        return x >= GG_X_OFFSET
+                && x < (GG_X_OFFSET + GG_WIDTH)
+                && y >= GG_Y_OFFSET
+                && y < (GG_Y_OFFSET + GG_HEIGHT);
     }
 
     protected boolean isTmsMode() {
@@ -693,10 +748,10 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         boolean m1 = (vdpReg[1] & 0x10) != 0;
         boolean m2 = (vdpReg[0] & 0x02) != 0;
         boolean m3 = (vdpReg[1] & 0x08) != 0;
-        if (m1) return 1;          // Text
-        if (m2) return 2;          // Graphics II
-        if (m3) return 3;          // Multicolor
-        return 0;                  // Graphics I
+        if (m1) return 1; // Text
+        if (m2) return 2; // Graphics II
+        if (m3) return 3; // Multicolor
+        return 0; // Graphics I
     }
 
     protected int tmsNameBase() {
@@ -704,15 +759,11 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
     }
 
     protected int tmsColorBase() {
-        return getTmsMode() == 2
-                ? (vdpReg[3] & 0x80) << 6
-                : vdpReg[3] << 6;
+        return getTmsMode() == 2 ? (vdpReg[3] & 0x80) << 6 : vdpReg[3] << 6;
     }
 
     protected int tmsPatternBase() {
-        return getTmsMode() == 2
-                ? (vdpReg[4] & 0x04) << 11
-                : (vdpReg[4] & 0x07) << 11;
+        return getTmsMode() == 2 ? (vdpReg[4] & 0x04) << 11 : (vdpReg[4] & 0x07) << 11;
     }
 
     protected int tmsColour(int index) {
@@ -755,8 +806,8 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
             int background = colors & 0x0F;
             int x = tileX << 3;
             for (int bit = 0; bit < 8; bit++) {
-                pixels[start + x + bit] = tmsColour(
-                        (patternByte & (0x80 >> bit)) != 0 ? foreground : background);
+                pixels[start + x + bit] =
+                        tmsColour((patternByte & (0x80 >> bit)) != 0 ? foreground : background);
             }
         }
     }
@@ -780,8 +831,8 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
             int background = colors & 0x0F;
             int x = tileX << 3;
             for (int bit = 0; bit < 8; bit++) {
-                pixels[start + x + bit] = tmsColour(
-                        (patternByte & (0x80 >> bit)) != 0 ? foreground : background);
+                pixels[start + x + bit] =
+                        tmsColour((patternByte & (0x80 >> bit)) != 0 ? foreground : background);
             }
         }
     }
@@ -819,8 +870,8 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
             int data = tmsVram(pattern + tile * 8 + row);
             int x = 8 + tileX * 6;
             for (int bit = 0; bit < 6; bit++) {
-                pixels[start + x + bit] = tmsColour(
-                        (data & (0x80 >> bit)) != 0 ? foreground : background);
+                pixels[start + x + bit] =
+                        tmsColour((data & (0x80 >> bit)) != 0 ? foreground : background);
             }
         }
     }
@@ -861,20 +912,19 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
             int spriteLine = (line - spriteY) / magnification;
 
             if (spriteHeight == 16) patternNumber &= 0xFC;
-            int patternAddress = (vdpReg[6] & 0x07) << 11
-                    | (patternNumber << 3) + spriteLine;
+            int patternAddress = (vdpReg[6] & 0x07) << 11 | (patternNumber << 3) + spriteLine;
             int left = tmsVram(patternAddress);
             drawTmsSpriteBits(start, x, magnification, left, spriteColor, occupied);
             if (spriteHeight == 16) {
                 int right = tmsVram(patternAddress + 16);
-                drawTmsSpriteBits(start, x + 8 * magnification,
-                        magnification, right, spriteColor, occupied);
+                drawTmsSpriteBits(
+                        start, x + 8 * magnification, magnification, right, spriteColor, occupied);
             }
         }
     }
 
-    protected void drawTmsSpriteBits(int start, int x, int magnification,
-            int bits, int spriteColor, boolean[] occupied) {
+    protected void drawTmsSpriteBits(
+            int start, int x, int magnification, int bits, int spriteColor, boolean[] occupied) {
         if (spriteColor == 0) return;
         for (int bit = 0; bit < 8; bit++) {
             if ((bits & (0x80 >> bit)) == 0) continue;
@@ -1049,18 +1099,25 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
                 if (!zoomed) {
                     for (int bit = 0x80, px = 0; bit != 0; bit >>= 1, px++) {
                         if (x + px >= 0 && x + px < SMS_WIDTH) {
-                            plotSpritePixel(x + px, lineno, rowPrecal + x + px,
-                                    b0, b1, b2, b3, bit);
+                            plotSpritePixel(
+                                    x + px, lineno, rowPrecal + x + px, b0, b1, b2, b3, bit);
                         }
                     }
                 } else {
                     int px = 0;
                     for (int bit = 0x80; bit != 0; bit >>= 1) {
                         if (x + px >= 0 && x + px + 1 < SMS_WIDTH) {
-                            plotSpritePixel(x + px, lineno, rowPrecal + x + px,
-                                    b0, b1, b2, b3, bit);
-                            plotSpritePixel(x + px + 1, lineno, rowPrecal + x + px + 1,
-                                    b0, b1, b2, b3, bit);
+                            plotSpritePixel(
+                                    x + px, lineno, rowPrecal + x + px, b0, b1, b2, b3, bit);
+                            plotSpritePixel(
+                                    x + px + 1,
+                                    lineno,
+                                    rowPrecal + x + px + 1,
+                                    b0,
+                                    b1,
+                                    b2,
+                                    b3,
+                                    bit);
                         }
                         px += 2;
                     }
@@ -1071,8 +1128,8 @@ public class VDP extends Renderer implements jemu.core.device.RegisterBusActivit
         }
     }
 
-    protected void plotSpritePixel(int x, int y, int pixelPos,
-            int b0, int b1, int b2, int b3, int bit) {
+    protected void plotSpritePixel(
+            int x, int y, int pixelPos, int b0, int b1, int b2, int b3, int bit) {
         // For Game Gear: Only draw within the viewport
         if (isGameGear && !isInGGViewport(x, y)) {
             return;

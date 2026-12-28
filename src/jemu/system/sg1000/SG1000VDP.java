@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      TMS9918A-compatible video display processor used by the SG-1000.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.sg1000;
 
 import java.awt.Dimension;
@@ -8,15 +18,17 @@ import jemu.ui.Display;
 /**
  * TMS9918A-compatible video display processor used by the SG-1000.
  *
- * The SG-1000 uses the 256 x 192 graphics modes of the TMS9918A.  This
- * implementation covers the four normal screen modes, the 16-colour palette,
- * VRAM read/write latching, the 4-sprites-per-line rule, sprite collision
- * status, and the vertical-blank interrupt.
+ * <p>The SG-1000 uses the 256 x 192 graphics modes of the TMS9918A. This implementation covers the
+ * four normal screen modes, the 16-colour palette, VRAM read/write latching, the 4-sprites-per-line
+ * rule, sprite collision status, and the vertical-blank interrupt.
  */
 public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int WIDTH = 256;
     public static final int HEIGHT = 192;
@@ -25,9 +37,9 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
     /**
      * SG-1000/TMS9918 composite-reference palette, in colour-index order.
      *
-     * These are the muted RGB values used by the SG-1000 reference frames.
-     * They are deliberately not the more saturated SMS-compatible palette
-     * often found in Master System VDP implementations.
+     * <p>These are the muted RGB values used by the SG-1000 reference frames. They are deliberately
+     * not the more saturated SMS-compatible palette often found in Master System VDP
+     * implementations.
      */
     public static final int[] PALETTE = {
         0xFF000000, 0xFF000000, 0xFF21C842, 0xFF88D57C,
@@ -66,8 +78,7 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
             pixels = localPixels;
         } else {
             int[] target = value.getPixels();
-            pixels = target != null && target.length >= WIDTH * HEIGHT
-                    ? target : localPixels;
+            pixels = target != null && target.length >= WIDTH * HEIGHT ? target : localPixels;
         }
     }
 
@@ -184,8 +195,10 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
     // Timing and rendering
     // ---------------------------------------------------------------------
 
-    /** Draw one active scanline. The SG-1000 timing source calls this at 228
-     * Z80 cycles per line, just like the related Sega video hardware. */
+    /**
+     * Draw one active scanline. The SG-1000 timing source calls this at 228 Z80 cycles per line,
+     * just like the related Sega video hardware.
+     */
     public void drawLine(int line) {
         currentLine = line;
         if (!rendering || pixels == null || line < 0 || line >= HEIGHT) {
@@ -257,15 +270,11 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
     }
 
     private int colorTableBase() {
-        return getScreenMode() == 2
-                ? (registers[3] & 0x80) << 6
-                : registers[3] << 6;
+        return getScreenMode() == 2 ? (registers[3] & 0x80) << 6 : registers[3] << 6;
     }
 
     private int patternTableBase() {
-        return getScreenMode() == 2
-                ? (registers[4] & 0x04) << 11
-                : (registers[4] & 0x07) << 11;
+        return getScreenMode() == 2 ? (registers[4] & 0x04) << 11 : (registers[4] & 0x07) << 11;
     }
 
     /** Address mask used by the split Graphics II pattern table. */
@@ -315,8 +324,7 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
             int background = colors & 0x0F;
             int x = tileX << 3;
             for (int bit = 0; bit < 8; bit++) {
-                int index = (patternByte & (0x80 >> bit)) != 0
-                        ? foreground : background;
+                int index = (patternByte & (0x80 >> bit)) != 0 ? foreground : background;
                 pixels[offset + x + bit] = colour(index);
             }
         }
@@ -333,18 +341,15 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
         for (int tileX = 0; tileX < 32; tileX++) {
             int tile = vram(name + tileRow * 32 + tileX);
             int byteOffset = ((tile + (zone << 8)) << 3) + patternRow;
-            int patternAddress = pattern
-                    + (byteOffset & graphics2PatternMask());
-            int colorAddress = color
-                    + (byteOffset & graphics2ColorMask());
+            int patternAddress = pattern + (byteOffset & graphics2PatternMask());
+            int colorAddress = color + (byteOffset & graphics2ColorMask());
             int patternByte = vram(patternAddress);
             int colors = vram(colorAddress);
             int foreground = (colors >> 4) & 0x0F;
             int background = colors & 0x0F;
             int x = tileX << 3;
             for (int bit = 0; bit < 8; bit++) {
-                int index = (patternByte & (0x80 >> bit)) != 0
-                        ? foreground : background;
+                int index = (patternByte & (0x80 >> bit)) != 0 ? foreground : background;
                 pixels[offset + x + bit] = colour(index);
             }
         }
@@ -385,8 +390,8 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
             int data = vram(pattern + tile * 8 + row);
             int x = 8 + tileX * 6;
             for (int bit = 0; bit < 6; bit++) {
-                pixels[offset + x + bit] = colour(
-                        (data & (0x80 >> bit)) != 0 ? foreground : background);
+                pixels[offset + x + bit] =
+                        colour((data & (0x80 >> bit)) != 0 ? foreground : background);
             }
         }
     }
@@ -437,21 +442,43 @@ public class SG1000VDP extends Renderer implements jemu.core.device.RegisterBusA
             // 8x8 pattern for the lower half.  The right half is 16 bytes
             // farther on the same line.  Replacing this with a row modulo 8
             // repeats the upper half and makes sprites look truncated.
-            int patternLineAddress = spritePatternBase()
-                    + (patternNumber << 3) + spriteLine;
+            int patternLineAddress = spritePatternBase() + (patternNumber << 3) + spriteLine;
             int left = vram(patternLineAddress);
-            drawSpriteBits(line, offset, x, spriteLine, magnification,
-                    left, colour, transparent, occupied);
+            drawSpriteBits(
+                    line,
+                    offset,
+                    x,
+                    spriteLine,
+                    magnification,
+                    left,
+                    colour,
+                    transparent,
+                    occupied);
             if (spriteHeight == 16) {
                 int right = vram(patternLineAddress + 16);
-                drawSpriteBits(line, offset, x + 8 * magnification,
-                        spriteLine, magnification, right, colour, transparent, occupied);
+                drawSpriteBits(
+                        line,
+                        offset,
+                        x + 8 * magnification,
+                        spriteLine,
+                        magnification,
+                        right,
+                        colour,
+                        transparent,
+                        occupied);
             }
         }
     }
 
-    private void drawSpriteBits(int line, int offset, int x, int spriteLine,
-            int magnification, int bits, int colour, boolean transparent,
+    private void drawSpriteBits(
+            int line,
+            int offset,
+            int x,
+            int spriteLine,
+            int magnification,
+            int bits,
+            int colour,
+            boolean transparent,
             boolean[] occupied) {
         for (int bit = 0; bit < 8; bit++) {
             if ((bits & (0x80 >> bit)) == 0) continue;

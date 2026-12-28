@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the SNESDSP hardware component for Super Nintendo.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // ============================================================================
 //  SNESDSP.java
 //
@@ -24,11 +34,22 @@
 
 package jemu.system.snes;
 
-public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jemu.core.device.VideoBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity audioMemoryActivity=new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity(){return audioMemoryActivity;}
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters=new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+public class SNESDSP
+        implements jemu.core.device.RegisterBusActivity.Source,
+                jemu.core.device.VideoBusActivity.Source {
+    private final transient jemu.core.device.VideoBusActivity audioMemoryActivity =
+            new jemu.core.device.VideoBusActivity();
+
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return audioMemoryActivity;
+    }
+
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // Parent APU — provides access to the 64 KB Audio RAM (ARAM)
     protected SNESAPU apu;
@@ -60,26 +81,24 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
     // Echo ring buffer and FIR filter state
     protected int echoPos = 0;
     protected int echoLength = 0;
-    protected int[] firCoeff = new int[8];   // 8-tap FIR filter coefficients
-    protected int[] firBufL  = new int[8];   // FIR delay line, left channel
-    protected int[] firBufR  = new int[8];   // FIR delay line, right channel
+    protected int[] firCoeff = new int[8]; // 8-tap FIR filter coefficients
+    protected int[] firBufL = new int[8]; // FIR delay line, left channel
+    protected int[] firBufR = new int[8]; // FIR delay line, right channel
     protected int firPos = 0;
 
     // Final stereo output sample (left, right)
-    protected int[] outputSample    = new int[2];
+    protected int[] outputSample = new int[2];
     protected boolean echoWriteEnabled = true;
 
     // Key-on is latched and applied once per sample to match hardware timing
-    protected int     pendingKeyOn  = 0;
-    protected boolean konPending    = false;
+    protected int pendingKeyOn = 0;
+    protected boolean konPending = false;
 
     // Envelope rate look-up table — maps a 5-bit rate index to a countdown
     // value in samples. Index 0 means "no change"; higher indices are faster.
     protected static final int[] RATE_TABLE = {
-        0, 2048, 1536, 1280, 1024, 768, 640, 512,
-        384, 320, 256, 192, 160, 128,  96,  80,
-         64,  48,  40,  32,  24,  20,  16,  12,
-         10,   8,   6,   5,   4,   3,   2,   1
+        0, 2048, 1536, 1280, 1024, 768, 640, 512, 384, 320, 256, 192, 160, 128, 96, 80, 64, 48, 40,
+        32, 24, 20, 16, 12, 10, 8, 6, 5, 4, 3, 2, 1
     };
 
     // Gaussian interpolation coefficient table (512 entries).
@@ -152,8 +171,8 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         0x517, 0x518, 0x518, 0x518, 0x518, 0x518, 0x519, 0x519
     };
 
-    protected boolean debug       = false;
-    protected int     sampleCount = 0;
+    protected boolean debug = false;
+    protected int sampleCount = 0;
 
     // ========================================================================
     //  Constructor — links this DSP to its parent APU and initialises voices
@@ -194,7 +213,11 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
     //  Register $7C (ENDX) is special: it reports which voices have reached
     //  the end of their BRR sample data.
     // ========================================================================
-    private int readSampleByte(int address){audioMemoryActivity.transfer(1);return apu.readARAM(address);}
+    private int readSampleByte(int address) {
+        audioMemoryActivity.transfer(1);
+        return apu.readARAM(address);
+    }
+
     public int read(int address) {
         boardRegisters.transfer(1);
         address &= 0x7F;
@@ -213,74 +236,132 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         value &= 0xFF;
         regs[address] = value;
 
-        int vn  = address >> 4;      // voice number (0-7 for per-voice regs)
-        int reg = address & 0x0F;    // register within voice
+        int vn = address >> 4; // voice number (0-7 for per-voice regs)
+        int reg = address & 0x0F; // register within voice
 
         // Per-voice registers ($x0-$x7 for voice x)
         if (vn < 8) {
             Voice v = voices[vn];
             switch (reg) {
-                case 0x00: v.volL = (byte) value; break;
-                case 0x01: v.volR = (byte) value; break;
-                case 0x02: v.pitch = (v.pitch & 0x3F00) | value; break;
-                case 0x03: v.pitch = (v.pitch & 0x00FF) | ((value & 0x3F) << 8); break;
-                case 0x04: v.sourceNum = value; break;
-                case 0x05: v.adsr1 = value; v.updateEnvelopeParams(); break;
-                case 0x06: v.adsr2 = value; v.updateEnvelopeParams(); break;
-                case 0x07: v.gain  = value; v.updateEnvelopeParams(); break;
+                case 0x00:
+                    v.volL = (byte) value;
+                    break;
+                case 0x01:
+                    v.volR = (byte) value;
+                    break;
+                case 0x02:
+                    v.pitch = (v.pitch & 0x3F00) | value;
+                    break;
+                case 0x03:
+                    v.pitch = (v.pitch & 0x00FF) | ((value & 0x3F) << 8);
+                    break;
+                case 0x04:
+                    v.sourceNum = value;
+                    break;
+                case 0x05:
+                    v.adsr1 = value;
+                    v.updateEnvelopeParams();
+                    break;
+                case 0x06:
+                    v.adsr2 = value;
+                    v.updateEnvelopeParams();
+                    break;
+                case 0x07:
+                    v.gain = value;
+                    v.updateEnvelopeParams();
+                    break;
             }
         }
 
         // Global registers
         switch (address) {
-            case 0x0C: masterVolL = (byte) value; break;
-            case 0x1C: masterVolR = (byte) value; break;
-            case 0x2C: echoVolL   = (byte) value; break;
-            case 0x3C: echoVolR   = (byte) value; break;
-
-            // Key-on — latched and applied at the start of the next sample
-            case 0x4C: pendingKeyOn = value; konPending = true; break;
-
-            // Key-off — applied immediately to each flagged voice
-            case 0x5C:
-                for (int v = 0; v < 8; v++)
-                    if ((value & (1 << v)) != 0) voices[v].keyOff();
+            case 0x0C:
+                masterVolL = (byte) value;
+                break;
+            case 0x1C:
+                masterVolR = (byte) value;
+                break;
+            case 0x2C:
+                echoVolL = (byte) value;
+                break;
+            case 0x3C:
+                echoVolR = (byte) value;
                 break;
 
-            // FLG — global flags: noise rate, echo write disable, soft reset
+                // Key-on — latched and applied at the start of the next sample
+            case 0x4C:
+                pendingKeyOn = value;
+                konPending = true;
+                break;
+
+                // Key-off — applied immediately to each flagged voice
+            case 0x5C:
+                for (int v = 0; v < 8; v++) if ((value & (1 << v)) != 0) voices[v].keyOff();
+                break;
+
+                // FLG — global flags: noise rate, echo write disable, soft reset
             case 0x6C:
                 flags = value;
                 noiseRate = value & 0x1F;
                 echoWriteEnabled = (value & 0x20) == 0;
-                if ((value & 0x80) != 0)
-                    for (int v = 0; v < 8; v++) voices[v].softReset();
+                if ((value & 0x80) != 0) for (int v = 0; v < 8; v++) voices[v].softReset();
                 break;
 
-            // Writing to ENDX clears all end flags
-            case 0x7C: endxFlags = 0; break;
+                // Writing to ENDX clears all end flags
+            case 0x7C:
+                endxFlags = 0;
+                break;
 
-            case 0x0D: echoFeedback    = (byte) value; break;
-            case 0x2D: pitchModEnabled = value & 0xFE; break;   // bit 0 ignored (voice 0 has no predecessor)
-            case 0x3D: noiseEnabled    = value; break;
-            case 0x4D: echoEnabled     = value; break;
-            case 0x5D: sourceDir       = value; break;           // base address of the sample directory in ARAM
-            case 0x6D: echoBufferAddr  = value << 8; break;      // echo buffer start (high byte only)
+            case 0x0D:
+                echoFeedback = (byte) value;
+                break;
+            case 0x2D:
+                pitchModEnabled = value & 0xFE;
+                break; // bit 0 ignored (voice 0 has no predecessor)
+            case 0x3D:
+                noiseEnabled = value;
+                break;
+            case 0x4D:
+                echoEnabled = value;
+                break;
+            case 0x5D:
+                sourceDir = value;
+                break; // base address of the sample directory in ARAM
+            case 0x6D:
+                echoBufferAddr = value << 8;
+                break; // echo buffer start (high byte only)
 
-            // Echo delay — sets ring buffer length in 16 ms increments
+                // Echo delay — sets ring buffer length in 16 ms increments
             case 0x7D:
-                echoDelay  = value & 0x0F;
+                echoDelay = value & 0x0F;
                 echoLength = echoDelay == 0 ? 1 : echoDelay * 512;
                 break;
 
-            // FIR filter coefficients for the 8-tap echo filter
-            case 0x0F: firCoeff[0] = (byte) value; break;
-            case 0x1F: firCoeff[1] = (byte) value; break;
-            case 0x2F: firCoeff[2] = (byte) value; break;
-            case 0x3F: firCoeff[3] = (byte) value; break;
-            case 0x4F: firCoeff[4] = (byte) value; break;
-            case 0x5F: firCoeff[5] = (byte) value; break;
-            case 0x6F: firCoeff[6] = (byte) value; break;
-            case 0x7F: firCoeff[7] = (byte) value; break;
+                // FIR filter coefficients for the 8-tap echo filter
+            case 0x0F:
+                firCoeff[0] = (byte) value;
+                break;
+            case 0x1F:
+                firCoeff[1] = (byte) value;
+                break;
+            case 0x2F:
+                firCoeff[2] = (byte) value;
+                break;
+            case 0x3F:
+                firCoeff[3] = (byte) value;
+                break;
+            case 0x4F:
+                firCoeff[4] = (byte) value;
+                break;
+            case 0x5F:
+                firCoeff[5] = (byte) value;
+                break;
+            case 0x6F:
+                firCoeff[6] = (byte) value;
+                break;
+            case 0x7F:
+                firCoeff[7] = (byte) value;
+                break;
         }
     }
 
@@ -298,8 +379,7 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         // Apply any latched key-on events (hardware delays KON by one sample)
         if (konPending) {
             konPending = false;
-            for (int v = 0; v < 8; v++)
-                if ((pendingKeyOn & (1 << v)) != 0) voices[v].keyOn();
+            for (int v = 0; v < 8; v++) if ((pendingKeyOn & (1 << v)) != 0) voices[v].keyOn();
             pendingKeyOn = 0;
         }
 
@@ -308,7 +388,7 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
 
         int mainL = 0, mainR = 0;
         int echoInL = 0, echoInR = 0;
-        int prevOut = 0;   // output of previous voice — used for pitch modulation
+        int prevOut = 0; // output of previous voice — used for pitch modulation
 
         // ---------- Voice processing loop ----------
         for (int vn = 0; vn < 8; vn++) {
@@ -321,8 +401,8 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             if (!v.active) {
                 v.outSample = 0;
                 prevOut = 0;
-                regs[(vn << 4) | 0x08] = 0;  // ENVX read-back
-                regs[(vn << 4) | 0x09] = 0;  // OUTX read-back
+                regs[(vn << 4) | 0x08] = 0; // ENVX read-back
+                regs[(vn << 4) | 0x09] = 0; // OUTX read-back
                 continue;
             }
 
@@ -331,7 +411,7 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             if (vn > 0 && (pitchModEnabled & (1 << vn)) != 0) {
                 p = p + ((p * prevOut) >> 11);
                 if (p > 0x3FFF) p = 0x3FFF;
-                if (p < 0)      p = 0;
+                if (p < 0) p = 0;
             }
 
             // Advance the sample position by the pitch amount and decode
@@ -355,12 +435,12 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             int enved = (raw * v.envLevel) >> 11;
             enved = clamp16(enved);
 
-            prevOut     = enved;
+            prevOut = enved;
             v.outSample = enved;
 
             // Apply per-voice stereo volume
-            int vL   = v.volL;
-            int vR   = v.volR;
+            int vL = v.volL;
+            int vR = v.volR;
             int outL = clamp16((enved * vL) >> 7);
             int outR = clamp16((enved * vR) >> 7);
 
@@ -389,10 +469,14 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             // Read the current echo samples from the ARAM ring buffer
             int echoAddr = (echoBufferAddr + echoPos * 4) & 0xFFFF;
 
-            int eL = (short)(readSampleByte(echoAddr)
-                    | (readSampleByte((echoAddr + 1) & 0xFFFF) << 8));
-            int eR = (short)(readSampleByte((echoAddr + 2) & 0xFFFF)
-                    | (readSampleByte((echoAddr + 3) & 0xFFFF) << 8));
+            int eL =
+                    (short)
+                            (readSampleByte(echoAddr)
+                                    | (readSampleByte((echoAddr + 1) & 0xFFFF) << 8));
+            int eR =
+                    (short)
+                            (readSampleByte((echoAddr + 2) & 0xFFFF)
+                                    | (readSampleByte((echoAddr + 3) & 0xFFFF) << 8));
 
             // Feed the echo samples into the FIR delay line (halved to prevent overflow)
             firBufL[firPos] = eL >> 1;
@@ -412,17 +496,17 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
 
             // Write back into the echo ring buffer (feedback loop)
             if (echoWriteEnabled) {
-                int eInL  = clamp16(echoInL);
-                int eInR  = clamp16(echoInR);
+                int eInL = clamp16(echoInL);
+                int eInR = clamp16(echoInR);
                 int writeL = clamp16(eInL + ((echoOutL * echoFeedback) >> 7)) & ~1;
                 int writeR = clamp16(eInR + ((echoOutR * echoFeedback) >> 7)) & ~1;
 
                 audioMemoryActivity.transfer(-4);
                 byte[] aram = apu.getARAM();
-                aram[echoAddr]                = (byte)(writeL & 0xFF);
-                aram[(echoAddr + 1) & 0xFFFF] = (byte)((writeL >> 8) & 0xFF);
-                aram[(echoAddr + 2) & 0xFFFF] = (byte)(writeR & 0xFF);
-                aram[(echoAddr + 3) & 0xFFFF] = (byte)((writeR >> 8) & 0xFF);
+                aram[echoAddr] = (byte) (writeL & 0xFF);
+                aram[(echoAddr + 1) & 0xFFFF] = (byte) ((writeL >> 8) & 0xFF);
+                aram[(echoAddr + 2) & 0xFFFF] = (byte) (writeR & 0xFF);
+                aram[(echoAddr + 3) & 0xFFFF] = (byte) ((writeR >> 8) & 0xFF);
             }
 
             // Advance ring buffer position, wrapping at the configured delay length
@@ -436,10 +520,8 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             // Mute flag is set — silence output
             finalL = finalR = 0;
         } else {
-            finalL = clamp16((mainL * masterVolL) >> 7)
-                   + clamp16((echoOutL * echoVolL) >> 7);
-            finalR = clamp16((mainR * masterVolR) >> 7)
-                   + clamp16((echoOutR * echoVolR) >> 7);
+            finalL = clamp16((mainL * masterVolL) >> 7) + clamp16((echoOutL * echoVolL) >> 7);
+            finalR = clamp16((mainR * masterVolR) >> 7) + clamp16((echoOutR * echoVolR) >> 7);
             finalL = clamp16(finalL);
             finalR = clamp16(finalR);
         }
@@ -462,15 +544,19 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             noiseTimer = 0;
             int bit = (noiseLevel >> 1) ^ noiseLevel;
             noiseLevel = ((noiseLevel >> 1) & 0x3FFF) | ((bit & 1) << 14);
-            noiseLevel = (short)(noiseLevel << 1) >> 1;   // sign-extend to 16-bit
+            noiseLevel = (short) (noiseLevel << 1) >> 1; // sign-extend to 16-bit
         }
     }
 
     // Returns the most recently generated stereo sample pair
-    public int[] getOutputSample() { return outputSample; }
+    public int[] getOutputSample() {
+        return outputSample;
+    }
 
     // Enables or disables debug output
-    public void setDebug(boolean d) { this.debug = d; }
+    public void setDebug(boolean d) {
+        this.debug = d;
+    }
 
     // Clamps an integer to the signed 16-bit range [-32768, +32767]
     protected static int clamp16(int v) {
@@ -489,8 +575,7 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         final int index;
 
         // Envelope state machine phases
-        static final int ENV_RELEASE = 0, ENV_ATTACK = 1,
-                         ENV_DECAY = 2, ENV_SUSTAIN = 3;
+        static final int ENV_RELEASE = 0, ENV_ATTACK = 1, ENV_DECAY = 2, ENV_SUSTAIN = 3;
 
         // Per-voice stereo volume (-128..+127 each)
         byte volL, volR;
@@ -506,7 +591,7 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
 
         // BRR decoder state
         int brrStartAddr, brrCurAddr, brrHeader, samplesInBlock;
-        int p1, p2;   // previous two decoded samples (used by BRR prediction filters)
+        int p1, p2; // previous two decoded samples (used by BRR prediction filters)
 
         // 4-sample ring buffer for Gaussian interpolation
         int[] buf = new int[4];
@@ -522,7 +607,10 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         int attackRate, decayRate, sustainLevel, sustainRate;
         boolean firstBlock;
 
-        Voice(int index) { this.index = index; reset(); }
+        Voice(int index) {
+            this.index = index;
+            reset();
+        }
 
         // Resets all voice state to power-on defaults
         void reset() {
@@ -534,8 +622,10 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             p1 = p2 = 0;
             for (int i = 0; i < 4; i++) buf[i] = 0;
             bufHead = pitchFrac = outSample = 0;
-            envMode = ENV_RELEASE; envLevel = envCounter = 0;
-            useADSR = false; firstBlock = true;
+            envMode = ENV_RELEASE;
+            envLevel = envCounter = 0;
+            useADSR = false;
+            firstBlock = true;
             updateEnvelopeParams();
         }
 
@@ -545,8 +635,7 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         // ====================================================================
         void keyOn() {
             int dirAddr = ((sourceDir << 8) + (sourceNum << 2)) & 0xFFFF;
-            brrStartAddr = readSampleByte(dirAddr)
-                         | (readSampleByte((dirAddr + 1) & 0xFFFF) << 8);
+            brrStartAddr = readSampleByte(dirAddr) | (readSampleByte((dirAddr + 1) & 0xFFFF) << 8);
             brrCurAddr = brrStartAddr;
             brrHeader = samplesInBlock = 0;
             p1 = p2 = 0;
@@ -560,12 +649,16 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         }
 
         // Transitions the envelope to release mode (exponential decay to silence)
-        void keyOff() { envMode = ENV_RELEASE; }
+        void keyOff() {
+            envMode = ENV_RELEASE;
+        }
 
         // Immediately silences the voice (used by the global soft-reset flag)
         void softReset() {
-            envMode = ENV_RELEASE; envLevel = 0;
-            active = false; outSample = 0;
+            envMode = ENV_RELEASE;
+            envLevel = 0;
+            active = false;
+            outSample = 0;
             for (int i = 0; i < 4; i++) buf[i] = 0;
             p1 = p2 = 0;
         }
@@ -574,10 +667,10 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         void updateEnvelopeParams() {
             useADSR = (adsr1 & 0x80) != 0;
             if (useADSR) {
-                attackRate   = (adsr1 & 0x0F) * 2 + 1;
-                decayRate    = ((adsr1 >> 4) & 0x07) * 2 + 16;
+                attackRate = (adsr1 & 0x0F) * 2 + 1;
+                decayRate = ((adsr1 >> 4) & 0x07) * 2 + 16;
                 sustainLevel = (adsr2 >> 5) & 0x07;
-                sustainRate  = adsr2 & 0x1F;
+                sustainRate = adsr2 & 0x1F;
             }
         }
 
@@ -600,21 +693,23 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
                     if ((brrHeader & 0x02) != 0) {
                         // Loop: jump to the loop address from the source directory
                         int dirAddr = ((sourceDir << 8) + (sourceNum << 2)) & 0xFFFF;
-                        brrStartAddr = readSampleByte((dirAddr + 2) & 0xFFFF)
-                                     | (readSampleByte((dirAddr + 3) & 0xFFFF) << 8);
+                        brrStartAddr =
+                                readSampleByte((dirAddr + 2) & 0xFFFF)
+                                        | (readSampleByte((dirAddr + 3) & 0xFFFF) << 8);
                         brrCurAddr = brrStartAddr;
                     } else {
                         // No loop — voice ends
-                        active = false; envMode = ENV_RELEASE;
+                        active = false;
+                        envMode = ENV_RELEASE;
                         outSample = 0;
                         for (int i = 0; i < 4; i++) buf[i] = 0;
                         p1 = p2 = 0;
                         return;
                     }
                 }
-                firstBlock     = false;
-                brrHeader      = readSampleByte(brrCurAddr & 0xFFFF);
-                brrCurAddr     = (brrCurAddr + 1) & 0xFFFF;
+                firstBlock = false;
+                brrHeader = readSampleByte(brrCurAddr & 0xFFFF);
+                brrCurAddr = (brrCurAddr + 1) & 0xFFFF;
                 samplesInBlock = 16;
             }
 
@@ -623,37 +718,49 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             int nibble;
             if ((samplesInBlock & 1) == 0) {
                 byteVal = readSampleByte(brrCurAddr & 0xFFFF);
-                nibble  = (byteVal >> 4) & 0x0F;
+                nibble = (byteVal >> 4) & 0x0F;
             } else {
-                byteVal    = readSampleByte(brrCurAddr & 0xFFFF);
-                nibble     = byteVal & 0x0F;
+                byteVal = readSampleByte(brrCurAddr & 0xFFFF);
+                nibble = byteVal & 0x0F;
                 brrCurAddr = (brrCurAddr + 1) & 0xFFFF;
             }
             samplesInBlock--;
 
             // Decode: apply shift range and prediction filter
-            int range  = (brrHeader >> 4) & 0x0F;
+            int range = (brrHeader >> 4) & 0x0F;
             int filter = (brrHeader >> 2) & 0x03;
-            int s = (nibble >= 8) ? nibble - 16 : nibble;   // sign-extend 4-bit
+            int s = (nibble >= 8) ? nibble - 16 : nibble; // sign-extend 4-bit
 
             if (range <= 12) s = (s << range) >> 1;
-            else             s = (s < 0) ? -0x800 : 0;      // invalid range clamps
+            else s = (s < 0) ? -0x800 : 0; // invalid range clamps
 
             // Apply BRR prediction filters using previously decoded samples
             switch (filter) {
-                case 0: break;
-                case 1: s += p1 + ((-p1) >> 4); break;
-                case 2: s += (p1 << 1) + ((-(((p1 << 1) + p1))) >> 5) - p2 + (p2 >> 4); break;
-                case 3: s += (p1 << 1) + ((-(p1 + (p1 << 2) + (p1 << 3))) >> 6) - p2 + (((p2 << 1) + p2) >> 4); break;
+                case 0:
+                    break;
+                case 1:
+                    s += p1 + ((-p1) >> 4);
+                    break;
+                case 2:
+                    s += (p1 << 1) + ((-(((p1 << 1) + p1))) >> 5) - p2 + (p2 >> 4);
+                    break;
+                case 3:
+                    s +=
+                            (p1 << 1)
+                                    + ((-(p1 + (p1 << 2) + (p1 << 3))) >> 6)
+                                    - p2
+                                    + (((p2 << 1) + p2) >> 4);
+                    break;
             }
 
             // Clamp and wrap to 15-bit signed
-            if (s >  32767) s =  32767;
+            if (s > 32767) s = 32767;
             if (s < -32768) s = -32768;
-            s = ((short)(s << 1)) >> 1;
+            s = ((short) (s << 1)) >> 1;
 
             // Shift history and push into the interpolation ring buffer
-            p2 = p1; p1 = s;
+            p2 = p1;
+            p1 = s;
             bufHead = (bufHead + 1) & 3;
             buf[bufHead] = s;
         }
@@ -670,11 +777,11 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             int s2 = buf[(bufHead - 1) & 3];
             int s3 = buf[bufHead & 3];
             int out;
-            out  = (GAUSS[255 - idx] * s0) >> 11;
+            out = (GAUSS[255 - idx] * s0) >> 11;
             out += (GAUSS[511 - idx] * s1) >> 11;
             out += (GAUSS[256 + idx] * s2) >> 11;
-            out  = (short) out;                        // wrap to 16-bit between taps
-            out += (GAUSS[idx]       * s3) >> 11;
+            out = (short) out; // wrap to 16-bit between taps
+            out += (GAUSS[idx] * s3) >> 11;
             return clamp16(out);
         }
 
@@ -689,15 +796,17 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
             if (envMode == ENV_RELEASE) {
                 envLevel -= 8;
                 if (envLevel <= 0) {
-                    envLevel = 0; active = false; outSample = 0;
+                    envLevel = 0;
+                    active = false;
+                    outSample = 0;
                 }
                 return;
             }
 
             if (useADSR) updateADSR();
-            else         updateGAIN();
+            else updateGAIN();
 
-            if (envLevel < 0)     envLevel = 0;
+            if (envLevel < 0) envLevel = 0;
             if (envLevel > 0x7FF) envLevel = 0x7FF;
         }
 
@@ -714,29 +823,36 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
                     } else {
                         int rate = RATE_TABLE[attackRate];
                         if (rate > 0 && ++envCounter >= rate) {
-                            envCounter = 0; envLevel += 32;
+                            envCounter = 0;
+                            envLevel += 32;
                         }
                     }
                     if (envLevel >= 0x7E0) {
-                        envLevel = 0x7FF; envMode = ENV_DECAY; envCounter = 0;
-                    }
-                    break;
-                case ENV_DECAY: {
-                    int rate = RATE_TABLE[decayRate];
-                    if (rate > 0 && ++envCounter >= rate) {
+                        envLevel = 0x7FF;
+                        envMode = ENV_DECAY;
                         envCounter = 0;
-                        envLevel -= ((envLevel - 1) >> 8) + 1;   // exponential decrease
                     }
-                    int sl = (sustainLevel == 7) ? 0x7FF : ((sustainLevel + 1) << 8);
-                    if (envLevel <= sl) { envMode = ENV_SUSTAIN; envCounter = 0; }
                     break;
-                }
+                case ENV_DECAY:
+                    {
+                        int rate = RATE_TABLE[decayRate];
+                        if (rate > 0 && ++envCounter >= rate) {
+                            envCounter = 0;
+                            envLevel -= ((envLevel - 1) >> 8) + 1; // exponential decrease
+                        }
+                        int sl = (sustainLevel == 7) ? 0x7FF : ((sustainLevel + 1) << 8);
+                        if (envLevel <= sl) {
+                            envMode = ENV_SUSTAIN;
+                            envCounter = 0;
+                        }
+                        break;
+                    }
                 case ENV_SUSTAIN:
                     if (sustainRate == 0) break;
                     int rate = RATE_TABLE[sustainRate];
                     if (rate > 0 && ++envCounter >= rate) {
                         envCounter = 0;
-                        envLevel -= ((envLevel - 1) >> 8) + 1;   // exponential decrease
+                        envLevel -= ((envLevel - 1) >> 8) + 1; // exponential decrease
                     }
                     break;
             }
@@ -749,19 +865,30 @@ public class SNESDSP implements jemu.core.device.RegisterBusActivity.Source, jem
         //      and bent-line increase (bit 7 = 1, mode in bits 6-5)
         // ====================================================================
         void updateGAIN() {
-            if ((gain & 0x80) == 0) { envLevel = (gain & 0x7F) << 4; return; }
-            int mode    = (gain >> 5) & 0x03;
-            int rate    = gain & 0x1F;
+            if ((gain & 0x80) == 0) {
+                envLevel = (gain & 0x7F) << 4;
+                return;
+            }
+            int mode = (gain >> 5) & 0x03;
+            int rate = gain & 0x1F;
             if (rate == 0) return;
             int rateVal = RATE_TABLE[rate];
             if (rateVal == 0) return;
             if (++envCounter >= rateVal) {
                 envCounter = 0;
                 switch (mode) {
-                    case 0: envLevel -= 32; break;                                      // linear decrease
-                    case 1: envLevel -= ((envLevel - 1) >> 8) + 1; break;               // exponential decrease
-                    case 2: envLevel += 32; break;                                      // linear increase
-                    case 3: envLevel += (envLevel < 0x600) ? 32 : 8; break;             // bent-line increase
+                    case 0:
+                        envLevel -= 32;
+                        break; // linear decrease
+                    case 1:
+                        envLevel -= ((envLevel - 1) >> 8) + 1;
+                        break; // exponential decrease
+                    case 2:
+                        envLevel += 32;
+                        break; // linear increase
+                    case 3:
+                        envLevel += (envLevel < 0x600) ? 32 : 8;
+                        break; // bent-line increase
                 }
             }
         }

@@ -1,8 +1,19 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Atari ST Disk Image handler Supports .ST (raw sector image) and .MSA (Magic
+ *               Shadow Archiver) formats.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari_st;
 
 /**
- * Atari ST Disk Image handler
- * Supports .ST (raw sector image) and .MSA (Magic Shadow Archiver) formats
+ * Atari ST Disk Image handler Supports .ST (raw sector image) and .MSA (Magic Shadow Archiver)
+ * formats
  */
 public class STDiscImage {
 
@@ -35,9 +46,7 @@ public class STDiscImage {
         detectGeometry();
     }
 
-    /**
-     * Detect disk geometry from boot sector or image size
-     */
+    /** Detect disk geometry from boot sector or image size */
     protected void detectGeometry() {
         if (data == null || data.length < 512) {
             sectorsPerTrack = 9;
@@ -80,9 +89,7 @@ public class STDiscImage {
         }
     }
 
-    /**
-     * Read a sector (1-based sector number)
-     */
+    /** Read a sector (1-based sector number) */
     public byte[] readSector(int track, int side, int sector) {
         if (data == null || sector < 1 || sector > sectorsPerTrack) return null;
         if (track < 0 || track >= tracks) return null;
@@ -98,9 +105,7 @@ public class STDiscImage {
         return result;
     }
 
-    /**
-     * Write a sector
-     */
+    /** Write a sector */
     public void writeSector(int track, int side, int sector, byte[] sectorData) {
         if (data == null || isProtected || sector < 1 || sector > sectorsPerTrack) return;
         if (track < 0 || track >= tracks) return;
@@ -114,9 +119,7 @@ public class STDiscImage {
         System.arraycopy(sectorData, 0, data, offset, Math.min(sectorData.length, sectorSize));
     }
 
-    /**
-     * Decompress MSA format
-     */
+    /** Decompress MSA format */
     protected byte[] decompressMSA(byte[] msaData) {
         if (msaData.length < 10) return msaData;
 
@@ -143,7 +146,8 @@ public class STDiscImage {
 
                 if (dataLen == bytesPerTrack) {
                     // Uncompressed track
-                    if (inPos + bytesPerTrack <= msaData.length && outPos + bytesPerTrack <= output.length) {
+                    if (inPos + bytesPerTrack <= msaData.length
+                            && outPos + bytesPerTrack <= output.length) {
                         System.arraycopy(msaData, inPos, output, outPos, bytesPerTrack);
                     }
                     inPos += dataLen;
@@ -156,9 +160,12 @@ public class STDiscImage {
                         int b = msaData[inPos++] & 0xFF;
                         if (b == 0xE5 && inPos + 3 <= compEnd) {
                             int fillByte = msaData[inPos++] & 0xFF;
-                            int count = ((msaData[inPos] & 0xFF) << 8) | (msaData[inPos + 1] & 0xFF);
+                            int count =
+                                    ((msaData[inPos] & 0xFF) << 8) | (msaData[inPos + 1] & 0xFF);
                             inPos += 2;
-                            for (int i = 0; i < count && outPos < trackEnd && outPos < output.length; i++) {
+                            for (int i = 0;
+                                    i < count && outPos < trackEnd && outPos < output.length;
+                                    i++) {
                                 output[outPos++] = (byte) fillByte;
                             }
                         } else {
@@ -175,8 +182,19 @@ public class STDiscImage {
         return output;
     }
 
-    public String getName() { return name; }
-    public int getSectorsPerTrack() { return sectorsPerTrack; }
-    public int getSides() { return sides; }
-    public int getTracks() { return tracks; }
+    public String getName() {
+        return name;
+    }
+
+    public int getSectorsPerTrack() {
+        return sectorsPerTrack;
+    }
+
+    public int getSides() {
+        return sides;
+    }
+
+    public int getTracks() {
+        return tracks;
+    }
 }

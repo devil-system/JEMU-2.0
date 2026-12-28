@@ -1,4 +1,15 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides WA Vto CPC functionality for the wav2cpc tool.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.tools.wav2cpc;
+
 import javax.swing.JOptionPane;
 
 import java.awt.BorderLayout;
@@ -58,74 +69,77 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class WAVtoCPC extends JFrame implements KeyListener {
-  private class DropListener extends DropTargetAdapter {
-    private DropListener() {}
-    
-    public void drop(DropTargetDropEvent dtde) {
-      try {
-        Transferable t = dtde.getTransferable();
-        if (t.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-          dtde.acceptDrop(3);
-          Object userObject = t.getTransferData(DataFlavor.javaFileListFlavor);
-          if (userObject instanceof List) {
-            String filename1 = ((List)userObject).get(0).toString();
-            File a = new File(filename1);
-            String path = a.getPath();
-            String file = a.getName();
-            path = path.replace(file, "");
-            
-            newname = file;
-            filename = file;
-            linepos = newlinepos = 0;
-            wasplaying = false;
-            line.stop();
-            line.flush();
-            line.drain();
-            line.close();
-            isPlaying = false;
-            if (mono.isSelected()) {
-                ImportMono(path,file);
-            } else if (file.toLowerCase().endsWith(".sample")) {
-                ImportSample(path,file);
-            } else if (file.toLowerCase().endsWith(".bin")) {
-                ImportRawSample(path,file);
-            } else if (file.toLowerCase().endsWith(".mp3")) {
-                ImportMP3(path,file);
-            } else {
-                Import(path,file);
+    private class DropListener extends DropTargetAdapter {
+        private DropListener() {}
+
+        public void drop(DropTargetDropEvent dtde) {
+            try {
+                Transferable t = dtde.getTransferable();
+                if (t.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                    dtde.acceptDrop(3);
+                    Object userObject = t.getTransferData(DataFlavor.javaFileListFlavor);
+                    if (userObject instanceof List) {
+                        String filename1 = ((List) userObject).get(0).toString();
+                        File a = new File(filename1);
+                        String path = a.getPath();
+                        String file = a.getName();
+                        path = path.replace(file, "");
+
+                        newname = file;
+                        filename = file;
+                        linepos = newlinepos = 0;
+                        wasplaying = false;
+                        line.stop();
+                        line.flush();
+                        line.drain();
+                        line.close();
+                        isPlaying = false;
+                        if (mono.isSelected()) {
+                            ImportMono(path, file);
+                        } else if (file.toLowerCase().endsWith(".sample")) {
+                            ImportSample(path, file);
+                        } else if (file.toLowerCase().endsWith(".bin")) {
+                            ImportRawSample(path, file);
+                        } else if (file.toLowerCase().endsWith(".mp3")) {
+                            ImportMP3(path, file);
+                        } else {
+                            Import(path, file);
+                        }
+                        displayinit = true;
+                    }
+                    dtde.dropComplete(true);
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
             }
-            displayinit = true;
-          }
-          dtde.dropComplete(true);
-        } 
-      } catch (Exception ex) {
-          ex.printStackTrace();
-      } 
+        }
     }
-  }
-  
-  private static void registerDropListener(ArrayList<DropTarget> list, Container basePanel, DropListener myListener) {
-    list.add(new DropTarget(basePanel, myListener));
-    Component[] components = basePanel.getComponents();
-    for (int i = 0; i < components.length; i++) {
-      Component component = components[i];
-      if (component instanceof Container) {
-        registerDropListener(list, (Container)component, myListener);
-      } else {
-        list.add(new DropTarget(component, myListener));
-      } 
-    } 
-  }
+
+    private static void registerDropListener(
+            ArrayList<DropTarget> list, Container basePanel, DropListener myListener) {
+        list.add(new DropTarget(basePanel, myListener));
+        Component[] components = basePanel.getComponents();
+        for (int i = 0; i < components.length; i++) {
+            Component component = components[i];
+            if (component instanceof Container) {
+                registerDropListener(list, (Container) component, myListener);
+            } else {
+                list.add(new DropTarget(component, myListener));
+            }
+        }
+    }
+
     private ArrayList<DropTarget> dropTargetList;
     int bytechange = 13;
 
     protected SourceDataLine line;
 
-    public final int[] CPCRate = new int[]{14, 12, 11, 8, 6, 5, 4};
+    public final int[] CPCRate = new int[] {14, 12, 11, 8, 6, 5, 4};
 
-    public final float[] SAMPLE_RATE = new float[]{13600.0F, 12000.0F, 11025.0F, 8000.0F, 6000.0F, 5513.0F, 4000.0F};
+    public final float[] SAMPLE_RATE =
+            new float[] {13600.0F, 12000.0F, 11025.0F, 8000.0F, 6000.0F, 5513.0F, 4000.0F};
 
-    protected final int[] seperation = new int[]{500, 400, 350, 250, 200, 150, 100};
+    protected final int[] seperation = new int[] {500, 400, 350, 250, 200, 150, 100};
 
     protected static AudioFormat STEREO_FORMAT;
 
@@ -143,13 +157,17 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         Settings.set(Settings.WINDOW_POS_Y, "" + y);
     }
 
-    void setStyle() { }
+    void setStyle() {}
 
     void initPlay() {
         try {
             checkLine(false);
-            STEREO_FORMAT = new AudioFormat(this.SAMPLE_RATE[this.sfreq.getSelectedIndex()], 8, 2, true, false);
-            MONO_FORMAT = new AudioFormat(this.SAMPLE_RATE[this.sfreq.getSelectedIndex()], 8, 1, true, false);
+            STEREO_FORMAT =
+                    new AudioFormat(
+                            this.SAMPLE_RATE[this.sfreq.getSelectedIndex()], 8, 2, true, false);
+            MONO_FORMAT =
+                    new AudioFormat(
+                            this.SAMPLE_RATE[this.sfreq.getSelectedIndex()], 8, 1, true, false);
             this.channels = 2;
             this.line = AudioSystem.getSourceDataLine(STEREO_FORMAT);
         } catch (Exception exception) {
@@ -176,7 +194,10 @@ public class WAVtoCPC extends JFrame implements KeyListener {
                 this.linepos *= 2;
             }
         }
-        this.linepos = Math.toIntExact((long) this.line.getFramePosition() * (long) this.channels + (long) this.linepos);
+        this.linepos =
+                Math.toIntExact(
+                        (long) this.line.getFramePosition() * (long) this.channels
+                                + (long) this.linepos);
         if (!this.mono.isSelected()) {
             this.linepos = this.linepos / 2 * 2;
         }
@@ -185,7 +206,11 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             this.newname = this.filename;
         }
         if (this.line.isActive()) {
-            if(this.line!=null){this.line.stop();this.line.flush();this.line.close();}
+            if (this.line != null) {
+                this.line.stop();
+                this.line.flush();
+                this.line.close();
+            }
             this.jButton3.setText("Play");
             this.jPanel2.setBackground(new Color(0, 0, 0));
             this.jPanel3.setBackground(new Color(0, 0, 0));
@@ -218,59 +243,93 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             checkLine(false);
             return;
         }
-        Thread player = new Thread() {
-            public void run() {
-                try {
-                    if (mono.isSelected()) {
-                        play = new byte[export.length];
-                        for (int i = 0; i < play.length; i++) {
-                            play[i] = (byte) (int) (export[i] * volumeSet.getValue() / 100.0F);
-                        }
-                    } else {
-                        play = new byte[export.length * 2];
-                        int off = 0;
-                        for (int i = 0; i < export.length; i++) {
-                            int leftc = (int) (volume[15 - left[i]] * volumeSet.getValue() / 100.0F) ^ 0x80;
-                            int rightc = (int) (volume[15 - right[i]] * volumeSet.getValue() / 100.0F) ^ 0x80;
-                            play[off++] = (byte) leftc;
-                            play[off++] = (byte) rightc;
+        Thread player =
+                new Thread() {
+                    public void run() {
+                        try {
+                            if (mono.isSelected()) {
+                                play = new byte[export.length];
+                                for (int i = 0; i < play.length; i++) {
+                                    play[i] =
+                                            (byte)
+                                                    (int)
+                                                            (export[i]
+                                                                    * volumeSet.getValue()
+                                                                    / 100.0F);
+                                }
+                            } else {
+                                play = new byte[export.length * 2];
+                                int off = 0;
+                                for (int i = 0; i < export.length; i++) {
+                                    int leftc =
+                                            (int)
+                                                            (volume[15 - left[i]]
+                                                                    * volumeSet.getValue()
+                                                                    / 100.0F)
+                                                    ^ 0x80;
+                                    int rightc =
+                                            (int)
+                                                            (volume[15 - right[i]]
+                                                                    * volumeSet.getValue()
+                                                                    / 100.0F)
+                                                    ^ 0x80;
+                                    play[off++] = (byte) leftc;
+                                    play[off++] = (byte) rightc;
+                                }
+                            }
+                            jButton3.setText("Stop");
+                            isPlaying = true;
+                            try {
+                                WAVtoCPC.MONO_FORMAT =
+                                        new AudioFormat(
+                                                SAMPLE_RATE[sfreq.getSelectedIndex()],
+                                                8,
+                                                1,
+                                                true,
+                                                false);
+                                channels = mono.isSelected() ? 1 : 2;
+                                line.open(
+                                        mono.isSelected()
+                                                ? WAVtoCPC.MONO_FORMAT
+                                                : WAVtoCPC.STEREO_FORMAT,
+                                        (int) SAMPLE_RATE[sfreq.getSelectedIndex()]
+                                                / 12
+                                                * (mono.isSelected() ? 1 : 2));
+                                line.start();
+                                if (newlinepos != 0) {
+                                    linepos =
+                                            Math.toIntExact(
+                                                    (long) newlinepos
+                                                            * (long) left.length
+                                                            / 696L
+                                                            * (long) channels);
+                                    newlinepos = 0;
+                                }
+                                if (linepos % 2 == 1) {
+                                    linepos++;
+                                }
+                                line.write(play, linepos, play.length - linepos);
+                                line.stop();
+                                line.flush();
+                                line.drain();
+                                line.close();
+                                jButton3.setText("Play");
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                        } catch (Exception exception) {
                         }
                     }
-                    jButton3.setText("Stop");
-                    isPlaying = true;
-                    try {
-                        WAVtoCPC.MONO_FORMAT = new AudioFormat(SAMPLE_RATE[sfreq.getSelectedIndex()], 8, 1, true, false);
-                        channels = mono.isSelected() ? 1 : 2;
-                        line.open(mono.isSelected() ? WAVtoCPC.MONO_FORMAT : WAVtoCPC.STEREO_FORMAT, (int) SAMPLE_RATE[sfreq.getSelectedIndex()] / 12 * (mono.isSelected() ? 1 : 2));
-                        line.start();
-                        if (newlinepos != 0) {
-                            linepos = Math.toIntExact((long) newlinepos * (long) left.length / 696L * (long) channels);
-                            newlinepos = 0;
-                        }
-                        if (linepos % 2 == 1) {
-                            linepos++;
-                        }
-                        line.write(play, linepos, play.length - linepos);
-                        line.stop();
-                        line.flush();
-                        line.drain();
-                        line.close();
-                        jButton3.setText("Play");
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                } catch (Exception exception) {
-                }
-            }
-        };
+                };
         player.start();
     }
 
-    ActionListener update = new ActionListener() {
-        public void actionPerformed(ActionEvent e) {
-            updateDisplay();
-        }
-    };
+    ActionListener update =
+            new ActionListener() {
+                public void actionPerformed(ActionEvent e) {
+                    updateDisplay();
+                }
+            };
 
     Timer fireUpdate = new Timer(33, this.update);
 
@@ -289,8 +348,6 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     int ldelay;
 
     int rdelay;
-
-
 
     int lc;
 
@@ -320,25 +377,34 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         if (left == null) {
             return;
         }
-        EventQueue.invokeLater(new Runnable() {
-            public void run() {
-                linepos = Math.toIntExact(((isX * (long) left.length) / 696L) * (long) channels);
-                newlinepos = 0;
-                skipLine();
-            }
-        });
+        EventQueue.invokeLater(
+                new Runnable() {
+                    public void run() {
+                        linepos =
+                                Math.toIntExact(
+                                        ((isX * (long) left.length) / 696L) * (long) channels);
+                        newlinepos = 0;
+                        skipLine();
+                    }
+                });
     }
 
     private final class LevelPanel extends JPanel {
         private final boolean leftChannel;
         private double level, peak;
-        LevelPanel(boolean leftChannel) { this.leftChannel = leftChannel; }
+
+        LevelPanel(boolean leftChannel) {
+            this.leftChannel = leftChannel;
+        }
+
         void setLevel(double level, double peak) {
             this.level = level;
             this.peak = peak;
             repaint();
         }
-        @Override protected void paintComponent(Graphics graphics) {
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics g = graphics.create();
             try {
@@ -352,15 +418,21 @@ public class WAVtoCPC extends JFrame implements KeyListener {
                 boolean monoMode = mono.isSelected();
                 for (int i = 0; i < 15; i++) {
                     boolean active = i < level;
-                    g.setColor(i > 13 ? (active ? Color.red : new Color(64, 0, 0))
-                        : monoMode ? (active ? Color.CYAN : new Color(0, 64, 64))
-                        : leftChannel ? (active ? Color.yellow : new Color(64, 64, 0))
-                        : (active ? Color.GREEN : new Color(0, 64, 0)));
+                    g.setColor(
+                            i > 13
+                                    ? (active ? Color.red : new Color(64, 0, 0))
+                                    : monoMode
+                                            ? (active ? Color.CYAN : new Color(0, 64, 64))
+                                            : leftChannel
+                                                    ? (active ? Color.yellow : new Color(64, 64, 0))
+                                                    : (active ? Color.GREEN : new Color(0, 64, 0)));
                     g.fillRect(23 + i * 10, 2, 8, 8);
                 }
                 g.setColor(Color.white);
-                g.fillRect(19 + (int)(peak * 10), 2, 2, 8);
-            } finally { g.dispose(); }
+                g.fillRect(19 + (int) (peak * 10), 2, 2, 8);
+            } finally {
+                g.dispose();
+            }
         }
     }
 
@@ -382,12 +454,25 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         }
         try {
             if (this.left != null) {
-                this.samplemillis = this.left.length / this.SAMPLE_RATE[this.sfreq.getSelectedIndex()];
-                this.posmillis = (this.line == null ? 0 : (this.line.getFramePosition() + this.linepos / this.channels)) / this.SAMPLE_RATE[this.sfreq.getSelectedIndex()];
+                this.samplemillis =
+                        this.left.length / this.SAMPLE_RATE[this.sfreq.getSelectedIndex()];
+                this.posmillis =
+                        (this.line == null
+                                        ? 0
+                                        : (this.line.getFramePosition()
+                                                + this.linepos / this.channels))
+                                / this.SAMPLE_RATE[this.sfreq.getSelectedIndex()];
             }
             if (this.isPlaying) {
                 try {
-                    this.pos = (int)Math.min(695,((long)this.line.getFramePosition()+this.linepos/this.channels)*696/Math.max(1,this.left.length));
+                    this.pos =
+                            (int)
+                                    Math.min(
+                                            695,
+                                            ((long) this.line.getFramePosition()
+                                                            + this.linepos / this.channels)
+                                                    * 696
+                                                    / Math.max(1, this.left.length));
                     this.grapos = this.line.getFramePosition() + this.linepos / this.channels;
                 } catch (Exception e) {
                     this.step = 100;
@@ -409,7 +494,9 @@ public class WAVtoCPC extends JFrame implements KeyListener {
                 g.drawLine(0, 2, 700, 2);
                 g.drawLine(0, 259, 700, 259);
             }
-            if (this.left != null && this.line != null && this.line.getFramePosition() >= this.left.length) {
+            if (this.left != null
+                    && this.line != null
+                    && this.line.getFramePosition() >= this.left.length) {
                 checkLine(false);
             }
             try {
@@ -455,13 +542,11 @@ public class WAVtoCPC extends JFrame implements KeyListener {
                 this.rcd -= 0.5D;
             }
             this.ldelay++;
-            if (this.ldelay > 100
-                    && this.lcdm > 0.0D) {
+            if (this.ldelay > 100 && this.lcdm > 0.0D) {
                 this.lcdm -= 0.025D;
             }
             this.rdelay++;
-            if (this.rdelay > 100
-                    && this.rcdm > 0.0D) {
+            if (this.rdelay > 100 && this.rcdm > 0.0D) {
                 this.rcdm -= 0.025D;
             }
             int mins = (int) (this.samplemillis / 60.0F);
@@ -493,7 +578,13 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             }
             if (--poshx < -120) poshx = 700;
             if (isMp3) {
-                g.drawImage(trantor, trantorpos, 160, trantor.getWidth(this) * 2, trantor.getHeight(this) * 2, this);
+                g.drawImage(
+                        trantor,
+                        trantorpos,
+                        160,
+                        trantor.getWidth(this) * 2,
+                        trantor.getHeight(this) * 2,
+                        this);
                 trantorpos += 2;
                 if (trantorpos > 690) trantorpos = -90;
             } else trantorpos = -90;
@@ -616,7 +707,6 @@ public class WAVtoCPC extends JFrame implements KeyListener {
 
     int newlinepos;
 
-
     private JSlider booster;
 
     private JCheckBox filter;
@@ -726,14 +816,16 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     private JSlider vol9;
 
     private JSlider volumeSet;
-    private final JLabel boostLabel=new JLabel("Boost 250%");
+    private final JLabel boostLabel = new JLabel("Boost 250%");
 
     private java.util.function.Supplier<jemu.core.device.Computer> target;
     private boolean transferring;
+
     public WAVtoCPC(java.util.function.Supplier<jemu.core.device.Computer> target) {
         this();
         this.target = target;
     }
+
     public WAVtoCPC() {
         this.dia = new FileDialog(this, "Import", 0);
         this.wasplaying = false;
@@ -746,55 +838,50 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.buffer = new byte[16384];
         this.display = new BufferedImage(696, 280, 2);
         this.ondisplay = new BufferedImage(696, 280, 1);
-        this.volumes1 = new int[]{
-            236, 197, 161, 131, 103, 80, 56, 40, 29, 19,
-            14, 10, 7, 5, 2, 0};
+        this.volumes1 = new int[] {236, 197, 161, 131, 103, 80, 56, 40, 29, 19, 14, 10, 7, 5, 2, 0};
         this.volumeTable = new int[16];
-        this.volumes = new int[][]{{
-            236, 197, 161, 131, 103, 80, 56, 40, 29, 19,
-            14, 10, 7, 5, 2, 0}, {
-            197, 161, 131, 103, 80, 56, 40, 29, 19, 14,
-            10, 7, 5, 2, 1, 0}, {
-            255, 214, 180, 143, 113, 90, 65, 40, 34, 21,
-            15, 10, 6, 4, 3, 0}, {
-            214, 180, 143, 113, 90, 65, 40, 34, 21, 15,
-            10, 6, 4, 3, 2, 0}, {
-            180, 143, 113, 90, 65, 40, 34, 21, 15, 10,
-            6, 4, 3, 2, 1, 0}, {
-            255, 180, 128, 90, 64, 45, 32, 23, 16, 11,
-            8, 6, 4, 3, 2, 0}, {
-            180, 128, 90, 64, 45, 32, 23, 16, 11, 8,
-            6, 4, 3, 2, 1, 0}};
+        this.volumes =
+                new int[][] {
+                    {236, 197, 161, 131, 103, 80, 56, 40, 29, 19, 14, 10, 7, 5, 2, 0},
+                    {197, 161, 131, 103, 80, 56, 40, 29, 19, 14, 10, 7, 5, 2, 1, 0},
+                    {255, 214, 180, 143, 113, 90, 65, 40, 34, 21, 15, 10, 6, 4, 3, 0},
+                    {214, 180, 143, 113, 90, 65, 40, 34, 21, 15, 10, 6, 4, 3, 2, 0},
+                    {180, 143, 113, 90, 65, 40, 34, 21, 15, 10, 6, 4, 3, 2, 1, 0},
+                    {255, 180, 128, 90, 64, 45, 32, 23, 16, 11, 8, 6, 4, 3, 2, 0},
+                    {180, 128, 90, 64, 45, 32, 23, 16, 11, 8, 6, 4, 3, 2, 1, 0}
+                };
         this.volume = new int[16];
         this.inverted = true;
         this.raw_sample = true;
-        this.compare = new int[]{
-            11, 11, 11, 12, 12, 12, 12, 12, 12, 12,
-            12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
-            12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
-            12, 12, 12, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
-            13, 13, 13, 13, 13, 13, 13, 13, 13, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
-            14, 14, 14, 14, 14, 14, 14, 14, 15, 15,
-            15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
-            15, 15, 15, 15, 15, 15, 15, 15, 0, 0,
-            1, 1, 1, 2, 2, 3, 3, 3, 4, 4,
-            4, 4, 5, 5, 5, 5, 5, 6, 6, 6,
-            6, 6, 6, 6, 6, 6, 6, 7, 7, 7,
-            7, 7, 7, 7, 7, 7, 7, 7, 8, 8,
-            8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-            8, 8, 8, 8, 9, 9, 9, 9, 9, 9,
-            9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-            9, 9, 9, 9, 9, 9, 9, 9, 10, 10,
-            10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-            10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
-            10, 11, 11, 11, 11, 11, 11, 11, 11, 11,
-            11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
-            11, 11, 11, 11, 11, 11};
+        this.compare =
+                new int[] {
+                    11, 11, 11, 12, 12, 12, 12, 12, 12, 12,
+                    12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+                    12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+                    12, 12, 12, 13, 13, 13, 13, 13, 13, 13,
+                    13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+                    13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
+                    13, 13, 13, 13, 13, 13, 13, 13, 13, 14,
+                    14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+                    14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+                    14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+                    14, 14, 14, 14, 14, 14, 14, 14, 15, 15,
+                    15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
+                    15, 15, 15, 15, 15, 15, 15, 15, 0, 0,
+                    1, 1, 1, 2, 2, 3, 3, 3, 4, 4,
+                    4, 4, 5, 5, 5, 5, 5, 6, 6, 6,
+                    6, 6, 6, 6, 6, 6, 6, 7, 7, 7,
+                    7, 7, 7, 7, 7, 7, 7, 7, 8, 8,
+                    8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
+                    8, 8, 8, 8, 9, 9, 9, 9, 9, 9,
+                    9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+                    9, 9, 9, 9, 9, 9, 9, 9, 10, 10,
+                    10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
+                    10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
+                    10, 11, 11, 11, 11, 11, 11, 11, 11, 11,
+                    11, 11, 11, 11, 11, 11, 11, 11, 11, 11,
+                    11, 11, 11, 11, 11, 11
+                };
         this.HEADER = new byte[128];
         this.internalname = "           ";
         this.namepos = 1;
@@ -815,8 +902,28 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         initComponents();
         initPlay();
         fillTable();
-        addWindowListener(new java.awt.event.WindowAdapter(){public void windowClosed(java.awt.event.WindowEvent e){fireUpdate.stop();isPlaying=false;if(line!=null){line.stop();line.flush();line.close();}}});
-        addComponentListener(new java.awt.event.ComponentAdapter(){public void componentShown(java.awt.event.ComponentEvent e){fireUpdate.start();}public void componentHidden(java.awt.event.ComponentEvent e){fireUpdate.stop();}});
+        addWindowListener(
+                new java.awt.event.WindowAdapter() {
+                    public void windowClosed(java.awt.event.WindowEvent e) {
+                        fireUpdate.stop();
+                        isPlaying = false;
+                        if (line != null) {
+                            line.stop();
+                            line.flush();
+                            line.close();
+                        }
+                    }
+                });
+        addComponentListener(
+                new java.awt.event.ComponentAdapter() {
+                    public void componentShown(java.awt.event.ComponentEvent e) {
+                        fireUpdate.start();
+                    }
+
+                    public void componentHidden(java.awt.event.ComponentEvent e) {
+                        fireUpdate.stop();
+                    }
+                });
         this.fireUpdate.start();
     }
 
@@ -828,7 +935,11 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             this.filename = this.dia.getFile();
             this.linepos = this.newlinepos = 0;
             this.wasplaying = false;
-            if(this.line!=null){this.line.stop();this.line.flush();this.line.close();}
+            if (this.line != null) {
+                this.line.stop();
+                this.line.flush();
+                this.line.close();
+            }
             this.isPlaying = false;
             if (this.mono.isSelected()) {
                 ImportMono(this.dia.getDirectory(), this.dia.getFile());
@@ -846,7 +957,10 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     }
 
     public int getDWord(byte[] buffer, int offs) {
-        return buffer[offs] & 0xFF | (buffer[offs + 1] & 0xFF) << 8 | (buffer[offs + 2] & 0xFF) << 16 | (buffer[offs + 3] & 0xFF) << 24;
+        return buffer[offs] & 0xFF
+                | (buffer[offs + 1] & 0xFF) << 8
+                | (buffer[offs + 2] & 0xFF) << 16
+                | (buffer[offs + 3] & 0xFF) << 24;
     }
 
     public byte[] ImportRawSample(String path, String file) {
@@ -900,7 +1014,8 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         int off = 0;
         for (int i = 1; i <= f; i++) {
             try {
-                BufferedInputStream bin = new BufferedInputStream(new FileInputStream(path + first + i + ".BIN"));
+                BufferedInputStream bin =
+                        new BufferedInputStream(new FileInputStream(path + first + i + ".BIN"));
                 bin.read(buffer);
                 bin.close();
                 System.arraycopy(buffer, 128, samples, off, 16384);
@@ -990,7 +1105,10 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             bos.close();
             int frequency = getDWord(data, 24) & 0xFFFF;
             int error = 0;
-            if (frequency != 8000 && frequency != 11025 && frequency != 12000 && frequency != 16000) {
+            if (frequency != 8000
+                    && frequency != 11025
+                    && frequency != 12000
+                    && frequency != 16000) {
                 error = 1;
             }
             frequency /= 1000;
@@ -1044,7 +1162,9 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             for (int i = 0; i < wav.length - 2; i += 2) {
                 data[idx++] = wav[i];
                 data[idx++] = wav[i + 1];
-                if (this.sfreq.getSelectedIndex() == 0 && !this.halfRate.isSelected() && i % this.bytechange == 0) {
+                if (this.sfreq.getSelectedIndex() == 0
+                        && !this.halfRate.isSelected()
+                        && i % this.bytechange == 0) {
                     if (this.bytechange == bytetoggle) {
                         this.bytechange = bytetoggle + 1;
                     } else {
@@ -1102,100 +1222,110 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         }
         this.isReading = true;
         enablePanel(false);
-        Thread v = new Thread() {
-            public void run() {
-                String path = p;
-                String file = f;
-                path = path + "/";
-                try {
-                    AudioInputStream inFileAIS;
-                    File a = new File(path + file);
-                    isMp3 = false;
-                    byte[] mp3data = null;
-                    if (file.toLowerCase().endsWith(".mp3")) {
-                        isMp3 = true;
-                        mp3data = converter.convertToArray(path + file);
-                        if (newlinepos != 0) {
-                            newlinepos = pos;
-                        }
-                    }
-                    float rate = SAMPLE_RATE[sfreq.getSelectedIndex()];
-                    if (!mono.isSelected() && halfRate.isSelected() && sfreq.getSelectedIndex() == 0) {
-                        rate = 16000.0F;
-                    }
-                    AudioFormat outDataFormat = new AudioFormat(rate, 16, 2, true, false);
-                    if (mp3data != null && isMp3) {
-                        ByteArrayInputStream bin = new ByteArrayInputStream(mp3data);
-                        inFileAIS = AudioSystem.getAudioInputStream(bin);
-                    } else {
-                        inFileAIS = AudioSystem.getAudioInputStream(a);
-                    }
-                    AudioInputStream lowResAIS = AudioSystem.getAudioInputStream(outDataFormat, inFileAIS);
-                    ByteArrayOutputStream os = new ByteArrayOutputStream();
-                    copy(lowResAIS, os);
-                    byte[] data = AudioNormalizer.signed16To8(os.toByteArray(),2,true,normalize.isSelected(),booster.getValue()/100.0);
-                    os.flush();
-                    os.close();
-                    inFileAIS.close();
-                    isMp3 = false;
-                    filepath = path;
-                    filename = file;
-                    byte[] wav = data.clone();
-                    int idx = 0;
-                    for (int i = 0; i < wav.length - 2; i += 2) {
-                        data[idx++] = wav[i];
-                        data[idx++] = wav[i + 1];
-                    }
-                    wav = new byte[idx];
-                    if (halfRate.isSelected()) {
-                        int sized = data.length / 2;
-                        if (sized % 2 == 1) {
-                            sized++;
-                        }
-                        byte[] halfed = new byte[sized];
-                        byte[] halfeds = new byte[sized];
-                        int off = 0;
-                        for (int j = 0; j < halfed.length; j += 2) {
-                            try {
-                                halfed[j] = data[off];
-                                halfed[j + 1] = data[off + 1];
-                                halfeds[j] = data[off + 2];
-                                halfeds[j + 1] = data[off + 3];
-                                off += 4;
-                            } catch (Exception e) {
-                                break;
+        Thread v =
+                new Thread() {
+                    public void run() {
+                        String path = p;
+                        String file = f;
+                        path = path + "/";
+                        try {
+                            AudioInputStream inFileAIS;
+                            File a = new File(path + file);
+                            isMp3 = false;
+                            byte[] mp3data = null;
+                            if (file.toLowerCase().endsWith(".mp3")) {
+                                isMp3 = true;
+                                mp3data = converter.convertToArray(path + file);
+                                if (newlinepos != 0) {
+                                    newlinepos = pos;
+                                }
                             }
+                            float rate = SAMPLE_RATE[sfreq.getSelectedIndex()];
+                            if (!mono.isSelected()
+                                    && halfRate.isSelected()
+                                    && sfreq.getSelectedIndex() == 0) {
+                                rate = 16000.0F;
+                            }
+                            AudioFormat outDataFormat = new AudioFormat(rate, 16, 2, true, false);
+                            if (mp3data != null && isMp3) {
+                                ByteArrayInputStream bin = new ByteArrayInputStream(mp3data);
+                                inFileAIS = AudioSystem.getAudioInputStream(bin);
+                            } else {
+                                inFileAIS = AudioSystem.getAudioInputStream(a);
+                            }
+                            AudioInputStream lowResAIS =
+                                    AudioSystem.getAudioInputStream(outDataFormat, inFileAIS);
+                            ByteArrayOutputStream os = new ByteArrayOutputStream();
+                            copy(lowResAIS, os);
+                            byte[] data =
+                                    AudioNormalizer.signed16To8(
+                                            os.toByteArray(),
+                                            2,
+                                            true,
+                                            normalize.isSelected(),
+                                            booster.getValue() / 100.0);
+                            os.flush();
+                            os.close();
+                            inFileAIS.close();
+                            isMp3 = false;
+                            filepath = path;
+                            filename = file;
+                            byte[] wav = data.clone();
+                            int idx = 0;
+                            for (int i = 0; i < wav.length - 2; i += 2) {
+                                data[idx++] = wav[i];
+                                data[idx++] = wav[i + 1];
+                            }
+                            wav = new byte[idx];
+                            if (halfRate.isSelected()) {
+                                int sized = data.length / 2;
+                                if (sized % 2 == 1) {
+                                    sized++;
+                                }
+                                byte[] halfed = new byte[sized];
+                                byte[] halfeds = new byte[sized];
+                                int off = 0;
+                                for (int j = 0; j < halfed.length; j += 2) {
+                                    try {
+                                        halfed[j] = data[off];
+                                        halfed[j + 1] = data[off + 1];
+                                        halfeds[j] = data[off + 2];
+                                        halfeds[j + 1] = data[off + 3];
+                                        off += 4;
+                                    } catch (Exception e) {
+                                        break;
+                                    }
+                                }
+                                wav = new byte[halfed.length];
+                                if (filter.isSelected()) {
+                                    Filter(halfed, halfeds);
+                                }
+                                System.arraycopy(halfed, 0, wav, 0, wav.length);
+                                Import(wav, path + file, true);
+                                checkLine(true);
+                                isReading = false;
+                                enablePanel(true);
+                                displayinit = true;
+                                return;
+                            }
+                            if (filter.isSelected()) {
+                                Filter(data);
+                            }
+                            System.arraycopy(data, 0, wav, 0, wav.length);
+                            Import(wav, path + file, true);
+                            checkLine(true);
+                            if (wasplaying) {
+                                Play();
+                            }
+                            displayinit = true;
+                            wasplaying = false;
+                        } catch (Exception e) {
+                            e.printStackTrace();
                         }
-                        wav = new byte[halfed.length];
-                        if (filter.isSelected()) {
-                            Filter(halfed, halfeds);
-                        }
-                        System.arraycopy(halfed, 0, wav, 0, wav.length);
-                        Import(wav, path + file,true);
-                        checkLine(true);
                         isReading = false;
                         enablePanel(true);
-                        displayinit = true;
-                        return;
                     }
-                    if (filter.isSelected()) {
-                        Filter(data);
-                    }
-                    System.arraycopy(data, 0, wav, 0, wav.length);
-                    Import(wav, path + file,true);
-                    checkLine(true);
-                    if (wasplaying) {
-                        Play();
-                    }
-                    displayinit = true;
-                    wasplaying = false;
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-                isReading = false;
-                enablePanel(true);
-            }
-        };
+                };
         v.start();
     }
 
@@ -1208,97 +1338,110 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         }
         this.isReading = true;
         enablePanel(false);
-        Thread v = new Thread() {
-            public void run() {
-                String path = p;
-                String file = f;
-                path = path + "/";
-                try {
-                    byte[] data;
-                    File a = new File(path + file);
-                    isMp3 = false;
-                    byte[] mp3data = null;
-                    if (file.toLowerCase().endsWith(".mp3")) {
-                        isMp3 = true;
-                        mp3data = converter.convertToArray(path + file);
-                        if (newlinepos != 0) {
-                            newlinepos = pos;
-                        }
-                    }
-                    float rate = SAMPLE_RATE[sfreq.getSelectedIndex()];
-                    if (!mono.isSelected() && halfRate.isSelected() && sfreq.getSelectedIndex() == 0) {
-                        rate = 16000.0F;
-                    }
-                    if (file.toLowerCase().endsWith(".mp3") || file.toLowerCase().endsWith(".wav")) {
-                        AudioInputStream inFileAIS;
-                        AudioFormat outDataFormat = new AudioFormat(rate, 16, 1, true, false);
-                        if (mp3data != null && isMp3) {
-                            ByteArrayInputStream bin = new ByteArrayInputStream(mp3data);
-                            inFileAIS = AudioSystem.getAudioInputStream(bin);
-                        } else {
-                            inFileAIS = AudioSystem.getAudioInputStream(a);
-                        }
-                        AudioInputStream lowResAIS = AudioSystem.getAudioInputStream(outDataFormat, inFileAIS);
-                        ByteArrayOutputStream os = new ByteArrayOutputStream();
-                        copy(lowResAIS, os);
-                        data = AudioNormalizer.signed16To8(os.toByteArray(),1,false,normalize.isSelected(),booster.getValue()/100.0);
-                        os.flush();
-                        os.close();
-                        inFileAIS.close();
-                    } else if (file.toLowerCase().endsWith(".sample")) {
-                        BufferedInputStream bin = new BufferedInputStream(new FileInputStream(a));
-                        data = new byte[(int) a.length()];
-                        bin.read(data);
-                        bin.close();
-                        displayinit = true;
-                    } else {
-                        data = ImportRawSample(p, f);
-                    }
-                    isMp3 = false;
-                    filepath = path;
-                    filename = file;
-                    byte[] wav = data.clone();
-                    System.arraycopy(wav, 0, data, 0, wav.length - 2);
-                    if (halfRate.isSelected()) {
-                        int sized = data.length / 2;
-                        if (sized % 2 == 1) {
-                            sized++;
-                        }
-                        byte[] halfed = new byte[sized];
-                        int off = 0;
-                        for (int i = 0; i < halfed.length; i++) {
-                            try {
-                                halfed[i] = data[off];
-                                off += 4;
-                            } catch (Exception e) {
-                                break;
+        Thread v =
+                new Thread() {
+                    public void run() {
+                        String path = p;
+                        String file = f;
+                        path = path + "/";
+                        try {
+                            byte[] data;
+                            File a = new File(path + file);
+                            isMp3 = false;
+                            byte[] mp3data = null;
+                            if (file.toLowerCase().endsWith(".mp3")) {
+                                isMp3 = true;
+                                mp3data = converter.convertToArray(path + file);
+                                if (newlinepos != 0) {
+                                    newlinepos = pos;
+                                }
                             }
+                            float rate = SAMPLE_RATE[sfreq.getSelectedIndex()];
+                            if (!mono.isSelected()
+                                    && halfRate.isSelected()
+                                    && sfreq.getSelectedIndex() == 0) {
+                                rate = 16000.0F;
+                            }
+                            if (file.toLowerCase().endsWith(".mp3")
+                                    || file.toLowerCase().endsWith(".wav")) {
+                                AudioInputStream inFileAIS;
+                                AudioFormat outDataFormat =
+                                        new AudioFormat(rate, 16, 1, true, false);
+                                if (mp3data != null && isMp3) {
+                                    ByteArrayInputStream bin = new ByteArrayInputStream(mp3data);
+                                    inFileAIS = AudioSystem.getAudioInputStream(bin);
+                                } else {
+                                    inFileAIS = AudioSystem.getAudioInputStream(a);
+                                }
+                                AudioInputStream lowResAIS =
+                                        AudioSystem.getAudioInputStream(outDataFormat, inFileAIS);
+                                ByteArrayOutputStream os = new ByteArrayOutputStream();
+                                copy(lowResAIS, os);
+                                data =
+                                        AudioNormalizer.signed16To8(
+                                                os.toByteArray(),
+                                                1,
+                                                false,
+                                                normalize.isSelected(),
+                                                booster.getValue() / 100.0);
+                                os.flush();
+                                os.close();
+                                inFileAIS.close();
+                            } else if (file.toLowerCase().endsWith(".sample")) {
+                                BufferedInputStream bin =
+                                        new BufferedInputStream(new FileInputStream(a));
+                                data = new byte[(int) a.length()];
+                                bin.read(data);
+                                bin.close();
+                                displayinit = true;
+                            } else {
+                                data = ImportRawSample(p, f);
+                            }
+                            isMp3 = false;
+                            filepath = path;
+                            filename = file;
+                            byte[] wav = data.clone();
+                            System.arraycopy(wav, 0, data, 0, wav.length - 2);
+                            if (halfRate.isSelected()) {
+                                int sized = data.length / 2;
+                                if (sized % 2 == 1) {
+                                    sized++;
+                                }
+                                byte[] halfed = new byte[sized];
+                                int off = 0;
+                                for (int i = 0; i < halfed.length; i++) {
+                                    try {
+                                        halfed[i] = data[off];
+                                        off += 4;
+                                    } catch (Exception e) {
+                                        break;
+                                    }
+                                }
+                                wav = new byte[halfed.length];
+                                System.arraycopy(halfed, 0, wav, 0, wav.length);
+                                ImportMono(wav, path + file);
+                                checkLine(true);
+                                isReading = false;
+                                enablePanel(true);
+                                displayinit = true;
+                                return;
+                            }
+                            System.arraycopy(data, 0, wav, 0, wav.length);
+                            ImportMono(wav, path + file);
+                            checkLine(true);
+                            isReading = false;
+                            displayinit = true;
+                            if (wasplaying) {
+                                Play();
+                            }
+                            wasplaying = false;
+                        } catch (Exception e) {
+                            e.printStackTrace();
                         }
-                        wav = new byte[halfed.length];
-                        System.arraycopy(halfed, 0, wav, 0, wav.length);
-                        ImportMono(wav, path + file);
-                        checkLine(true);
                         isReading = false;
                         enablePanel(true);
-                        displayinit = true;
-                        return;
                     }
-                    System.arraycopy(data, 0, wav, 0, wav.length);
-                    ImportMono(wav, path + file);
-                    checkLine(true);
-                    isReading = false;
-                    displayinit = true;
-                    if (wasplaying) {
-                        Play();
-                    }
-                    wasplaying = false;
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-                isReading = false;
-                enablePanel(true);
-            }
-        };
+                };
         v.start();
     }
 
@@ -1416,7 +1559,7 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     }
 
     public byte[] normalize(byte[] sampleArray) {
-        return AudioNormalizer.normalizeUnsigned8(sampleArray,2,booster.getValue()/100.0);
+        return AudioNormalizer.normalizeUnsigned8(sampleArray, 2, booster.getValue() / 100.0);
     }
 
     public byte[] CovertTo8Bit(byte[] sixteen) {
@@ -1499,7 +1642,7 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         }
         this.display = new BufferedImage(696, 280, 2);
         Graphics d = this.display.createGraphics();
-        int step = Math.max(1,this.left.length / 1392);
+        int step = Math.max(1, this.left.length / 1392);
         d.setColor(Color.white);
         d.drawLine(0, 128, 696, 128);
         int ti = 0, lastLeft = 256, lastRight = 256;
@@ -1574,7 +1717,15 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             file = file.substring(0, file.length() - 1);
         }
         file = file + ending;
-        setTitle("JEMU WAV2CPC - Markus Hohmann - [" + file + "] - " + banks + " Banks / " + size + dot + "kb");
+        setTitle(
+                "JEMU WAV2CPC - Markus Hohmann - ["
+                        + file
+                        + "] - "
+                        + banks
+                        + " Banks / "
+                        + size
+                        + dot
+                        + "kb");
         if (this.wasplaying) {
             Play();
         }
@@ -1582,11 +1733,11 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     }
 
     public void Import(byte[] sample, String file) {
-        Import(sample,file,false);
+        Import(sample, file, false);
     }
 
-    private void Import(byte[] sample,String file,boolean alreadyNormalized) {
-        if (this.normalize.isSelected()&&!alreadyNormalized) {
+    private void Import(byte[] sample, String file, boolean alreadyNormalized) {
+        if (this.normalize.isSelected() && !alreadyNormalized) {
             sample = normalize(sample);
         }
         this.export = new byte[sample.length / 2];
@@ -1594,7 +1745,8 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.right = new byte[this.export.length];
         int index = 0;
         defineVolume();
-        int seperator = this.seperate.isSelected() ? this.seperation[this.sfreq.getSelectedIndex()] : 0;
+        int seperator =
+                this.seperate.isSelected() ? this.seperation[this.sfreq.getSelectedIndex()] : 0;
         for (int i = 0; i < sample.length; i += 2) {
             try {
                 if (i > seperator) {
@@ -1618,7 +1770,7 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.display = new BufferedImage(696, 280, 2);
         Graphics d = this.display.createGraphics();
         d.setColor(Color.black);
-        int step = Math.max(1,this.left.length / 1392);
+        int step = Math.max(1, this.left.length / 1392);
         d.setColor(Color.white);
         d.drawLine(0, 128, 696, 128);
         int ti = 0, lastLeft = 256, lastRight = 256;
@@ -1695,7 +1847,15 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             rest *= 10.0D;
             dot = "." + (int) rest;
         }
-        setTitle("JEMU WAV2CPC - Markus Hohmann - [" + file + "] - " + banks + " Banks / " + size + dot + "kb");
+        setTitle(
+                "JEMU WAV2CPC - Markus Hohmann - ["
+                        + file
+                        + "] - "
+                        + banks
+                        + " Banks / "
+                        + size
+                        + dot
+                        + "kb");
     }
 
     public void ImportMono(byte[] sample, String file) {
@@ -1719,7 +1879,7 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         }
         this.display = new BufferedImage(696, 280, 2);
         Graphics d = this.display.createGraphics();
-        int step = Math.max(1,this.left.length / 1392);
+        int step = Math.max(1, this.left.length / 1392);
         d.setColor(Color.white);
         d.drawLine(0, 128, 696, 128);
         int ti = 0, lastLeft = 256, lastRight = 256;
@@ -1779,7 +1939,14 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         }
         file = file + ending;
         this.displayinit = true;
-        setTitle("JEMU WAV2CPC - Markus Hohmann - [" + file + "] - " + banks + " Banks / " + (this.export.length / 1024) + "kb");
+        setTitle(
+                "JEMU WAV2CPC - Markus Hohmann - ["
+                        + file
+                        + "] - "
+                        + banks
+                        + " Banks / "
+                        + (this.export.length / 1024)
+                        + "kb");
     }
 
     public void Save() {
@@ -1789,43 +1956,72 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     private void sendToCPC(JButton button) {
         final jemu.core.device.Computer machine = target == null ? null : target.get();
         if (!CPCSampleTransfer.supports(machine)) {
-            JOptionPane.showMessageDialog(this,"Select a CPC or CPC Plus and leave it at the BASIC prompt.","WAV2CPC",JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Select a CPC or CPC Plus and leave it at the BASIC prompt.",
+                    "WAV2CPC",
+                    JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         if (transferring || isReading) return;
         if (export == null || export.length == 0) {
-            JOptionPane.showMessageDialog(this,"Import a sample first.","WAV2CPC",JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Import a sample first.", "WAV2CPC", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         final byte[] sample = export.clone();
         final boolean isMono = mono.isSelected();
-        final int rate = isMono && !to14.isSelected() && sfreq.getSelectedIndex()==0 ? 7 : sfreq.getSelectedIndex();
-        transferring = true; button.setEnabled(false); button.setText("Assembling...");
-        new javax.swing.SwingWorker<jemu.util.assembler.Z80Assembler.Result,Void>() {
+        final int rate =
+                isMono && !to14.isSelected() && sfreq.getSelectedIndex() == 0
+                        ? 7
+                        : sfreq.getSelectedIndex();
+        transferring = true;
+        button.setEnabled(false);
+        button.setText("Assembling...");
+        new javax.swing.SwingWorker<jemu.util.assembler.Z80Assembler.Result, Void>() {
             protected jemu.util.assembler.Z80Assembler.Result doInBackground() throws Exception {
-                return CPCSampleTransfer.assemble(sample.length,isMono,rate);
+                return CPCSampleTransfer.assemble(sample.length, isMono, rate);
             }
+
             protected void done() {
                 try {
                     jemu.util.assembler.Z80Assembler.Result compiled = get();
-                    if(!isDisplayable()) return;
-                    if (target.get()!=machine) throw new IllegalStateException("Selected computer changed; send the sample again.");
-                    isPlaying=false;
-                    if(line!=null){line.stop();line.flush();}
-                    boolean running=machine.isRunning();
-                    boolean loaded=false;
+                    if (!isDisplayable()) return;
+                    if (target.get() != machine)
+                        throw new IllegalStateException(
+                                "Selected computer changed; send the sample again.");
+                    isPlaying = false;
+                    if (line != null) {
+                        line.stop();
+                        line.flush();
+                    }
+                    boolean running = machine.isRunning();
+                    boolean loaded = false;
                     machine.stop();
                     try {
-                        CPCSampleTransfer.load(machine,sample,compiled);
+                        CPCSampleTransfer.load(machine, sample, compiled);
                         CPCSampleTransfer.autotype(machine);
-                        loaded=true;
-                    } finally { if(running||loaded)machine.start(); }
-                    setTitle("JEMU WAV2CPC - sent "+sample.length+" bytes to CPC4MB RAM");
-                    if(machine.getDisplay()!=null)machine.getDisplay().requestFocusInWindow();
-                } catch(Exception ex) {
-                    Throwable cause=ex instanceof java.util.concurrent.ExecutionException?ex.getCause():ex;
-                    JOptionPane.showMessageDialog(WAVtoCPC.this,cause.getMessage(),"WAV2CPC transfer",JOptionPane.ERROR_MESSAGE);
-                } finally {transferring=false;button.setEnabled(true);button.setText("Play in CPC");}
+                        loaded = true;
+                    } finally {
+                        if (running || loaded) machine.start();
+                    }
+                    setTitle("JEMU WAV2CPC - sent " + sample.length + " bytes to CPC4MB RAM");
+                    if (machine.getDisplay() != null) machine.getDisplay().requestFocusInWindow();
+                } catch (Exception ex) {
+                    Throwable cause =
+                            ex instanceof java.util.concurrent.ExecutionException
+                                    ? ex.getCause()
+                                    : ex;
+                    JOptionPane.showMessageDialog(
+                            WAVtoCPC.this,
+                            cause.getMessage(),
+                            "WAV2CPC transfer",
+                            JOptionPane.ERROR_MESSAGE);
+                } finally {
+                    transferring = false;
+                    button.setEnabled(true);
+                    button.setText("Play in CPC");
+                }
             }
         }.execute();
     }
@@ -1843,7 +2039,8 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         intname = intname.toUpperCase();
         try {
             System.arraycopy("           ".getBytes("UTF-8"), 0, this.HEADER, this.namepos, 11);
-            System.arraycopy(intname.getBytes("UTF-8"), 0, this.HEADER, this.namepos, intname.length());
+            System.arraycopy(
+                    intname.getBytes("UTF-8"), 0, this.HEADER, this.namepos, intname.length());
         } catch (Exception exception) {
         }
         this.HEADER[this.filetypepos] = (byte) type;
@@ -1867,20 +2064,44 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     }
 
     public void writeSamples() {
-        if(export==null||export.length==0){JOptionPane.showMessageDialog(this,"Import a sample first.","WAV2CPC",JOptionPane.INFORMATION_MESSAGE);return;}
-        if(saveAs==null)saveAs=new FileDialog(this,"Store player package (choose folder)",FileDialog.SAVE);
-        saveAs.setFile("SAMP1.BIN");saveAs.setVisible(true);if(saveAs.getFile()==null)return;
-        try{
-            boolean isMono=mono.isSelected();int rate=isMono&&!to14.isSelected()&&sfreq.getSelectedIndex()==0?7:sfreq.getSelectedIndex();
-            java.util.Map<String,byte[]> files=CPCSampleExporter.build(export,isMono,rate,SAMPLE_RATE[sfreq.getSelectedIndex()]);
-            CPCSampleExporter.write(java.nio.file.Paths.get(saveAs.getDirectory()),files,jCheckBox2.isSelected());
-            JOptionPane.showMessageDialog(this,"Saved DISC.BAS, CODE.BIN and "+((export.length+16383)/16384)+" sample banks.\nStart with RUN\"DISC\". The CPC needs enough expansion RAM for the sample.","WAV2CPC",JOptionPane.INFORMATION_MESSAGE);
-        }catch(Exception ex){JOptionPane.showMessageDialog(this,ex.getMessage(),"WAV2CPC save",JOptionPane.ERROR_MESSAGE);}
+        if (export == null || export.length == 0) {
+            JOptionPane.showMessageDialog(
+                    this, "Import a sample first.", "WAV2CPC", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (saveAs == null)
+            saveAs = new FileDialog(this, "Store player package (choose folder)", FileDialog.SAVE);
+        saveAs.setFile("SAMP1.BIN");
+        saveAs.setVisible(true);
+        if (saveAs.getFile() == null) return;
+        try {
+            boolean isMono = mono.isSelected();
+            int rate =
+                    isMono && !to14.isSelected() && sfreq.getSelectedIndex() == 0
+                            ? 7
+                            : sfreq.getSelectedIndex();
+            java.util.Map<String, byte[]> files =
+                    CPCSampleExporter.build(
+                            export, isMono, rate, SAMPLE_RATE[sfreq.getSelectedIndex()]);
+            CPCSampleExporter.write(
+                    java.nio.file.Paths.get(saveAs.getDirectory()), files, jCheckBox2.isSelected());
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Saved DISC.BAS, CODE.BIN and "
+                            + ((export.length + 16383) / 16384)
+                            + " sample banks.\nStart with RUN\"DISC\". The CPC needs enough expansion RAM for the sample.",
+                    "WAV2CPC",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(
+                    this, ex.getMessage(), "WAV2CPC save", JOptionPane.ERROR_MESSAGE);
+        }
     }
+
     private void initComponents() {
-    this.dropTargetList = new ArrayList<>();
-    DropListener myListener = new DropListener();
-    registerDropListener(this.dropTargetList, this, myListener);
+        this.dropTargetList = new ArrayList<>();
+        DropListener myListener = new DropListener();
+        registerDropListener(this.dropTargetList, this, myListener);
         this.jButton1 = new JButton();
         this.jLabel1 = new JLabel();
         this.normalize = new JCheckBox();
@@ -1944,40 +2165,50 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         setResizable(false);
         this.jButton1.setText("Import");
         this.jButton1.setFocusable(false);
-        this.jButton1.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                jButton1ActionPerformed(evt);
-            }
-        });
+        this.jButton1.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        jButton1ActionPerformed(evt);
+                    }
+                });
         this.jLabel1.setBorder(BorderFactory.createEtchedBorder());
-        this.jLabel1.addMouseListener(new MouseAdapter() {
-            public void mouseClicked(MouseEvent evt) {
-                jLabel1MouseClicked(evt);
-            }
-        });
+        this.jLabel1.addMouseListener(
+                new MouseAdapter() {
+                    public void mouseClicked(MouseEvent evt) {
+                        jLabel1MouseClicked(evt);
+                    }
+                });
         this.normalize.setSelected(true);
         this.normalize.setText("Normalize");
         this.normalize.setFocusable(false);
-        this.normalize.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                normalizeActionPerformed(evt);
-            }
-        });
+        this.normalize.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        normalizeActionPerformed(evt);
+                    }
+                });
         this.booster.setMajorTickSpacing(50);
         this.booster.setMaximum(400);
         this.booster.setMinimum(100);
         this.booster.setPaintTicks(true);
         this.booster.setValue(250);
-        this.booster.setToolTipText("Loudness boost after normalization (100–400%); stereo-linked soft limiter protects peaks.");
+        this.booster.setToolTipText(
+                "Loudness boost after normalization (100–400%); stereo-linked soft limiter protects peaks.");
         this.booster.setFocusable(false);
-        this.booster.addChangeListener(e->{boostLabel.setText("Boost "+booster.getValue()+"%");if(!booster.getValueIsAdjusting())boosterMouseReleased(null);});
-        this.vol.setModel(new DefaultComboBoxModel<>(new String[]{"1", "2", "3", "4", "5", "6", "7", "L"}));
+        this.booster.addChangeListener(
+                e -> {
+                    boostLabel.setText("Boost " + booster.getValue() + "%");
+                    if (!booster.getValueIsAdjusting()) boosterMouseReleased(null);
+                });
+        this.vol.setModel(
+                new DefaultComboBoxModel<>(new String[] {"1", "2", "3", "4", "5", "6", "7", "L"}));
         this.vol.setFocusable(false);
-        this.vol.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                volActionPerformed(evt);
-            }
-        });
+        this.vol.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        volActionPerformed(evt);
+                    }
+                });
         this.jLabel2.setText("Vol. Table:");
         this.vol1.setMaximum(255);
         this.vol1.setOrientation(1);
@@ -1985,176 +2216,192 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.vol1.setMaximumSize(new Dimension(11, 150));
         this.vol1.setMinimumSize(new Dimension(11, 150));
         this.vol1.setPreferredSize(new Dimension(11, 150));
-        this.vol1.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol1StateChanged(evt);
-            }
-        });
+        this.vol1.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol1StateChanged(evt);
+                    }
+                });
         this.vol2.setMaximum(255);
         this.vol2.setOrientation(1);
         this.vol2.setBorder(BorderFactory.createEtchedBorder());
         this.vol2.setMaximumSize(new Dimension(11, 150));
         this.vol2.setMinimumSize(new Dimension(11, 150));
         this.vol2.setPreferredSize(new Dimension(11, 150));
-        this.vol2.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol2StateChanged(evt);
-            }
-        });
+        this.vol2.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol2StateChanged(evt);
+                    }
+                });
         this.vol4.setMaximum(255);
         this.vol4.setOrientation(1);
         this.vol4.setBorder(BorderFactory.createEtchedBorder());
         this.vol4.setMaximumSize(new Dimension(11, 150));
         this.vol4.setMinimumSize(new Dimension(11, 150));
         this.vol4.setPreferredSize(new Dimension(11, 150));
-        this.vol4.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol4StateChanged(evt);
-            }
-        });
+        this.vol4.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol4StateChanged(evt);
+                    }
+                });
         this.vol3.setMaximum(255);
         this.vol3.setOrientation(1);
         this.vol3.setBorder(BorderFactory.createEtchedBorder());
         this.vol3.setMaximumSize(new Dimension(11, 150));
         this.vol3.setMinimumSize(new Dimension(11, 150));
         this.vol3.setPreferredSize(new Dimension(11, 150));
-        this.vol3.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol3StateChanged(evt);
-            }
-        });
+        this.vol3.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol3StateChanged(evt);
+                    }
+                });
         this.vol8.setMaximum(255);
         this.vol8.setOrientation(1);
         this.vol8.setBorder(BorderFactory.createEtchedBorder());
         this.vol8.setMaximumSize(new Dimension(11, 150));
         this.vol8.setMinimumSize(new Dimension(11, 150));
         this.vol8.setPreferredSize(new Dimension(11, 150));
-        this.vol8.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol8StateChanged(evt);
-            }
-        });
+        this.vol8.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol8StateChanged(evt);
+                    }
+                });
         this.vol7.setMaximum(255);
         this.vol7.setOrientation(1);
         this.vol7.setBorder(BorderFactory.createEtchedBorder());
         this.vol7.setMaximumSize(new Dimension(11, 150));
         this.vol7.setMinimumSize(new Dimension(11, 150));
         this.vol7.setPreferredSize(new Dimension(11, 150));
-        this.vol7.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol7StateChanged(evt);
-            }
-        });
+        this.vol7.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol7StateChanged(evt);
+                    }
+                });
         this.vol6.setMaximum(255);
         this.vol6.setOrientation(1);
         this.vol6.setBorder(BorderFactory.createEtchedBorder());
         this.vol6.setMaximumSize(new Dimension(11, 150));
         this.vol6.setMinimumSize(new Dimension(11, 150));
         this.vol6.setPreferredSize(new Dimension(11, 150));
-        this.vol6.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol6StateChanged(evt);
-            }
-        });
+        this.vol6.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol6StateChanged(evt);
+                    }
+                });
         this.vol5.setMaximum(255);
         this.vol5.setOrientation(1);
         this.vol5.setBorder(BorderFactory.createEtchedBorder());
         this.vol5.setMaximumSize(new Dimension(11, 150));
         this.vol5.setMinimumSize(new Dimension(11, 150));
         this.vol5.setPreferredSize(new Dimension(11, 150));
-        this.vol5.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol5StateChanged(evt);
-            }
-        });
+        this.vol5.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol5StateChanged(evt);
+                    }
+                });
         this.vol9.setMaximum(255);
         this.vol9.setOrientation(1);
         this.vol9.setBorder(BorderFactory.createEtchedBorder());
         this.vol9.setMaximumSize(new Dimension(11, 150));
         this.vol9.setMinimumSize(new Dimension(11, 150));
         this.vol9.setPreferredSize(new Dimension(11, 150));
-        this.vol9.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol9StateChanged(evt);
-            }
-        });
+        this.vol9.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol9StateChanged(evt);
+                    }
+                });
         this.vol12.setMaximum(255);
         this.vol12.setOrientation(1);
         this.vol12.setBorder(BorderFactory.createEtchedBorder());
         this.vol12.setMaximumSize(new Dimension(11, 150));
         this.vol12.setMinimumSize(new Dimension(11, 150));
         this.vol12.setPreferredSize(new Dimension(11, 150));
-        this.vol12.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol12StateChanged(evt);
-            }
-        });
+        this.vol12.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol12StateChanged(evt);
+                    }
+                });
         this.vol11.setMaximum(255);
         this.vol11.setOrientation(1);
         this.vol11.setBorder(BorderFactory.createEtchedBorder());
         this.vol11.setMaximumSize(new Dimension(11, 150));
         this.vol11.setMinimumSize(new Dimension(11, 150));
         this.vol11.setPreferredSize(new Dimension(11, 150));
-        this.vol11.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol11StateChanged(evt);
-            }
-        });
+        this.vol11.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol11StateChanged(evt);
+                    }
+                });
         this.vol10.setMaximum(255);
         this.vol10.setOrientation(1);
         this.vol10.setBorder(BorderFactory.createEtchedBorder());
         this.vol10.setMaximumSize(new Dimension(11, 150));
         this.vol10.setMinimumSize(new Dimension(11, 150));
         this.vol10.setPreferredSize(new Dimension(11, 150));
-        this.vol10.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol10StateChanged(evt);
-            }
-        });
+        this.vol10.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol10StateChanged(evt);
+                    }
+                });
         this.vol15.setMaximum(255);
         this.vol15.setOrientation(1);
         this.vol15.setBorder(BorderFactory.createEtchedBorder());
         this.vol15.setMaximumSize(new Dimension(11, 150));
         this.vol15.setMinimumSize(new Dimension(11, 150));
         this.vol15.setPreferredSize(new Dimension(11, 150));
-        this.vol15.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol15StateChanged(evt);
-            }
-        });
+        this.vol15.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol15StateChanged(evt);
+                    }
+                });
         this.vol14.setMaximum(255);
         this.vol14.setOrientation(1);
         this.vol14.setBorder(BorderFactory.createEtchedBorder());
         this.vol14.setMaximumSize(new Dimension(11, 150));
         this.vol14.setMinimumSize(new Dimension(11, 150));
         this.vol14.setPreferredSize(new Dimension(11, 150));
-        this.vol14.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol14StateChanged(evt);
-            }
-        });
+        this.vol14.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol14StateChanged(evt);
+                    }
+                });
         this.vol13.setMaximum(255);
         this.vol13.setOrientation(1);
         this.vol13.setBorder(BorderFactory.createEtchedBorder());
         this.vol13.setMaximumSize(new Dimension(11, 150));
         this.vol13.setMinimumSize(new Dimension(11, 150));
         this.vol13.setPreferredSize(new Dimension(11, 150));
-        this.vol13.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol13StateChanged(evt);
-            }
-        });
+        this.vol13.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol13StateChanged(evt);
+                    }
+                });
         this.vol16.setMaximum(255);
         this.vol16.setOrientation(1);
         this.vol16.setBorder(BorderFactory.createEtchedBorder());
         this.vol16.setMaximumSize(new Dimension(11, 150));
         this.vol16.setMinimumSize(new Dimension(11, 150));
         this.vol16.setPreferredSize(new Dimension(11, 150));
-        this.vol16.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent evt) {
-                vol16StateChanged(evt);
-            }
-        });
+        this.vol16.addChangeListener(
+                new ChangeListener() {
+                    public void stateChanged(ChangeEvent evt) {
+                        vol16StateChanged(evt);
+                    }
+                });
         this.jLabel3.setText("0");
         this.jLabel3.setBorder(new SoftBevelBorder(1));
         this.jLabel3.setMaximumSize(new Dimension(11, 20));
@@ -2238,28 +2485,31 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.jCheckBox1.setSelected(true);
         this.jCheckBox1.setText("Invert");
         this.jCheckBox1.setFocusable(false);
-        this.jCheckBox1.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                jCheckBox1ActionPerformed(evt);
-            }
-        });
+        this.jCheckBox1.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        jCheckBox1ActionPerformed(evt);
+                    }
+                });
         this.jButton2.setText("Save");
         this.jButton2.setFocusable(false);
-        this.jButton2.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                jButton2ActionPerformed(evt);
-            }
-        });
+        this.jButton2.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        jButton2ActionPerformed(evt);
+                    }
+                });
         this.jCheckBox2.setSelected(true);
         this.jCheckBox2.setText("Overwrite");
         this.jCheckBox2.setFocusable(false);
         this.jButton3.setText("Stop");
         this.jButton3.setFocusable(false);
-        this.jButton3.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                jButton3ActionPerformed(evt);
-            }
-        });
+        this.jButton3.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        jButton3ActionPerformed(evt);
+                    }
+                });
         this.jPanel1.setBackground(new Color(102, 102, 102));
         this.jPanel1.setBorder(BorderFactory.createEtchedBorder());
         this.jPanel1.setMaximumSize(new Dimension(180, 30));
@@ -2272,8 +2522,14 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.jPanel2.setMinimumSize(new Dimension(14, 8));
         GroupLayout jPanel2Layout = new GroupLayout(this.jPanel2);
         this.jPanel2.setLayout(jPanel2Layout);
-        jPanel2Layout.setHorizontalGroup(jPanel2Layout.createParallelGroup(GroupLayout.Alignment.LEADING).addGap(0, 172, 32767));
-        jPanel2Layout.setVerticalGroup(jPanel2Layout.createParallelGroup(GroupLayout.Alignment.LEADING).addGap(0, 8, 32767));
+        jPanel2Layout.setHorizontalGroup(
+                jPanel2Layout
+                        .createParallelGroup(GroupLayout.Alignment.LEADING)
+                        .addGap(0, 172, 32767));
+        jPanel2Layout.setVerticalGroup(
+                jPanel2Layout
+                        .createParallelGroup(GroupLayout.Alignment.LEADING)
+                        .addGap(0, 8, 32767));
         this.jPanel1.add(this.jPanel2, "North");
         this.jPanel3.setBackground(new Color(0, 0, 0));
         this.jPanel3.setBorder(BorderFactory.createEtchedBorder());
@@ -2281,74 +2537,157 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.jPanel3.setMinimumSize(new Dimension(14, 8));
         GroupLayout jPanel3Layout = new GroupLayout(this.jPanel3);
         this.jPanel3.setLayout(jPanel3Layout);
-        jPanel3Layout.setHorizontalGroup(jPanel3Layout.createParallelGroup(GroupLayout.Alignment.LEADING).addGap(0, 172, 32767));
-        jPanel3Layout.setVerticalGroup(jPanel3Layout.createParallelGroup(GroupLayout.Alignment.LEADING).addGap(0, 8, 32767));
+        jPanel3Layout.setHorizontalGroup(
+                jPanel3Layout
+                        .createParallelGroup(GroupLayout.Alignment.LEADING)
+                        .addGap(0, 172, 32767));
+        jPanel3Layout.setVerticalGroup(
+                jPanel3Layout
+                        .createParallelGroup(GroupLayout.Alignment.LEADING)
+                        .addGap(0, 8, 32767));
         this.jPanel1.add(this.jPanel3, "South");
         this.seperate.setSelected(true);
         this.seperate.setText("Sep.");
         this.seperate.setFocusable(false);
-        this.seperate.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                seperateActionPerformed(evt);
-            }
-        });
+        this.seperate.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        seperateActionPerformed(evt);
+                    }
+                });
         this.jLabel19.setText("Sample Frequency");
-        this.sfreq.setModel(new DefaultComboBoxModel<>(new String[]{"16khz > 14khz", "12.000hz", "11.025hz", "8.000hz", "6000hz", "5513hz", "4000hz"}));
+        this.sfreq.setModel(
+                new DefaultComboBoxModel<>(
+                        new String[] {
+                            "16khz > 14khz",
+                            "12.000hz",
+                            "11.025hz",
+                            "8.000hz",
+                            "6000hz",
+                            "5513hz",
+                            "4000hz"
+                        }));
         this.sfreq.setFocusable(false);
-        this.sfreq.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                sfreqActionPerformed(evt);
-            }
-        });
+        this.sfreq.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        sfreqActionPerformed(evt);
+                    }
+                });
         this.filter.setText("Filter");
         this.filter.setFocusable(false);
-        this.filter.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                filterActionPerformed(evt);
-            }
-        });
+        this.filter.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        filterActionPerformed(evt);
+                    }
+                });
         this.halfRate.setText("Half Rate");
         this.halfRate.setFocusable(false);
-        this.halfRate.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                halfRateActionPerformed(evt);
-            }
-        });
+        this.halfRate.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        halfRateActionPerformed(evt);
+                    }
+                });
         this.jLabel20.setText("WAV2CPC");
         this.jLabel20.setBorder(new SoftBevelBorder(1));
         this.mono.setText("Monosampling");
         this.mono.setFocusable(false);
-        this.mono.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                monoActionPerformed(evt);
-            }
-        });
+        this.mono.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        monoActionPerformed(evt);
+                    }
+                });
         this.to14.setSelected(true);
         this.to14.setText("Reduced mono rate (13.51 kHz; unchecked: 15.15 kHz DAC)");
-        this.sfreq.setToolTipText("Mono uses measured player rates: 13.51 / 11.63 / 10.64 / 7.81 / 5.88 / 4.93 / 3.95 kHz. Highest DAC setting: 15.15 kHz.");
+        this.sfreq.setToolTipText(
+                "Mono uses measured player rates: 13.51 / 11.63 / 10.64 / 7.81 / 5.88 / 4.93 / 3.95 kHz. Highest DAC setting: 15.15 kHz.");
         this.to14.setEnabled(false);
         this.to14.setFocusable(false);
-        this.to14.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent evt) {
-                to14ActionPerformed(evt);
-            }
-        });
+        this.to14.addActionListener(
+                new ActionListener() {
+                    public void actionPerformed(ActionEvent evt) {
+                        to14ActionPerformed(evt);
+                    }
+                });
         this.jLabel21.setText("Playback volume");
         this.volumeSet.setFocusable(false);
         this.volumeSet.setPreferredSize(new Dimension(150, 26));
-        this.volumeSet.addMouseListener(new MouseAdapter() {
-            public void mouseReleased(MouseEvent evt) {
-                volumeSetMouseReleased(evt);
-            }
-        });
-        javax.swing.JPanel root=new javax.swing.JPanel(new BorderLayout(8,8));root.setBorder(BorderFactory.createEmptyBorder(10,10,10,10));
-        javax.swing.JPanel upper=new javax.swing.JPanel();upper.setLayout(new javax.swing.BoxLayout(upper,javax.swing.BoxLayout.Y_AXIS));
-        JPanel files=new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));files.add(jButton1);files.add(jButton3);files.add(jButton2);files.add(jCheckBox2);
-        JButton send=new JButton("Play in CPC");send.setToolTipText("At the BASIC prompt: enable 4 MB RAM, assemble the player, load the sample and autotype CALL &8000.");send.addActionListener(e->sendToCPC(send));files.add(send);upper.add(files);
-        JPanel options=new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));options.add(jLabel19);options.add(sfreq);options.add(mono);options.add(to14);options.add(halfRate);options.add(filter);options.add(seperate);upper.add(options);
-        JPanel curve=new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));curve.add(jLabel2);curve.add(vol);curve.add(jCheckBox1);curve.add(normalize);curve.add(boostLabel);booster.setPreferredSize(new Dimension(110,28));curve.add(booster);curve.add(new JLabel("Preview volume"));volumeSet.setPreferredSize(new Dimension(90,28));curve.add(volumeSet);upper.add(curve);root.add(upper,BorderLayout.NORTH);
-        jLabel1.setPreferredSize(new Dimension(696,280));jLabel1.setHorizontalAlignment(JLabel.CENTER);jLabel1.setIcon(new ImageIcon(new BufferedImage(696,280,BufferedImage.TYPE_INT_RGB)));JPanel waveform=new JPanel(new BorderLayout(5,5));waveform.add(jLabel1,BorderLayout.CENTER);waveform.add(jPanel1,BorderLayout.SOUTH);root.add(waveform,BorderLayout.CENTER);
-        JPanel levelsPanel=new JPanel(new java.awt.GridLayout(1,16,3,0));JSlider[] sliders={vol1,vol2,vol3,vol4,vol5,vol6,vol7,vol8,vol9,vol10,vol11,vol12,vol13,vol14,vol15,vol16};JLabel[] labels={jLabel3,jLabel4,jLabel5,jLabel6,jLabel7,jLabel8,jLabel9,jLabel10,jLabel11,jLabel12,jLabel13,jLabel14,jLabel15,jLabel16,jLabel17,jLabel18};for(int i=0;i<16;i++){JPanel cell=new JPanel(new BorderLayout());cell.add(new JLabel(Integer.toHexString(15-i).toUpperCase(),JLabel.CENTER),BorderLayout.NORTH);sliders[i].setPreferredSize(new Dimension(34,95));cell.add(sliders[i]);labels[i].setHorizontalAlignment(JLabel.CENTER);cell.add(labels[i],BorderLayout.SOUTH);levelsPanel.add(cell);}levelsPanel.setBorder(BorderFactory.createTitledBorder("AY volume mapping"));root.add(levelsPanel,BorderLayout.SOUTH);setContentPane(root);
+        this.volumeSet.addMouseListener(
+                new MouseAdapter() {
+                    public void mouseReleased(MouseEvent evt) {
+                        volumeSetMouseReleased(evt);
+                    }
+                });
+        javax.swing.JPanel root = new javax.swing.JPanel(new BorderLayout(8, 8));
+        root.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        javax.swing.JPanel upper = new javax.swing.JPanel();
+        upper.setLayout(new javax.swing.BoxLayout(upper, javax.swing.BoxLayout.Y_AXIS));
+        JPanel files = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        files.add(jButton1);
+        files.add(jButton3);
+        files.add(jButton2);
+        files.add(jCheckBox2);
+        JButton send = new JButton("Play in CPC");
+        send.setToolTipText(
+                "At the BASIC prompt: enable 4 MB RAM, assemble the player, load the sample and autotype CALL &8000.");
+        send.addActionListener(e -> sendToCPC(send));
+        files.add(send);
+        upper.add(files);
+        JPanel options = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        options.add(jLabel19);
+        options.add(sfreq);
+        options.add(mono);
+        options.add(to14);
+        options.add(halfRate);
+        options.add(filter);
+        options.add(seperate);
+        upper.add(options);
+        JPanel curve = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        curve.add(jLabel2);
+        curve.add(vol);
+        curve.add(jCheckBox1);
+        curve.add(normalize);
+        curve.add(boostLabel);
+        booster.setPreferredSize(new Dimension(110, 28));
+        curve.add(booster);
+        curve.add(new JLabel("Preview volume"));
+        volumeSet.setPreferredSize(new Dimension(90, 28));
+        curve.add(volumeSet);
+        upper.add(curve);
+        root.add(upper, BorderLayout.NORTH);
+        jLabel1.setPreferredSize(new Dimension(696, 280));
+        jLabel1.setHorizontalAlignment(JLabel.CENTER);
+        jLabel1.setIcon(new ImageIcon(new BufferedImage(696, 280, BufferedImage.TYPE_INT_RGB)));
+        JPanel waveform = new JPanel(new BorderLayout(5, 5));
+        waveform.add(jLabel1, BorderLayout.CENTER);
+        waveform.add(jPanel1, BorderLayout.SOUTH);
+        root.add(waveform, BorderLayout.CENTER);
+        JPanel levelsPanel = new JPanel(new java.awt.GridLayout(1, 16, 3, 0));
+        JSlider[] sliders = {
+            vol1, vol2, vol3, vol4, vol5, vol6, vol7, vol8, vol9, vol10, vol11, vol12, vol13, vol14,
+            vol15, vol16
+        };
+        JLabel[] labels = {
+            jLabel3, jLabel4, jLabel5, jLabel6, jLabel7, jLabel8, jLabel9, jLabel10, jLabel11,
+            jLabel12, jLabel13, jLabel14, jLabel15, jLabel16, jLabel17, jLabel18
+        };
+        for (int i = 0; i < 16; i++) {
+            JPanel cell = new JPanel(new BorderLayout());
+            cell.add(
+                    new JLabel(Integer.toHexString(15 - i).toUpperCase(), JLabel.CENTER),
+                    BorderLayout.NORTH);
+            sliders[i].setPreferredSize(new Dimension(34, 95));
+            cell.add(sliders[i]);
+            labels[i].setHorizontalAlignment(JLabel.CENTER);
+            cell.add(labels[i], BorderLayout.SOUTH);
+            levelsPanel.add(cell);
+        }
+        levelsPanel.setBorder(BorderFactory.createTitledBorder("AY volume mapping"));
+        root.add(levelsPanel, BorderLayout.SOUTH);
+        setContentPane(root);
         pack();
         this.jLabel1.addKeyListener(this);
         this.jLabel1.setFocusable(true);
@@ -2365,7 +2704,8 @@ public class WAVtoCPC extends JFrame implements KeyListener {
 
     private void normalizeActionPerformed(ActionEvent evt) {
         if (this.filepath != null && this.filename != null) {
-            if(mono.isSelected())ImportMono(this.filepath,this.filename);else Import(this.filepath, this.filename);
+            if (mono.isSelected()) ImportMono(this.filepath, this.filename);
+            else Import(this.filepath, this.filename);
         }
     }
 
@@ -2500,7 +2840,11 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         if (this.wasplaying) {
             this.wasplaying = false;
             this.isPlaying = false;
-            if(this.line!=null){this.line.stop();this.line.flush();this.line.close();}
+            if (this.line != null) {
+                this.line.stop();
+                this.line.flush();
+                this.line.close();
+            }
         }
         if (this.filepath != null && this.filename != null) {
             Import(this.filepath, this.filename);
@@ -2508,7 +2852,8 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     }
 
     private void monoActionPerformed(ActionEvent evt) {
-        SamplePlaybackRates.configure(this.SAMPLE_RATE, this.mono.isSelected(), this.to14.isSelected());
+        SamplePlaybackRates.configure(
+                this.SAMPLE_RATE, this.mono.isSelected(), this.to14.isSelected());
         this.to14.setEnabled(this.mono.isSelected());
         this.normalize.setEnabled(true);
         this.booster.setEnabled(true);
@@ -2523,7 +2868,8 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     }
 
     private void to14ActionPerformed(ActionEvent evt) {
-        SamplePlaybackRates.configure(this.SAMPLE_RATE, this.mono.isSelected(), this.to14.isSelected());
+        SamplePlaybackRates.configure(
+                this.SAMPLE_RATE, this.mono.isSelected(), this.to14.isSelected());
         this.newlinepos = this.pos;
         if (this.filepath != null && this.filename != null) {
             Import(this.filepath, this.filename);
@@ -2537,16 +2883,21 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         if (evt.getButton() != 1) {
             this.displayinit = !this.displayinit;
         }
-        if (evt.getButton()==MouseEvent.BUTTON1&&evt.getClickCount() == 2 && this.left != null) {
-            int imageX=WaveformCoordinates.imageX(jLabel1,evt.getX(),evt.getY(),696);
-            if(imageX>=0)skipTo(imageX);
+        if (evt.getButton() == MouseEvent.BUTTON1
+                && evt.getClickCount() == 2
+                && this.left != null) {
+            int imageX = WaveformCoordinates.imageX(jLabel1, evt.getX(), evt.getY(), 696);
+            if (imageX >= 0) skipTo(imageX);
         }
         jLabel1.requestFocus();
     }
 
     private void volumeSetMouseReleased(MouseEvent evt) {
         if (this.isPlaying) {
-            this.linepos = Math.toIntExact((long) this.line.getFramePosition() * (long) this.channels + (long) this.linepos);
+            this.linepos =
+                    Math.toIntExact(
+                            (long) this.line.getFramePosition() * (long) this.channels
+                                    + (long) this.linepos);
             skipLine();
         }
     }
@@ -2556,7 +2907,8 @@ public class WAVtoCPC extends JFrame implements KeyListener {
             return;
         }
         if (this.filepath != null && this.filename != null) {
-            if(mono.isSelected())ImportMono(this.filepath,this.filename);else Import(this.filepath, this.filename);
+            if (mono.isSelected()) ImportMono(this.filepath, this.filename);
+            else Import(this.filepath, this.filename);
         }
     }
 
@@ -2564,7 +2916,11 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         this.wasplaying = this.isPlaying;
         if (this.wasplaying) {
             this.isPlaying = false;
-            if(this.line!=null){this.line.stop();this.line.flush();this.line.close();}
+            if (this.line != null) {
+                this.line.stop();
+                this.line.flush();
+                this.line.close();
+            }
         }
         this.linepos = 0;
         this.newlinepos = this.pos;
@@ -2597,7 +2953,7 @@ public class WAVtoCPC extends JFrame implements KeyListener {
         "Classy", // 8
         "GreenDream", // 9
         "MauveMetallic", // 10
-        "OrangeMetallic",// 11
+        "OrangeMetallic", // 11
         "SilverMoon", // 12
         "Simple2D", // 13
         "SkyMetallic", // 14
@@ -2606,12 +2962,19 @@ public class WAVtoCPC extends JFrame implements KeyListener {
 
     static int styleindex = 0;
 
-    private static void copy(java.io.InputStream in,java.io.OutputStream out)throws java.io.IOException{byte[] data=new byte[16384];int n;while((n=in.read(data))!=-1)out.write(data,0,n);}
-    public static void main(String[] args){EventQueue.invokeLater(()->new WAVtoCPC().setVisible(true));}
+    private static void copy(java.io.InputStream in, java.io.OutputStream out)
+            throws java.io.IOException {
+        byte[] data = new byte[16384];
+        int n;
+        while ((n = in.read(data)) != -1) out.write(data, 0, n);
+    }
+
+    public static void main(String[] args) {
+        EventQueue.invokeLater(() -> new WAVtoCPC().setVisible(true));
+    }
 
     @Override
-    public void keyTyped(KeyEvent ke) {
-    }
+    public void keyTyped(KeyEvent ke) {}
 
     @Override
     public void keyPressed(KeyEvent ke) {
@@ -2630,6 +2993,5 @@ public class WAVtoCPC extends JFrame implements KeyListener {
     }
 
     @Override
-    public void keyReleased(KeyEvent ke) {
-    }
+    public void keyReleased(KeyEvent ke) {}
 }

@@ -1,37 +1,44 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      An improved 6847 emulation / VZ renderer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.vz;
 
 import java.awt.*;
 
 /**
  * An improved 6847 emulation / VZ renderer.
- * 
- * Fixes and Features:
- * - VRAM address wrapping to prevent reading outside 0x7000-0x77FF
- * - Proper mode switch handling to avoid artifacts
- * - Snow effect toggle (F10): disabled when snowMask = 0
- * - Monochrome display toggle (F11): grayscale palette support
- * - Logical AND in conditionals
+ *
+ * <p>Fixes and Features: - VRAM address wrapping to prevent reading outside 0x7000-0x77FF - Proper
+ * mode switch handling to avoid artifacts - Snow effect toggle (F10): disabled when snowMask = 0 -
+ * Monochrome display toggle (F11): grayscale palette support - Logical AND in conditionals
  *
  * @author Richard Wilson
  */
 public class FullRenderer extends SimpleRenderer {
 
-    protected static final int BORDER  = 16;  // Must be divisible by 8
-    protected static final int WIDTH   = 256 + BORDER * 2;
-    protected static final int HEIGHT  = 192 + BORDER * 2;
-    protected static final int CWIDTH  = WIDTH / 8;   // Width in chars
-    protected static final int CBORDER = BORDER / 8;  // Border in chars
+    protected static final int BORDER = 16; // Must be divisible by 8
+    protected static final int WIDTH = 256 + BORDER * 2;
+    protected static final int HEIGHT = 192 + BORDER * 2;
+    protected static final int CWIDTH = WIDTH / 8; // Width in chars
+    protected static final int CBORDER = BORDER / 8; // Border in chars
 
-    protected static final int XOFFSET      = -8;
-    protected static final int YOFFSET      = -48;
-    protected static final int XDISPEND     = CBORDER + 32;
-    protected static final int YDISPEND     = BORDER + 192;
+    protected static final int XOFFSET = -8;
+    protected static final int YOFFSET = -48;
+    protected static final int XDISPEND = CBORDER + 32;
+    protected static final int YDISPEND = BORDER + 192;
     protected static final int CYCLE_ADJUST = 206;
 
     // VRAM boundaries
-    protected static final int VRAM_START   = 0x7000;
-    protected static final int VRAM_END     = 0x7800;  // exclusive
-    protected static final int VRAM_MASK    = 0x07FF;  // 2KB wrap mask
+    protected static final int VRAM_START = 0x7000;
+    protected static final int VRAM_END = 0x7800; // exclusive
+    protected static final int VRAM_MASK = 0x07FF; // 2KB wrap mask
 
     protected byte[] mem;
     protected int data;
@@ -57,9 +64,7 @@ public class FullRenderer extends SimpleRenderer {
         mem = memory.getMemory();
     }
 
-    /**
-     * Safely wrap a VRAM address to stay within 0x7000-0x77FF.
-     */
+    /** Safely wrap a VRAM address to stay within 0x7000-0x77FF. */
     private int wrapVramAddr(int address) {
         return VRAM_START + ((address - VRAM_START) & VRAM_MASK);
     }
@@ -195,6 +200,7 @@ public class FullRenderer extends SimpleRenderer {
 
     /**
      * Toggle the snow effect (graphics artifacts).
+     *
      * @param value true to enable snow, false to disable
      */
     public void setSnow(boolean value) {
@@ -203,6 +209,7 @@ public class FullRenderer extends SimpleRenderer {
 
     /**
      * Check if snow effect is enabled.
+     *
      * @return true if snow is enabled
      */
     public boolean isSnow() {

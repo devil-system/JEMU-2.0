@@ -1,31 +1,45 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the MFP68901 hardware component for Atari ST.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari_st;
 
 import jemu.core.device.*;
 
 public class MFP68901 extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters=new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
-    protected static final int[] PRESCALER_AB = { 0, 4, 10, 16, 50, 64, 100, 200 };
-    protected static final int[] PRESCALER_C  = { 0, 4, 16, 64, 100, 200, 0, 0 };
-    protected static final int[] PRESCALER_D  = { 0, 4,  8, 16,  32,  64, 128, 256 };
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
-    public static final int INT_GPIP7        = 15;
-    public static final int INT_GPIP6        = 14;
-    public static final int INT_TIMER_A      = 13;
+    protected static final int[] PRESCALER_AB = {0, 4, 10, 16, 50, 64, 100, 200};
+    protected static final int[] PRESCALER_C = {0, 4, 16, 64, 100, 200, 0, 0};
+    protected static final int[] PRESCALER_D = {0, 4, 8, 16, 32, 64, 128, 256};
+
+    public static final int INT_GPIP7 = 15;
+    public static final int INT_GPIP6 = 14;
+    public static final int INT_TIMER_A = 13;
     public static final int INT_RCV_BUF_FULL = 12;
-    public static final int INT_RCV_ERROR    = 11;
+    public static final int INT_RCV_ERROR = 11;
     public static final int INT_XMT_BUF_EMPTY = 10;
-    public static final int INT_XMT_ERROR    =  9;
-    public static final int INT_TIMER_B      =  8;
-    public static final int INT_GPIP5        =  7;
-    public static final int INT_GPIP4        =  6;
-    public static final int INT_TIMER_C      =  5;
-    public static final int INT_TIMER_D      =  4;
-    public static final int INT_GPIP3        =  3;
-    public static final int INT_GPIP2        =  2;
-    public static final int INT_GPIP1        =  1;
-    public static final int INT_GPIP0        =  0;
+    public static final int INT_XMT_ERROR = 9;
+    public static final int INT_TIMER_B = 8;
+    public static final int INT_GPIP5 = 7;
+    public static final int INT_GPIP4 = 6;
+    public static final int INT_TIMER_C = 5;
+    public static final int INT_TIMER_D = 4;
+    public static final int INT_GPIP3 = 3;
+    public static final int INT_GPIP2 = 2;
+    public static final int INT_GPIP1 = 1;
+    public static final int INT_GPIP0 = 0;
 
     private static final int TBCR_EVENT_COUNT = 8;
     private static final int[] GPIP_INTERRUPT = {
@@ -49,7 +63,7 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
     protected int tacr, tbcr, tcdcr;
     protected int tadr, tbdr, tcdr, tddr;
     protected int taCounter, tbCounter, tcCounter, tdCounter;
-    protected int taReload,  tbReload,  tcReload,  tdReload;
+    protected int taReload, tbReload, tcReload, tdReload;
     protected int taPrescaleCount, tbPrescaleCount;
     protected int tcPrescaleCount, tdPrescaleCount;
     protected int scr, ucr, rsr, tsr, udr;
@@ -63,8 +77,8 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
     @Override
     public void reset() {
         gpip = 0xFF;
-        aer  = 0;
-        ddr  = 0;
+        aer = 0;
+        ddr = 0;
         iera = ierb = 0;
         ipra = iprb = 0;
         isra = isrb = 0;
@@ -73,17 +87,17 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
         // Korrekter Startwert: Vektorbasis 0x40, S-Bit gesetzt (Software-EOI)
         vr = 0x48;
 
-        tacr  = tbcr  = tcdcr = 0;
-        tadr  = tbdr  = tcdr  = tddr  = 0;
+        tacr = tbcr = tcdcr = 0;
+        tadr = tbdr = tcdr = tddr = 0;
         taCounter = tbCounter = tcCounter = tdCounter = 0;
-        taReload  = tbReload  = tcReload  = tdReload  = 0;
+        taReload = tbReload = tcReload = tdReload = 0;
         taPrescaleCount = tbPrescaleCount = 0;
         tcPrescaleCount = tdPrescaleCount = 0;
 
         scr = 0;
         ucr = 0;
         rsr = 0;
-        tsr = 0x80;  // TX Buffer Empty
+        tsr = 0x80; // TX Buffer Empty
         udr = 0;
     }
 
@@ -91,31 +105,56 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
         boardRegisters.transfer(1);
         if ((address & 1) == 0) return 0xFF;
         switch (address) {
-            case 0xFFFA01: return gpip & 0xFF;
-            case 0xFFFA03: return aer  & 0xFF;
-            case 0xFFFA05: return ddr  & 0xFF;
-            case 0xFFFA07: return iera & 0xFF;
-            case 0xFFFA09: return ierb & 0xFF;
-            case 0xFFFA0B: return ipra & 0xFF;
-            case 0xFFFA0D: return iprb & 0xFF;
-            case 0xFFFA0F: return isra & 0xFF;
-            case 0xFFFA11: return isrb & 0xFF;
-            case 0xFFFA13: return imra & 0xFF;
-            case 0xFFFA15: return imrb & 0xFF;
-            case 0xFFFA17: return vr   & 0xFF;
-            case 0xFFFA19: return tacr & 0x0F;
-            case 0xFFFA1B: return tbcr & 0x0F;
-            case 0xFFFA1D: return tcdcr& 0x77;
-            case 0xFFFA1F: return taCounter & 0xFF;
-            case 0xFFFA21: return tbCounter & 0xFF;
-            case 0xFFFA23: return tcCounter & 0xFF;
-            case 0xFFFA25: return tdCounter & 0xFF;
-            case 0xFFFA27: return scr & 0xFF;
-            case 0xFFFA29: return ucr & 0xFF;
-            case 0xFFFA2B: return rsr & 0xFF;
-            case 0xFFFA2D: return tsr | 0x80;
-            case 0xFFFA2F: return udr & 0xFF;
-            default:       return 0xFF;
+            case 0xFFFA01:
+                return gpip & 0xFF;
+            case 0xFFFA03:
+                return aer & 0xFF;
+            case 0xFFFA05:
+                return ddr & 0xFF;
+            case 0xFFFA07:
+                return iera & 0xFF;
+            case 0xFFFA09:
+                return ierb & 0xFF;
+            case 0xFFFA0B:
+                return ipra & 0xFF;
+            case 0xFFFA0D:
+                return iprb & 0xFF;
+            case 0xFFFA0F:
+                return isra & 0xFF;
+            case 0xFFFA11:
+                return isrb & 0xFF;
+            case 0xFFFA13:
+                return imra & 0xFF;
+            case 0xFFFA15:
+                return imrb & 0xFF;
+            case 0xFFFA17:
+                return vr & 0xFF;
+            case 0xFFFA19:
+                return tacr & 0x0F;
+            case 0xFFFA1B:
+                return tbcr & 0x0F;
+            case 0xFFFA1D:
+                return tcdcr & 0x77;
+            case 0xFFFA1F:
+                return taCounter & 0xFF;
+            case 0xFFFA21:
+                return tbCounter & 0xFF;
+            case 0xFFFA23:
+                return tcCounter & 0xFF;
+            case 0xFFFA25:
+                return tdCounter & 0xFF;
+            case 0xFFFA27:
+                return scr & 0xFF;
+            case 0xFFFA29:
+                return ucr & 0xFF;
+            case 0xFFFA2B:
+                return rsr & 0xFF;
+            case 0xFFFA2D:
+                return tsr | 0x80;
+            case 0xFFFA2F:
+                return udr & 0xFF;
+            default:
+                return 0xFF;
         }
     }
 
@@ -127,8 +166,12 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
             case 0xFFFA01:
                 gpip = (gpip & ~ddr) | (value & ddr);
                 break;
-            case 0xFFFA03: aer = value; break;
-            case 0xFFFA05: ddr = value; break;
+            case 0xFFFA03:
+                aer = value;
+                break;
+            case 0xFFFA05:
+                ddr = value;
+                break;
             case 0xFFFA07:
                 iera = value;
                 ipra &= iera;
@@ -137,12 +180,24 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
                 ierb = value;
                 iprb &= ierb;
                 break;
-            case 0xFFFA0B: ipra &= value; break;
-            case 0xFFFA0D: iprb &= value; break;
-            case 0xFFFA0F: isra &= value; break;
-            case 0xFFFA11: isrb &= value; break;
-            case 0xFFFA13: imra  = value; break;
-            case 0xFFFA15: imrb  = value; break;
+            case 0xFFFA0B:
+                ipra &= value;
+                break;
+            case 0xFFFA0D:
+                iprb &= value;
+                break;
+            case 0xFFFA0F:
+                isra &= value;
+                break;
+            case 0xFFFA11:
+                isrb &= value;
+                break;
+            case 0xFFFA13:
+                imra = value;
+                break;
+            case 0xFFFA15:
+                imrb = value;
+                break;
             case 0xFFFA17:
                 // Nur Bits 7-4 (Vektorbasis) und Bit 3 (S-Bit) sind beschreibbar
                 vr = value & 0xF8;
@@ -174,11 +229,21 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
                 tddr = tdReload = value;
                 if ((tcdcr & 0x07) == 0) tdCounter = value;
                 break;
-            case 0xFFFA27: scr = value; break;
-            case 0xFFFA29: ucr = value; break;
-            case 0xFFFA2B: rsr = value; break;
-            case 0xFFFA2D: tsr = value; break;
-            case 0xFFFA2F: udr = value; break;
+            case 0xFFFA27:
+                scr = value;
+                break;
+            case 0xFFFA29:
+                ucr = value;
+                break;
+            case 0xFFFA2B:
+                rsr = value;
+                break;
+            case 0xFFFA2D:
+                tsr = value;
+                break;
+            case 0xFFFA2F:
+                udr = value;
+                break;
         }
         checkInterrupts();
     }
@@ -274,15 +339,15 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
     }
 
     public void setGPIPLine(int bit, boolean state) {
-        int mask     = 1 << bit;
-        int oldGpip  = gpip;
+        int mask = 1 << bit;
+        int oldGpip = gpip;
         if (state) gpip |= mask;
-        else       gpip &= ~mask;
+        else gpip &= ~mask;
 
         if ((ddr & mask) == 0) {
-            boolean risingEdge  = ((oldGpip & mask) == 0) && ((gpip & mask) != 0);
+            boolean risingEdge = ((oldGpip & mask) == 0) && ((gpip & mask) != 0);
             boolean fallingEdge = ((oldGpip & mask) != 0) && ((gpip & mask) == 0);
-            boolean activeEdge  = ((aer & mask) != 0) ? risingEdge : fallingEdge;
+            boolean activeEdge = ((aer & mask) != 0) ? risingEdge : fallingEdge;
             if (activeEdge) {
                 triggerInterrupt(GPIP_INTERRUPT[bit]);
             }
@@ -330,6 +395,11 @@ public class MFP68901 extends Device implements jemu.core.device.RegisterBusActi
         return baseVector;
     }
 
-    public void setFDCInterrupt(boolean active)  { setGPIPLine(5, !active); }
-    public void setACIAInterrupt(boolean active) { setGPIPLine(4, !active); }
+    public void setFDCInterrupt(boolean active) {
+        setGPIPLine(5, !active);
+    }
+
+    public void setACIAInterrupt(boolean active) {
+        setGPIPLine(4, !active);
+    }
 }

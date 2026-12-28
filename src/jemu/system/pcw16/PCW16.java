@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Amstrad PCW16 hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw16;
 
 import java.awt.Dimension;
@@ -17,14 +27,13 @@ import jemu.util.diss.Disassembler;
 import jemu.util.diss.DissZ80;
 
 /**
- * Amstrad PcW16 (Anne, 1995): 16 MHz Z80 inside the Anne ASIC, up to 2 MB
- * DRAM, 1-2 MB flash-file memory, 640x480 roller-RAM video, a Winbond
- * Super-I/O chip providing PC-style peripherals (765 FDC, two 16550 UARTs,
- * LPT) and a serial AT keyboard.
+ * Amstrad PcW16 (Anne, 1995): 16 MHz Z80 inside the Anne ASIC, up to 2 MB DRAM, 1-2 MB flash-file
+ * memory, 640x480 roller-RAM video, a Winbond Super-I/O chip providing PC-style peripherals (765
+ * FDC, two 16550 UARTs, LPT) and a serial AT keyboard.
  *
- * Modelled after MAME's pcw16 driver (Kevin Thacker, from Cliff Lawson's
- * ASIC documentation) and John Elliott's ANNE; see reference/pcw16/.
- * Phase 1: CPU, banking, ASIC ports, RTC, beeper and video.
+ * <p>Modelled after MAME's pcw16 driver (Kevin Thacker, from Cliff Lawson's ASIC documentation) and
+ * John Elliott's ANNE; see reference/pcw16/. Phase 1: CPU, banking, ASIC ports, RTC, beeper and
+ * video.
  */
 public final class PCW16 extends Computer {
     public static final int CLOCK_HZ = 16000000;
@@ -56,7 +65,7 @@ public final class PCW16 extends Computer {
     private static final int STATUS_VSYNC = 1 << 2;
     private static final int STATUS_SERIAL2 = 1 << 3;
     private static final int STATUS_SERIAL1 = 1 << 4;
-    private static final int STATUS_FDC = 1 << 6;      /* ANNE AnneAsic fdcIsr: m_inf8 |= 0x40 */
+    private static final int STATUS_FDC = 1 << 6; /* ANNE AnneAsic fdcIsr: m_inf8 |= 0x40 */
 
     private final PCW16Memory memory = new PCW16Memory();
     private final PCW16Video video = new PCW16Video(memory);
@@ -71,6 +80,7 @@ public final class PCW16 extends Computer {
     PCW16Mouse mouse() {
         return mouse;
     }
+
     private final UPD765A fdc = new PCW16FDC();
     private final Drive[] drives = new Drive[2];
     private final PCW16Z80 z80 = new PCW16Z80();
@@ -105,6 +115,7 @@ public final class PCW16 extends Computer {
          * Anne's gate-array Z80 evidently matches the core here, so PCW16
          * must keep the shared semantics - do NOT "fix" 0x2E locally. */
     }
+
     private final SoundPlayer beeper = SoundUtil.getSoundPlayer(false);
     private final Disassembler disassembler = new DissZ80();
 
@@ -112,8 +123,15 @@ public final class PCW16 extends Computer {
     int intAckCount;
     int f7ReadCount;
     long cycleCalls;
-    int rtcFrac() { return rtc256ths; }
-    int rtcCtl() { return rtcControl; }
+
+    int rtcFrac() {
+        return rtc256ths;
+    }
+
+    int rtcCtl() {
+        return rtcControl;
+    }
+
     int fdcCycleFails;
     long postFdcCalls;
     long postTick900Calls;
@@ -174,14 +192,15 @@ public final class PCW16 extends Computer {
                 memory.setBootstrapDump(dump);
             } else {
                 memory.setRomDump(dump);
-            String f0 = System.getProperty("pcw16.flash0");
-            if (f0 != null) {
-                try {
-                    memory.loadFlash0(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(f0)));
-                } catch (java.io.IOException e) {
-                    System.out.println("flash0 load failed: " + e);
+                String f0 = System.getProperty("pcw16.flash0");
+                if (f0 != null) {
+                    try {
+                        memory.loadFlash0(
+                                java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(f0)));
+                    } catch (java.io.IOException e) {
+                        System.out.println("flash0 load failed: " + e);
+                    }
                 }
-            }
             }
         }
         /* Like real flash chips, the machine state survives power-off:
@@ -191,8 +210,9 @@ public final class PCW16 extends Computer {
         /* Persistent machine state lives in the system's file folder,
          * the same place JEMU keeps floppy images (PC486 keeps its
          * BIOS.MEM there as well). */
-        flashFile = java.nio.file.Paths.get(
-                System.getProperty("pcw16.flashFile", filePath + "pcw16.flash"));
+        flashFile =
+                java.nio.file.Paths.get(
+                        System.getProperty("pcw16.flashFile", filePath + "pcw16.flash"));
         if (!Boolean.getBoolean("pcw16.factory") && java.nio.file.Files.exists(flashFile)) {
             if (memory.loadFlash(flashFile)) {
                 System.out.println("PCW16 flash state restored from " + flashFile);
@@ -388,9 +408,18 @@ public final class PCW16 extends Computer {
 
     private int daysInMonth() {
         switch (rtcMonths) {
-            case 1: case 3: case 5: case 7: case 8: case 10: case 12:
+            case 1:
+            case 3:
+            case 5:
+            case 7:
+            case 8:
+            case 10:
+            case 12:
                 return 31;
-            case 4: case 6: case 9: case 11:
+            case 4:
+            case 6:
+            case 9:
+            case 11:
                 return 30;
             case 2:
                 return (rtcYears & 3) == 0 ? 29 : 28;
@@ -463,8 +492,8 @@ public final class PCW16 extends Computer {
     @Override
     public int readPort(int port) {
         int low = port & 0xff;
-        boolean ioTr = Boolean.getBoolean("pcw16.ioTrace")
-                && (low < 0xe0 || low == 0xf4 || low == 0xf5);
+        boolean ioTr =
+                Boolean.getBoolean("pcw16.ioTrace") && (low < 0xe0 || low == 0xf4 || low == 0xf5);
 
         if (Boolean.getBoolean("pcw16.rtcTrace") && low >= 0xf9) {
             System.out.printf("RTC R %02X%n", low);
@@ -490,52 +519,67 @@ public final class PCW16 extends Computer {
             return v;
         }
         switch (low) {
-            case 0x1c: { // MSR
-                int v = fdcInReset ? 0x00 : fdc.readPort(0);
-                if (ioTr) System.out.printf("IO R %02X %02X%n", low, v);
-                return v;
-            }
-            case 0x1d: { // data
-                int v = fdcInReset ? 0xff : fdc.readPort(1);
-                if (ioTr) System.out.printf("IO R %02X %02X%n", low, v);
-                return v;
-            }
-            case 0x1f: { // DIR: bit 7 = disk change
-                int dir = 0x00;
-                Drive d = drives[dor & 1];
-                if (d.hasDiskChanged()) {
-                    dir |= 0x80;
+            case 0x1c:
+                { // MSR
+                    int v = fdcInReset ? 0x00 : fdc.readPort(0);
+                    if (ioTr) System.out.printf("IO R %02X %02X%n", low, v);
+                    return v;
                 }
-                return dir;
-            }
-            case 0xf0: case 0xf1: case 0xf2: case 0xf3:
+            case 0x1d:
+                { // data
+                    int v = fdcInReset ? 0xff : fdc.readPort(1);
+                    if (ioTr) System.out.printf("IO R %02X %02X%n", low, v);
+                    return v;
+                }
+            case 0x1f:
+                { // DIR: bit 7 = disk change
+                    int dir = 0x00;
+                    Drive d = drives[dor & 1];
+                    if (d.hasDiskChanged()) {
+                        dir |= 0x80;
+                    }
+                    return dir;
+                }
+            case 0xf0:
+            case 0xf1:
+            case 0xf2:
+            case 0xf3:
                 return memory.readBankRegister(low & 3);
-            case 0xf4: {
-                int v = keyboard.readData();
-                if (ioTr) System.out.printf("IO R F4 %02X%n", v);
-                return v;
-            }
-            case 0xf5: {
-                int v = keyboard.readStatus();
-                if (ioTr) System.out.printf("IO R F5 %02X%n", v);
-                return v;
-            }
-            case 0xf7: {
-                f7ReadCount++;
-                int data = interruptCounter;
-                interruptCounter = 0;
-                systemStatus &= ~STATUS_DISPLAY;
-                refreshInterrupts();
-                return data;
-            }
+            case 0xf4:
+                {
+                    int v = keyboard.readData();
+                    if (ioTr) System.out.printf("IO R F4 %02X%n", v);
+                    return v;
+                }
+            case 0xf5:
+                {
+                    int v = keyboard.readStatus();
+                    if (ioTr) System.out.printf("IO R F5 %02X%n", v);
+                    return v;
+                }
+            case 0xf7:
+                {
+                    f7ReadCount++;
+                    int data = interruptCounter;
+                    interruptCounter = 0;
+                    systemStatus &= ~STATUS_DISPLAY;
+                    refreshInterrupts();
+                    return data;
+                }
             case 0xf8:
                 return statusBits();
-            case 0xf9: return rtc256ths;
-            case 0xfa: return rtcSeconds;
-            case 0xfb: return rtcMinutes;
-            case 0xfc: return rtcHours;
-            case 0xfd: return rtcDays;
-            case 0xfe: return rtcMonths;
+            case 0xf9:
+                return rtc256ths;
+            case 0xfa:
+                return rtcSeconds;
+            case 0xfb:
+                return rtcMinutes;
+            case 0xfc:
+                return rtcHours;
+            case 0xfd:
+                return rtcDays;
+            case 0xfe:
+                return rtcMonths;
             case 0xff:
                 /* Bit 7 mirrors the "RTC invalid" state: halt bit inverted. */
                 return (rtcYears & 0x7f) | (((rtcControl & 1) << 7) ^ 0x80);
@@ -560,17 +604,18 @@ public final class PCW16 extends Computer {
             return;
         }
         switch (low) {
-            case 0x1a: { // DOR
-                boolean wasReset = fdcInReset;
-                dor = value;
-                fdcInReset = (value & 0x04) == 0;
-                if (wasReset && !fdcInReset) {
-                    fdc.softReset();
+            case 0x1a:
+                { // DOR
+                    boolean wasReset = fdcInReset;
+                    dor = value;
+                    fdcInReset = (value & 0x04) == 0;
+                    if (wasReset && !fdcInReset) {
+                        fdc.softReset();
+                    }
+                    drives[0].setActive((value & 0x10) != 0);
+                    drives[1].setActive((value & 0x20) != 0);
+                    break;
                 }
-                drives[0].setActive((value & 0x10) != 0);
-                drives[1].setActive((value & 0x20) != 0);
-                break;
-            }
             case 0x1d: // data
                 if (!fdcInReset) {
                     fdc.writePort(1, value);
@@ -578,13 +623,28 @@ public final class PCW16 extends Computer {
                 break;
             case 0x1f: // CCR: motor rate, ignored
                 break;
-            case 0xe0: case 0xe1: case 0xe2: case 0xe3:
-            case 0xe4: case 0xe5: case 0xe6: case 0xe7:
-            case 0xe8: case 0xe9: case 0xea: case 0xeb:
-            case 0xec: case 0xed: case 0xee: case 0xef:
+            case 0xe0:
+            case 0xe1:
+            case 0xe2:
+            case 0xe3:
+            case 0xe4:
+            case 0xe5:
+            case 0xe6:
+            case 0xe7:
+            case 0xe8:
+            case 0xe9:
+            case 0xea:
+            case 0xeb:
+            case 0xec:
+            case 0xed:
+            case 0xee:
+            case 0xef:
                 video.setPaletteEntry(low & 0x0f, value);
                 break;
-            case 0xf0: case 0xf1: case 0xf2: case 0xf3:
+            case 0xf0:
+            case 0xf1:
+            case 0xf2:
+            case 0xf3:
                 memory.writeBankRegister(low & 3, value);
                 break;
             case 0xf4:
@@ -599,13 +659,30 @@ public final class PCW16 extends Computer {
             case 0xf8:
                 systemControl(value);
                 break;
-            case 0xf9: rtcControl = value; rtcDaysMax = daysInMonth(); break;
-            case 0xfa: rtcSeconds = value; break;
-            case 0xfb: rtcMinutes = value; break;
-            case 0xfc: rtcHours = value; break;
-            case 0xfd: rtcDays = value; break;
-            case 0xfe: rtcMonths = value; rtcDaysMax = daysInMonth(); break;
-            case 0xff: rtcYears = value & 0x7f; rtcDaysMax = daysInMonth(); break;
+            case 0xf9:
+                rtcControl = value;
+                rtcDaysMax = daysInMonth();
+                break;
+            case 0xfa:
+                rtcSeconds = value;
+                break;
+            case 0xfb:
+                rtcMinutes = value;
+                break;
+            case 0xfc:
+                rtcHours = value;
+                break;
+            case 0xfd:
+                rtcDays = value;
+                break;
+            case 0xfe:
+                rtcMonths = value;
+                rtcDaysMax = daysInMonth();
+                break;
+            case 0xff:
+                rtcYears = value & 0x7f;
+                rtcDaysMax = daysInMonth();
+                break;
             default:
                 break;
         }
@@ -614,20 +691,38 @@ public final class PCW16 extends Computer {
     /** Port F8 write: ASIC function codes (MAME pcw16_system_control_w). */
     private void systemControl(int value) {
         switch (value & 0x0f) {
-            case 0x02: fdcInterruptMode = 0; break; // FDC int -> NMI
-            case 0x03: fdcInterruptMode = 1; break; // FDC int -> INT
-            case 0x04: fdcInterruptMode = 2; break; // disconnected
-            case 0x05: fdc.terminalCount(); break;
-            case 0x06: fdc.terminalCount(); break;
-            case 0x0b: beeperOn = true; break;
-            case 0x0c: beeperOn = false; break;
-            default: break;
+            case 0x02:
+                fdcInterruptMode = 0;
+                break; // FDC int -> NMI
+            case 0x03:
+                fdcInterruptMode = 1;
+                break; // FDC int -> INT
+            case 0x04:
+                fdcInterruptMode = 2;
+                break; // disconnected
+            case 0x05:
+                fdc.terminalCount();
+                break;
+            case 0x06:
+                fdc.terminalCount();
+                break;
+            case 0x0b:
+                beeperOn = true;
+                break;
+            case 0x0c:
+                beeperOn = false;
+                break;
+            default:
+                break;
         }
     }
 
-    /** The soft power switch; on real hardware wired to UART2 ring indicator
-     *  (ANNE AnneSerial::setPower). The rescue path waits for it. */
+    /**
+     * The soft power switch; on real hardware wired to UART2 ring indicator (ANNE
+     * AnneSerial::setPower). The rescue path waits for it.
+     */
     private boolean manualPower;
+
     private long autoPulseStart = -1;
     private long autoPulseUntil = -1;
     private int mouseByteAcc;
@@ -642,8 +737,7 @@ public final class PCW16 extends Computer {
     }
 
     private void applyRI() {
-        boolean pressed = manualPower
-                || (autoPulseUntil >= 0 && z80.getCycles() < autoPulseUntil);
+        boolean pressed = manualPower || (autoPulseUntil >= 0 && z80.getCycles() < autoPulseUntil);
         serial.setRingIndicator(!pressed);
     }
 
@@ -684,8 +778,7 @@ public final class PCW16 extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public int getBorderColor() {
@@ -703,10 +796,11 @@ public final class PCW16 extends Computer {
         return Display.SCALE_1;
     }
 
-    /** Drive that notices media changes: inserting the rescue disc while
-     *  the boot ROM waits for it must act like the real machine's
-     *  "insert disc, press power switch" sequence, so a disc change
-     *  during the rescue wait issues the power pulse automatically. */
+    /**
+     * Drive that notices media changes: inserting the rescue disc while the boot ROM waits for it
+     * must act like the real machine's "insert disc, press power switch" sequence, so a disc change
+     * during the rescue wait issues the power pulse automatically.
+     */
     private final class PCW16Drive extends Drive {
         PCW16Drive() {
             super(2);
@@ -724,7 +818,8 @@ public final class PCW16 extends Computer {
             /* like the real-machine routine: insert disc, then press the
              * power switch - the pulse follows the insertion delayed */
             autoPulseStart = z80.getCycles() + 3L * CLOCK_HZ;
-            System.out.println("PCW16: disc change during rescue wait -> automatic power pulse scheduled");
+            System.out.println(
+                    "PCW16: disc change during rescue wait -> automatic power pulse scheduled");
         }
     }
 
@@ -733,12 +828,14 @@ public final class PCW16 extends Computer {
         return drives;
     }
 
-    /** GUI file insertion: mounts a raw 1.44 MB PC-style image (the
-     *  rescue/install discs, MS-DOS geometry) into drive A, exactly as
-     *  the boot ROM's rescue path expects it. */
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>=drives.length||drives[slot]==null)throw new java.io.IOException("Floppy not enabled: "+slot);
-        drives[slot].setDisc(Drive.BOTH_HEADS,new PCW16DiscImage(path,getFile(path)));
+    /**
+     * GUI file insertion: mounts a raw 1.44 MB PC-style image (the rescue/install discs, MS-DOS
+     * geometry) into drive A, exactly as the boot ROM's rescue path expects it.
+     */
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot >= drives.length || drives[slot] == null)
+            throw new java.io.IOException("Floppy not enabled: " + slot);
+        drives[slot].setDisc(Drive.BOTH_HEADS, new PCW16DiscImage(path, getFile(path)));
     }
 
     @Override

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the GB Wave Channel hardware component for Game Boy/Game Boy Color.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gbc;
 
 public class GBWaveChannel {
@@ -26,11 +36,19 @@ public class GBWaveChannel {
     protected int regFreqHi = 0;
 
     public void reset() {
-        dacEnabled = false; enabled = false;
-        volumeCode = 0; freqLo = 0; freqHi = 0;
-        frequency = 0; timer = 0; timerLoad = 0;
-        lengthLoad = 0; lengthCounter = 0; lengthEnabled = false;
-        sampleIdx = 0; outputSample = 0;
+        dacEnabled = false;
+        enabled = false;
+        volumeCode = 0;
+        freqLo = 0;
+        freqHi = 0;
+        frequency = 0;
+        timer = 0;
+        timerLoad = 0;
+        lengthLoad = 0;
+        lengthCounter = 0;
+        lengthEnabled = false;
+        sampleIdx = 0;
+        outputSample = 0;
     }
 
     public void writeDACEnable(int v) {
@@ -71,9 +89,8 @@ public class GBWaveChannel {
     }
 
     /**
-     * Called every T-cycle. 
-     * Wave channel timer period is (2048 - frequency) * 2 T-cycles.
-     * Each time the timer expires, it advances to the next sample (0-31).
+     * Called every T-cycle. Wave channel timer period is (2048 - frequency) * 2 T-cycles. Each time
+     * the timer expires, it advances to the next sample (0-31).
      */
     public void clockTimer() {
         if (timer > 0) timer--;
@@ -82,9 +99,8 @@ public class GBWaveChannel {
             if (timer == 0) timer = 4096; // prevent infinite loop
             sampleIdx = (sampleIdx + 1) & 31;
             int byteIdx = sampleIdx >> 1;
-            int nibble = (sampleIdx & 1) == 0
-                ? (waveRAM[byteIdx] >> 4) & 0x0F
-                : waveRAM[byteIdx] & 0x0F;
+            int nibble =
+                    (sampleIdx & 1) == 0 ? (waveRAM[byteIdx] >> 4) & 0x0F : waveRAM[byteIdx] & 0x0F;
             outputSample = nibble;
         }
     }
@@ -98,18 +114,40 @@ public class GBWaveChannel {
     public int getOutput() {
         if (!enabled || !dacEnabled) return 0;
         switch (volumeCode) {
-            case 0: return 0;
-            case 1: return outputSample;
-            case 2: return outputSample >> 1;
-            case 3: return outputSample >> 2;
-            default: return 0;
+            case 0:
+                return 0;
+            case 1:
+                return outputSample;
+            case 2:
+                return outputSample >> 1;
+            case 3:
+                return outputSample >> 2;
+            default:
+                return 0;
         }
     }
 
-    public boolean isEnabled() { return enabled && dacEnabled; }
-    public void writeWaveRAM(int idx, int v) { waveRAM[idx & 15] = (byte) v; }
-    public int readWaveRAM(int idx) { return waveRAM[idx & 15] & 0xFF; }
-    public int getDACReg() { return regDac; }
-    public int getVolReg() { return regVol; }
-    public int getFreqHiReg() { return regFreqHi; }
+    public boolean isEnabled() {
+        return enabled && dacEnabled;
+    }
+
+    public void writeWaveRAM(int idx, int v) {
+        waveRAM[idx & 15] = (byte) v;
+    }
+
+    public int readWaveRAM(int idx) {
+        return waveRAM[idx & 15] & 0xFF;
+    }
+
+    public int getDACReg() {
+        return regDac;
+    }
+
+    public int getVolReg() {
+        return regVol;
+    }
+
+    public int getFreqHiReg() {
+        return regFreqHi;
+    }
 }

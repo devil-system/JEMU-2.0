@@ -1,45 +1,65 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the WD1772 hardware component for Atari ST.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari_st;
 
 import jemu.core.device.*;
 
-public class WD1772 extends Device implements jemu.core.device.RegisterBusActivity.Source, jemu.core.device.MediaBusActivity.Source {
-    private final transient jemu.core.device.MediaBusActivity boardMedia = new jemu.core.device.MediaBusActivity();
-    public jemu.core.device.MediaBusActivity getMediaBusActivity(){return boardMedia;}
+public class WD1772 extends Device
+        implements jemu.core.device.RegisterBusActivity.Source,
+                jemu.core.device.MediaBusActivity.Source {
+    private final transient jemu.core.device.MediaBusActivity boardMedia =
+            new jemu.core.device.MediaBusActivity();
 
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters=new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+    public jemu.core.device.MediaBusActivity getMediaBusActivity() {
+        return boardMedia;
+    }
 
-    public static final int ST_BUSY        = 0x01;
-    public static final int ST_INDEX       = 0x02;
-    public static final int ST_DRQ         = 0x02;
-    public static final int ST_TRACK0      = 0x04;
-    public static final int ST_LOST_DATA   = 0x04;
-    public static final int ST_CRC_ERROR   = 0x08;
-    public static final int ST_SEEK_ERROR  = 0x10;
-    public static final int ST_RNF         = 0x10;
-    public static final int ST_SPIN_UP     = 0x20;
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
+
+    public static final int ST_BUSY = 0x01;
+    public static final int ST_INDEX = 0x02;
+    public static final int ST_DRQ = 0x02;
+    public static final int ST_TRACK0 = 0x04;
+    public static final int ST_LOST_DATA = 0x04;
+    public static final int ST_CRC_ERROR = 0x08;
+    public static final int ST_SEEK_ERROR = 0x10;
+    public static final int ST_RNF = 0x10;
+    public static final int ST_SPIN_UP = 0x20;
     public static final int ST_RECORD_TYPE = 0x20;
-    public static final int ST_WRITE_PROT  = 0x40;
-    public static final int ST_MOTOR_ON    = 0x80;
+    public static final int ST_WRITE_PROT = 0x40;
+    public static final int ST_MOTOR_ON = 0x80;
 
     protected AtariST computer;
 
-    protected int commandReg  = 0;
-    protected int statusReg   = 0;
-    protected int trackReg    = 0;
-    protected int sectorReg   = 1;
-    protected int dataReg     = 0;
+    protected int commandReg = 0;
+    protected int statusReg = 0;
+    protected int trackReg = 0;
+    protected int sectorReg = 1;
+    protected int dataReg = 0;
 
-    protected int  currentTrack  = 0;
-    protected int  currentSide   = 0;
-    protected int  currentDrive  = 0;
-    protected int  stepDirection = 1;
-    protected boolean motorOn    = false;
+    protected int currentTrack = 0;
+    protected int currentSide = 0;
+    protected int currentDrive = 0;
+    protected int stepDirection = 1;
+    protected boolean motorOn = false;
 
     protected STDiscImage[] disks = new STDiscImage[2];
 
-    protected int     commandCyclesLeft = 0;
-    protected boolean interruptPending  = false;
+    protected int commandCyclesLeft = 0;
+    protected boolean interruptPending = false;
 
     public WD1772(AtariST computer) {
         super("WD1772");
@@ -49,20 +69,20 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
 
     @Override
     public void reset() {
-        commandReg   = 0;
+        commandReg = 0;
         // Nach Reset: Track0-Bit gesetzt (Kopf auf Spur 0),
         // kein BUSY, kein Motor
-        statusReg    = ST_TRACK0;
-        trackReg     = 0;
-        sectorReg    = 1;
-        dataReg      = 0;
+        statusReg = ST_TRACK0;
+        trackReg = 0;
+        sectorReg = 1;
+        dataReg = 0;
         currentTrack = 0;
-        currentSide  = 0;
+        currentSide = 0;
         currentDrive = 0;
         stepDirection = 1;
-        motorOn       = false;
+        motorOn = false;
         commandCyclesLeft = 0;
-        interruptPending  = false;
+        interruptPending = false;
 
         // GPIP5 auf HIGH setzen = kein FDC-Interrupt (active low)
         setFDCGPIP(true);
@@ -84,7 +104,7 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
         // Bit 1: Drive A select (active low)
         // Bit 2: Drive B select (active low)
         // Bit 0: Side select (0=side 1, 1=side 0)
-        if ((portA & 0x02) == 0)      currentDrive = 0;
+        if ((portA & 0x02) == 0) currentDrive = 0;
         else if ((portA & 0x04) == 0) currentDrive = 1;
         currentSide = ((portA & 0x01) == 0) ? 1 : 0;
     }
@@ -96,10 +116,14 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
                 // Status lesen: FDC-Interrupt-Leitung zurücksetzen
                 setFDCGPIP(true); // GPIP5 HIGH = kein Interrupt
                 return statusReg;
-            case 1: return trackReg;
-            case 2: return sectorReg;
-            case 3: return dataReg;
-            default: return 0xFF;
+            case 1:
+                return trackReg;
+            case 2:
+                return sectorReg;
+            case 3:
+                return dataReg;
+            default:
+                return 0xFF;
         }
     }
 
@@ -107,10 +131,18 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
         boardRegisters.transfer(-1);
         value &= 0xFF;
         switch (reg & 0x03) {
-            case 0: executeCommand(value); break;
-            case 1: trackReg  = value;     break;
-            case 2: sectorReg = value;     break;
-            case 3: dataReg   = value;     break;
+            case 0:
+                executeCommand(value);
+                break;
+            case 1:
+                trackReg = value;
+                break;
+            case 2:
+                sectorReg = value;
+                break;
+            case 3:
+                dataReg = value;
+                break;
         }
     }
 
@@ -132,8 +164,9 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
             return;
         }
 
-        statusReg = (statusReg | ST_BUSY | ST_MOTOR_ON)
-                & ~(ST_RNF | ST_LOST_DATA | ST_CRC_ERROR | ST_WRITE_PROT);
+        statusReg =
+                (statusReg | ST_BUSY | ST_MOTOR_ON)
+                        & ~(ST_RNF | ST_LOST_DATA | ST_CRC_ERROR | ST_WRITE_PROT);
         motorOn = true;
 
         if ((cmd & 0x80) == 0) {
@@ -151,12 +184,12 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
         switch (type) {
             case 0x00: // Restore - Kopf auf Track 0
                 currentTrack = 0;
-                trackReg     = 0;
+                trackReg = 0;
                 break;
 
             case 0x01: // Seek
                 currentTrack = dataReg;
-                trackReg     = dataReg;
+                trackReg = dataReg;
                 break;
 
             case 0x02: // Step (ohne Track-Register-Update)
@@ -181,7 +214,7 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
         }
 
         // Grenzen prüfen
-        if (currentTrack < 0)  currentTrack = 0;
+        if (currentTrack < 0) currentTrack = 0;
         if (currentTrack > 84) currentTrack = 84;
 
         statusReg &= ~ST_BUSY;
@@ -295,16 +328,15 @@ public class WD1772 extends Device implements jemu.core.device.RegisterBusActivi
     }
 
     protected void updateTrack0Bit() {
-        if (currentTrack == 0) statusReg |=  ST_TRACK0;
-        else                   statusReg &= ~ST_TRACK0;
+        if (currentTrack == 0) statusReg |= ST_TRACK0;
+        else statusReg &= ~ST_TRACK0;
     }
 
     /**
-     * FDC-Interrupt über MFP GPIP5 signalisieren.
-     * GPIP5 ist active-low: LOW = Interrupt angefordert.
+     * FDC-Interrupt über MFP GPIP5 signalisieren. GPIP5 ist active-low: LOW = Interrupt
+     * angefordert.
      *
-     * @param high true = kein Interrupt (Leitung HIGH)
-     *             false = Interrupt (Leitung LOW)
+     * @param high true = kein Interrupt (Leitung HIGH) false = Interrupt (Leitung LOW)
      */
     protected void setFDCGPIP(boolean high) {
         try {

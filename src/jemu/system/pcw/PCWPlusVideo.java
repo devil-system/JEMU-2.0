@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      ColorIN-compatible PCW Plus video registers and pixel decoding.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import java.util.Arrays;
@@ -81,7 +91,8 @@ final class PCWPlusVideo {
             blue |= 1;
         }
         return (RGB_LEVELS[value >>> 5] << 16)
-                | (RGB_LEVELS[(value >>> 2) & 7] << 8) | RGB_LEVELS[blue];
+                | (RGB_LEVELS[(value >>> 2) & 7] << 8)
+                | RGB_LEVELS[blue];
     }
 
     void drawRow(PCWMemory memory, int address, int[] pixels, int offset, boolean inverse) {
@@ -91,7 +102,11 @@ final class PCWPlusVideo {
                 int attribute = memory.readPhysical((address + x) & 0x3ffff);
                 int bitmap = memory.readPhysical((address + x + 8) & 0x3ffff) ^ invertMask;
                 for (int bit = 0; bit < 8; bit++) {
-                    int color = palette[((bitmap & (128 >>> bit)) != 0) ? attribute & 15 : attribute >>> 4];
+                    int color =
+                            palette[
+                                    ((bitmap & (128 >>> bit)) != 0)
+                                            ? attribute & 15
+                                            : attribute >>> 4];
                     int destination = offset + x + bit * 2;
                     pixels[destination] = pixels[destination + 1] = 0xff000000 | color;
                 }

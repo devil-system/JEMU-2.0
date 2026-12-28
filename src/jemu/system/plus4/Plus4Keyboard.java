@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Maps keyboard events to emulated key states for Commodore Plus/4.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.plus4;
 
 import java.awt.event.*;
@@ -6,20 +16,14 @@ import jemu.core.device.keyboard.*;
 /**
  * Plus/4 (C16) Keyboard Emulation
  *
- * The Plus/4 has an 8x8 keyboard matrix scanned through:
- * - $FD30: Column select (active low)
- * - $FF08: Row data (active low)
+ * <p>The Plus/4 has an 8x8 keyboard matrix scanned through: - $FD30: Column select (active low) -
+ * $FF08: Row data (active low)
  *
- * Matrix layout (accent via $FD30):
- *         Col0($FE) Col1($FD) Col2($FB) Col3($F7) Col4($EF) Col5($DF) Col6($BF) Col7($7F)
- * Row0($FE): Inst/Del  3        5         7         9         Down      Left      1
- * Row1($FD): Return    W        R         Y         I         P         *         Clr/Home
- * Row2($FB): £         A        D         G         J         L         ;         Ctrl
- * Row3($F7): Help/F7   4        6         8         0         Up        Right     2
- * Row4($EF): F1/F4     Z        C         B         M         .         Esc       Space
- * Row5($DF): F2/F5     S        F         H         K         :         =         C=
- * Row6($BF): F3/F6     E        T         U         O         -         +         Q
- * Row7($7F): @         Shift    X         V         N         ,         /         Run/Stop
+ * <p>Matrix layout (accent via $FD30): Col0($FE) Col1($FD) Col2($FB) Col3($F7) Col4($EF) Col5($DF)
+ * Col6($BF) Col7($7F) Row0($FE): Inst/Del 3 5 7 9 Down Left 1 Row1($FD): Return W R Y I P *
+ * Clr/Home Row2($FB): £ A D G J L ; Ctrl Row3($F7): Help/F7 4 6 8 0 Up Right 2 Row4($EF): F1/F4 Z C
+ * B M . Esc Space Row5($DF): F2/F5 S F H K : = C= Row6($BF): F3/F6 E T U O - + Q Row7($7F): @ Shift
+ * X V N , / Run/Stop
  */
 public class Plus4Keyboard extends MatrixKeyboard {
 
@@ -74,18 +78,17 @@ public class Plus4Keyboard extends MatrixKeyboard {
         addKeyMappings(KEY_MAP);
 
         // Add additional key mappings
-        addKeyMapping(KeyEvent.VK_F4, 0, 4);  // F4 = Shift+F1
-        addKeyMapping(KeyEvent.VK_F5, 0, 5);  // F5 = Shift+F2
-        addKeyMapping(KeyEvent.VK_F6, 0, 6);  // F6 = Shift+F3
-        addKeyMapping(KeyEvent.VK_F8, 0, 3);  // F8 = Shift+Help
+        addKeyMapping(KeyEvent.VK_F4, 0, 4); // F4 = Shift+F1
+        addKeyMapping(KeyEvent.VK_F5, 0, 5); // F5 = Shift+F2
+        addKeyMapping(KeyEvent.VK_F6, 0, 6); // F6 = Shift+F3
+        addKeyMapping(KeyEvent.VK_F8, 0, 3); // F8 = Shift+Help
         addKeyMapping(KeyEvent.VK_TAB, 7, 5); // Tab = C= key alternative
     }
 
     // ==================== Matrix reading for TED ====================
     /**
-     * Read keyboard matrix based on column selection.
-     * columnSelect: active-low column bits written to $FD30
-     * Returns: active-low row data (0 = pressed)
+     * Read keyboard matrix based on column selection. columnSelect: active-low column bits written
+     * to $FD30 Returns: active-low row data (0 = pressed)
      */
     public int readMatrix(int columnSelect) {
         int result = 0xFF;

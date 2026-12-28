@@ -1,19 +1,26 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Atari 2600 NTSC Color Palette.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari2600;
 
 /**
  * Atari 2600 NTSC Color Palette.
  *
- * The TIA generates 128 colors (7 bits: luminance 4 bits + hue 4 bits).
- * Color register values are 8-bit, but bit 0 is ignored (128 unique colors).
+ * <p>The TIA generates 128 colors (7 bits: luminance 4 bits + hue 4 bits). Color register values
+ * are 8-bit, but bit 0 is ignored (128 unique colors).
  *
  * @author Markus
  */
 public class NTSCPalette {
 
-    /**
-     * Full 128-entry NTSC palette.
-     * Index = color register value >> 1 (0-127).
-     */
+    /** Full 128-entry NTSC palette. Index = color register value >> 1 (0-127). */
     protected static final int[] PALETTE = {
         // Hue 0 (Grey)
         0xFF000000, 0xFF1A1A1A, 0xFF393939, 0xFF5B5B5B,
@@ -69,9 +76,7 @@ public class NTSCPalette {
         return PALETTE.clone();
     }
 
-    /**
-     * B&W palette (monochrome).
-     */
+    /** B&W palette (monochrome). */
     public static int[] getBWPalette() {
         int[] bw = new int[128];
         for (int i = 0; i < 128; i++) {
@@ -79,7 +84,7 @@ public class NTSCPalette {
             int r = (color >> 16) & 0xFF;
             int g = (color >> 8) & 0xFF;
             int b = color & 0xFF;
-            int lum = (int)(r * 0.299 + g * 0.587 + b * 0.114);
+            int lum = (int) (r * 0.299 + g * 0.587 + b * 0.114);
             bw[i] = 0xFF000000 | (lum << 16) | (lum << 8) | lum;
         }
         return bw;

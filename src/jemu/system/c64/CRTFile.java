@@ -1,87 +1,138 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      CRT (Cartridge) File Parser for C64.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c64;
 
 import java.io.*;
 import java.util.*;
 import jemu.core.Util;
 
-/**
- * CRT (Cartridge) File Parser for C64.
- */
+/** CRT (Cartridge) File Parser for C64. */
 public class CRTFile {
 
     public static final String CRT_SIGNATURE = "C64 CARTRIDGE   ";
     public static final String CHIP_SIGNATURE = "CHIP";
 
     // Hardware Type IDs
-    public static final int TYPE_GENERIC            = 0;
-    public static final int TYPE_ACTION_REPLAY      = 1;
-    public static final int TYPE_KCS_POWER          = 2;
-    public static final int TYPE_FINAL_III          = 3;
-    public static final int TYPE_SIMONS_BASIC       = 4;
-    public static final int TYPE_OCEAN              = 5;
-    public static final int TYPE_EXPERT             = 6;
-    public static final int TYPE_FUNPLAY            = 7;
-    public static final int TYPE_SUPER_GAMES        = 8;
-    public static final int TYPE_ATOMIC_POWER       = 9;
-    public static final int TYPE_EPYX_FASTLOAD      = 10;
-    public static final int TYPE_WESTERMANN         = 11;
-    public static final int TYPE_REX                = 12;
-    public static final int TYPE_FINAL_I            = 13;
-    public static final int TYPE_MAGIC_FORMEL       = 14;
-    public static final int TYPE_GS                 = 15;
-    public static final int TYPE_WARPSPEED          = 16;
-    public static final int TYPE_DINAMIC            = 17;
-    public static final int TYPE_ZAXXON             = 18;
-    public static final int TYPE_MAGIC_DESK         = 19;
-    public static final int TYPE_SUPER_SNAPSHOT_V5  = 20;
-    public static final int TYPE_COMAL80            = 21;
-    public static final int TYPE_STRUCTURED_BASIC   = 22;
-    public static final int TYPE_ROSS               = 23;
-    public static final int TYPE_DELA_EP64          = 24;
-    public static final int TYPE_DELA_EP7x8         = 25;
-    public static final int TYPE_DELA_EP256         = 26;
-    public static final int TYPE_REX_EP256          = 27;
-    public static final int TYPE_MIKRO_ASSEMBLER    = 28;
-    public static final int TYPE_FINAL_PLUS         = 29;
-    public static final int TYPE_ACTION_REPLAY4     = 30;
-    public static final int TYPE_STARDOS            = 31;
-    public static final int TYPE_EASYFLASH          = 32;
-    public static final int TYPE_EASYFLASH_XBANK    = 33;
-    public static final int TYPE_CAPTURE            = 34;
-    public static final int TYPE_ACTION_REPLAY3     = 35;
-    public static final int TYPE_RETRO_REPLAY       = 36;
-    public static final int TYPE_MMC64              = 37;
-    public static final int TYPE_MMC_REPLAY         = 38;
-    public static final int TYPE_IDE64              = 39;
-    public static final int TYPE_SUPER_SNAPSHOT     = 40;
-    public static final int TYPE_IEEE488            = 41;
-    public static final int TYPE_GAME_KILLER        = 42;
-    public static final int TYPE_P64                = 43;
-    public static final int TYPE_EXOS               = 44;
-    public static final int TYPE_FREEZE_FRAME       = 45;
-    public static final int TYPE_FREEZE_MACHINE     = 46;
-    public static final int TYPE_SNAPSHOT64         = 47;
-    public static final int TYPE_SUPER_EXPLODE_V5   = 48;
-    public static final int TYPE_MAGIC_VOICE        = 49;
-    public static final int TYPE_ACTION_REPLAY2     = 50;
-    public static final int TYPE_MACH5              = 51;
-    public static final int TYPE_DIASHOW_MAKER      = 52;
-    public static final int TYPE_PAGEFOX            = 53;
-    public static final int TYPE_KINGSOFT           = 54;
+    public static final int TYPE_GENERIC = 0;
+    public static final int TYPE_ACTION_REPLAY = 1;
+    public static final int TYPE_KCS_POWER = 2;
+    public static final int TYPE_FINAL_III = 3;
+    public static final int TYPE_SIMONS_BASIC = 4;
+    public static final int TYPE_OCEAN = 5;
+    public static final int TYPE_EXPERT = 6;
+    public static final int TYPE_FUNPLAY = 7;
+    public static final int TYPE_SUPER_GAMES = 8;
+    public static final int TYPE_ATOMIC_POWER = 9;
+    public static final int TYPE_EPYX_FASTLOAD = 10;
+    public static final int TYPE_WESTERMANN = 11;
+    public static final int TYPE_REX = 12;
+    public static final int TYPE_FINAL_I = 13;
+    public static final int TYPE_MAGIC_FORMEL = 14;
+    public static final int TYPE_GS = 15;
+    public static final int TYPE_WARPSPEED = 16;
+    public static final int TYPE_DINAMIC = 17;
+    public static final int TYPE_ZAXXON = 18;
+    public static final int TYPE_MAGIC_DESK = 19;
+    public static final int TYPE_SUPER_SNAPSHOT_V5 = 20;
+    public static final int TYPE_COMAL80 = 21;
+    public static final int TYPE_STRUCTURED_BASIC = 22;
+    public static final int TYPE_ROSS = 23;
+    public static final int TYPE_DELA_EP64 = 24;
+    public static final int TYPE_DELA_EP7x8 = 25;
+    public static final int TYPE_DELA_EP256 = 26;
+    public static final int TYPE_REX_EP256 = 27;
+    public static final int TYPE_MIKRO_ASSEMBLER = 28;
+    public static final int TYPE_FINAL_PLUS = 29;
+    public static final int TYPE_ACTION_REPLAY4 = 30;
+    public static final int TYPE_STARDOS = 31;
+    public static final int TYPE_EASYFLASH = 32;
+    public static final int TYPE_EASYFLASH_XBANK = 33;
+    public static final int TYPE_CAPTURE = 34;
+    public static final int TYPE_ACTION_REPLAY3 = 35;
+    public static final int TYPE_RETRO_REPLAY = 36;
+    public static final int TYPE_MMC64 = 37;
+    public static final int TYPE_MMC_REPLAY = 38;
+    public static final int TYPE_IDE64 = 39;
+    public static final int TYPE_SUPER_SNAPSHOT = 40;
+    public static final int TYPE_IEEE488 = 41;
+    public static final int TYPE_GAME_KILLER = 42;
+    public static final int TYPE_P64 = 43;
+    public static final int TYPE_EXOS = 44;
+    public static final int TYPE_FREEZE_FRAME = 45;
+    public static final int TYPE_FREEZE_MACHINE = 46;
+    public static final int TYPE_SNAPSHOT64 = 47;
+    public static final int TYPE_SUPER_EXPLODE_V5 = 48;
+    public static final int TYPE_MAGIC_VOICE = 49;
+    public static final int TYPE_ACTION_REPLAY2 = 50;
+    public static final int TYPE_MACH5 = 51;
+    public static final int TYPE_DIASHOW_MAKER = 52;
+    public static final int TYPE_PAGEFOX = 53;
+    public static final int TYPE_KINGSOFT = 54;
 
     private static final String[] TYPE_NAMES = {
-        "Generic", "Action Replay V5", "KCS Power", "Final Cart III",
-        "Simons' BASIC", "Ocean", "Expert", "Fun Play", "Super Games",
-        "Atomic Power", "Epyx FastLoad", "Westermann", "REX Utility",
-        "Final Cart I", "Magic Formel", "C64GS", "Warp Speed", "Dinamic",
-        "Zaxxon", "Magic Desk", "Super Snapshot V5", "Comal 80",
-        "Structured BASIC", "ROSS", "Dela EP64", "Dela EP7x8", "Dela EP256",
-        "REX EP256", "Mikro Assembler", "Final Cart Plus", "Action Replay 4",
-        "Stardos", "EasyFlash", "EasyFlash Xbank", "Capture", "Action Replay 3",
-        "Retro Replay", "MMC64", "MMC Replay", "IDE64", "Super Snapshot V4",
-        "IEEE-488", "Game Killer", "Prophet64", "EXOS", "Freeze Frame",
-        "Freeze Machine", "Snapshot 64", "Super Explode V5", "Magic Voice",
-        "Action Replay 2", "MACH 5", "Diashow-Maker", "Pagefox", "Kingsoft"
+        "Generic",
+        "Action Replay V5",
+        "KCS Power",
+        "Final Cart III",
+        "Simons' BASIC",
+        "Ocean",
+        "Expert",
+        "Fun Play",
+        "Super Games",
+        "Atomic Power",
+        "Epyx FastLoad",
+        "Westermann",
+        "REX Utility",
+        "Final Cart I",
+        "Magic Formel",
+        "C64GS",
+        "Warp Speed",
+        "Dinamic",
+        "Zaxxon",
+        "Magic Desk",
+        "Super Snapshot V5",
+        "Comal 80",
+        "Structured BASIC",
+        "ROSS",
+        "Dela EP64",
+        "Dela EP7x8",
+        "Dela EP256",
+        "REX EP256",
+        "Mikro Assembler",
+        "Final Cart Plus",
+        "Action Replay 4",
+        "Stardos",
+        "EasyFlash",
+        "EasyFlash Xbank",
+        "Capture",
+        "Action Replay 3",
+        "Retro Replay",
+        "MMC64",
+        "MMC Replay",
+        "IDE64",
+        "Super Snapshot V4",
+        "IEEE-488",
+        "Game Killer",
+        "Prophet64",
+        "EXOS",
+        "Freeze Frame",
+        "Freeze Machine",
+        "Snapshot 64",
+        "Super Explode V5",
+        "Magic Voice",
+        "Action Replay 2",
+        "MACH 5",
+        "Diashow-Maker",
+        "Pagefox",
+        "Kingsoft"
     };
 
     public static class ChipPacket {
@@ -92,8 +143,12 @@ public class CRTFile {
         public byte[] data;
 
         public String toString() {
-            String t = chipType == 0 ? "ROM" : chipType == 1 ? "RAM" : chipType == 2 ? "Flash" : "T" + chipType;
-            return String.format("Bank %2d %s $%04X %dK", bankNumber, t, startAddress, dataSize / 1024);
+            String t =
+                    chipType == 0
+                            ? "ROM"
+                            : chipType == 1 ? "RAM" : chipType == 2 ? "Flash" : "T" + chipType;
+            return String.format(
+                    "Bank %2d %s $%04X %dK", bankNumber, t, startAddress, dataSize / 1024);
         }
     }
 
@@ -208,7 +263,7 @@ public class CRTFile {
         System.out.println("Banks: " + maxBanks);
         System.out.println("Size: " + (totalROMSize / 1024) + " KB");
         System.out.println("CHIPs: " + chips.size());
-        
+
         // Show first few chips
         for (int i = 0; i < Math.min(5, chips.size()); i++) {
             System.out.println("  " + chips.get(i));
@@ -216,7 +271,7 @@ public class CRTFile {
         if (chips.size() > 5) {
             System.out.println("  ... and " + (chips.size() - 5) + " more");
         }
-        
+
         // Show ROML/ROMH presence
         int romlCount = 0, romhCount = 0;
         for (int i = 0; i < maxBanks; i++) {
@@ -224,11 +279,11 @@ public class CRTFile {
             if (romhBanks != null && i < romhBanks.length && romhBanks[i] != null) romhCount++;
         }
         System.out.println("ROML banks: " + romlCount + ", ROMH banks: " + romhCount);
-        
+
         if (customResetVector >= 0) {
             System.out.println("Custom reset: $" + String.format("%04X", customResetVector));
         }
-        
+
         // Check for special signatures
         if (romlBanks != null && romlBanks[0] != null && romlBanks[0].length >= 9) {
             byte[] r = romlBanks[0];
@@ -237,11 +292,15 @@ public class CRTFile {
                 System.out.print(String.format("%02X ", r[i] & 0xFF));
             }
             System.out.println();
-            
+
             // Check CBM80
             if (r.length >= 9) {
-                boolean cbm80 = r[4] == (byte)0xC3 && r[5] == (byte)0xC2 && 
-                                r[6] == (byte)0xCD && r[7] == (byte)0x38 && r[8] == (byte)0x30;
+                boolean cbm80 =
+                        r[4] == (byte) 0xC3
+                                && r[5] == (byte) 0xC2
+                                && r[6] == (byte) 0xCD
+                                && r[7] == (byte) 0x38
+                                && r[8] == (byte) 0x30;
                 System.out.println("CBM80 signature: " + (cbm80 ? "YES" : "NO"));
             }
         }
@@ -269,7 +328,8 @@ public class CRTFile {
                 } else {
                     romlBanks[bank] = Arrays.copyOf(c.data, 0x2000);
                     if (c.dataSize > 0x2000) {
-                        romhBanks[bank] = Arrays.copyOfRange(c.data, 0x2000, Math.min(c.dataSize, 0x4000));
+                        romhBanks[bank] =
+                                Arrays.copyOfRange(c.data, 0x2000, Math.min(c.dataSize, 0x4000));
                         if (bank == 0) hasRomhBank0 = true;
                     }
                 }
@@ -325,8 +385,11 @@ public class CRTFile {
     private boolean checkCbm80() {
         if (romlBanks == null || romlBanks[0] == null || romlBanks[0].length < 9) return false;
         byte[] r = romlBanks[0];
-        return r[4] == (byte)0xC3 && r[5] == (byte)0xC2 && 
-               r[6] == (byte)0xCD && r[7] == (byte)0x38 && r[8] == (byte)0x30;
+        return r[4] == (byte) 0xC3
+                && r[5] == (byte) 0xC2
+                && r[6] == (byte) 0xCD
+                && r[7] == (byte) 0x38
+                && r[8] == (byte) 0x30;
     }
 
     // ROM Access
@@ -334,7 +397,8 @@ public class CRTFile {
         if (hardwareType == TYPE_ZAXXON) {
             currentROMHBank = ((addr & 0x1000) != 0) ? normalizeBank(2) : normalizeBank(1);
         }
-        if (romlBanks == null || currentBank >= romlBanks.length || romlBanks[currentBank] == null) return 0xFF;
+        if (romlBanks == null || currentBank >= romlBanks.length || romlBanks[currentBank] == null)
+            return 0xFF;
         int off = addr & 0x1FFF;
         return off < romlBanks[currentBank].length ? romlBanks[currentBank][off] & 0xFF : 0xFF;
     }
@@ -391,8 +455,13 @@ public class CRTFile {
         setEasyFlashConfigMode(EASYFLASH_MEMCONFIG[easyFlashModeRegister & 0x07]);
     }
 
-    public int getBank() { return currentBank; }
-    public int getBankCount() { return maxBanks; }
+    public int getBank() {
+        return currentBank;
+    }
+
+    public int getBankCount() {
+        return maxBanks;
+    }
 
     // I/O
     public boolean writeIO1(int addr, int val) {
@@ -410,8 +479,13 @@ public class CRTFile {
                     easyFlashModeRegister = val & 0x87;
                     applyEasyFlashMode();
                     if (debug) {
-                        System.out.println("EF $DE02=$" + String.format("%02X", val) + 
-                                          " G=" + currentGame + " E=" + currentExrom);
+                        System.out.println(
+                                "EF $DE02=$"
+                                        + String.format("%02X", val)
+                                        + " G="
+                                        + currentGame
+                                        + " E="
+                                        + currentExrom);
                     }
                     return true;
                 }
@@ -469,7 +543,8 @@ public class CRTFile {
     public int readIO1(int addr) {
         if (!loaded) return -1;
         switch (hardwareType) {
-            case TYPE_EASYFLASH: return 0xFF;
+            case TYPE_EASYFLASH:
+                return 0xFF;
             case TYPE_GS:
             case TYPE_DINAMIC:
                 setBankModulo(addr & 0x3F);
@@ -480,7 +555,8 @@ public class CRTFile {
             case TYPE_WARPSPEED:
             case TYPE_MACH5:
                 return readROML(0x9E00 | (addr & 0xFF));
-            default: return -1;
+            default:
+                return -1;
         }
     }
 
@@ -502,7 +578,8 @@ public class CRTFile {
                     return true;
                 }
                 return false;
-            default: return false;
+            default:
+                return false;
         }
     }
 
@@ -514,15 +591,27 @@ public class CRTFile {
             case TYPE_WARPSPEED:
             case TYPE_MACH5:
                 return readROML(0x9F00 | (addr & 0xFF));
-            default: return -1;
+            default:
+                return -1;
         }
     }
 
     // Mode queries
-    public boolean is8KBMode() { return currentGame == 1 && currentExrom == 0; }
-    public boolean is16KBMode() { return currentGame == 0 && currentExrom == 0; }
-    public boolean isUltimax() { return currentGame == 0 && currentExrom == 1; }
-    public boolean isDisabled() { return currentGame == 1 && currentExrom == 1; }
+    public boolean is8KBMode() {
+        return currentGame == 1 && currentExrom == 0;
+    }
+
+    public boolean is16KBMode() {
+        return currentGame == 0 && currentExrom == 0;
+    }
+
+    public boolean isUltimax() {
+        return currentGame == 0 && currentExrom == 1;
+    }
+
+    public boolean isDisabled() {
+        return currentGame == 1 && currentExrom == 1;
+    }
 
     public String getModeString() {
         if (isUltimax()) return "Ultimax";
@@ -533,21 +622,67 @@ public class CRTFile {
     }
 
     // Getters
-    public boolean isLoaded() { return loaded; }
-    public String getCartName() { return cartName; }
-    public int getHardwareType() { return hardwareType; }
-    public String getTypeName() {
-        return hardwareType >= 0 && hardwareType < TYPE_NAMES.length ? TYPE_NAMES[hardwareType] : "Unknown";
+    public boolean isLoaded() {
+        return loaded;
     }
-    public int getExromLine() { return currentExrom; }
-    public int getGameLine() { return currentGame; }
-    public int getTotalROMSize() { return totalROMSize; }
-    public boolean hasROML() { return romlBanks != null && currentBank < romlBanks.length && romlBanks[currentBank] != null; }
-    public boolean hasROMH() { return romhBanks != null && currentBank < romhBanks.length && romhBanks[currentBank] != null; }
-    public boolean hasAnyROML() { if (romlBanks == null) return false; for (byte[] b : romlBanks) if (b != null) return true; return false; }
-    public boolean hasAnyROMH() { if (romhBanks == null) return false; for (byte[] b : romhBanks) if (b != null) return true; return false; }
-    public int getCustomResetVector() { return customResetVector; }
-    public boolean needsCustomReset() { return customResetVector >= 0; }
+
+    public String getCartName() {
+        return cartName;
+    }
+
+    public int getHardwareType() {
+        return hardwareType;
+    }
+
+    public String getTypeName() {
+        return hardwareType >= 0 && hardwareType < TYPE_NAMES.length
+                ? TYPE_NAMES[hardwareType]
+                : "Unknown";
+    }
+
+    public int getExromLine() {
+        return currentExrom;
+    }
+
+    public int getGameLine() {
+        return currentGame;
+    }
+
+    public int getTotalROMSize() {
+        return totalROMSize;
+    }
+
+    public boolean hasROML() {
+        return romlBanks != null
+                && currentBank < romlBanks.length
+                && romlBanks[currentBank] != null;
+    }
+
+    public boolean hasROMH() {
+        return romhBanks != null
+                && currentBank < romhBanks.length
+                && romhBanks[currentBank] != null;
+    }
+
+    public boolean hasAnyROML() {
+        if (romlBanks == null) return false;
+        for (byte[] b : romlBanks) if (b != null) return true;
+        return false;
+    }
+
+    public boolean hasAnyROMH() {
+        if (romhBanks == null) return false;
+        for (byte[] b : romhBanks) if (b != null) return true;
+        return false;
+    }
+
+    public int getCustomResetVector() {
+        return customResetVector;
+    }
+
+    public boolean needsCustomReset() {
+        return customResetVector >= 0;
+    }
 
     public void reset() {
         currentBank = 0;
@@ -592,18 +727,29 @@ public class CRTFile {
     }
 
     public String getSummary() {
-        return loaded ? "\"" + cartName + "\" [" + getTypeName() + "] " + (totalROMSize/1024) + "KB" : "None";
+        return loaded
+                ? "\"" + cartName + "\" [" + getTypeName() + "] " + (totalROMSize / 1024) + "KB"
+                : "None";
     }
 
     public void printInfo() {
         System.out.println("Cart: " + getSummary());
-        System.out.println("Mode: " + getModeString() + " (G=" + currentGame + " E=" + currentExrom + ")");
+        System.out.println(
+                "Mode: " + getModeString() + " (G=" + currentGame + " E=" + currentExrom + ")");
         System.out.println("Bank: " + currentBank + "/" + maxBanks);
     }
 
     // Utility
-    private int getWord(byte[] d, int o) { return ((d[o] & 0xFF) << 8) | (d[o+1] & 0xFF); }
-    private int getInt(byte[] d, int o) { return ((d[o] & 0xFF) << 24) | ((d[o+1] & 0xFF) << 16) | ((d[o+2] & 0xFF) << 8) | (d[o+3] & 0xFF); }
+    private int getWord(byte[] d, int o) {
+        return ((d[o] & 0xFF) << 8) | (d[o + 1] & 0xFF);
+    }
+
+    private int getInt(byte[] d, int o) {
+        return ((d[o] & 0xFF) << 24)
+                | ((d[o + 1] & 0xFF) << 16)
+                | ((d[o + 2] & 0xFF) << 8)
+                | (d[o + 3] & 0xFF);
+    }
 
     private int readFully(InputStream in, byte[] buf, int off, int len) throws IOException {
         int total = 0;
@@ -618,8 +764,10 @@ public class CRTFile {
     private void skipFully(InputStream in, long n) throws IOException {
         while (n > 0) {
             long s = in.skip(n);
-            if (s <= 0) { if (in.read() < 0) break; n--; }
-            else n -= s;
+            if (s <= 0) {
+                if (in.read() < 0) break;
+                n--;
+            } else n -= s;
         }
     }
 }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Reads and represents the supported media image for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.io.IOException;
@@ -7,21 +17,20 @@ import jemu.core.device.storage.floppy.DiscImage;
 
 public final class ADFImage extends DiscImage {
 
-    public static final int SECTOR_SIZE       = 512;
+    public static final int SECTOR_SIZE = 512;
     public static final int SECTORS_PER_TRACK = 11;
-    public static final int HEADS             = 2;
+    public static final int HEADS = 2;
     public static final int DEFAULT_CYLINDERS = 80;
-    public static final int MAX_CYLINDERS     = 84;
+    public static final int MAX_CYLINDERS = 84;
 
-    public static final int ADF_SIZE =
-            DEFAULT_CYLINDERS * HEADS * SECTORS_PER_TRACK * SECTOR_SIZE;
+    public static final int ADF_SIZE = DEFAULT_CYLINDERS * HEADS * SECTORS_PER_TRACK * SECTOR_SIZE;
 
     private static final int RAW_BYTES_PER_SECTOR = 1088;
     // PAL DD rotation: 6334 MFM words / 12668 bytes (WinUAE FLOPPY_WRITE_LEN_PAL).
     // Eleven AmigaDOS sectors occupy 11 * 1088 bytes, leaving a 700-byte gap.
-    private static final int RAW_GAP_BYTES        = 700;
-    private static final int MFM_FILL             = 0xAA;
-    private static final int MFM_MASK             = 0x55555555;
+    private static final int RAW_GAP_BYTES = 700;
+    private static final int MFM_FILL = 0xAA;
+    private static final int MFM_MASK = 0x55555555;
 
     private static final int TRACK_COUNT = MAX_CYLINDERS * HEADS;
 
@@ -54,18 +63,31 @@ public final class ADFImage extends DiscImage {
             int rootBlock = readLong(image, 8);
             if (rootBlock > 0 && rootBlock <= MAX_CYLINDERS * HEADS * SECTORS_PER_TRACK) {
                 int logicalBlocks = rootBlock * 2;
-                logicalCylinders = Math.max(logicalCylinders,
-                        (logicalBlocks + HEADS * SECTORS_PER_TRACK - 1)
-                                / (HEADS * SECTORS_PER_TRACK));
+                logicalCylinders =
+                        Math.max(
+                                logicalCylinders,
+                                (logicalBlocks + HEADS * SECTORS_PER_TRACK - 1)
+                                        / (HEADS * SECTORS_PER_TRACK));
             }
         }
         return Math.max(1, Math.min(MAX_CYLINDERS, logicalCylinders));
     }
 
-    public String getName()   { return name; }
-    public boolean isValid()  { return data.length >= SECTORS_PER_TRACK * SECTOR_SIZE; }
-    public int getCylinders() { return cylinders; }
-    byte[] getDataCopy()      { return data.clone(); }
+    public String getName() {
+        return name;
+    }
+
+    public boolean isValid() {
+        return data.length >= SECTORS_PER_TRACK * SECTOR_SIZE;
+    }
+
+    public int getCylinders() {
+        return cylinders;
+    }
+
+    byte[] getDataCopy() {
+        return data.clone();
+    }
 
     public byte[] getTrackBytes(int cylinder, int side) {
         int track = trackIndex(cylinder, side);
@@ -79,7 +101,7 @@ public final class ADFImage extends DiscImage {
 
     public int[] getTrackWords(int cylinder, int side) {
         byte[] bytes = getTrackBytes(cylinder, side);
-        int[] words  = new int[bytes.length >>> 1];
+        int[] words = new int[bytes.length >>> 1];
         for (int i = 0, p = 0; i < words.length; i++, p += 2) {
             words[i] = ((bytes[p] & 0xFF) << 8) | (bytes[p + 1] & 0xFF);
         }
@@ -102,10 +124,8 @@ public final class ADFImage extends DiscImage {
             encodeSector(track, s, sector, out, s * RAW_BYTES_PER_SECTOR);
         }
 
-        java.util.Arrays.fill(out,
-                SECTORS_PER_TRACK * RAW_BYTES_PER_SECTOR,
-                out.length,
-                (byte) MFM_FILL);
+        java.util.Arrays.fill(
+                out, SECTORS_PER_TRACK * RAW_BYTES_PER_SECTOR, out.length, (byte) MFM_FILL);
         return out;
     }
 
@@ -214,52 +234,60 @@ public final class ADFImage extends DiscImage {
 
     @Override
     public int getSectorCount(int cylinder, int head) {
-        return isValid() && cylinder >= 0 && cylinder < cylinders
-                && head >= 0 && head < HEADS
-                ? SECTORS_PER_TRACK : 0;
+        return isValid() && cylinder >= 0 && cylinder < cylinders && head >= 0 && head < HEADS
+                ? SECTORS_PER_TRACK
+                : 0;
     }
 
     @Override
     public int[] getSectorID(int cylinder, int head, int index) {
         if (index < 0 || index >= getSectorCount(cylinder, head)) return null;
-        return new int[] { cylinder, head & 1, index, 2 };
+        return new int[] {cylinder, head & 1, index, 2};
     }
 
     @Override
     public byte[] readSector(int cylinder, int head, int c, int h, int r, int n) {
-        if (n != 2 || c < 0 || c >= cylinders
-                || h < 0 || h >= HEADS
-                || r < 0 || r >= SECTORS_PER_TRACK) {
+        if (n != 2
+                || c < 0
+                || c >= cylinders
+                || h < 0
+                || h >= HEADS
+                || r < 0
+                || r >= SECTORS_PER_TRACK) {
             return null;
         }
         byte[] sector = new byte[SECTOR_SIZE];
         int src = ((c * HEADS + (h & 1)) * SECTORS_PER_TRACK + r) * SECTOR_SIZE;
         if (src >= data.length) return sector;
-        System.arraycopy(data, src, sector, 0,
-                Math.min(SECTOR_SIZE, data.length - src));
+        System.arraycopy(data, src, sector, 0, Math.min(SECTOR_SIZE, data.length - src));
         return sector;
     }
 
     @Override
-    public void writeSector(int cylinder, int head,
-                            int c, int h, int r, int n, byte[] sector) {
-        if (sector == null || n != 2
-                || c < 0 || c >= cylinders
-                || h < 0 || h >= HEADS
-                || r < 0 || r >= SECTORS_PER_TRACK) {
+    public void writeSector(int cylinder, int head, int c, int h, int r, int n, byte[] sector) {
+        if (sector == null
+                || n != 2
+                || c < 0
+                || c >= cylinders
+                || h < 0
+                || h >= HEADS
+                || r < 0
+                || r >= SECTORS_PER_TRACK) {
             return;
         }
         int dst = ((c * HEADS + (h & 1)) * SECTORS_PER_TRACK + r) * SECTOR_SIZE;
         if (dst >= data.length) return;
-        System.arraycopy(sector, 0, data, dst,
-                Math.min(SECTOR_SIZE,
-                Math.min(sector.length, data.length - dst)));
+        System.arraycopy(
+                sector,
+                0,
+                data,
+                dst,
+                Math.min(SECTOR_SIZE, Math.min(sector.length, data.length - dst)));
         invalidateTrackCache(c, h);
     }
 
-    private static void encodeSector(int track, int sectorNo, byte[] sector,
-                                     byte[] dst, int p) {
-        dst[p]     = (byte) MFM_FILL;
+    private static void encodeSector(int track, int sectorNo, byte[] sector, byte[] dst, int p) {
+        dst[p] = (byte) MFM_FILL;
         dst[p + 1] = (byte) MFM_FILL;
         dst[p + 2] = (byte) MFM_FILL;
         dst[p + 3] = (byte) MFM_FILL;
@@ -268,10 +296,11 @@ public final class ADFImage extends DiscImage {
         dst[p + 6] = 0x44;
         dst[p + 7] = (byte) 0x89;
 
-        int header = 0xFF000000
-                | ((track & 0xFF) << 16)
-                | ((sectorNo & 0xFF) << 8)
-                | (SECTORS_PER_TRACK - sectorNo);
+        int header =
+                0xFF000000
+                        | ((track & 0xFF) << 16)
+                        | ((sectorNo & 0xFF) << 8)
+                        | (SECTORS_PER_TRACK - sectorNo);
         writeOddEvenLong(dst, p + 8, header);
 
         // Unformatted sector labels contain zero data bits.  Clock bits are
@@ -301,7 +330,7 @@ public final class ADFImage extends DiscImage {
 
     private static void writeOddEvenLong(byte[] dst, int p, int value) {
         int even = value & MFM_MASK;
-        int odd  = (value >>> 1) & MFM_MASK;
+        int odd = (value >>> 1) & MFM_MASK;
         writeLong(dst, p, odd);
         writeLong(dst, p + 4, even);
     }
@@ -323,13 +352,13 @@ public final class ADFImage extends DiscImage {
 
     private static int readLong(byte[] src, int p) {
         return ((src[p] & 0xFF) << 24)
-             | ((src[p + 1] & 0xFF) << 16)
-             | ((src[p + 2] & 0xFF) << 8)
-             |  (src[p + 3] & 0xFF);
+                | ((src[p + 1] & 0xFF) << 16)
+                | ((src[p + 2] & 0xFF) << 8)
+                | (src[p + 3] & 0xFF);
     }
 
     private static void writeLong(byte[] dst, int p, int value) {
-        dst[p]     = (byte) (value >>> 24);
+        dst[p] = (byte) (value >>> 24);
         dst[p + 1] = (byte) (value >>> 16);
         dst[p + 2] = (byte) (value >>> 8);
         dst[p + 3] = (byte) value;

@@ -1,12 +1,22 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Extended CPC/SAM DSK image ("EXTENDED CPC DSK File", as written by the SamDisk
+ *               utilities).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.samcoupe;
 
 import jemu.core.device.storage.floppy.DiscImage;
 
 /**
- * Extended CPC/SAM DSK image ("EXTENDED CPC DSK File", as written by the
- * SamDisk utilities).  Each track carries its own sector list with real
- * CHRN ids and per-sector lengths. Transfers use the size encoded in N;
- * stored padding or additional weak-sector copies are not extra FDC bytes.
+ * Extended CPC/SAM DSK image ("EXTENDED CPC DSK File", as written by the SamDisk utilities). Each
+ * track carries its own sector list with real CHRN ids and per-sector lengths. Transfers use the
+ * size encoded in N; stored padding or additional weak-sector copies are not extra FDC bytes.
  */
 public final class SamEdskImage extends DiscImage {
 
@@ -20,8 +30,7 @@ public final class SamEdskImage extends DiscImage {
     private final int[][] secC, secH, secR, secN, secLen, secOff;
 
     public static boolean isEdsk(byte[] d) {
-        return d.length > 0x100
-                && startsWith(d, "EXTENDED CPC DSK File\r\nDisk-Info\r\n")
+        return d.length > 0x100 && startsWith(d, "EXTENDED CPC DSK File\r\nDisk-Info\r\n")
                 || d.length > 0x100 && startsWith(d, "MV - CPC");
     }
 
@@ -68,15 +77,19 @@ public final class SamEdskImage extends DiscImage {
             }
             if (blockSize == 0 || off + 0x18 > image.length) {
                 off += blockSize;
-                continue;                           /* empty / unformatted */
+                continue; /* empty / unformatted */
             }
             if (!startsWithAt(image, off, "Track-Info")) {
                 off += blockSize;
                 continue;
             }
             int count = image[off + 0x15] & 0xff;
-            int[] c = new int[count], h = new int[count], r = new int[count],
-                    n = new int[count], len = new int[count], so = new int[count];
+            int[] c = new int[count],
+                    h = new int[count],
+                    r = new int[count],
+                    n = new int[count],
+                    len = new int[count],
+                    so = new int[count];
             // Sector data starts after the padded track header, not directly
             // after its descriptor list (SimCoupe EDSKDisk).
             int p = off + ((0x18 + 8 * count + 0xff) & ~0xff);
@@ -89,7 +102,7 @@ public final class SamEdskImage extends DiscImage {
                 n[i] = image[e + 3] & 0xff;
                 int l = (image[e + 6] & 0xff) | ((image[e + 7] & 0xff) << 8);
                 if (l == 0) {
-                    l = 0x80 << n[i];               /* length via N */
+                    l = 0x80 << n[i]; /* length via N */
                 }
                 len[i] = l;
                 so[i] = p;
@@ -97,8 +110,12 @@ public final class SamEdskImage extends DiscImage {
                 used++;
             }
             if (used > 0) {
-                secC[tr] = c; secH[tr] = h; secR[tr] = r;
-                secN[tr] = n; secLen[tr] = len; secOff[tr] = so;
+                secC[tr] = c;
+                secH[tr] = h;
+                secR[tr] = r;
+                secN[tr] = n;
+                secLen[tr] = len;
+                secOff[tr] = so;
             }
             off += blockSize;
         }
@@ -132,10 +149,9 @@ public final class SamEdskImage extends DiscImage {
     public int[] getSectorID(int cylinder, int head, int index) {
         int ti = trackIndex(cylinder, head);
         if (ti < 0 || secC[ti] == null || index < 0 || index >= secC[ti].length) {
-            return new int[] { cylinder, head, index + 1, 2 };
+            return new int[] {cylinder, head, index + 1, 2};
         }
-        return new int[] { secC[ti][index], secH[ti][index],
-                secR[ti][index], secN[ti][index] };
+        return new int[] {secC[ti][index], secH[ti][index], secR[ti][index], secN[ti][index]};
     }
 
     private int find(int cylinder, int head, int r) {
@@ -166,8 +182,7 @@ public final class SamEdskImage extends DiscImage {
         return out;
     }
 
-    public void writeSector(int cylinder, int head, int c, int h,
-            int r, int n, byte[] sectorData) {
+    public void writeSector(int cylinder, int head, int c, int h, int r, int n, byte[] sectorData) {
         int ti = trackIndex(cylinder, head);
         int i = find(cylinder, head, r);
         if (ti < 0 || i < 0 || secLen[ti][i] < SamDiskImage.SECTOR_SIZE) {

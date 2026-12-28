@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Reflection-backed C128D quick save state.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c128;
 
 import java.io.BufferedInputStream;
@@ -25,27 +35,27 @@ import jemu.system.c64.D64DiscImage;
 /**
  * Reflection-backed C128D quick save state.
  *
- * Captures the two host CPUs, C128 memory, VIC/VDC state and the 1571 drive.
- * Disk image contents are stored with the state so a restored test case does
- * not depend on a modified D64/D71 still being on disk.
+ * <p>Captures the two host CPUs, C128 memory, VIC/VDC state and the 1571 drive. Disk image contents
+ * are stored with the state so a restored test case does not depend on a modified D64/D71 still
+ * being on disk.
  */
 final class C128SaveState {
 
-    private static final int MAGIC   = 0x43315354; // 'C1ST'
+    private static final int MAGIC = 0x43315354; // 'C1ST'
     private static final int VERSION = 1;
 
-    private static final byte T_INT           = 1;
-    private static final byte T_LONG          = 2;
-    private static final byte T_BOOLEAN       = 3;
-    private static final byte T_STRING        = 4;
-    private static final byte T_BYTE_ARRAY    = 5;
-    private static final byte T_INT_ARRAY     = 6;
+    private static final byte T_INT = 1;
+    private static final byte T_LONG = 2;
+    private static final byte T_BOOLEAN = 3;
+    private static final byte T_STRING = 4;
+    private static final byte T_BYTE_ARRAY = 5;
+    private static final byte T_INT_ARRAY = 6;
     private static final byte T_BOOLEAN_ARRAY = 7;
-    private static final byte T_BYTE_2D       = 8;
-    private static final byte T_INT_2D        = 9;
-    private static final byte T_BOOLEAN_2D    = 10;
-    private static final byte T_DOUBLE        = 11;
-    private static final byte T_FLOAT         = 12;
+    private static final byte T_BYTE_2D = 8;
+    private static final byte T_INT_2D = 9;
+    private static final byte T_BOOLEAN_2D = 10;
+    private static final byte T_DOUBLE = 11;
+    private static final byte T_FLOAT = 12;
 
     private final List<Section> sections = new ArrayList<Section>();
     private String[] diskPaths = new String[2];
@@ -55,45 +65,82 @@ final class C128SaveState {
     // ----------------------------------------------------------------
     void capture(C128D c128) {
         sections.clear();
-        diskPaths = new String[] {
-            captureDiskPath(c128.realDrive8),
-            captureDiskPath(c128.realDrive9)
-        };
+        diskPaths =
+                new String[] {captureDiskPath(c128.realDrive8), captureDiskPath(c128.realDrive9)};
 
-        addSection("c128", c128, skip(
-                "applet", "thread", "display", "timer", "files", "devices",
-                "listeners", "cpu", "c128Memory", "pla", "vic", "sid",
-                "cia1", "cia2", "datasette", "keyboard", "joystick", "z80",
-                "vdc", "c128Processor", "realDrive8", "realDrive9",
-                "charGenRom", "vicShadowDisplay", "disassembler",
-                "disassemblerZ80", "t64File", "bootColumn80", "running",
-                "stopped", "action", "mode", "runTo"));
+        addSection(
+                "c128",
+                c128,
+                skip(
+                        "applet",
+                        "thread",
+                        "display",
+                        "timer",
+                        "files",
+                        "devices",
+                        "listeners",
+                        "cpu",
+                        "c128Memory",
+                        "pla",
+                        "vic",
+                        "sid",
+                        "cia1",
+                        "cia2",
+                        "datasette",
+                        "keyboard",
+                        "joystick",
+                        "z80",
+                        "vdc",
+                        "c128Processor",
+                        "realDrive8",
+                        "realDrive9",
+                        "charGenRom",
+                        "vicShadowDisplay",
+                        "disassembler",
+                        "disassemblerZ80",
+                        "t64File",
+                        "bootColumn80",
+                        "running",
+                        "stopped",
+                        "action",
+                        "mode",
+                        "runTo"));
 
         addSection("memory", c128.c128Memory, skip("pla"));
         addSection("pla", c128.pla, skip());
         addSection("cpu8502", c128.cpu, processorSkip("kernalTrap"));
-        addSection("z80", c128.z80, processorSkip(
-                "standardFetcher", "interruptFetcher", "fetcher",
-                "cpuExtensionHandler"));
+        addSection(
+                "z80",
+                c128.z80,
+                processorSkip(
+                        "standardFetcher", "interruptFetcher", "fetcher", "cpuExtensionHandler"));
 
-        addSection("vic", c128.vic, skip("mem", "characterRom", "display",
-                "pixels", "interruptDevice", "eventDevice", "sprite"));
+        addSection(
+                "vic",
+                c128.vic,
+                skip(
+                        "mem",
+                        "characterRom",
+                        "display",
+                        "pixels",
+                        "interruptDevice",
+                        "eventDevice",
+                        "sprite"));
         addObjectArraySections("vic.sprite", c128.vic, "sprite", skip());
 
-        addSection("vdc", c128.vdc, skip("display", "pixels", "characterRom",
-                "ramSize", "ramMask"));
+        addSection(
+                "vdc", c128.vdc, skip("display", "pixels", "characterRom", "ramSize", "ramMask"));
 
         addSection("sid", c128.sid, skip("player", "datasette", "voice"));
-        addObjectArraySections("sid.voice", c128.sid, "voice", skip(
-                "syncSource", "ringModSource"));
+        addObjectArraySections("sid.voice", c128.sid, "voice", skip("syncSource", "ringModSource"));
 
         addSection("cia1", c128.cia1, skip("interruptDevice", "keyboard", "ports"));
-        addObjectArraySections("cia1.port", c128.cia1, "ports",
-                skip("inputDevice", "outputDevice"));
+        addObjectArraySections(
+                "cia1.port", c128.cia1, "ports", skip("inputDevice", "outputDevice"));
 
         addSection("cia2", c128.cia2, skip("interruptDevice", "ports"));
-        addObjectArraySections("cia2.port", c128.cia2, "ports",
-                skip("inputDevice", "outputDevice"));
+        addObjectArraySections(
+                "cia2.port", c128.cia2, "ports", skip("inputDevice", "outputDevice"));
 
         addSection("datasette", c128.datasette, skip("tapFile", "cia1", "eventDevice"));
         addSection("keyboard", c128.keyboard, skip("joystick"));
@@ -106,20 +153,45 @@ final class C128SaveState {
     private void addDrive(String name, C1571 drive) {
         if (drive == null) return;
 
-        addSection(name, drive, skip("host", "cpu", "memory", "via1", "via2",
-                "cia1571", "disk", "gcrCache", "deviceNumber"));
+        addSection(
+                name,
+                drive,
+                skip(
+                        "host",
+                        "cpu",
+                        "memory",
+                        "via1",
+                        "via2",
+                        "cia1571",
+                        "disk",
+                        "gcrCache",
+                        "deviceNumber"));
         addPrivateSection(name + ".cpu", drive, "cpu", processorSkip());
-        addPrivateSection(name + ".via1", drive, "via1",
-                skip("interruptDevice", "portAHandler", "portBHandler",
-                        "ca2Handler", "cb2Handler"));
-        addPrivateSection(name + ".via2", drive, "via2",
-                skip("interruptDevice", "portAHandler", "portBHandler",
-                        "ca2Handler", "cb2Handler"));
+        addPrivateSection(
+                name + ".via1",
+                drive,
+                "via1",
+                skip(
+                        "interruptDevice",
+                        "portAHandler",
+                        "portBHandler",
+                        "ca2Handler",
+                        "cb2Handler"));
+        addPrivateSection(
+                name + ".via2",
+                drive,
+                "via2",
+                skip(
+                        "interruptDevice",
+                        "portAHandler",
+                        "portBHandler",
+                        "ca2Handler",
+                        "cb2Handler"));
 
         Object cia = getPrivateObject(drive, "cia1571");
         addSection(name + ".cia", cia, skip("interruptDevice", "ports"));
-        addObjectArraySections(name + ".cia.port", cia, "ports",
-                skip("inputDevice", "outputDevice"));
+        addObjectArraySections(
+                name + ".cia.port", cia, "ports", skip("inputDevice", "outputDevice"));
 
         Object disk = getPrivateObject(drive, "disk");
         addSection(name + ".disk", disk, skip("directory"));
@@ -158,8 +230,8 @@ final class C128SaveState {
         restoreDrive(byName, "drive9", c128.realDrive9, 1);
     }
 
-    private void restoreDrive(Map<String, Section> byName, String name,
-                              C1571 drive, int index) throws IOException {
+    private void restoreDrive(Map<String, Section> byName, String name, C1571 drive, int index)
+            throws IOException {
         if (drive == null) return;
 
         restoreDisk(byName.get(name + ".disk"), drive, diskPath(index));
@@ -177,8 +249,8 @@ final class C128SaveState {
         invokePrivate(drive, "loadGcrSector");
     }
 
-    private void restoreDisk(Section diskSection, C1571 drive,
-                             String savedPath) throws IOException {
+    private void restoreDisk(Section diskSection, C1571 drive, String savedPath)
+            throws IOException {
         if (diskSection == null) {
             if (drive.getDisk() != null) drive.ejectDisk();
             return;
@@ -188,8 +260,7 @@ final class C128SaveState {
         Integer tracks = (Integer) diskSection.valueEndingWith("#numTracks");
         boolean savedIsD71 = raw != null && looksLikeD71(raw, tracks);
         D64DiscImage disk = drive.getDisk();
-        boolean wrongGeometry = disk != null
-                && savedIsD71 != (disk instanceof D71DiscImage);
+        boolean wrongGeometry = disk != null && savedIsD71 != (disk instanceof D71DiscImage);
         if (disk == null || wrongGeometry) {
             disk = createDiskFromSection(diskSection, savedPath);
             if (disk != null) {
@@ -202,16 +273,19 @@ final class C128SaveState {
         }
     }
 
-    private D64DiscImage createDiskFromSection(Section diskSection,
-                                               String savedPath) throws IOException {
+    private D64DiscImage createDiskFromSection(Section diskSection, String savedPath)
+            throws IOException {
         File file = findDiskFile(savedPath);
         if (file != null) {
             try {
                 if (file.getName().toLowerCase().endsWith(".d71")) {
                     D71DiscImage d71 = new D71DiscImage();
                     FileInputStream in = new FileInputStream(file);
-                    try { d71.load(in, file.getPath()); }
-                    finally { in.close(); }
+                    try {
+                        d71.load(in, file.getPath());
+                    } finally {
+                        in.close();
+                    }
                     return d71;
                 }
                 D64DiscImage d64 = new D64DiscImage();
@@ -227,7 +301,9 @@ final class C128SaveState {
         if (raw == null) return null;
 
         D64DiscImage disk = looksLikeD71(raw, tracks) ? new D71DiscImage() : new D64DiscImage();
-        disk.loadFromRawData(raw.clone(), tracks == null ? 35 : tracks.intValue(),
+        disk.loadFromRawData(
+                raw.clone(),
+                tracks == null ? 35 : tracks.intValue(),
                 savedPath == null ? "save-state.d64" : savedPath);
         return disk;
     }
@@ -244,10 +320,7 @@ final class C128SaveState {
         if (file.exists()) return file;
 
         String name = file.getName();
-        String[] candidates = {
-            "system/c128/file/" + name,
-            "jemu/system/c128/file/" + name
-        };
+        String[] candidates = {"system/c128/file/" + name, "jemu/system/c128/file/" + name};
         for (String c : candidates) {
             File f = new File(c);
             if (f.exists()) return f;
@@ -274,8 +347,8 @@ final class C128SaveState {
         File parent = file.getParentFile();
         if (parent != null && !parent.exists()) parent.mkdirs();
 
-        DataOutputStream out = new DataOutputStream(
-                new BufferedOutputStream(new FileOutputStream(file)));
+        DataOutputStream out =
+                new DataOutputStream(new BufferedOutputStream(new FileOutputStream(file)));
         try {
             out.writeInt(MAGIC);
             out.writeInt(VERSION);
@@ -293,8 +366,8 @@ final class C128SaveState {
     }
 
     static C128SaveState loadFromFile(String path) throws IOException {
-        DataInputStream in = new DataInputStream(
-                new BufferedInputStream(new FileInputStream(path)));
+        DataInputStream in =
+                new DataInputStream(new BufferedInputStream(new FileInputStream(path)));
         try {
             int magic = in.readInt();
             if (magic != MAGIC) throw new IOException("Invalid C128 save-state file");
@@ -321,20 +394,21 @@ final class C128SaveState {
     // ----------------------------------------------------------------
     // Section helpers
     // ----------------------------------------------------------------
-    private void addPrivateSection(String name, Object owner,
-                                   String fieldName, Set<String> skipNames) {
+    private void addPrivateSection(
+            String name, Object owner, String fieldName, Set<String> skipNames) {
         Object child = getPrivateObject(owner, fieldName);
         if (child != null) addSection(name, child, skipNames);
     }
 
-    private void restorePrivateSection(Map<String, Section> byName, String name,
-                                       Object owner, String fieldName) throws IOException {
+    private void restorePrivateSection(
+            Map<String, Section> byName, String name, Object owner, String fieldName)
+            throws IOException {
         Object child = getPrivateObject(owner, fieldName);
         if (child != null) restoreSection(byName, name, child);
     }
 
-    private void addObjectArraySections(String prefix, Object owner,
-                                        String fieldName, Set<String> skipNames) {
+    private void addObjectArraySections(
+            String prefix, Object owner, String fieldName, Set<String> skipNames) {
         Object array = getPrivateObject(owner, fieldName);
         if (!(array instanceof Object[])) return;
         Object[] objects = (Object[]) array;
@@ -343,9 +417,9 @@ final class C128SaveState {
         }
     }
 
-    private void restoreObjectArraySections(Map<String, Section> byName,
-                                            String prefix, Object owner,
-                                            String fieldName) throws IOException {
+    private void restoreObjectArraySections(
+            Map<String, Section> byName, String prefix, Object owner, String fieldName)
+            throws IOException {
         Object array = getPrivateObject(owner, fieldName);
         if (!(array instanceof Object[])) return;
         Object[] objects = (Object[]) array;
@@ -364,8 +438,8 @@ final class C128SaveState {
         sections.add(section);
     }
 
-    private void restoreSection(Map<String, Section> byName,
-                                String name, Object target) throws IOException {
+    private void restoreSection(Map<String, Section> byName, String name, Object target)
+            throws IOException {
         Section section = byName.get(name);
         if (section == null || target == null) return;
 
@@ -386,8 +460,15 @@ final class C128SaveState {
     }
 
     private Set<String> processorSkip(String... extra) {
-        Set<String> skip = skip("memory", "inputDevice", "outputDevice",
-                "cycleDevice", "interruptDevice", "breakPoints", "stopped");
+        Set<String> skip =
+                skip(
+                        "memory",
+                        "inputDevice",
+                        "outputDevice",
+                        "cycleDevice",
+                        "interruptDevice",
+                        "breakPoints",
+                        "stopped");
         for (String name : extra) skip.add(name);
         return skip;
     }
@@ -402,16 +483,25 @@ final class C128SaveState {
             String key = fieldKey(field);
             if (type == Integer.TYPE) return new FieldValue(key, T_INT, field.getInt(object));
             if (type == Long.TYPE) return new FieldValue(key, T_LONG, field.getLong(object));
-            if (type == Boolean.TYPE) return new FieldValue(key, T_BOOLEAN, field.getBoolean(object));
+            if (type == Boolean.TYPE)
+                return new FieldValue(key, T_BOOLEAN, field.getBoolean(object));
             if (type == Double.TYPE) return new FieldValue(key, T_DOUBLE, field.getDouble(object));
             if (type == Float.TYPE) return new FieldValue(key, T_FLOAT, field.getFloat(object));
             if (type == String.class) return new FieldValue(key, T_STRING, field.get(object));
-            if (type == byte[].class) return new FieldValue(key, T_BYTE_ARRAY, cloneByteArray((byte[]) field.get(object)));
-            if (type == int[].class) return new FieldValue(key, T_INT_ARRAY, cloneIntArray((int[]) field.get(object)));
-            if (type == boolean[].class) return new FieldValue(key, T_BOOLEAN_ARRAY, cloneBooleanArray((boolean[]) field.get(object)));
-            if (type == byte[][].class) return new FieldValue(key, T_BYTE_2D, clone2D((byte[][]) field.get(object)));
-            if (type == int[][].class) return new FieldValue(key, T_INT_2D, clone2D((int[][]) field.get(object)));
-            if (type == boolean[][].class) return new FieldValue(key, T_BOOLEAN_2D, clone2D((boolean[][]) field.get(object)));
+            if (type == byte[].class)
+                return new FieldValue(
+                        key, T_BYTE_ARRAY, cloneByteArray((byte[]) field.get(object)));
+            if (type == int[].class)
+                return new FieldValue(key, T_INT_ARRAY, cloneIntArray((int[]) field.get(object)));
+            if (type == boolean[].class)
+                return new FieldValue(
+                        key, T_BOOLEAN_ARRAY, cloneBooleanArray((boolean[]) field.get(object)));
+            if (type == byte[][].class)
+                return new FieldValue(key, T_BYTE_2D, clone2D((byte[][]) field.get(object)));
+            if (type == int[][].class)
+                return new FieldValue(key, T_INT_2D, clone2D((int[][]) field.get(object)));
+            if (type == boolean[][].class)
+                return new FieldValue(key, T_BOOLEAN_2D, clone2D((boolean[][]) field.get(object)));
         } catch (Exception ignored) {
         }
         return null;
@@ -421,18 +511,29 @@ final class C128SaveState {
         try {
             field.setAccessible(true);
             Class<?> type = field.getType();
-            if (type == Integer.TYPE && value.tag == T_INT) field.setInt(target, ((Integer) value.value));
-            else if (type == Long.TYPE && value.tag == T_LONG) field.setLong(target, ((Long) value.value));
-            else if (type == Boolean.TYPE && value.tag == T_BOOLEAN) field.setBoolean(target, ((Boolean) value.value));
-            else if (type == Double.TYPE && value.tag == T_DOUBLE) field.setDouble(target, ((Double) value.value));
-            else if (type == Float.TYPE && value.tag == T_FLOAT) field.setFloat(target, ((Float) value.value));
+            if (type == Integer.TYPE && value.tag == T_INT)
+                field.setInt(target, ((Integer) value.value));
+            else if (type == Long.TYPE && value.tag == T_LONG)
+                field.setLong(target, ((Long) value.value));
+            else if (type == Boolean.TYPE && value.tag == T_BOOLEAN)
+                field.setBoolean(target, ((Boolean) value.value));
+            else if (type == Double.TYPE && value.tag == T_DOUBLE)
+                field.setDouble(target, ((Double) value.value));
+            else if (type == Float.TYPE && value.tag == T_FLOAT)
+                field.setFloat(target, ((Float) value.value));
             else if (type == String.class && value.tag == T_STRING) field.set(target, value.value);
-            else if (type == byte[].class && value.tag == T_BYTE_ARRAY) restoreByteArray(field, target, (byte[]) value.value);
-            else if (type == int[].class && value.tag == T_INT_ARRAY) restoreIntArray(field, target, (int[]) value.value);
-            else if (type == boolean[].class && value.tag == T_BOOLEAN_ARRAY) restoreBooleanArray(field, target, (boolean[]) value.value);
-            else if (type == byte[][].class && value.tag == T_BYTE_2D) restoreByte2D(field, target, (byte[][]) value.value);
-            else if (type == int[][].class && value.tag == T_INT_2D) restoreInt2D(field, target, (int[][]) value.value);
-            else if (type == boolean[][].class && value.tag == T_BOOLEAN_2D) restoreBoolean2D(field, target, (boolean[][]) value.value);
+            else if (type == byte[].class && value.tag == T_BYTE_ARRAY)
+                restoreByteArray(field, target, (byte[]) value.value);
+            else if (type == int[].class && value.tag == T_INT_ARRAY)
+                restoreIntArray(field, target, (int[]) value.value);
+            else if (type == boolean[].class && value.tag == T_BOOLEAN_ARRAY)
+                restoreBooleanArray(field, target, (boolean[]) value.value);
+            else if (type == byte[][].class && value.tag == T_BYTE_2D)
+                restoreByte2D(field, target, (byte[][]) value.value);
+            else if (type == int[][].class && value.tag == T_INT_2D)
+                restoreInt2D(field, target, (int[][]) value.value);
+            else if (type == boolean[][].class && value.tag == T_BOOLEAN_2D)
+                restoreBoolean2D(field, target, (boolean[][]) value.value);
         } catch (Exception ex) {
             throw new IOException("Could not restore field " + field.getName(), ex);
         }
@@ -458,20 +559,29 @@ final class C128SaveState {
             }
             current = current.getSuperclass();
         }
-        Collections.sort(fields, new Comparator<Field>() {
-            public int compare(Field a, Field b) {
-                return fieldKey(a).compareTo(fieldKey(b));
-            }
-        });
+        Collections.sort(
+                fields,
+                new Comparator<Field>() {
+                    public int compare(Field a, Field b) {
+                        return fieldKey(a).compareTo(fieldKey(b));
+                    }
+                });
         return fields;
     }
 
     private static boolean isSupported(Class<?> type) {
-        return type == Integer.TYPE || type == Long.TYPE || type == Boolean.TYPE
-                || type == Double.TYPE || type == Float.TYPE
+        return type == Integer.TYPE
+                || type == Long.TYPE
+                || type == Boolean.TYPE
+                || type == Double.TYPE
+                || type == Float.TYPE
                 || type == String.class
-                || type == byte[].class || type == int[].class || type == boolean[].class
-                || type == byte[][].class || type == int[][].class || type == boolean[][].class;
+                || type == byte[].class
+                || type == int[].class
+                || type == boolean[].class
+                || type == byte[][].class
+                || type == int[][].class
+                || type == boolean[][].class;
     }
 
     private static Object getPrivateObject(Object owner, String fieldName) {
@@ -571,15 +681,18 @@ final class C128SaveState {
     // ----------------------------------------------------------------
     // Array restore helpers
     // ----------------------------------------------------------------
-    private static void restoreByteArray(Field field, Object target, byte[] saved) throws Exception {
+    private static void restoreByteArray(Field field, Object target, byte[] saved)
+            throws Exception {
         if (saved == null) {
             if (!Modifier.isFinal(field.getModifiers())) field.set(target, null);
             return;
         }
         byte[] current = (byte[]) field.get(target);
-        if (current != null && current.length == saved.length) System.arraycopy(saved, 0, current, 0, saved.length);
+        if (current != null && current.length == saved.length)
+            System.arraycopy(saved, 0, current, 0, saved.length);
         else if (!Modifier.isFinal(field.getModifiers())) field.set(target, saved.clone());
-        else if (current != null) System.arraycopy(saved, 0, current, 0, Math.min(saved.length, current.length));
+        else if (current != null)
+            System.arraycopy(saved, 0, current, 0, Math.min(saved.length, current.length));
     }
 
     private static void restoreIntArray(Field field, Object target, int[] saved) throws Exception {
@@ -588,20 +701,25 @@ final class C128SaveState {
             return;
         }
         int[] current = (int[]) field.get(target);
-        if (current != null && current.length == saved.length) System.arraycopy(saved, 0, current, 0, saved.length);
+        if (current != null && current.length == saved.length)
+            System.arraycopy(saved, 0, current, 0, saved.length);
         else if (!Modifier.isFinal(field.getModifiers())) field.set(target, saved.clone());
-        else if (current != null) System.arraycopy(saved, 0, current, 0, Math.min(saved.length, current.length));
+        else if (current != null)
+            System.arraycopy(saved, 0, current, 0, Math.min(saved.length, current.length));
     }
 
-    private static void restoreBooleanArray(Field field, Object target, boolean[] saved) throws Exception {
+    private static void restoreBooleanArray(Field field, Object target, boolean[] saved)
+            throws Exception {
         if (saved == null) {
             if (!Modifier.isFinal(field.getModifiers())) field.set(target, null);
             return;
         }
         boolean[] current = (boolean[]) field.get(target);
-        if (current != null && current.length == saved.length) System.arraycopy(saved, 0, current, 0, saved.length);
+        if (current != null && current.length == saved.length)
+            System.arraycopy(saved, 0, current, 0, saved.length);
         else if (!Modifier.isFinal(field.getModifiers())) field.set(target, saved.clone());
-        else if (current != null) System.arraycopy(saved, 0, current, 0, Math.min(saved.length, current.length));
+        else if (current != null)
+            System.arraycopy(saved, 0, current, 0, Math.min(saved.length, current.length));
     }
 
     private static void restoreByte2D(Field field, Object target, byte[][] saved) throws Exception {
@@ -630,7 +748,8 @@ final class C128SaveState {
         }
     }
 
-    private static void restoreBoolean2D(Field field, Object target, boolean[][] saved) throws Exception {
+    private static void restoreBoolean2D(Field field, Object target, boolean[][] saved)
+            throws Exception {
         if (saved == null) {
             if (!Modifier.isFinal(field.getModifiers())) field.set(target, null);
             return;
@@ -718,19 +837,44 @@ final class C128SaveState {
             out.writeUTF(key);
             out.writeByte(tag);
             switch (tag) {
-                case T_INT: out.writeInt((Integer) value); break;
-                case T_LONG: out.writeLong((Long) value); break;
-                case T_BOOLEAN: out.writeBoolean((Boolean) value); break;
-                case T_STRING: writeNullableString(out, (String) value); break;
-                case T_BYTE_ARRAY: writeByteArray(out, (byte[]) value); break;
-                case T_INT_ARRAY: writeIntArray(out, (int[]) value); break;
-                case T_BOOLEAN_ARRAY: writeBoolArray(out, (boolean[]) value); break;
-                case T_BYTE_2D: writeByte2D(out, (byte[][]) value); break;
-                case T_INT_2D: writeInt2D(out, (int[][]) value); break;
-                case T_BOOLEAN_2D: writeBool2D(out, (boolean[][]) value); break;
-                case T_DOUBLE: out.writeDouble((Double) value); break;
-                case T_FLOAT: out.writeFloat((Float) value); break;
-                default: throw new IOException("Unknown tag: " + tag);
+                case T_INT:
+                    out.writeInt((Integer) value);
+                    break;
+                case T_LONG:
+                    out.writeLong((Long) value);
+                    break;
+                case T_BOOLEAN:
+                    out.writeBoolean((Boolean) value);
+                    break;
+                case T_STRING:
+                    writeNullableString(out, (String) value);
+                    break;
+                case T_BYTE_ARRAY:
+                    writeByteArray(out, (byte[]) value);
+                    break;
+                case T_INT_ARRAY:
+                    writeIntArray(out, (int[]) value);
+                    break;
+                case T_BOOLEAN_ARRAY:
+                    writeBoolArray(out, (boolean[]) value);
+                    break;
+                case T_BYTE_2D:
+                    writeByte2D(out, (byte[][]) value);
+                    break;
+                case T_INT_2D:
+                    writeInt2D(out, (int[][]) value);
+                    break;
+                case T_BOOLEAN_2D:
+                    writeBool2D(out, (boolean[][]) value);
+                    break;
+                case T_DOUBLE:
+                    out.writeDouble((Double) value);
+                    break;
+                case T_FLOAT:
+                    out.writeFloat((Float) value);
+                    break;
+                default:
+                    throw new IOException("Unknown tag: " + tag);
             }
         }
 
@@ -739,19 +883,44 @@ final class C128SaveState {
             byte tag = in.readByte();
             Object value;
             switch (tag) {
-                case T_INT: value = in.readInt(); break;
-                case T_LONG: value = in.readLong(); break;
-                case T_BOOLEAN: value = in.readBoolean(); break;
-                case T_STRING: value = readNullableString(in); break;
-                case T_BYTE_ARRAY: value = readByteArray(in); break;
-                case T_INT_ARRAY: value = readIntArray(in); break;
-                case T_BOOLEAN_ARRAY: value = readBoolArray(in); break;
-                case T_BYTE_2D: value = readByte2D(in); break;
-                case T_INT_2D: value = readInt2D(in); break;
-                case T_BOOLEAN_2D: value = readBool2D(in); break;
-                case T_DOUBLE: value = in.readDouble(); break;
-                case T_FLOAT: value = in.readFloat(); break;
-                default: throw new IOException("Unknown tag: " + tag);
+                case T_INT:
+                    value = in.readInt();
+                    break;
+                case T_LONG:
+                    value = in.readLong();
+                    break;
+                case T_BOOLEAN:
+                    value = in.readBoolean();
+                    break;
+                case T_STRING:
+                    value = readNullableString(in);
+                    break;
+                case T_BYTE_ARRAY:
+                    value = readByteArray(in);
+                    break;
+                case T_INT_ARRAY:
+                    value = readIntArray(in);
+                    break;
+                case T_BOOLEAN_ARRAY:
+                    value = readBoolArray(in);
+                    break;
+                case T_BYTE_2D:
+                    value = readByte2D(in);
+                    break;
+                case T_INT_2D:
+                    value = readInt2D(in);
+                    break;
+                case T_BOOLEAN_2D:
+                    value = readBool2D(in);
+                    break;
+                case T_DOUBLE:
+                    value = in.readDouble();
+                    break;
+                case T_FLOAT:
+                    value = in.readFloat();
+                    break;
+                default:
+                    throw new IOException("Unknown tag: " + tag);
             }
             return new FieldValue(key, tag, value);
         }

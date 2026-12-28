@@ -1,13 +1,24 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Nintendo SA-1: a second 65C816, its ROM mapper and the cartridge-side
+ *               I-RAM/BW-RAM bus.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.snes;
 
 import jemu.core.cpu.W65C816;
 import jemu.core.device.memory.Memory;
 
 /**
- * Nintendo SA-1: a second 65C816, its ROM mapper and the cartridge-side
- * I-RAM/BW-RAM bus.  This deliberately keeps the processor on a separate
- * bus: routing it through SNESMemory would expose PPU/CPU registers that the
- * SA-1 cannot access and would recursively re-enter the cartridge mapper.
+ * Nintendo SA-1: a second 65C816, its ROM mapper and the cartridge-side I-RAM/BW-RAM bus. This
+ * deliberately keeps the processor on a separate bus: routing it through SNESMemory would expose
+ * PPU/CPU registers that the SA-1 cannot access and would recursively re-enter the cartridge
+ * mapper.
  */
 final class SA1 {
     private static final int IRAM_SIZE = 0x800;
@@ -171,9 +182,10 @@ final class SA1 {
             return;
         }
 
-        cpu.setIRQ((sa1IrqEnabled && sa1IrqPending)
-                || (sa1TimerIrqEnabled && timerIrqPending)
-                || (sa1DmaIrqEnabled && sa1DmaIrqPending));
+        cpu.setIRQ(
+                (sa1IrqEnabled && sa1IrqPending)
+                        || (sa1TimerIrqEnabled && timerIrqPending)
+                        || (sa1DmaIrqEnabled && sa1DmaIrqPending));
         if (sa1NmiEnabled && sa1NmiPending) {
             cpu.triggerNMI();
             sa1NmiPending = false;
@@ -192,9 +204,8 @@ final class SA1 {
     }
 
     /**
-     * A normal SA-1 DMA owns the coprocessor bus when either DMA priority is
-     * selected or the source is ROM.  This matches the SA-1 DMA arbitration
-     * used by JGenesis.
+     * A normal SA-1 DMA owns the coprocessor bus when either DMA priority is selected or the source
+     * is ROM. This matches the SA-1 DMA arbitration used by JGenesis.
      */
     private boolean cpuHaltedForDma() {
         return dmaActive && (((dmaControl & 0x40) != 0) || (dmaControl & 0x03) == 0);
@@ -210,10 +221,10 @@ final class SA1 {
     }
 
     /**
-     * Immediately after reset the SA-1 firmware waits for the SNES to place
-     * its first command in shared I-RAM.  Delivering an edge-triggered SNES
-     * NMI in that narrow interval can enter a BW-RAM task table before the
-     * bootstrap code has installed it (notably in Daisenryaku Expert WWII).
+     * Immediately after reset the SA-1 firmware waits for the SNES to place its first command in
+     * shared I-RAM. Delivering an edge-triggered SNES NMI in that narrow interval can enter a
+     * BW-RAM task table before the bootstrap code has installed it (notably in Daisenryaku Expert
+     * WWII).
      */
     boolean isWaitingForBootstrapCommand() {
         return !resetAsserted && !waitAsserted && (iram[0] & 0xFF) == 0;
@@ -222,9 +233,11 @@ final class SA1 {
     int snesRead(int bank, int offset) {
         int eb = bank & 0xFF;
         if (((eb <= 0x3F) || (eb >= 0x80 && eb <= 0xBF)) && offset == 0x2300) {
-            return (snesIrqPending ? 0x80 : 0) | (snesIrqVectorFromIo ? 0x40 : 0)
+            return (snesIrqPending ? 0x80 : 0)
+                    | (snesIrqVectorFromIo ? 0x40 : 0)
                     | (characterConversionIrqPending ? 0x20 : 0)
-                    | (snesNmiVectorFromIo ? 0x10 : 0) | (messageToSnes & 0x0F);
+                    | (snesNmiVectorFromIo ? 0x10 : 0)
+                    | (messageToSnes & 0x0F);
         }
         if (((eb <= 0x3F) || (eb >= 0x80 && eb <= 0xBF)) && offset >= 0x3000 && offset <= 0x37FF) {
             return iram[offset & 0x7FF] & 0xFF;
@@ -271,16 +284,17 @@ final class SA1 {
 
     private void writeSnesRegister(int offset, int value) {
         switch (offset) {
-            case 0x2200: {
-                boolean oldReset = resetAsserted;
-                if ((value & 0x80) != 0) sa1IrqPending = true;
-                if ((value & 0x10) != 0) sa1NmiPending = true;
-                waitAsserted = (value & 0x40) != 0;
-                resetAsserted = (value & 0x20) != 0;
-                messageToSa1 = value & 0x0F;
-                if (oldReset && !resetAsserted) cpu.reset();
-                break;
-            }
+            case 0x2200:
+                {
+                    boolean oldReset = resetAsserted;
+                    if ((value & 0x80) != 0) sa1IrqPending = true;
+                    if ((value & 0x10) != 0) sa1NmiPending = true;
+                    waitAsserted = (value & 0x40) != 0;
+                    resetAsserted = (value & 0x20) != 0;
+                    messageToSa1 = value & 0x0F;
+                    if (oldReset && !resetAsserted) cpu.reset();
+                    break;
+                }
             case 0x2201:
                 snesIrqEnabled = (value & 0x80) != 0;
                 snesCcdmaIrqEnabled = (value & 0x20) != 0;
@@ -289,30 +303,64 @@ final class SA1 {
                 if ((value & 0x80) != 0) snesIrqPending = false;
                 if ((value & 0x20) != 0) characterConversionIrqPending = false;
                 break;
-            case 0x2203: sa1ResetVector = (sa1ResetVector & 0xFF00) | value; break;
-            case 0x2204: sa1ResetVector = (sa1ResetVector & 0x00FF) | (value << 8); break;
-            case 0x2205: sa1NmiVector = (sa1NmiVector & 0xFF00) | value; break;
-            case 0x2206: sa1NmiVector = (sa1NmiVector & 0x00FF) | (value << 8); break;
-            case 0x2207: sa1IrqVector = (sa1IrqVector & 0xFF00) | value; break;
-            case 0x2208: sa1IrqVector = (sa1IrqVector & 0x00FF) | (value << 8); break;
-            case 0x2220: setRomBank(0, value); break;
-            case 0x2221: setRomBank(1, value); break;
-            case 0x2222: setRomBank(2, value); break;
-            case 0x2223: setRomBank(3, value); break;
-            case 0x2224: snesBwramBase = (value & 0x1F) << 13; break;
+            case 0x2203:
+                sa1ResetVector = (sa1ResetVector & 0xFF00) | value;
+                break;
+            case 0x2204:
+                sa1ResetVector = (sa1ResetVector & 0x00FF) | (value << 8);
+                break;
+            case 0x2205:
+                sa1NmiVector = (sa1NmiVector & 0xFF00) | value;
+                break;
+            case 0x2206:
+                sa1NmiVector = (sa1NmiVector & 0x00FF) | (value << 8);
+                break;
+            case 0x2207:
+                sa1IrqVector = (sa1IrqVector & 0xFF00) | value;
+                break;
+            case 0x2208:
+                sa1IrqVector = (sa1IrqVector & 0x00FF) | (value << 8);
+                break;
+            case 0x2220:
+                setRomBank(0, value);
+                break;
+            case 0x2221:
+                setRomBank(1, value);
+                break;
+            case 0x2222:
+                setRomBank(2, value);
+                break;
+            case 0x2223:
+                setRomBank(3, value);
+                break;
+            case 0x2224:
+                snesBwramBase = (value & 0x1F) << 13;
+                break;
             case 0x2226:
                 snesBwramWriteEnabled = (value & 0x80) != 0;
                 break;
-            case 0x2228: bwramWriteProtectedSize = 1 << (8 + (value & 0x0F)); break;
+            case 0x2228:
+                bwramWriteProtectedSize = 1 << (8 + (value & 0x0F));
+                break;
             case 0x2229:
                 for (int i = 0; i < 8; i++) snesIramWriteEnabled[i] = (value & (1 << i)) != 0;
                 break;
-            case 0x2231: writeCdma(value); break;
-            case 0x2230: case 0x2232: case 0x2233: case 0x2234: case 0x2235:
-            case 0x2236: case 0x2237: case 0x2238: case 0x2239:
+            case 0x2231:
+                writeCdma(value);
+                break;
+            case 0x2230:
+            case 0x2232:
+            case 0x2233:
+            case 0x2234:
+            case 0x2235:
+            case 0x2236:
+            case 0x2237:
+            case 0x2238:
+            case 0x2239:
                 writeDmaRegister(offset, value);
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 
@@ -328,22 +376,38 @@ final class SA1 {
 
     private void writeDmaRegister(int offset, int value) {
         switch (offset) {
-            case 0x2230: dmaControl = value; break;
-            case 0x2232: dmaSourceAddress = (dmaSourceAddress & 0xFFFF00) | value; break;
-            case 0x2233: dmaSourceAddress = (dmaSourceAddress & 0xFF00FF) | (value << 8); break;
-            case 0x2234: dmaSourceAddress = (dmaSourceAddress & 0x00FFFF) | (value << 16); break;
-            case 0x2235: dmaDestinationAddress = (dmaDestinationAddress & 0xFFFF00) | value; break;
+            case 0x2230:
+                dmaControl = value;
+                break;
+            case 0x2232:
+                dmaSourceAddress = (dmaSourceAddress & 0xFFFF00) | value;
+                break;
+            case 0x2233:
+                dmaSourceAddress = (dmaSourceAddress & 0xFF00FF) | (value << 8);
+                break;
+            case 0x2234:
+                dmaSourceAddress = (dmaSourceAddress & 0x00FFFF) | (value << 16);
+                break;
+            case 0x2235:
+                dmaDestinationAddress = (dmaDestinationAddress & 0xFFFF00) | value;
+                break;
             case 0x2236:
                 dmaDestinationAddress = (dmaDestinationAddress & 0xFF00FF) | (value << 8);
-                if ((dmaControl & 0x80) != 0 && ((dmaControl & 0x20) != 0 || (dmaControl & 0x04) == 0)) startDma();
+                if ((dmaControl & 0x80) != 0
+                        && ((dmaControl & 0x20) != 0 || (dmaControl & 0x04) == 0)) startDma();
                 break;
             case 0x2237:
                 dmaDestinationAddress = (dmaDestinationAddress & 0x00FFFF) | (value << 16);
                 if ((dmaControl & 0x80) != 0 && (dmaControl & 0x24) == 0x04) startDma();
                 break;
-            case 0x2238: dmaCount = (dmaCount & 0xFF00) | value; break;
-            case 0x2239: dmaCount = (dmaCount & 0x00FF) | (value << 8); break;
-            default: break;
+            case 0x2238:
+                dmaCount = (dmaCount & 0xFF00) | value;
+                break;
+            case 0x2239:
+                dmaCount = (dmaCount & 0x00FF) | (value << 8);
+                break;
+            default:
+                break;
         }
     }
 
@@ -362,10 +426,20 @@ final class SA1 {
         int sourceDevice = dmaControl & 3;
         int value;
         switch (sourceDevice) {
-            case 1: value = readBwram(dmaSourceAddress); break;
-            case 2: value = iram[dmaSourceAddress & 0x7FF] & 0xFF; break;
+            case 1:
+                value = readBwram(dmaSourceAddress);
+                break;
+            case 2:
+                value = iram[dmaSourceAddress & 0x7FF] & 0xFF;
+                break;
             case 0:
-            default: value = readRom(mapRom((dmaSourceAddress >>> 16) & 0xFF, dmaSourceAddress & 0xFFFF)); break;
+            default:
+                value =
+                        readRom(
+                                mapRom(
+                                        (dmaSourceAddress >>> 16) & 0xFF,
+                                        dmaSourceAddress & 0xFFFF));
+                break;
         }
         if ((dmaControl & 0x04) == 0) {
             iram[dmaDestinationAddress & 0x7FF] = (byte) value;
@@ -387,15 +461,24 @@ final class SA1 {
 
     private void writeCdma(int value) {
         switch (value & 3) {
-            case 1: ccdmaBitplanes = 4; break;
-            case 2: case 3: ccdmaBitplanes = 2; break;
-            default: ccdmaBitplanes = 8; break;
+            case 1:
+                ccdmaBitplanes = 4;
+                break;
+            case 2:
+            case 3:
+                ccdmaBitplanes = 2;
+                break;
+            default:
+                ccdmaBitplanes = 8;
+                break;
         }
         ccdmaWidthTiles = Math.min(32, 1 << ((value >>> 2) & 7));
         if ((value & 0x80) != 0 && ccdmaState != 0) ccdmaState = 0;
     }
 
-    private int ccdmaTileSize() { return ccdmaBitplanes << 3; }
+    private int ccdmaTileSize() {
+        return ccdmaBitplanes << 3;
+    }
 
     private void startCcdma() {
         if ((dmaControl & 0x10) == 0) {
@@ -434,9 +517,12 @@ final class SA1 {
         int pixelsPerByte = 8 / bitplanes;
         int pixelMask = bitplanes == 8 ? 0xFF : (1 << bitplanes) - 1;
         int sourceBase = (dmaSourceAddress & memory.sramMask & ccdmaSourceMask());
-        int destinationBase = (dmaDestinationAddress & ccdmaDestinationMask()) + bufferIndex * ccdmaTileSize();
-        int sourceTile = sourceBase + (tileNumber & (ccdmaWidthTiles - 1)) * bitplanes
-                + (tileNumber / ccdmaWidthTiles) * ccdmaTileSize() * ccdmaWidthTiles;
+        int destinationBase =
+                (dmaDestinationAddress & ccdmaDestinationMask()) + bufferIndex * ccdmaTileSize();
+        int sourceTile =
+                sourceBase
+                        + (tileNumber & (ccdmaWidthTiles - 1)) * bitplanes
+                        + (tileNumber / ccdmaWidthTiles) * ccdmaTileSize() * ccdmaWidthTiles;
         for (int line = 0; line < 8; line++) {
             int sourceLine = sourceTile + line * bitplanes * ccdmaWidthTiles;
             int destinationLine = destinationBase + 2 * line;
@@ -448,20 +534,30 @@ final class SA1 {
                 for (int plane = 0; plane < bitplanes; plane += 2) {
                     int a = (destinationLine + 8 * plane) & 0x7FF;
                     int b = (a + 1) & 0x7FF;
-                    iram[a] = (byte) ((iram[a] & ~(1 << outShift)) | (((colour >>> plane) & 1) << outShift));
-                    iram[b] = (byte) ((iram[b] & ~(1 << outShift)) | (((colour >>> (plane + 1)) & 1) << outShift));
+                    iram[a] =
+                            (byte)
+                                    ((iram[a] & ~(1 << outShift))
+                                            | (((colour >>> plane) & 1) << outShift));
+                    iram[b] =
+                            (byte)
+                                    ((iram[b] & ~(1 << outShift))
+                                            | (((colour >>> (plane + 1)) & 1) << outShift));
                 }
             }
         }
     }
 
     private int ccdmaSourceMask() {
-        int shift = Integer.numberOfTrailingZeros(ccdmaBitplanes)
-                + Integer.numberOfTrailingZeros(ccdmaWidthTiles) + 3;
+        int shift =
+                Integer.numberOfTrailingZeros(ccdmaBitplanes)
+                        + Integer.numberOfTrailingZeros(ccdmaWidthTiles)
+                        + 3;
         return ~((1 << shift) - 1);
     }
 
-    private int ccdmaDestinationMask() { return ~((1 << (Integer.numberOfTrailingZeros(ccdmaBitplanes) + 4)) - 1); }
+    private int ccdmaDestinationMask() {
+        return ~((1 << (Integer.numberOfTrailingZeros(ccdmaBitplanes) + 4)) - 1);
+    }
 
     private void writeBrf(int offset, int value) {
         int index = offset & 15;
@@ -470,7 +566,10 @@ final class SA1 {
     }
 
     private void convertCcdmaType2(int baseIndex) {
-        int base = (dmaDestinationAddress & 0x7FF) + ccdmaBufferIndex * ccdmaTileSize() + 2 * ccdmaRowsCopied;
+        int base =
+                (dmaDestinationAddress & 0x7FF)
+                        + ccdmaBufferIndex * ccdmaTileSize()
+                        + 2 * ccdmaRowsCopied;
         for (int pixel = 0; pixel < 8; pixel++) {
             int colour = bitmapPixels[baseIndex + pixel];
             int shift = 7 - pixel;
@@ -478,7 +577,10 @@ final class SA1 {
                 int a = (base + 8 * plane) & 0x7FF;
                 int b = (a + 1) & 0x7FF;
                 iram[a] = (byte) ((iram[a] & ~(1 << shift)) | (((colour >>> plane) & 1) << shift));
-                iram[b] = (byte) ((iram[b] & ~(1 << shift)) | (((colour >>> (plane + 1)) & 1) << shift));
+                iram[b] =
+                        (byte)
+                                ((iram[b] & ~(1 << shift))
+                                        | (((colour >>> (plane + 1)) & 1) << shift));
             }
         }
         ccdmaRowsCopied = (ccdmaRowsCopied + 1) & 7;
@@ -498,18 +600,23 @@ final class SA1 {
         varlenBitData >>>= shift;
         varlenBitsRemaining -= shift;
         if (varlenBitsRemaining < 16) {
-            int address = mapRom((varlenBitStartAddress >>> 16) & 0xFF, varlenBitStartAddress & 0xFFFF);
-            varlenBitData |= (readRom(address) | (readRom(address + 1) << 8)) << varlenBitsRemaining;
+            int address =
+                    mapRom((varlenBitStartAddress >>> 16) & 0xFF, varlenBitStartAddress & 0xFFFF);
+            varlenBitData |=
+                    (readRom(address) | (readRom(address + 1) << 8)) << varlenBitsRemaining;
             varlenBitStartAddress = (varlenBitStartAddress + 2) & 0xFFFFFF;
             varlenBitsRemaining += 16;
         }
     }
 
     void notifySnesDmaStart(int sourceAddress) {
-        ccdmaTransferInProgress = ccdmaState == 2 && sourceAddress >= 0x400000 && sourceAddress < 0x500000;
+        ccdmaTransferInProgress =
+                ccdmaState == 2 && sourceAddress >= 0x400000 && sourceAddress < 0x500000;
     }
 
-    void notifySnesDmaEnd() { ccdmaTransferInProgress = false; }
+    void notifySnesDmaEnd() {
+        ccdmaTransferInProgress = false;
+    }
 
     private void setRomBank(int index, int value) {
         int base = (value & 7) << 20;
@@ -525,8 +632,10 @@ final class SA1 {
     private int mapRom(int bank, int offset) {
         if (bank <= 0x1F) return loromBase[0] | (offset & 0x7FFF) | ((bank & 0x1F) << 15);
         if (bank <= 0x3F) return loromBase[1] | (offset & 0x7FFF) | ((bank & 0x1F) << 15);
-        if (bank >= 0x80 && bank <= 0x9F) return loromBase[2] | (offset & 0x7FFF) | ((bank & 0x1F) << 15);
-        if (bank >= 0xA0 && bank <= 0xBF) return loromBase[3] | (offset & 0x7FFF) | ((bank & 0x1F) << 15);
+        if (bank >= 0x80 && bank <= 0x9F)
+            return loromBase[2] | (offset & 0x7FFF) | ((bank & 0x1F) << 15);
+        if (bank >= 0xA0 && bank <= 0xBF)
+            return loromBase[3] | (offset & 0x7FFF) | ((bank & 0x1F) << 15);
         int group = (bank - 0xC0) >>> 4;
         return hiromBase[group & 3] | (((bank & 0x0F) << 16) | offset);
     }
@@ -561,9 +670,9 @@ final class SA1 {
     }
 
     /**
-     * Banks $40-$4F are the SA-1's direct full BW-RAM view.  Kirby uses this
-     * view for the protected worker tables while CBWE is clear; CBWE controls
-     * the projected BMAP window, not this direct bus mapping.
+     * Banks $40-$4F are the SA-1's direct full BW-RAM view. Kirby uses this view for the protected
+     * worker tables while CBWE is clear; CBWE controls the projected BMAP window, not this direct
+     * bus mapping.
      */
     private void writeSa1BwramFull(int address, int value) {
         if (memory.sramSize == 0) return;
@@ -578,9 +687,12 @@ final class SA1 {
     }
 
     private final class SA1Bus extends Memory {
-        SA1Bus() { super("SA-1 bus", 0x1000000); }
+        SA1Bus() {
+            super("SA-1 bus", 0x1000000);
+        }
 
-        @Override public int readByte(int address) {
+        @Override
+        public int readByte(int address) {
             int bank = (address >>> 16) & 0xFF;
             int offset = address & 0xFFFF;
             if (isRomAddress(bank, offset)) {
@@ -596,13 +708,18 @@ final class SA1 {
                     && (offset < 0x0800 || (offset >= 0x3000 && offset <= 0x37FF))) {
                 return iram[offset & 0x7FF] & 0xFF;
             }
-            if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF)) && offset >= 0x2300 && offset <= 0x230F) {
+            if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF))
+                    && offset >= 0x2300
+                    && offset <= 0x230F) {
                 return readSa1Register(offset);
             }
-            if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF)) && offset >= 0x6000 && offset <= 0x7FFF) {
+            if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF))
+                    && offset >= 0x6000
+                    && offset <= 0x7FFF) {
                 bwramWaitCycles++;
                 int bwramAddress = sa1BwramBase | (offset & 0x1FFF);
-                return sa1BwramBitmap ? readBwramBitmap(bwramAddress)
+                return sa1BwramBitmap
+                        ? readBwramBitmap(bwramAddress)
                         : readBwram((sa1BwramBase & 0x3E000) | (offset & 0x1FFF));
             }
             if (bank >= 0x40 && bank <= 0x4F) {
@@ -616,17 +733,22 @@ final class SA1 {
             return 0;
         }
 
-        @Override public int writeByte(int address, int value) {
+        @Override
+        public int writeByte(int address, int value) {
             int bank = (address >>> 16) & 0xFF;
             int offset = address & 0xFFFF;
             value &= 0xFF;
-            if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF)) && offset >= 0x2200 && offset <= 0x22FF) {
+            if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF))
+                    && offset >= 0x2200
+                    && offset <= 0x22FF) {
                 writeSa1Register(offset, value);
             } else if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF))
                     && (offset < 0x0800 || (offset >= 0x3000 && offset <= 0x37FF))) {
                 int iramAddress = offset & 0x7FF;
                 if (sa1IramWriteEnabled[iramAddress >>> 8]) iram[iramAddress] = (byte) value;
-            } else if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF)) && offset >= 0x6000 && offset <= 0x7FFF) {
+            } else if (((bank <= 0x3F) || (bank >= 0x80 && bank <= 0xBF))
+                    && offset >= 0x6000
+                    && offset <= 0x7FFF) {
                 bwramWaitCycles++;
                 int bwramAddress = sa1BwramBase | (offset & 0x1FFF);
                 if (sa1BwramBitmap) writeBwramBitmap(bwramAddress, value);
@@ -644,24 +766,40 @@ final class SA1 {
 
     private int readSa1Register(int offset) {
         switch (offset) {
-            case 0x2301: return (sa1IrqPending ? 0x80 : 0) | (timerIrqPending ? 0x40 : 0) | (sa1DmaIrqPending ? 0x20 : 0)
-                    | (sa1NmiPending ? 0x10 : 0) | messageToSa1;
+            case 0x2301:
+                return (sa1IrqPending ? 0x80 : 0)
+                        | (timerIrqPending ? 0x40 : 0)
+                        | (sa1DmaIrqPending ? 0x20 : 0)
+                        | (sa1NmiPending ? 0x10 : 0)
+                        | messageToSa1;
             case 0x2302:
                 timerLatchedH = timerHTicks >>> 1;
                 timerLatchedV = timerV;
                 return timerLatchedH & 0xFF;
-            case 0x2303: return (timerLatchedH >>> 8) & 0xFF;
-            case 0x2304: return timerLatchedV & 0xFF;
-            case 0x2305: return (timerLatchedV >>> 8) & 0xFF;
-            case 0x2306: return (int) arithmeticResult & 0xFF;
-            case 0x2307: return (int) (arithmeticResult >>> 8) & 0xFF;
-            case 0x2308: return (int) (arithmeticResult >>> 16) & 0xFF;
-            case 0x2309: return (int) (arithmeticResult >>> 24) & 0xFF;
-            case 0x230A: return (int) (arithmeticResult >>> 32) & 0xFF;
-            case 0x230B: return arithmeticOverflow ? 0x80 : 0;
-            case 0x230C: return varlenBitData & 0xFF;
-            case 0x230D: return (varlenBitData >>> 8) & 0xFF;
-            default: return 0;
+            case 0x2303:
+                return (timerLatchedH >>> 8) & 0xFF;
+            case 0x2304:
+                return timerLatchedV & 0xFF;
+            case 0x2305:
+                return (timerLatchedV >>> 8) & 0xFF;
+            case 0x2306:
+                return (int) arithmeticResult & 0xFF;
+            case 0x2307:
+                return (int) (arithmeticResult >>> 8) & 0xFF;
+            case 0x2308:
+                return (int) (arithmeticResult >>> 16) & 0xFF;
+            case 0x2309:
+                return (int) (arithmeticResult >>> 24) & 0xFF;
+            case 0x230A:
+                return (int) (arithmeticResult >>> 32) & 0xFF;
+            case 0x230B:
+                return arithmeticOverflow ? 0x80 : 0;
+            case 0x230C:
+                return varlenBitData & 0xFF;
+            case 0x230D:
+                return (varlenBitData >>> 8) & 0xFF;
+            default:
+                return 0;
         }
     }
 
@@ -685,40 +823,81 @@ final class SA1 {
                 if ((value & 0x20) != 0) sa1DmaIrqPending = false;
                 if ((value & 0x10) != 0) sa1NmiPending = false;
                 break;
-            case 0x220C: snesNmiVector = (snesNmiVector & 0xFF00) | value; break;
-            case 0x220D: snesNmiVector = (snesNmiVector & 0x00FF) | (value << 8); break;
-            case 0x220E: snesIrqVector = (snesIrqVector & 0xFF00) | value; break;
-            case 0x220F: snesIrqVector = (snesIrqVector & 0x00FF) | (value << 8); break;
+            case 0x220C:
+                snesNmiVector = (snesNmiVector & 0xFF00) | value;
+                break;
+            case 0x220D:
+                snesNmiVector = (snesNmiVector & 0x00FF) | (value << 8);
+                break;
+            case 0x220E:
+                snesIrqVector = (snesIrqVector & 0xFF00) | value;
+                break;
+            case 0x220F:
+                snesIrqVector = (snesIrqVector & 0x00FF) | (value << 8);
+                break;
             case 0x2225:
                 sa1BwramBase = (value & 0x7F) << 13;
                 sa1BwramBitmap = (value & 0x80) != 0;
                 break;
-            case 0x223F: bwramBitmapTwoBit = (value & 0x80) != 0; break;
+            case 0x223F:
+                bwramBitmapTwoBit = (value & 0x80) != 0;
+                break;
             case 0x2210:
                 timerMode = (value >>> 7) & 1;
                 timerIrqMode = value & 3;
                 if (timerIrqMode == 0) timerIrqPending = false;
                 break;
-            case 0x2211: timerHTicks = timerV = 0; break;
-            case 0x2212: timerHCompare = (timerHCompare & 0x100) | value; break;
-            case 0x2213: timerHCompare = (timerHCompare & 0x0FF) | ((value & 1) << 8); break;
-            case 0x2214: timerVCompare = (timerVCompare & 0x100) | value; break;
-            case 0x2215: timerVCompare = (timerVCompare & 0x0FF) | ((value & 1) << 8); break;
+            case 0x2211:
+                timerHTicks = timerV = 0;
+                break;
+            case 0x2212:
+                timerHCompare = (timerHCompare & 0x100) | value;
+                break;
+            case 0x2213:
+                timerHCompare = (timerHCompare & 0x0FF) | ((value & 1) << 8);
+                break;
+            case 0x2214:
+                timerVCompare = (timerVCompare & 0x100) | value;
+                break;
+            case 0x2215:
+                timerVCompare = (timerVCompare & 0x0FF) | ((value & 1) << 8);
+                break;
             case 0x2227:
                 sa1BwramWriteEnabled = (value & 0x80) != 0;
                 break;
             case 0x222A:
                 for (int i = 0; i < 8; i++) sa1IramWriteEnabled[i] = (value & (1 << i)) != 0;
                 break;
-            case 0x2230: case 0x2232: case 0x2233: case 0x2234: case 0x2235:
-            case 0x2236: case 0x2237: case 0x2238: case 0x2239:
+            case 0x2230:
+            case 0x2232:
+            case 0x2233:
+            case 0x2234:
+            case 0x2235:
+            case 0x2236:
+            case 0x2237:
+            case 0x2238:
+            case 0x2239:
                 writeDmaRegister(offset, value);
                 break;
-            case 0x2231: writeCdma(value); break;
-            case 0x2240: case 0x2241: case 0x2242: case 0x2243:
-            case 0x2244: case 0x2245: case 0x2246: case 0x2247:
-            case 0x2248: case 0x2249: case 0x224A: case 0x224B:
-            case 0x224C: case 0x224D: case 0x224E: case 0x224F:
+            case 0x2231:
+                writeCdma(value);
+                break;
+            case 0x2240:
+            case 0x2241:
+            case 0x2242:
+            case 0x2243:
+            case 0x2244:
+            case 0x2245:
+            case 0x2246:
+            case 0x2247:
+            case 0x2248:
+            case 0x2249:
+            case 0x224A:
+            case 0x224B:
+            case 0x224C:
+            case 0x224D:
+            case 0x224E:
+            case 0x224F:
                 writeBrf(offset, value);
                 break;
             case 0x2250:
@@ -728,21 +907,34 @@ final class SA1 {
                     arithmeticOverflow = false;
                 }
                 break;
-            case 0x2251: arithmeticA = (arithmeticA & 0xFF00) | value; break;
-            case 0x2252: arithmeticA = (arithmeticA & 0x00FF) | (value << 8); break;
-            case 0x2253: arithmeticB = (arithmeticB & 0xFF00) | value; break;
+            case 0x2251:
+                arithmeticA = (arithmeticA & 0xFF00) | value;
+                break;
+            case 0x2252:
+                arithmeticA = (arithmeticA & 0x00FF) | (value << 8);
+                break;
+            case 0x2253:
+                arithmeticB = (arithmeticB & 0xFF00) | value;
+                break;
             case 0x2254:
                 arithmeticB = (arithmeticB & 0x00FF) | (value << 8);
                 executeArithmetic();
                 break;
-            case 0x2258: advanceVarlen(value); break;
-            case 0x2259: varlenBitStartAddress = (varlenBitStartAddress & 0xFFFF00) | value; break;
-            case 0x225A: varlenBitStartAddress = (varlenBitStartAddress & 0xFF00FF) | (value << 8); break;
+            case 0x2258:
+                advanceVarlen(value);
+                break;
+            case 0x2259:
+                varlenBitStartAddress = (varlenBitStartAddress & 0xFFFF00) | value;
+                break;
+            case 0x225A:
+                varlenBitStartAddress = (varlenBitStartAddress & 0xFF00FF) | (value << 8);
+                break;
             case 0x225B:
                 varlenBitStartAddress = (varlenBitStartAddress & 0x00FFFF) | (value << 16);
                 startVarlen();
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 
@@ -794,7 +986,8 @@ final class SA1 {
                 if (timerIrqMode == 2 && timerV == timerVCompare) timerIrqPending = true;
             }
             if (timerIrqMode == 1 && timerHTicks == (timerHCompare << 1)) timerIrqPending = true;
-            if (timerIrqMode == 3 && timerHTicks == (timerHCompare << 1) && timerV == timerVCompare) timerIrqPending = true;
+            if (timerIrqMode == 3 && timerHTicks == (timerHCompare << 1) && timerV == timerVCompare)
+                timerIrqPending = true;
         }
     }
 
@@ -812,7 +1005,8 @@ final class SA1 {
         int shift = bwramBitmapTwoBit ? 2 * (a & 3) : 4 * (a & 1);
         int index = (a >>> (bwramBitmapTwoBit ? 2 : 1)) & memory.sramMask;
         int mask = bwramBitmapTwoBit ? 3 : 15;
-        memory.sram[index] = (byte) ((memory.sram[index] & ~(mask << shift)) | ((value & mask) << shift));
+        memory.sram[index] =
+                (byte) ((memory.sram[index] & ~(mask << shift)) | ((value & mask) << shift));
         memory.sramDirty = true;
     }
 }

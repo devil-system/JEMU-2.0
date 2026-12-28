@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Amiga Chipset hardware component for Amiga 1200.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a1200;
 
 import java.util.Arrays;
@@ -88,8 +98,11 @@ public final class AmigaChipset extends Device {
         int reg = address & 0x1FE;
 
         if (reg == 0x000
-                || reg == 0x002 || reg == 0x004 || reg == 0x006
-                || reg == 0x01C || reg == 0x01E
+                || reg == 0x002
+                || reg == 0x004
+                || reg == 0x006
+                || reg == 0x01C
+                || reg == 0x01E
                 || (reg >= 0x0E0 && reg <= 0x0F6)) {
             return agnus.readRegister(reg);
         }
@@ -242,9 +255,12 @@ public final class AmigaChipset extends Device {
     }
 
     String getDebugState() {
-        return "Agnus " + agnus.debugState()
-                + "\nDenise " + denise.debugState()
-                + "\n" + paula.getAudioDebugState();
+        return "Agnus "
+                + agnus.debugState()
+                + "\nDenise "
+                + denise.debugState()
+                + "\n"
+                + paula.getAudioDebugState();
     }
 
     Denise getDenise() {
@@ -264,12 +280,18 @@ public final class AmigaChipset extends Device {
     }
 
     private boolean isDeniseRegister(int reg) {
-        return reg == 0x08E || reg == 0x090
-                || reg == 0x092 || reg == 0x094
+        return reg == 0x08E
+                || reg == 0x090
+                || reg == 0x092
+                || reg == 0x094
                 || reg == 0x098
                 || reg == 0x1E4
-                || reg == 0x100 || reg == 0x102 || reg == 0x104
-                || reg == 0x106 || reg == 0x10C || reg == 0x1FC
+                || reg == 0x100
+                || reg == 0x102
+                || reg == 0x104
+                || reg == 0x106
+                || reg == 0x10C
+                || reg == 0x1FC
                 || (reg >= 0x110 && reg <= 0x11A)
                 || (reg >= 0x120 && reg <= 0x17E)
                 || (reg >= 0x180 && reg < 0x1C0);

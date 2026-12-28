@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Sega SG-1000.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.sg1000;
 
 import java.util.Arrays;
@@ -12,10 +22,9 @@ import jemu.core.device.memory.Memory;
  * C400-FFFF  mirrors of the 1 KiB work RAM
  * </pre>
  *
- * The original SG-1000 has no system ROM.  A few later/third-party
- * cartridges use the Sega 16 KiB bank registers at FFFD-FFFF; those are
- * implemented when the loaded image contains more than three banks.  For
- * ordinary 8, 16, 32 and 48 KiB cartridges the mapping is linear.
+ * The original SG-1000 has no system ROM. A few later/third-party cartridges use the Sega 16 KiB
+ * bank registers at FFFD-FFFF; those are implemented when the loaded image contains more than three
+ * banks. For ordinary 8, 16, 32 and 48 KiB cartridges the mapping is linear.
  */
 public class SG1000Memory extends Memory {
 
@@ -86,8 +95,7 @@ public class SG1000Memory extends Memory {
             if (cartridge.length <= 0x8000) {
                 return cartridge[address % cartridge.length] & 0xFF;
             }
-            return readCartridgeBank(address < 0x4000 ? bank0 : bank1,
-                    address & 0x3FFF);
+            return readCartridgeBank(address < 0x4000 ? bank0 : bank1, address & 0x3FFF);
         }
 
         if (address < 0xC000) {
@@ -137,16 +145,19 @@ public class SG1000Memory extends Memory {
     }
 
     private int bankCount() {
-        return Math.max(1, Math.min(MAX_BANKS,
-                (cartridge.length + BANK_SIZE - 1) / BANK_SIZE));
+        return Math.max(1, Math.min(MAX_BANKS, (cartridge.length + BANK_SIZE - 1) / BANK_SIZE));
     }
 
     public int getBank(int slot) {
         switch (slot & 3) {
-            case 0: return bank0;
-            case 1: return bank1;
-            case 2: return bank2;
-            default: return 0;
+            case 0:
+                return bank0;
+            case 1:
+                return bank1;
+            case 2:
+                return bank2;
+            default:
+                return 0;
         }
     }
 

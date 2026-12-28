@@ -1,15 +1,40 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Super Nintendo.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.snes;
 
 import jemu.core.device.memory.*;
 import java.io.*;
 
 public class SNESMemory extends Memory {
-    private final transient SNESBoardBus boardBus=new SNESBoardBus();
-    public SNESBoardBus getBoardBus(){return boardBus;}
-    private int boardCartRead(int chip,int value){if(value>=0)boardBus.transfer(chip,false,0);return value;}
-    private boolean boardSa1Write(boolean accepted){if(accepted)boardBus.transfer(SNESBoardBus.SA1,true,0);return accepted;}
-    private int boardHdmaRead(int address){int value=readByte(address);boardBus.transfer(SNESBoardBus.HDMA_A,false,0);return value;}
+    private final transient SNESBoardBus boardBus = new SNESBoardBus();
 
+    public SNESBoardBus getBoardBus() {
+        return boardBus;
+    }
+
+    private int boardCartRead(int chip, int value) {
+        if (value >= 0) boardBus.transfer(chip, false, 0);
+        return value;
+    }
+
+    private boolean boardSa1Write(boolean accepted) {
+        if (accepted) boardBus.transfer(SNESBoardBus.SA1, true, 0);
+        return accepted;
+    }
+
+    private int boardHdmaRead(int address) {
+        int value = readByte(address);
+        boardBus.transfer(SNESBoardBus.HDMA_A, false, 0);
+        return value;
+    }
 
     protected SNES snes;
     protected byte[] wram = new byte[0x20000];
@@ -50,9 +75,7 @@ public class SNESMemory extends Memory {
     protected int openBus = 0;
     protected boolean joyStrobed = false;
 
-    protected static final int[] HDMA_MODE_BYTE_COUNTS = {
-        1, 2, 2, 4, 4, 4, 2, 4
-    };
+    protected static final int[] HDMA_MODE_BYTE_COUNTS = {1, 2, 2, 4, 4, 4, 2, 4};
 
     public SNESMemory(SNES snes) {
         super("SNES Memory", 0x1000000);
@@ -86,10 +109,9 @@ public class SNESMemory extends Memory {
     }
 
     /**
-     * Disconnect all cartridge-owned devices before installing another ROM.
-     * A coprocessor owns bus state and private RAM, so merely changing the
-     * mapper is not sufficient when switching, for example, from SuperFX to
-     * an ordinary LoROM game or a DSP cartridge.
+     * Disconnect all cartridge-owned devices before installing another ROM. A coprocessor owns bus
+     * state and private RAM, so merely changing the mapper is not sufficient when switching, for
+     * example, from SuperFX to an ordinary LoROM game or a DSP cartridge.
      */
     public void unloadCartridge() {
         flushSRAM();
@@ -279,8 +301,8 @@ public class SNESMemory extends Memory {
             fos.write(sram, 0, sramSize);
             fos.flush();
             sramDirty = false;
-            System.out.printf("SRAM: Saved %d bytes to %s%n",
-                    sramSize, new File(sramFilePath).getName());
+            System.out.printf(
+                    "SRAM: Saved %d bytes to %s%n", sramSize, new File(sramFilePath).getName());
         } catch (IOException e) {
             System.out.println("SRAM: Error saving: " + e.getMessage());
         }
@@ -417,9 +439,10 @@ public class SNESMemory extends Memory {
         if (hasSA1) {
             value = readByteSA1(bank, offset);
         } else if (hasSuperFX) {
-            value = initialiseSuperFX() != null
-                    ? readByteSuperFX(bank, offset)
-                    : readByteStandard(bank, offset);
+            value =
+                    initialiseSuperFX() != null
+                            ? readByteSuperFX(bank, offset)
+                            : readByteStandard(bank, offset);
         } else if (hasDSP1) {
             value = readByteDSP1(bank, offset);
         } else if (hasSDD1) {
@@ -465,9 +488,10 @@ public class SNESMemory extends Memory {
             return readSystemArea(bank, offset);
         }
         if (bank >= 0x40 && bank <= 0x7D) {
-            if ((mappingType == SNESCartridge.MAP_LOROM
-                    || mappingType == SNESCartridge.MAP_EXLOROM)
-                    && bank >= 0x70 && offset < 0x8000 && sramSize > 0) {
+            if ((mappingType == SNESCartridge.MAP_LOROM || mappingType == SNESCartridge.MAP_EXLOROM)
+                    && bank >= 0x70
+                    && offset < 0x8000
+                    && sramSize > 0) {
                 int addr = ((bank - 0x70) * 0x8000 + offset) & sramMask;
                 return sram[addr] & 0xFF;
             }
@@ -483,9 +507,11 @@ public class SNESMemory extends Memory {
         if (bank <= 0x3F || (bank >= 0x80 && bank <= 0xBF)) {
             return writeSystemArea(bank, offset, value);
         }
-        if ((mappingType == SNESCartridge.MAP_LOROM
-                || mappingType == SNESCartridge.MAP_EXLOROM)
-                && bank >= 0x70 && bank <= 0x7D && offset < 0x8000 && sramSize > 0) {
+        if ((mappingType == SNESCartridge.MAP_LOROM || mappingType == SNESCartridge.MAP_EXLOROM)
+                && bank >= 0x70
+                && bank <= 0x7D
+                && offset < 0x8000
+                && sramSize > 0) {
             sram[((bank - 0x70) * 0x8000 + offset) & sramMask] = (byte) value;
             sramDirty = true;
         }
@@ -493,9 +519,9 @@ public class SNESMemory extends Memory {
     }
 
     /**
-     * DSP-1B HiROM ports used by Super Mario Kart.  The port is mirrored in
-     * banks $00-$0F and $80-$8F; all other accesses retain ordinary HiROM
-     * behaviour.  Data must be checked before the generic system area.
+     * DSP-1B HiROM ports used by Super Mario Kart. The port is mirrored in banks $00-$0F and
+     * $80-$8F; all other accesses retain ordinary HiROM behaviour. Data must be checked before the
+     * generic system area.
      */
     protected int readByteDSP1(int bank, int offset) {
         if (isDSP1PortBank(bank)) {
@@ -515,12 +541,17 @@ public class SNESMemory extends Memory {
     }
 
     protected int writeByteSA1(int bank, int offset, int value) {
-        return boardSa1Write(sa1.snesWrite(bank, offset, value)) ? value : writeByteStandard(bank, offset, value);
+        return boardSa1Write(sa1.snesWrite(bank, offset, value))
+                ? value
+                : writeByteStandard(bank, offset, value);
     }
 
     protected int writeByteDSP1(int bank, int offset, int value) {
         if (isDSP1PortBank(bank) && offset >= 0x6000 && offset <= 0x6FFF) {
-            { dsp1.writeData(value); boardBus.transfer(SNESBoardBus.DSP1,true,0); }
+            {
+                dsp1.writeData(value);
+                boardBus.transfer(SNESBoardBus.DSP1, true, 0);
+            }
             return value;
         }
         return writeByteStandard(bank, offset, value);
@@ -556,7 +587,10 @@ public class SNESMemory extends Memory {
     protected int writeByteSDD1(int bank, int offset, int value) {
         if (bank <= 0x3F || (bank >= 0x80 && bank <= 0xBF)) {
             if (offset >= 0x4800 && offset <= 0x4807) {
-                { sdd1.writeRegister(offset, value); boardBus.transfer(SNESBoardBus.SDD1,true,0); }
+                {
+                    sdd1.writeRegister(offset, value);
+                    boardBus.transfer(SNESBoardBus.SDD1, true, 0);
+                }
                 return value;
             }
             return writeSystemArea(bank, offset, value);
@@ -630,8 +664,7 @@ public class SNESMemory extends Memory {
             if (offset >= 0x2100 && offset <= 0x21FF) {
                 return snes.readRegister(offset);
             }
-            if ((offset >= 0x3000 && offset <= 0x30FF)
-                    || (offset >= 0x3300 && offset <= 0x34FF)) {
+            if ((offset >= 0x3000 && offset <= 0x30FF) || (offset >= 0x3300 && offset <= 0x34FF)) {
                 return boardCartRead(SNESBoardBus.SUPERFX, superfx.readRegister(offset));
             }
             if (offset >= 0x3100 && offset <= 0x32FF) {
@@ -648,7 +681,8 @@ public class SNESMemory extends Memory {
                 return readDMARegister(offset);
             }
             if (offset >= 0x6000 && offset < 0x8000) {
-                int value = boardCartRead(SNESBoardBus.SUPERFX, superfx.cpuReadRAM(offset - 0x6000));
+                int value =
+                        boardCartRead(SNESBoardBus.SUPERFX, superfx.cpuReadRAM(offset - 0x6000));
                 return value >= 0 ? value : openBus;
             }
             if (offset >= 0x8000) {
@@ -663,8 +697,7 @@ public class SNESMemory extends Memory {
             int value = boardCartRead(SNESBoardBus.SUPERFX, superfx.cpuReadROM(romAddr));
             return value >= 0 ? value : openBus;
         }
-        if ((bank >= 0x70 && bank <= 0x71)
-                || (bank >= 0xF0 && bank <= 0xF1)) {
+        if ((bank >= 0x70 && bank <= 0x71) || (bank >= 0xF0 && bank <= 0xF1)) {
             int value = boardCartRead(SNESBoardBus.SUPERFX, superfx.cpuReadRAM(offset));
             return value >= 0 ? value : openBus;
         }
@@ -686,13 +719,18 @@ public class SNESMemory extends Memory {
                 snes.writeRegister(offset, value);
                 return value;
             }
-            if ((offset >= 0x3000 && offset <= 0x30FF)
-                    || (offset >= 0x3300 && offset <= 0x34FF)) {
-                { superfx.writeRegister(offset, value); boardBus.transfer(SNESBoardBus.SUPERFX,true,0); }
+            if ((offset >= 0x3000 && offset <= 0x30FF) || (offset >= 0x3300 && offset <= 0x34FF)) {
+                {
+                    superfx.writeRegister(offset, value);
+                    boardBus.transfer(SNESBoardBus.SUPERFX, true, 0);
+                }
                 return value;
             }
             if (offset >= 0x3100 && offset <= 0x32FF) {
-                { superfx.writeCodeCache(offset, value); boardBus.transfer(SNESBoardBus.SUPERFX,true,0); }
+                {
+                    superfx.writeCodeCache(offset, value);
+                    boardBus.transfer(SNESBoardBus.SUPERFX, true, 0);
+                }
                 return value;
             }
             if (offset == 0x4016) {
@@ -708,14 +746,19 @@ public class SNESMemory extends Memory {
                 return value;
             }
             if (offset >= 0x6000 && offset < 0x8000) {
-                { superfx.cpuWriteRAM(offset - 0x6000, value); boardBus.transfer(SNESBoardBus.SUPERFX,true,0); }
+                {
+                    superfx.cpuWriteRAM(offset - 0x6000, value);
+                    boardBus.transfer(SNESBoardBus.SUPERFX, true, 0);
+                }
                 return value;
             }
             return value;
         }
-        if ((bank >= 0x70 && bank <= 0x71)
-                || (bank >= 0xF0 && bank <= 0xF1)) {
-            { superfx.cpuWriteRAM(offset, value); boardBus.transfer(SNESBoardBus.SUPERFX,true,0); }
+        if ((bank >= 0x70 && bank <= 0x71) || (bank >= 0xF0 && bank <= 0xF1)) {
+            {
+                superfx.cpuWriteRAM(offset, value);
+                boardBus.transfer(SNESBoardBus.SUPERFX, true, 0);
+            }
             return value;
         }
         return value;
@@ -971,11 +1014,13 @@ public class SNESMemory extends Memory {
                 // stale bank from a previous frame or cartridge state.
                 hdmaTableAddr[ch] = ((value & 0xFF) << 16) | (hdmaTableAddr[ch] & 0xFFFF);
             } else if (reg == 0x08) {
-                hdmaTableAddr[ch] = (dmaRegs[ch][4] << 16)
-                        | (hdmaTableAddr[ch] & 0xFF00) | (value & 0xFF);
+                hdmaTableAddr[ch] =
+                        (dmaRegs[ch][4] << 16) | (hdmaTableAddr[ch] & 0xFF00) | (value & 0xFF);
             } else if (reg == 0x09) {
-                hdmaTableAddr[ch] = (dmaRegs[ch][4] << 16)
-                        | (hdmaTableAddr[ch] & 0x00FF) | ((value & 0xFF) << 8);
+                hdmaTableAddr[ch] =
+                        (dmaRegs[ch][4] << 16)
+                                | (hdmaTableAddr[ch] & 0x00FF)
+                                | ((value & 0xFF) << 8);
             } else if (reg == 0x0A) {
                 hdmaLineCounter[ch] = value & 0xFF;
                 hdmaRepeat[ch] = (value & 0x80) == 0;
@@ -989,21 +1034,14 @@ public class SNESMemory extends Memory {
     }
 
     protected static final int[][] DMA_PATTERNS = {
-        {0},
-        {0, 1},
-        {0, 0},
-        {0, 0, 1, 1},
-        {0, 1, 2, 3},
-        {0, 1, 0, 1},
-        {0, 0},
-        {0, 0, 1, 1},};
+        {0}, {0, 1}, {0, 0}, {0, 0, 1, 1}, {0, 1, 2, 3}, {0, 1, 0, 1}, {0, 0}, {0, 0, 1, 1},
+    };
 
     /**
      * General-purpose DMA (triggered by $420B write).
      *
-     * Timing per snes9x S9xDoDMA: - 1 SLOW_ONE_CYCLE (8 master clocks) overhead
-     * at start - Per byte: 1 SLOW_ONE_CYCLE (8 master clocks) with event
-     * processing
+     * <p>Timing per snes9x S9xDoDMA: - 1 SLOW_ONE_CYCLE (8 master clocks) overhead at start - Per
+     * byte: 1 SLOW_ONE_CYCLE (8 master clocks) with event processing
      */
     public void performDMA(int enableMask) {
         snes.inDMA = true;
@@ -1050,13 +1088,18 @@ public class SNESMemory extends Memory {
                 int aAddr = (srcBank << 16) | srcAddr;
 
                 if (!direction) {
-                    int val = sdd1Intercept ? boardCartRead(SNESBoardBus.SDD1, sdd1.dmaRead(ch)) : readByte(aAddr);
+                    int val =
+                            sdd1Intercept
+                                    ? boardCartRead(SNESBoardBus.SDD1, sdd1.dmaRead(ch))
+                                    : readByte(aAddr);
                     snes.writeRegister(bAddr, val);
-                    boardBus.transfer(SNESBoardBus.DMA_A,false,0);boardBus.transfer(SNESBoardBus.DMA_B,true,bAddr);
+                    boardBus.transfer(SNESBoardBus.DMA_A, false, 0);
+                    boardBus.transfer(SNESBoardBus.DMA_B, true, bAddr);
                 } else {
                     int val = snes.readRegister(bAddr);
                     writeByte(aAddr, val);
-                    boardBus.transfer(SNESBoardBus.DMA_B,false,bAddr);boardBus.transfer(SNESBoardBus.DMA_A,true,0);
+                    boardBus.transfer(SNESBoardBus.DMA_B, false, bAddr);
+                    boardBus.transfer(SNESBoardBus.DMA_A, true, 0);
                 }
 
                 if (!fixedAddr) {
@@ -1102,8 +1145,8 @@ public class SNESMemory extends Memory {
     }
 
     /**
-     * Read one byte from the HDMA table and advance the table pointer. Each
-     * read costs SLOW_ONE_CYCLE.
+     * Read one byte from the HDMA table and advance the table pointer. Each read costs
+     * SLOW_ONE_CYCLE.
      */
     private int hdmaTableReadByte(int ch) {
         int val = boardHdmaRead(hdmaTableAddr[ch]);
@@ -1112,10 +1155,9 @@ public class SNESMemory extends Memory {
     }
 
     /**
-     * Read the HDMA line counter byte for a channel. Matches snes9x
-     * HDMAReadLineCount.
+     * Read the HDMA line counter byte for a channel. Matches snes9x HDMAReadLineCount.
      *
-     * Returns false if the channel should terminate (line count == 0).
+     * <p>Returns false if the channel should terminate (line count == 0).
      */
     private boolean hdmaReadLineCount(int ch) {
         int line = boardHdmaRead((dmaRegs[ch][4] << 16) | (hdmaTableAddr[ch] & 0xFFFF));
@@ -1126,7 +1168,7 @@ public class SNESMemory extends Memory {
             case 0:
                 hdmaRepeat[ch] = false;
                 hdmaLinesLeft[ch] = 128;
-                
+
                 if ((dmaRegs[ch][0] & 0x40) != 0) {
                     // Indirect: read 2 bytes for indirect address even on termination
                     hdmaTableAddr[ch] = hdmaNextAddr(hdmaTableAddr[ch]);
@@ -1137,7 +1179,7 @@ public class SNESMemory extends Memory {
                     int iBank = dmaRegs[ch][7];
                     hdmaIndirectAddr[ch] = (iBank << 16) | (hi << 8) | lo;
                 }
-                
+
                 hdmaTableAddr[ch] = hdmaNextAddr(hdmaTableAddr[ch]);
                 return false;
             case 0x80:
@@ -1172,10 +1214,7 @@ public class SNESMemory extends Memory {
         return true;
     }
 
-    /**
-     * Initialize HDMA at the start of each frame (scanline 0). Matches snes9x
-     * S9xStartHDMA.
-     */
+    /** Initialize HDMA at the start of each frame (scanline 0). Matches snes9x S9xStartHDMA. */
     public void initHDMA(int enableMask) {
         snes.inHDMA = true;
 
@@ -1189,8 +1228,8 @@ public class SNESMemory extends Memory {
         for (int ch = 0; ch < 8; ch++) {
             if ((enableMask & (1 << ch)) != 0) {
                 // Initialize table address from AAddress
-                hdmaTableAddr[ch] = (dmaRegs[ch][4] << 16)
-                        | (dmaRegs[ch][2] | (dmaRegs[ch][3] << 8));
+                hdmaTableAddr[ch] =
+                        (dmaRegs[ch][4] << 16) | (dmaRegs[ch][2] | (dmaRegs[ch][3] << 8));
 
                 if (!hdmaReadLineCount(ch)) {
                     // Channel terminated immediately
@@ -1212,13 +1251,11 @@ public class SNESMemory extends Memory {
     }
 
     /**
-     * Perform HDMA transfers for the current scanline. Matches snes9x
-     * S9xDoHDMA.
+     * Perform HDMA transfers for the current scanline. Matches snes9x S9xDoHDMA.
      *
-     * The transfer loop: 1. For each active channel, if DoTransfer, write bytes
-     * per mode 2. After writing, advance addresses 3. Decrement line counter 4.
-     * If line counter hits 0, read next table entry 5. Otherwise set DoTransfer
-     * = !Repeat
+     * <p>The transfer loop: 1. For each active channel, if DoTransfer, write bytes per mode 2.
+     * After writing, advance addresses 3. Decrement line counter 4. If line counter hits 0, read
+     * next table entry 5. Otherwise set DoTransfer = !Repeat
      */
     public void performHDMA(int scanline, int activeMask) {
         snes.inHDMA = true;
@@ -1266,11 +1303,12 @@ public class SNESMemory extends Memory {
                     if (!direction) {
                         int val = boardHdmaRead(dataAddr);
                         snes.writeRegister(bAddr, val);
-                        boardBus.transfer(SNESBoardBus.HDMA_B,true,bAddr);
+                        boardBus.transfer(SNESBoardBus.HDMA_B, true, bAddr);
                     } else {
                         int val = snes.readRegister(bAddr);
                         writeByte(dataAddr, val);
-                        boardBus.transfer(SNESBoardBus.HDMA_B,false,bAddr);boardBus.transfer(SNESBoardBus.HDMA_A,true,0);
+                        boardBus.transfer(SNESBoardBus.HDMA_B, false, bAddr);
+                        boardBus.transfer(SNESBoardBus.HDMA_A, true, 0);
                     }
 
                     dataAddr = (dataAddr & 0xFF0000) | ((dataAddr + 1) & 0xFFFF);
@@ -1296,11 +1334,13 @@ public class SNESMemory extends Memory {
             // Advance address pointers by number of bytes transferred
             if (hdmaDoTransfer[ch]) {
                 if (indirect) {
-                    hdmaIndirectAddr[ch] = (hdmaIndirectAddr[ch] & 0xFF0000)
-                            | ((hdmaIndirectAddr[ch] + byteCount) & 0xFFFF);
+                    hdmaIndirectAddr[ch] =
+                            (hdmaIndirectAddr[ch] & 0xFF0000)
+                                    | ((hdmaIndirectAddr[ch] + byteCount) & 0xFFFF);
                 } else {
-                    hdmaTableAddr[ch] = (hdmaTableAddr[ch] & 0xFF0000)
-                            | ((hdmaTableAddr[ch] + byteCount) & 0xFFFF);
+                    hdmaTableAddr[ch] =
+                            (hdmaTableAddr[ch] & 0xFF0000)
+                                    | ((hdmaTableAddr[ch] + byteCount) & 0xFFFF);
                 }
             }
 

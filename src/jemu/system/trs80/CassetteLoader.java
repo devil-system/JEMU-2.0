@@ -1,11 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      CAS file loader for TRS-80 cassette images.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.trs80;
 
 import java.io.*;
 import java.util.*;
 
 /**
- * CAS file loader for TRS-80 cassette images.
- * Supports both SYSTEM (machine code) and BASIC tapes.
+ * CAS file loader for TRS-80 cassette images. Supports both SYSTEM (machine code) and BASIC tapes.
  */
 public class CassetteLoader {
 
@@ -18,9 +27,9 @@ public class CassetteLoader {
     private static final int CAS_SYSTEM_HEADER = 0x55;
     private static final int CAS_SYSTEM_DATA = 0x3C;
     private static final int CAS_SYSTEM_ENTRY = 0x78;
-    
+
     // Additional block type for some CAS formats
-    private static final int CAS_SYSTEM_FILENAME = 0x43;  // 'C' - filename block in some formats
+    private static final int CAS_SYSTEM_FILENAME = 0x43; // 'C' - filename block in some formats
 
     // TRS-80 BASIC header marker
     private static final int CAS_TRS80_BASIC_HEADER = 0xD3;
@@ -35,16 +44,14 @@ public class CassetteLoader {
     // Machine types
     public static final int MACH_INVALID = 0;
     public static final int MACH_TRS80 = 1;
-    public static final int MACH_EG2000 = 2;  // Colour Genie
+    public static final int MACH_EG2000 = 2; // Colour Genie
 
-    /**
-     * Represents a single block from the cassette
-     */
+    /** Represents a single block from the cassette */
     public static class CasBlock {
         public int type;
         public int addr;
         public int size;
-        public int line;      // For BASIC lines
+        public int line; // For BASIC lines
         public int csum;
         public byte[] data;
 
@@ -53,9 +60,7 @@ public class CassetteLoader {
         }
     }
 
-    /**
-     * Result of loading a CAS file
-     */
+    /** Result of loading a CAS file */
     public static class CasResult {
         public boolean success;
         public int machine;
@@ -72,12 +77,10 @@ public class CassetteLoader {
         }
     }
 
-    /**
-     * Load a CAS file from byte array
-     */
+    /** Load a CAS file from byte array */
     public static CasResult load(byte[] data) {
         CasResult result = new CasResult();
-        
+
         if (data == null || data.length == 0) {
             result.errorMessage = "Empty or null data";
             return result;
@@ -129,12 +132,14 @@ public class CassetteLoader {
 
         // Read sync byte
         sync = data[pos++] & 0xFF;
-        
+
         // Check for valid sync byte or alternative formats
         if (sync != CAS_TRS80_SYNC && sync != CAS_CGENIE_SYNC) {
             // Check if this might be a headerless/raw format starting with block type
-            if (sync == CAS_SYSTEM_FILENAME || sync == CAS_SYSTEM_HEADER || 
-                sync == CAS_SYSTEM_DATA || sync == CAS_SYSTEM_ENTRY) {
+            if (sync == CAS_SYSTEM_FILENAME
+                    || sync == CAS_SYSTEM_HEADER
+                    || sync == CAS_SYSTEM_DATA
+                    || sync == CAS_SYSTEM_ENTRY) {
                 // This is a block type, not a sync - back up and parse as raw
                 pos--;
                 result.machine = MACH_TRS80;
@@ -160,10 +165,10 @@ public class CassetteLoader {
             // SYSTEM tape (machine code)
             result.isBasic = false;
             result.filename = extractFilename(header, 1, 6);
-            
+
             // Back up to process the 0x3C byte
             pos--;
-            
+
             // Parse SYSTEM blocks
             if (!parseSystemBlocks(data, pos, result)) {
                 return result;
@@ -172,27 +177,27 @@ public class CassetteLoader {
             // Alternative SYSTEM format with 0x43 header
             result.isBasic = false;
             result.filename = extractFilename(header, 1, 6);
-            
+
             // Back up and parse from the block after header
             pos--;
             if (header[7] == CAS_SYSTEM_DATA) {
                 // Standard data block follows
             }
-            
+
             // Parse SYSTEM blocks
             if (!parseSystemBlocks(data, pos, result)) {
                 return result;
             }
-        } else if (header[0] == CAS_TRS80_BASIC_HEADER && 
-                   header[1] == CAS_TRS80_BASIC_HEADER && 
-                   header[2] == CAS_TRS80_BASIC_HEADER) {
+        } else if (header[0] == CAS_TRS80_BASIC_HEADER
+                && header[1] == CAS_TRS80_BASIC_HEADER
+                && header[2] == CAS_TRS80_BASIC_HEADER) {
             // TRS-80 BASIC tape
             result.isBasic = true;
             result.filename = String.valueOf((char) header[3]);
-            
+
             // Back up to read BASIC data (4 bytes back from current position)
             pos -= 4;
-            
+
             if (!parseBasicBlocks(data, pos, result)) {
                 return result;
             }
@@ -200,10 +205,10 @@ public class CassetteLoader {
             // Colour Genie BASIC tape or unknown format
             result.isBasic = true;
             result.filename = String.valueOf((char) header[0]);
-            
+
             // Back up to read BASIC data
             pos -= 7;
-            
+
             if (!parseBasicBlocks(data, pos, result)) {
                 return result;
             }
@@ -213,19 +218,17 @@ public class CassetteLoader {
         return result;
     }
 
-    /**
-     * Parse raw format CAS files (no sync byte, starts directly with block type)
-     */
+    /** Parse raw format CAS files (no sync byte, starts directly with block type) */
     private static CasResult parseRawFormat(byte[] data, int startPos, CasResult result) {
         int pos = startPos;
-        
+
         // First byte should be block type
         int firstByte = data[pos] & 0xFF;
-        
+
         if (firstByte == CAS_SYSTEM_FILENAME) {
             // 0x43 format: filename block
             pos++;
-            
+
             // Read filename (typically 6 bytes)
             StringBuilder filename = new StringBuilder();
             int filenameLen = Math.min(6, data.length - pos);
@@ -236,14 +239,14 @@ public class CassetteLoader {
                 } else if (c == 0x00 || c == CAS_SYSTEM_DATA) {
                     // End of filename or start of data block
                     if (c == CAS_SYSTEM_DATA) {
-                        pos--;  // Back up to process data block
+                        pos--; // Back up to process data block
                     }
                     break;
                 }
             }
             result.filename = filename.toString().trim();
             result.isBasic = false;
-            
+
             // Skip any padding until we find a data block
             while (pos < data.length) {
                 int b = data[pos] & 0xFF;
@@ -253,18 +256,16 @@ public class CassetteLoader {
                 pos++;
             }
         }
-        
+
         // Now parse system blocks
         if (parseSystemBlocks(data, pos, result)) {
             result.success = true;
         }
-        
+
         return result;
     }
 
-    /**
-     * Parse SYSTEM (machine code) blocks
-     */
+    /** Parse SYSTEM (machine code) blocks */
     private static boolean parseSystemBlocks(byte[] data, int startPos, CasResult result) {
         int pos = startPos;
 
@@ -272,113 +273,121 @@ public class CassetteLoader {
             int blockType = data[pos++] & 0xFF;
 
             switch (blockType) {
-                case CAS_SYSTEM_DATA: {
-                    // 0x3C - Data block
-                    if (pos + 3 > data.length) {
-                        result.errorMessage = "Unexpected end of file in data block";
-                        return false;
+                case CAS_SYSTEM_DATA:
+                    {
+                        // 0x3C - Data block
+                        if (pos + 3 > data.length) {
+                            result.errorMessage = "Unexpected end of file in data block";
+                            return false;
+                        }
+
+                        int count = data[pos++] & 0xFF;
+                        if (count == 0) count = 256;
+
+                        int addrLo = data[pos++] & 0xFF;
+                        int addrHi = data[pos++] & 0xFF;
+                        int addr = addrLo | (addrHi << 8);
+
+                        if (pos + count + 1 > data.length) {
+                            result.errorMessage = "Unexpected end of file reading data";
+                            return false;
+                        }
+
+                        CasBlock block = new CasBlock();
+                        block.type = BT_SYSTEM;
+                        block.addr = addr;
+                        block.size = count;
+                        block.data = new byte[count];
+
+                        int csum = addrLo + addrHi;
+                        for (int i = 0; i < count; i++) {
+                            block.data[i] = data[pos++];
+                            csum += (block.data[i] & 0xFF);
+                        }
+                        csum &= 0xFF;
+
+                        int fileCsum = data[pos++] & 0xFF;
+                        block.csum = fileCsum;
+
+                        if (fileCsum != csum) {
+                            System.out.println(
+                                    "Warning: Checksum mismatch at block "
+                                            + result.blocks.size()
+                                            + " (expected 0x"
+                                            + Integer.toHexString(csum)
+                                            + ", got 0x"
+                                            + Integer.toHexString(fileCsum)
+                                            + ")");
+                        }
+
+                        result.blocks.add(block);
+                        break;
                     }
 
-                    int count = data[pos++] & 0xFF;
-                    if (count == 0) count = 256;
+                case CAS_SYSTEM_ENTRY:
+                    {
+                        // 0x78 - Entry point block
+                        if (pos + 2 > data.length) {
+                            result.errorMessage = "Unexpected end of file in entry block";
+                            return false;
+                        }
 
-                    int addrLo = data[pos++] & 0xFF;
-                    int addrHi = data[pos++] & 0xFF;
-                    int addr = addrLo | (addrHi << 8);
+                        int entryLo = data[pos++] & 0xFF;
+                        int entryHi = data[pos++] & 0xFF;
+                        result.entryPoint = entryLo | (entryHi << 8);
 
-                    if (pos + count + 1 > data.length) {
-                        result.errorMessage = "Unexpected end of file reading data";
-                        return false;
+                        CasBlock block = new CasBlock();
+                        block.type = BT_ENTRY;
+                        block.addr = result.entryPoint;
+                        block.size = 0;
+                        result.blocks.add(block);
+
+                        System.out.println(
+                                "SYSTEM entry point: 0x" + Integer.toHexString(result.entryPoint));
+
+                        // Usually this is the end, but some tapes have more blocks
+                        break;
                     }
 
-                    CasBlock block = new CasBlock();
-                    block.type = BT_SYSTEM;
-                    block.addr = addr;
-                    block.size = count;
-                    block.data = new byte[count];
+                case CAS_SYSTEM_FILENAME:
+                    {
+                        // 0x43 - Filename block (can appear mid-tape for multi-file tapes)
+                        StringBuilder filename = new StringBuilder();
+                        while (pos < data.length) {
+                            int c = data[pos] & 0xFF;
+                            if (c >= 32 && c < 127 && c != CAS_SYSTEM_DATA) {
+                                filename.append((char) c);
+                                pos++;
+                            } else {
+                                break;
+                            }
+                        }
+                        if (result.filename == null || result.filename.isEmpty()) {
+                            result.filename = filename.toString().trim();
+                        }
 
-                    int csum = addrLo + addrHi;
-                    for (int i = 0; i < count; i++) {
-                        block.data[i] = data[pos++];
-                        csum += (block.data[i] & 0xFF);
-                    }
-                    csum &= 0xFF;
-
-                    int fileCsum = data[pos++] & 0xFF;
-                    block.csum = fileCsum;
-
-                    if (fileCsum != csum) {
-                        System.out.println("Warning: Checksum mismatch at block " + 
-                            result.blocks.size() + " (expected 0x" + 
-                            Integer.toHexString(csum) + ", got 0x" + 
-                            Integer.toHexString(fileCsum) + ")");
-                    }
-
-                    result.blocks.add(block);
-                    break;
-                }
-
-                case CAS_SYSTEM_ENTRY: {
-                    // 0x78 - Entry point block
-                    if (pos + 2 > data.length) {
-                        result.errorMessage = "Unexpected end of file in entry block";
-                        return false;
+                        CasBlock block = new CasBlock();
+                        block.type = BT_FILENAME;
+                        block.data = filename.toString().getBytes();
+                        block.size = block.data.length;
+                        result.blocks.add(block);
+                        break;
                     }
 
-                    int entryLo = data[pos++] & 0xFF;
-                    int entryHi = data[pos++] & 0xFF;
-                    result.entryPoint = entryLo | (entryHi << 8);
-
-                    CasBlock block = new CasBlock();
-                    block.type = BT_ENTRY;
-                    block.addr = result.entryPoint;
-                    block.size = 0;
-                    result.blocks.add(block);
-
-                    System.out.println("SYSTEM entry point: 0x" + 
-                        Integer.toHexString(result.entryPoint));
-                    
-                    // Usually this is the end, but some tapes have more blocks
-                    break;
-                }
-
-                case CAS_SYSTEM_FILENAME: {
-                    // 0x43 - Filename block (can appear mid-tape for multi-file tapes)
-                    StringBuilder filename = new StringBuilder();
-                    while (pos < data.length) {
-                        int c = data[pos] & 0xFF;
-                        if (c >= 32 && c < 127 && c != CAS_SYSTEM_DATA) {
-                            filename.append((char) c);
+                case CAS_SYSTEM_HEADER:
+                    {
+                        // 0x55 - Header block (skip filename portion)
+                        int skipCount = 0;
+                        while (pos < data.length && skipCount < 6) {
+                            int c = data[pos] & 0xFF;
+                            if (c == CAS_SYSTEM_DATA) {
+                                break;
+                            }
                             pos++;
-                        } else {
-                            break;
+                            skipCount++;
                         }
+                        break;
                     }
-                    if (result.filename == null || result.filename.isEmpty()) {
-                        result.filename = filename.toString().trim();
-                    }
-                    
-                    CasBlock block = new CasBlock();
-                    block.type = BT_FILENAME;
-                    block.data = filename.toString().getBytes();
-                    block.size = block.data.length;
-                    result.blocks.add(block);
-                    break;
-                }
-
-                case CAS_SYSTEM_HEADER: {
-                    // 0x55 - Header block (skip filename portion)
-                    int skipCount = 0;
-                    while (pos < data.length && skipCount < 6) {
-                        int c = data[pos] & 0xFF;
-                        if (c == CAS_SYSTEM_DATA) {
-                            break;
-                        }
-                        pos++;
-                        skipCount++;
-                    }
-                    break;
-                }
 
                 case 0x00:
                     // Silence/padding - skip
@@ -387,8 +396,8 @@ public class CassetteLoader {
                 default:
                     // Unknown block type or end of tape
                     if (result.blocks.isEmpty()) {
-                        result.errorMessage = "Unknown block type: 0x" + 
-                            Integer.toHexString(blockType);
+                        result.errorMessage =
+                                "Unknown block type: 0x" + Integer.toHexString(blockType);
                         return false;
                     }
                     // Probably just trailing garbage, we're done
@@ -399,9 +408,7 @@ public class CassetteLoader {
         return true;
     }
 
-    /**
-     * Parse BASIC blocks
-     */
+    /** Parse BASIC blocks */
     private static boolean parseBasicBlocks(byte[] data, int startPos, CasResult result) {
         int pos = startPos;
 
@@ -448,9 +455,7 @@ public class CassetteLoader {
         return true;
     }
 
-    /**
-     * Find first occurrence of a byte value
-     */
+    /** Find first occurrence of a byte value */
     private static int findByte(byte[] data, int value) {
         for (int i = 0; i < data.length; i++) {
             if ((data[i] & 0xFF) == value) {
@@ -460,9 +465,7 @@ public class CassetteLoader {
         return -1;
     }
 
-    /**
-     * Extract filename from header bytes
-     */
+    /** Extract filename from header bytes */
     private static String extractFilename(int[] header, int start, int length) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < length && (start + i) < header.length; i++) {

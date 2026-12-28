@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      TRS-80 Color Computer keyboard.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.coco;
 
 import java.awt.event.KeyEvent;
@@ -6,18 +16,13 @@ import jemu.core.device.keyboard.MatrixKeyboard;
 /**
  * TRS-80 Color Computer keyboard.
  *
- * Matrix layout (rows = PIA0 PA0-PA6, columns = PIA0 PB0-PB7):
+ * <p>Matrix layout (rows = PIA0 PA0-PA6, columns = PIA0 PB0-PB7):
  *
- *          PB0   PB1   PB2   PB3   PB4   PB5   PB6   PB7
- *   PA0:   @     A     B     C     D     E     F     G
- *   PA1:   H     I     J     K     L     M     N     O
- *   PA2:   P     Q     R     S     T     U     V     W
- *   PA3:   X     Y     Z     Up    Dwn   Lft   Rgt   Space
- *   PA4:   0     1     2     3     4     5     6     7
- *   PA5:   8     9     :     ;     ,     -     .     /
- *   PA6:   Ent   Clr   Brk   Alt   Ctr   F1    F2    Shift
+ * <p>PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 PA0: @ A B C D E F G PA1: H I J K L M N O PA2: P Q R S T U V W
+ * PA3: X Y Z Up Dwn Lft Rgt Space PA4: 0 1 2 3 4 5 6 7 PA5: 8 9 : ; , - . / PA6: Ent Clr Brk Alt
+ * Ctr F1 F2 Shift
  *
- * (CoCo 1/2: columns 3-6 of row PA6 do not exist.)
+ * <p>(CoCo 1/2: columns 3-6 of row PA6 do not exist.)
  */
 public class CocoKeyboard extends MatrixKeyboard {
 
@@ -86,8 +91,8 @@ public class CocoKeyboard extends MatrixKeyboard {
 
         // Row 6: Enter Clear Break [Alt Ctr F1 F2] Shift
         addKeyMapping(KeyEvent.VK_ENTER, 0, 6);
-        addKeyMapping(KeyEvent.VK_HOME, 1, 6);      // CLEAR
-        addKeyMapping(KeyEvent.VK_ESCAPE, 2, 6);    // BREAK
+        addKeyMapping(KeyEvent.VK_HOME, 1, 6); // CLEAR
+        addKeyMapping(KeyEvent.VK_ESCAPE, 2, 6); // BREAK
         if (model == CocoMemory.MODEL_3) {
             addKeyMapping(KeyEvent.VK_ALT, 3, 6);
             addKeyMapping(KeyEvent.VK_CONTROL, 4, 6);
@@ -95,7 +100,7 @@ public class CocoKeyboard extends MatrixKeyboard {
             addKeyMapping(KeyEvent.VK_F2, 6, 6);
         }
         addKeyMapping(KeyEvent.VK_SHIFT, 7, 6);
-        addKeyMapping(KeyEvent.VK_SHIFT, 7, 6);     // both shifts hit the same key
+        addKeyMapping(KeyEvent.VK_SHIFT, 7, 6); // both shifts hit the same key
 
         // Convenience mappings
         // Backspace behaves like the LEFT (rubout) key on the CoCo
@@ -112,11 +117,11 @@ public class CocoKeyboard extends MatrixKeyboard {
         addKeyMapping(KeyEvent.VK_NUMPAD8, 0, 5);
         addKeyMapping(KeyEvent.VK_NUMPAD9, 1, 5);
         // German keyboard help
-        addKeyMapping(KeyEvent.VK_BACK_QUOTE, 0, 0);  // ` -> @
-        addKeyMapping(0xDF, 5, 5);                     // ss -> -
-        addKeyMapping(KeyEvent.VK_LESS, 4, 5);         // < -> ,
-        addKeyMapping(KeyEvent.VK_GREATER, 6, 5);      // > -> .
-        addKeyMapping(KeyEvent.VK_QUOTE, 7, 4);        // ' -> 7
+        addKeyMapping(KeyEvent.VK_BACK_QUOTE, 0, 0); // ` -> @
+        addKeyMapping(0xDF, 5, 5); // ss -> -
+        addKeyMapping(KeyEvent.VK_LESS, 4, 5); // < -> ,
+        addKeyMapping(KeyEvent.VK_GREATER, 6, 5); // > -> .
+        addKeyMapping(KeyEvent.VK_QUOTE, 7, 4); // ' -> 7
 
         reset();
     }

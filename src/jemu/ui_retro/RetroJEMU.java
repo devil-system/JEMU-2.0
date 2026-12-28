@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides the retro-themed emulator window, controls and menu integration.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui_retro;
 
 import jemu.core.*;
@@ -26,12 +36,18 @@ import jemu.ui.FPSListener;
 import jemu.ui.EmulatorMenuHost;
 import jemu.ui.JEMUMenuBar;
 
-/**
- * JEMU - The Java Emulation Platform Redesigned with modern retro GUI using
- * JMenuBar
- */
-public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
-        ActionListener, FocusListener, Runnable, DriveListener, FPSListener, EmulatorMenuHost, MouseMotionListener, MouseWheelListener {
+/** JEMU - The Java Emulation Platform Redesigned with modern retro GUI using JMenuBar */
+public class RetroJEMU extends JComponent
+        implements KeyListener,
+                MouseListener,
+                ActionListener,
+                FocusListener,
+                Runnable,
+                DriveListener,
+                FPSListener,
+                EmulatorMenuHost,
+                MouseMotionListener,
+                MouseWheelListener {
 
     // ==================== Core Components ====================
     protected Computer computer = null;
@@ -108,8 +124,6 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     protected String localkeys;
     protected KeyTranslator translator;
 
-
-
     // ==================== Inner Class: DisplayContainer ====================
     protected class DisplayContainer extends JPanel {
 
@@ -126,10 +140,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         public Dimension getPreferredSize() {
             Dimension displaySize = display.getPreferredSize();
             int totalBorder = (BORDER_SIZE * 2) + (PADDING * 2);
-            return new Dimension(
-                    displaySize.width + totalBorder,
-                    displaySize.height + totalBorder
-            );
+            return new Dimension(displaySize.width + totalBorder, displaySize.height + totalBorder);
         }
 
         @Override
@@ -154,7 +165,9 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             int x = (size.width - displaySize.width) / 2;
             int y = (size.height - displaySize.height) / 2;
             g.setColor(DARK_BG);
-            g.fillRect(x - BORDER_SIZE, y - BORDER_SIZE,
+            g.fillRect(
+                    x - BORDER_SIZE,
+                    y - BORDER_SIZE,
                     displaySize.width + BORDER_SIZE * 2,
                     displaySize.height + BORDER_SIZE * 2);
         }
@@ -170,35 +183,37 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     }
 
     /**
-     * Swing's menu bar grabs VK_ALT before any component can consume it (the
-     * window menu pops up top-left and the emulated machine never sees Alt).
-     * A KeyEventDispatcher runs ahead of component dispatch, so Alt is
-     * forwarded to the guest here and consumed, keeping the menu bar out.
-     * The event goes through the same KeyTranslator the normal key path uses
-     * (it rewrites VK_ALT to VK_CLEAR, the code systems like the C64 detect
-     * Alt by), so Alt-combos everywhere keep working.
+     * Swing's menu bar grabs VK_ALT before any component can consume it (the window menu pops up
+     * top-left and the emulated machine never sees Alt). A KeyEventDispatcher runs ahead of
+     * component dispatch, so Alt is forwarded to the guest here and consumed, keeping the menu bar
+     * out. The event goes through the same KeyTranslator the normal key path uses (it rewrites
+     * VK_ALT to VK_CLEAR, the code systems like the C64 detect Alt by), so Alt-combos everywhere
+     * keep working.
      */
     private void installAltGuard() {
-        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
-            if (e.getKeyCode() != KeyEvent.VK_ALT || computer == null) {
-                return false;
-            }
-            if (MenuSelectionManager.defaultManager().getSelectedPath().length != 0
-                    || (e.getComponent() != display
-                    && !SwingUtilities.isDescendingFrom(e.getComponent(), display)
-                    && !(e.getID() == KeyEvent.KEY_RELEASED && altkey))) {
-                return false;
-            }
-            if (e.getID() == KeyEvent.KEY_PRESSED) {
-                altkey = true;
-            } else if (e.getID() == KeyEvent.KEY_RELEASED) {
-                altkey = false;
-            }
-            e.consume();
-            computer.processKeyEvent(
-                    translator != null ? translator.translate(e, localkeys) : e);
-            return true;
-        });
+        KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                .addKeyEventDispatcher(
+                        e -> {
+                            if (e.getKeyCode() != KeyEvent.VK_ALT || computer == null) {
+                                return false;
+                            }
+                            if (MenuSelectionManager.defaultManager().getSelectedPath().length != 0
+                                    || (e.getComponent() != display
+                                            && !SwingUtilities.isDescendingFrom(
+                                                    e.getComponent(), display)
+                                            && !(e.getID() == KeyEvent.KEY_RELEASED && altkey))) {
+                                return false;
+                            }
+                            if (e.getID() == KeyEvent.KEY_PRESSED) {
+                                altkey = true;
+                            } else if (e.getID() == KeyEvent.KEY_RELEASED) {
+                                altkey = false;
+                            }
+                            e.consume();
+                            computer.processKeyEvent(
+                                    translator != null ? translator.translate(e, localkeys) : e);
+                            return true;
+                        });
     }
 
     public final void initSwing() {
@@ -282,64 +297,69 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
     // ==================== Drag & Drop ====================
     /**
-     * Registriert einen Drag & Drop Listener auf einer Komponente, der beim
-     * Ablegen einer Datei loadFile() aufruft.
+     * Registriert einen Drag & Drop Listener auf einer Komponente, der beim Ablegen einer Datei
+     * loadFile() aufruft.
      */
     protected void registerDropTarget(Component component) {
-        new DropTarget(component, DnDConstants.ACTION_COPY_OR_MOVE,
+        new DropTarget(
+                component,
+                DnDConstants.ACTION_COPY_OR_MOVE,
                 new DropTargetListener() {
-            @Override
-            public void dragEnter(DropTargetDragEvent dtde) {
-                if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-                    dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
-                    updateStatus("Drop file to load...", STATUS_BUSY);
-                } else {
-                    dtde.rejectDrag();
-                }
-            }
-
-            @Override
-            public void dragOver(DropTargetDragEvent dtde) {
-                if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-                    dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
-                } else {
-                    dtde.rejectDrag();
-                }
-            }
-
-            @Override
-            public void dropActionChanged(DropTargetDragEvent dtde) {
-            }
-
-            @Override
-            public void dragExit(DropTargetEvent dte) {
-                updateStatus("Ready", STATUS_OK);
-            }
-
-            @Override
-            public void drop(DropTargetDropEvent dtde) {
-                try {
-                    if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-                        dtde.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
-                        @SuppressWarnings("unchecked")
-                        List<File> files = (List<File>) dtde.getTransferable()
-                                .getTransferData(DataFlavor.javaFileListFlavor);
-                        dtde.dropComplete(true);
-                        if (files != null && !files.isEmpty()) {
-                            File file = files.get(0);
-                            String filePath = file.getAbsolutePath();
-                            loadFile(Computer.TYPE_SNAPSHOT, filePath, false);
+                    @Override
+                    public void dragEnter(DropTargetDragEvent dtde) {
+                        if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                            dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
+                            updateStatus("Drop file to load...", STATUS_BUSY);
+                        } else {
+                            dtde.rejectDrag();
                         }
-                    } else {
-                        dtde.rejectDrop();
                     }
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                    dtde.rejectDrop();
-                    updateStatus("Drop failed!", STATUS_ERROR);
-                }
-            }
-        }, true);
+
+                    @Override
+                    public void dragOver(DropTargetDragEvent dtde) {
+                        if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                            dtde.acceptDrag(DnDConstants.ACTION_COPY_OR_MOVE);
+                        } else {
+                            dtde.rejectDrag();
+                        }
+                    }
+
+                    @Override
+                    public void dropActionChanged(DropTargetDragEvent dtde) {}
+
+                    @Override
+                    public void dragExit(DropTargetEvent dte) {
+                        updateStatus("Ready", STATUS_OK);
+                    }
+
+                    @Override
+                    public void drop(DropTargetDropEvent dtde) {
+                        try {
+                            if (dtde.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                                dtde.acceptDrop(DnDConstants.ACTION_COPY_OR_MOVE);
+                                @SuppressWarnings("unchecked")
+                                List<File> files =
+                                        (List<File>)
+                                                dtde.getTransferable()
+                                                        .getTransferData(
+                                                                DataFlavor.javaFileListFlavor);
+                                dtde.dropComplete(true);
+                                if (files != null && !files.isEmpty()) {
+                                    File file = files.get(0);
+                                    String filePath = file.getAbsolutePath();
+                                    loadFile(Computer.TYPE_SNAPSHOT, filePath, false);
+                                }
+                            } else {
+                                dtde.rejectDrop();
+                            }
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+                            dtde.rejectDrop();
+                            updateStatus("Drop failed!", STATUS_ERROR);
+                        }
+                    }
+                },
+                true);
     }
 
     // ==================== Brand/Computer Management ====================
@@ -489,10 +509,10 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         JPanel bar = new JPanel();
         bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
         bar.setBackground(PANEL_BG);
-        bar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR),
-                BorderFactory.createEmptyBorder(2, 6, 2, 6)
-        ));
+        bar.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR),
+                        BorderFactory.createEmptyBorder(2, 6, 2, 6)));
 
         JLabel title = new JLabel("JEMU");
         title.setFont(new Font("Consolas", Font.BOLD, 24));
@@ -577,19 +597,19 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             RetroLEDMenuItem item = new RetroLEDMenuItem(brand);
             item.setSelected(brand.equals(currentBrand));
 
-            item.addActionListener(e -> {
-                if (!updatingBrand) {
-                    currentBrand = brand;
-                    menuBrand.setText("Brand: " + brand);
-                    populateComputerMenu(brand);
-                }
-                display.requestFocus();
-            });
+            item.addActionListener(
+                    e -> {
+                        if (!updatingBrand) {
+                            currentBrand = brand;
+                            menuBrand.setText("Brand: " + brand);
+                            populateComputerMenu(brand);
+                        }
+                        display.requestFocus();
+                    });
 
             group.add(item);
             menuBrand.add(item);
         }
-
     }
 
     protected void populateComputerMenu(String brand) {
@@ -611,11 +631,12 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
                 final String key = desc.key;
                 final String name = desc.name;
 
-                item.addActionListener(e -> {
-                    currentComputerKey = key;
-                    menuComputer.setText("Computer: " + name);
-                    display.requestFocus();
-                });
+                item.addActionListener(
+                        e -> {
+                            currentComputerKey = key;
+                            menuComputer.setText("Computer: " + name);
+                            display.requestFocus();
+                        });
 
                 group.add(item);
                 menuComputer.add(item);
@@ -655,9 +676,11 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
                 String firstDesc = files.get(start).description;
                 String lastDesc = files.get(end - 1).description;
-                String menuTitle = firstDesc.substring(0, Math.min(3, firstDesc.length())).toUpperCase()
-                        + " - "
-                        + lastDesc.substring(0, Math.min(3, lastDesc.length())).toUpperCase();
+                String menuTitle =
+                        firstDesc.substring(0, Math.min(3, firstDesc.length())).toUpperCase()
+                                + " - "
+                                + lastDesc.substring(0, Math.min(3, lastDesc.length()))
+                                        .toUpperCase();
 
                 RetroSubMenu subMenu = new RetroSubMenu(menuTitle);
 
@@ -667,14 +690,15 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
                     final String filename = file.filename;
                     final String desc = file.description;
-                    item.addActionListener(e -> {
-                        if (filename != null && !filename.isEmpty()) {
-                            loadFile(filename);
-                            menuProgram.setText("Program: " + desc);
-                            currentProgramName = desc;
-                        }
-                        focusDisplay();
-                    });
+                    item.addActionListener(
+                            e -> {
+                                if (filename != null && !filename.isEmpty()) {
+                                    loadFile(filename);
+                                    menuProgram.setText("Program: " + desc);
+                                    currentProgramName = desc;
+                                }
+                                focusDisplay();
+                            });
                     subMenu.add(item);
                 }
 
@@ -686,14 +710,15 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
                 final String filename = file.filename;
                 final String desc = file.description;
-                item.addActionListener(e -> {
-                    if (filename != null && !filename.isEmpty()) {
-                        loadFile(filename);
-                        menuProgram.setText("Program: " + desc);
-                        currentProgramName = desc;
-                    }
-                    focusDisplay();
-                });
+                item.addActionListener(
+                        e -> {
+                            if (filename != null && !filename.isEmpty()) {
+                                loadFile(filename);
+                                menuProgram.setText("Program: " + desc);
+                                currentProgramName = desc;
+                            }
+                            focusDisplay();
+                        });
                 menuProgram.add(item);
             }
         }
@@ -756,10 +781,10 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         JPanel bottomRow = new JPanel();
         bottomRow.setLayout(new BoxLayout(bottomRow, BoxLayout.X_AXIS));
         bottomRow.setBackground(PANEL_BG);
-        bottomRow.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER_COLOR),
-                BorderFactory.createEmptyBorder(4, 12, 6, 12)
-        ));
+        bottomRow.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER_COLOR),
+                        BorderFactory.createEmptyBorder(4, 12, 6, 12)));
 
         JLabel fpsLabel = new JLabel("FPS: ");
         fpsLabel.setFont(new Font("Consolas", Font.BOLD, 10));
@@ -808,7 +833,8 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     @Override
     public void fpsUpdated(int fps) {
         if (lblFPS != null) {
-            lblFPS.setText(fps + " | " + (display == null ? 0 : display.getChangedFPS()) + " changed");
+            lblFPS.setText(
+                    fps + " | " + (display == null ? 0 : display.getChangedFPS()) + " changed");
             if (fps >= 45) {
                 lblFPS.setForeground(STATUS_OK);
             } else if (fps >= 25) {
@@ -855,11 +881,15 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
                         String label;
                         if (name.startsWith("Floppy ")) label = name.substring(7) + ":";
                         else if (name.contains("CD-ROM")) label = "CD";
-                        else if (name.contains("IDE")) label = (name.startsWith("Primary") ? "P" : "S")
-                                + "-" + (name.endsWith("Master") ? "M" : "S");
+                        else if (name.contains("IDE"))
+                            label =
+                                    (name.startsWith("Primary") ? "P" : "S")
+                                            + "-"
+                                            + (name.endsWith("Master") ? "M" : "S");
                         else label = "D" + i;
                         floppyLEDs[i].setDriveNumber(label, i);
-                    } else if (drive.getName()!=null&&drive.getName().contains("CD-ROM")) floppyLEDs[i].setDriveNumber("CD", i);
+                    } else if (drive.getName() != null && drive.getName().contains("CD-ROM"))
+                        floppyLEDs[i].setDriveNumber("CD", i);
                     else if (drive.isHardDisk()) floppyLEDs[i].setDriveNumber(drive.getName(), i);
                 }
             }
@@ -878,19 +908,32 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
     // ==================== Computer Management ====================
     private boolean skipLastMediaRestore;
-    @Override public void ejectLastMedia() {
+
+    @Override
+    public void ejectLastMedia() {
         if (computer == null) return;
         String model = computer.getName();
-        try { computer.ejectLastMedia(); }
-        catch (Exception error) { error.printStackTrace(); return; }
+        try {
+            computer.ejectLastMedia();
+        } catch (Exception error) {
+            error.printStackTrace();
+            return;
+        }
         skipLastMediaRestore = true;
-        try { setComputer(model, true, true); }
-        catch (Exception error) { error.printStackTrace(); }
-        finally { skipLastMediaRestore = false; }
+        try {
+            setComputer(model, true, true);
+        } catch (Exception error) {
+            error.printStackTrace();
+        } finally {
+            skipLastMediaRestore = false;
+        }
         focusDisplay();
     }
 
-    @Override public void reloadComputer(String key,boolean start)throws Exception{setComputer(key,start,true);}
+    @Override
+    public void reloadComputer(String key, boolean start) throws Exception {
+        setComputer(key, start, true);
+    }
 
     public void setComputer(String name) throws Exception {
         setComputer(name, true);
@@ -903,19 +946,23 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     public void setComputer(String name, boolean start, boolean force) throws Exception {
         boolean retry = display.hasStartupNotice();
         display.clearStartupNotice();
-        setParameter("COMPUTER",name);
+        setParameter("COMPUTER", name);
         jemu.util.RomFiles.beginStartup(name);
         try {
             try {
-                if(jemu.util.RomOverrides.available(name))jemu.util.RomOverrides.validate(jemu.util.RomOverrides.load(name));
-            } catch(java.io.IOException error) {
-                throw new IllegalStateException("Selected ROM could not be loaded: "+error.getMessage(),error);
+                if (jemu.util.RomOverrides.available(name))
+                    jemu.util.RomOverrides.validate(jemu.util.RomOverrides.load(name));
+            } catch (java.io.IOException error) {
+                throw new IllegalStateException(
+                        "Selected ROM could not be loaded: " + error.getMessage(), error);
             }
             setComputerInternal(name, start, force || retry);
         } catch (RuntimeException error) {
             if (!jemu.util.RomFiles.isRomFailure(error)) throw error;
-            String romPath = computer == null || !name.equalsIgnoreCase(computer.getName())
-                    ? null : computer.getROMPath();
+            String romPath =
+                    computer == null || !name.equalsIgnoreCase(computer.getName())
+                            ? null
+                            : computer.getROMPath();
             String modelLabel = name;
             for (ComputerDescriptor descriptor : Computer.COMPUTERS) {
                 if (descriptor.key.equalsIgnoreCase(name)) {
@@ -925,7 +972,10 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             }
             String help = jemu.util.RomFiles.startupHelp(modelLabel, romPath, error);
             if (computer != null) {
-                try { computer.dispose(); } catch (RuntimeException ignored) { }
+                try {
+                    computer.dispose();
+                } catch (RuntimeException ignored) {
+                }
                 computer = null;
             }
             currentComputerKey = name;
@@ -987,14 +1037,18 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             }
 
             computer = newComputer;
-            computer.setDriveIndicatorsChangedListener(() -> SwingUtilities.invokeLater(this::updateFloppyLEDs));
+            computer.setDriveIndicatorsChangedListener(
+                    () -> SwingUtilities.invokeLater(this::updateFloppyLEDs));
 
             setFullSize(large);
             computer.initialise();
             JEMUMenuBar.restoreMachineExtras(computer);
-            if(computer instanceof jemu.system.cpc.CPC)((jemu.system.cpc.CPC)computer).applySelectedRoms();
-            else if(computer instanceof jemu.system.cpc.CPCPlus)((jemu.system.cpc.CPCPlus)computer).applySelectedRoms();
-            computer.beginMediaSession(!skipLastMediaRestore && jemu.ui.StartupOptions.restoreMedia());
+            if (computer instanceof jemu.system.cpc.CPC)
+                ((jemu.system.cpc.CPC) computer).applySelectedRoms();
+            else if (computer instanceof jemu.system.cpc.CPCPlus)
+                ((jemu.system.cpc.CPCPlus) computer).applySelectedRoms();
+            computer.beginMediaSession(
+                    !skipLastMediaRestore && jemu.ui.StartupOptions.restoreMedia());
             jemu.ui.StartupOptions.prepareComputer(computer);
 
             Drive[] floppies = computer.getActivityDrives();
@@ -1077,8 +1131,10 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
             computer.setAutoFrameskip(!this.bFrameSkip.isSelected());
 
-            display.showInfo(display.imageHeight - 14,
-                    "* " + computer.getBrand() + " " + computer.getSystem() + " *", 50);
+            display.showInfo(
+                    display.imageHeight - 14,
+                    "* " + computer.getBrand() + " " + computer.getSystem() + " *",
+                    50);
             display.getOverlay().showImage(computer.getName());
 
             if (start) {
@@ -1212,8 +1268,10 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         }
         fileChooser.setVisible(true);
         if (fileChooser.getFile() != null) {
-            loadFile(Computer.TYPE_SNAPSHOT,
-                    fileChooser.getDirectory() + "/" + fileChooser.getFile(), false);
+            loadFile(
+                    Computer.TYPE_SNAPSHOT,
+                    fileChooser.getDirectory() + "/" + fileChooser.getFile(),
+                    false);
         }
         display.requestFocus();
     }
@@ -1257,8 +1315,11 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         Object source = e.getSource();
         if (source == bReset) {
             if (display.hasStartupNotice()) {
-                try { setComputer(currentComputerKey, true, true); }
-                catch (Exception ex) { ex.printStackTrace(); }
+                try {
+                    setComputer(currentComputerKey, true, true);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
             } else if (computer != null) {
                 computer.reset();
                 updateStatus("Reset", STATUS_OK);
@@ -1287,8 +1348,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
     // ==================== Key & Mouse Events ====================
     @Override
-    public void keyTyped(KeyEvent e) {
-    }
+    public void keyTyped(KeyEvent e) {}
 
     protected boolean altkey = false;
     protected boolean ctrlkey = false;
@@ -1296,8 +1356,9 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
     public void keyPressed(KeyEvent e) {
         if (computer == null) return;
-        if (e.getKeyCode() == KeyEvent.VK_F && (filesReloadPressed ||
-                ((altkey || e.isAltDown()) && (ctrlkey || e.isControlDown())))) {
+        if (e.getKeyCode() == KeyEvent.VK_F
+                && (filesReloadPressed
+                        || ((altkey || e.isAltDown()) && (ctrlkey || e.isControlDown())))) {
             e.consume();
             if (filesReloadPressed || computer == null) return;
             filesReloadPressed = true;
@@ -1322,11 +1383,17 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             ctrlkey = true;
         }
         int code = e.getKeyCode();
-        if (code == KeyEvent.VK_F11 || code == KeyEvent.VK_F12 || code == KeyEvent.VK_F10 || code == KeyEvent.VK_F9 || 
-                code == KeyEvent.VK_F8 || code == KeyEvent.VK_F7 || code == KeyEvent.VK_F6 || code == KeyEvent.VK_F5 || 
-                code == KeyEvent.VK_F4) {
+        if (code == KeyEvent.VK_F11
+                || code == KeyEvent.VK_F12
+                || code == KeyEvent.VK_F10
+                || code == KeyEvent.VK_F9
+                || code == KeyEvent.VK_F8
+                || code == KeyEvent.VK_F7
+                || code == KeyEvent.VK_F6
+                || code == KeyEvent.VK_F5
+                || code == KeyEvent.VK_F4) {
             altkey = false;
-            ctrlkey = false;            
+            ctrlkey = false;
         }
         if (e.getKeyCode() == KeyEvent.VK_ENTER && altkey) {
             e.consume();
@@ -1380,57 +1447,92 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     private boolean sf2Captured;
     private Robot sf2Robot;
     private Cursor sf2InvisibleCursor;
+
     private jemu.system.cpc.Symbiface2 sf2Mouse() {
-        jemu.system.cpc.Symbiface2 sf = computer instanceof jemu.system.cpc.CPC
-                ? ((jemu.system.cpc.CPC)computer).getExtensions().sf2
-                : computer instanceof jemu.system.cpc.CPCPlus
-                ? ((jemu.system.cpc.CPCPlus)computer).getExtensions().sf2 : null;
+        jemu.system.cpc.Symbiface2 sf =
+                computer instanceof jemu.system.cpc.CPC
+                        ? ((jemu.system.cpc.CPC) computer).getExtensions().sf2
+                        : computer instanceof jemu.system.cpc.CPCPlus
+                                ? ((jemu.system.cpc.CPCPlus) computer).getExtensions().sf2
+                                : null;
         return sf != null && sf.isMouseEnabled() ? sf : null;
     }
+
     private void releaseSf2Mouse() {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
         if (sf != null) sf.releaseButtons();
         if (sf2Captured && display != null) display.setCursor(Cursor.getDefaultCursor());
         sf2Captured = false;
     }
+
     private void centerSf2Mouse() {
         if (!sf2Captured || sf2Robot == null || !display.isShowing()) return;
         try {
             Point screen = display.getLocationOnScreen();
-            sf2Robot.mouseMove(screen.x + display.getWidth()/2, screen.y + display.getHeight()/2);
-        } catch (IllegalComponentStateException ex) { releaseSf2Mouse(); }
+            sf2Robot.mouseMove(
+                    screen.x + display.getWidth() / 2, screen.y + display.getHeight() / 2);
+        } catch (IllegalComponentStateException ex) {
+            releaseSf2Mouse();
+        }
     }
+
     public void mouseMoved(MouseEvent e) {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
-        if (sf == null) { releaseSf2Mouse(); return; }
+        if (sf == null) {
+            releaseSf2Mouse();
+            return;
+        }
         if (!sf2Captured) return;
-        int dx = e.getX() - display.getWidth()/2;
-        int dy = e.getY() - display.getHeight()/2;
+        int dx = e.getX() - display.getWidth() / 2;
+        int dy = e.getY() - display.getHeight() / 2;
         if (dx != 0 || dy != 0) {
-            sf.move(dx*(double)display.getPointerSourceWidth()/Math.max(1,display.getPointerViewportSize().width),
-                    dy*(double)display.getPointerSourceHeight()/Math.max(1,display.getPointerViewportSize().height));
+            sf.move(
+                    dx
+                            * (double) display.getPointerSourceWidth()
+                            / Math.max(1, display.getPointerViewportSize().width),
+                    dy
+                            * (double) display.getPointerSourceHeight()
+                            / Math.max(1, display.getPointerViewportSize().height));
             centerSf2Mouse();
         }
     }
-    public void mouseDragged(MouseEvent e) { mouseMoved(e); }
+
+    public void mouseDragged(MouseEvent e) {
+        mouseMoved(e);
+    }
+
     public void mouseWheelMoved(MouseWheelEvent e) {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
         if (sf != null && sf2Captured) sf.scroll(-e.getWheelRotation());
     }
+
     private int sf2Button(MouseEvent e) {
-        return e.getButton()==MouseEvent.BUTTON1 ? 0 : e.getButton()==MouseEvent.BUTTON3 ? 1 : -1;
+        return e.getButton() == MouseEvent.BUTTON1
+                ? 0
+                : e.getButton() == MouseEvent.BUTTON3 ? 1 : -1;
     }
+
     public void mousePressed(MouseEvent e) {
         display.requestFocus();
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
         if (sf == null) return;
-        if (e.getButton() == MouseEvent.BUTTON2) { releaseSf2Mouse(); return; }
+        if (e.getButton() == MouseEvent.BUTTON2) {
+            releaseSf2Mouse();
+            return;
+        }
         if (!sf2Captured) {
             try {
                 if (sf2Robot == null) sf2Robot = new Robot();
-                if (sf2InvisibleCursor == null) sf2InvisibleCursor = Toolkit.getDefaultToolkit().createCustomCursor(
-                        new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB),
-                        new Point(0,0), "SYMBiFACE mouse");
+                if (sf2InvisibleCursor == null)
+                    sf2InvisibleCursor =
+                            Toolkit.getDefaultToolkit()
+                                    .createCustomCursor(
+                                            new java.awt.image.BufferedImage(
+                                                    16,
+                                                    16,
+                                                    java.awt.image.BufferedImage.TYPE_INT_ARGB),
+                                            new Point(0, 0),
+                                            "SYMBiFACE mouse");
                 sf2Captured = true;
                 display.setCursor(sf2InvisibleCursor);
                 centerSf2Mouse();
@@ -1439,14 +1541,19 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
             }
             return; // The capture click must not activate an item in the guest.
         }
-        sf.button(sf2Button(e),true);
+        sf.button(sf2Button(e), true);
     }
+
     public void mouseReleased(MouseEvent e) {
         jemu.system.cpc.Symbiface2 sf = sf2Mouse();
-        if (sf != null && sf2Captured) sf.button(sf2Button(e),false);
+        if (sf != null && sf2Captured) sf.button(sf2Button(e), false);
     }
-    public void mouseEntered(MouseEvent e) { }
-    public void mouseExited(MouseEvent e) { centerSf2Mouse(); }
+
+    public void mouseEntered(MouseEvent e) {}
+
+    public void mouseExited(MouseEvent e) {
+        centerSf2Mouse();
+    }
 
     @Override
     public void focusLost(FocusEvent e) {
@@ -1457,16 +1564,27 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     }
 
     @Override
-    public void focusGained(FocusEvent e) {
-    }
+    public void focusGained(FocusEvent e) {}
 
     // ==================== Debugger ====================
     protected RetroDebugger debugPanel = null;
     protected JFrame debugFrame;
-    protected RetroDebugger createDebugger() { return new RetroDebugger(); }
-    protected String debuggerTitle() { return "JEMU - Debugger"; }
-    protected Dimension debuggerSize() { return new Dimension(760, 600); }
-    protected boolean debuggerResizable() { return false; }
+
+    protected RetroDebugger createDebugger() {
+        return new RetroDebugger();
+    }
+
+    protected String debuggerTitle() {
+        return "JEMU - Debugger";
+    }
+
+    protected Dimension debuggerSize() {
+        return new Dimension(760, 600);
+    }
+
+    protected boolean debuggerResizable() {
+        return false;
+    }
 
     public void showDebugger() {
         try {
@@ -1483,8 +1601,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
                 Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
                 debugFrame.setLocation(
                         (d.width - debugFrame.getSize().width) / 2,
-                        (d.height - debugFrame.getSize().height) / 2
-                );
+                        (d.height - debugFrame.getSize().height) / 2);
             }
             debugFrame.setVisible(true);
             debugFrame.toFront();
@@ -1511,27 +1628,64 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         return computer;
     }
 
-    @Override public Component menuComponent() { return this; }
+    @Override
+    public Component menuComponent() {
+        return this;
+    }
+
     public JEMUMenuBar createMainMenuBar() {
         JEMUMenuBar menus = new JEMUMenuBar(this);
         RetroMenuTheme.apply(menus);
         return menus;
     }
-    @Override public Display menuDisplay() { return display; }
-    @Override public void refreshDriveIndicators() { updateFloppyLEDs(); }
-    @Override public void showMenuDebugger() { showDebugger(); }
-    @Override public boolean menuCrtSelected() { return bCRTFilter.isSelected(); }
-    @Override public boolean menuFrameskipSelected() { return !bFrameSkip.isSelected(); }
-    @Override public boolean menuBorderSelected() { return bBorder.isSelected(); }
-    @Override public void setMenuCrt(boolean value) {
-        bCRTFilter.setSelected(value); setCRT();
+
+    @Override
+    public Display menuDisplay() {
+        return display;
     }
-    @Override public void setMenuFrameskip(boolean value) {
-        bFrameSkip.setSelected(!value); toggleFrameSkip();
+
+    @Override
+    public void refreshDriveIndicators() {
+        updateFloppyLEDs();
+    }
+
+    @Override
+    public void showMenuDebugger() {
+        showDebugger();
+    }
+
+    @Override
+    public boolean menuCrtSelected() {
+        return bCRTFilter.isSelected();
+    }
+
+    @Override
+    public boolean menuFrameskipSelected() {
+        return !bFrameSkip.isSelected();
+    }
+
+    @Override
+    public boolean menuBorderSelected() {
+        return bBorder.isSelected();
+    }
+
+    @Override
+    public void setMenuCrt(boolean value) {
+        bCRTFilter.setSelected(value);
+        setCRT();
+    }
+
+    @Override
+    public void setMenuFrameskip(boolean value) {
+        bFrameSkip.setSelected(!value);
+        toggleFrameSkip();
         Settings.setBoolean("FRAMESKIP", value);
     }
-    @Override public void setMenuBorder(boolean value) {
-        bBorder.setSelected(value); setUseFakeBorder();
+
+    @Override
+    public void setMenuBorder(boolean value) {
+        bBorder.setSelected(value);
+        setUseFakeBorder();
     }
 
     public void resetComputer() {
@@ -1559,11 +1713,12 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         display.requestFocus();
         // Swing restores the previous focus owner while closing a popup. Request
         // it again after that action, so Space reaches the emulated keyboard.
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            if (display != null && display.isShowing()) {
-                display.requestFocusInWindow();
-            }
-        });
+        javax.swing.SwingUtilities.invokeLater(
+                () -> {
+                    if (display != null && display.isShowing()) {
+                        display.requestFocusInWindow();
+                    }
+                });
     }
 
     public void startComputer() {
@@ -1573,8 +1728,7 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
     }
 
     @Override
-    public void run() {
-    }
+    public void run() {}
 
     public void stop() {
         System.out.println("stop()");
@@ -1601,7 +1755,8 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
 
     public List<String> getFiles() {
         List<FileDescriptor> files = computer == null ? new ArrayList<>() : computer.getFiles();
-        List<String> result = files.isEmpty() ? new ArrayList<>() : new ArrayList<>(files.size() * 2);
+        List<String> result =
+                files.isEmpty() ? new ArrayList<>() : new ArrayList<>(files.size() * 2);
         for (FileDescriptor file : files) {
             result.add(file.description);
             result.add(file.filename);
@@ -1639,44 +1794,45 @@ public class RetroJEMU extends JComponent implements KeyListener, MouseListener,
         launch(RetroJEMU::new, "JEMU 2.0 - Improved Java Emulation Platform");
     }
 
-    protected static void launch(java.util.function.Supplier<? extends RetroJEMU> factory, String title) {
-        SwingUtilities.invokeLater(() -> {
-            RetroJEMU component = factory.get();
-            component.isStandalone = true;
+    protected static void launch(
+            java.util.function.Supplier<? extends RetroJEMU> factory, String title) {
+        SwingUtilities.invokeLater(
+                () -> {
+                    RetroJEMU component = factory.get();
+                    component.isStandalone = true;
 
-            JFrame frame = new JFrame() {
-                @Override
-                protected void processWindowEvent(WindowEvent e) {
-                    super.processWindowEvent(e);
-                    if (e.getID() == WindowEvent.WINDOW_CLOSING) {
-                        component.stop();
-                        component.destroy();
-                        System.exit(0);
-                    }
-                }
-            };
+                    JFrame frame =
+                            new JFrame() {
+                                @Override
+                                protected void processWindowEvent(WindowEvent e) {
+                                    super.processWindowEvent(e);
+                                    if (e.getID() == WindowEvent.WINDOW_CLOSING) {
+                                        component.stop();
+                                        component.destroy();
+                                        System.exit(0);
+                                    }
+                                }
+                            };
 
-            frame.setTitle(title);
-            frame.setBackground(DARK_BG);
-            frame.getContentPane().setBackground(DARK_BG);
-            frame.getContentPane().add(component, BorderLayout.CENTER);
+                    frame.setTitle(title);
+                    frame.setBackground(DARK_BG);
+                    frame.getContentPane().setBackground(DARK_BG);
+                    frame.getContentPane().add(component, BorderLayout.CENTER);
 
-            component.init();
-            component.start();
-            component.display.setFrame(frame);
-            frame.setJMenuBar(component.createMainMenuBar());
+                    component.init();
+                    component.start();
+                    component.display.setFrame(frame);
+                    frame.setJMenuBar(component.createMainMenuBar());
 
-            frame.setResizable(false);
-            frame.pack();
+                    frame.setResizable(false);
+                    frame.pack();
 
-            Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
-            frame.setLocation(
-                    (d.width - frame.getSize().width) / 2,
-                    (d.height - frame.getSize().height) / 2
-            );
-            frame.setVisible(true);
-            jemu.ui.StartupOptions.windowReady(component.display, frame);
-        });
+                    Dimension d = Toolkit.getDefaultToolkit().getScreenSize();
+                    frame.setLocation(
+                            (d.width - frame.getSize().width) / 2,
+                            (d.height - frame.getSize().height) / 2);
+                    frame.setVisible(true);
+                    jemu.ui.StartupOptions.windowReady(component.display, frame);
+                });
     }
 }
-

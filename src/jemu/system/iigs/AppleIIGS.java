@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Apple IIGS hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iigs;
 
 import java.awt.*;
@@ -11,9 +21,7 @@ import jemu.core.device.storage.floppy.*;
 import jemu.ui.*;
 import jemu.util.diss.*;
 
-/**
- * Apple IIGS Emulator.
- */
+/** Apple IIGS Emulator. */
 public class AppleIIGS extends Computer {
 
     protected static final int CYCLES_PER_SECOND_SLOW = 1022727;
@@ -22,16 +30,17 @@ public class AppleIIGS extends Computer {
     protected static final int FRAME_EVENT = 0;
     protected static final int AUDIO_TEST = 0x40000000;
     protected static final boolean USE_FLOPPY = true;
-    protected static final boolean DEBUG_DISK = Boolean.getBoolean("jemu.iigs.traceDisk");  // Debug-Ausgaben
-protected IIGSIWMController iwm;
+    protected static final boolean DEBUG_DISK =
+            Boolean.getBoolean("jemu.iigs.traceDisk"); // Debug-Ausgaben
+    protected IIGSIWMController iwm;
     protected W65C816 cpu;
     protected AppleIIGSMemory memory;
     protected AppleIIGSVideo video;
     protected AppleIIGSKeyboard keyboard;
     protected ADBController adb;
     protected EnsoniqDOC sound;
-    protected IIGSDiskII disk525;       // 5.25" Disk II Controller
-    protected IIGSSmartPort smartPort;  // 3.5" SmartPort Controller
+    protected IIGSDiskII disk525; // 5.25" Disk II Controller
+    protected IIGSSmartPort smartPort; // 3.5" SmartPort Controller
 
     protected Disassembler disassembler = new Diss65816();
 
@@ -62,9 +71,9 @@ protected IIGSIWMController iwm;
         keyboard = new AppleIIGSKeyboard();
         adb = new ADBController();
         sound = new EnsoniqDOC(player);
-    disk525 = new IIGSDiskII();
-    smartPort = new IIGSSmartPort();
-    iwm = new IIGSIWMController(disk525, smartPort);  // NEU
+        disk525 = new IIGSDiskII();
+        smartPort = new IIGSSmartPort();
+        iwm = new IIGSIWMController(disk525, smartPort); // NEU
         video = (AppleIIGSVideo) addDevice(new AppleIIGSVideo(this, FRAME_EVENT), "VIDEO");
 
         adb.setKeyboard(keyboard);
@@ -87,17 +96,15 @@ protected IIGSIWMController iwm;
 
     @Override
     public Drive[] getFloppyDrives() {
-        return new Drive[]{
-            disk525.getDrive(0),
-            disk525.getDrive(1)
-        };
+        return new Drive[] {disk525.getDrive(0), disk525.getDrive(1)};
     }
 
     @Override
     public void initialise() {
         // ROM laden
         byte[] rom = null;
-        for (String candidate : new String[]{"Rom03gd", "APPLE2GS.ROM2", "xgs.rom", "APPLE2GS.ROM"}) {
+        for (String candidate :
+                new String[] {"Rom03gd", "APPLE2GS.ROM2", "xgs.rom", "APPLE2GS.ROM"}) {
             if (hasRom(romPath + candidate)) {
                 rom = getRom(romPath + candidate);
                 break;
@@ -218,9 +225,7 @@ protected IIGSIWMController iwm;
         return memory.writeByte(address, value);
     }
 
-    /**
-     * Behandelt Slot-ROM Lesezugriffe ($C100-$CFFF)
-     */
+    /** Behandelt Slot-ROM Lesezugriffe ($C100-$CFFF) */
     protected int handleSlotROMRead(int address) {
         int slot = (address >> 8) & 0x0F;
 
@@ -232,8 +237,11 @@ protected IIGSIWMController iwm;
             if (slot == 6 && USE_FLOPPY) {
                 int data = memory.readSlotROM(address);
                 if (DEBUG_DISK && (cycles - lastDiskAccessCycle) > 10000) {
-                    System.out.println("Disk II ROM read: $" + Integer.toHexString(address)
-                            + " = $" + Integer.toHexString(data));
+                    System.out.println(
+                            "Disk II ROM read: $"
+                                    + Integer.toHexString(address)
+                                    + " = $"
+                                    + Integer.toHexString(data));
                 }
                 return data;
             }
@@ -249,33 +257,39 @@ protected IIGSIWMController iwm;
         return 0x00;
     }
 
-protected int handleIORead(int address) {
-    int reg = address & 0xFF;
+    protected int handleIORead(int address) {
+        int reg = address & 0xFF;
 
-    // $C031 - DISKREG
-    if (reg == 0x31) {
-        return iwm.readDiskReg();
-    }
+        // $C031 - DISKREG
+        if (reg == 0x31) {
+            return iwm.readDiskReg();
+        }
 
-    // IWM/Disk II I/O: $C0E0-$C0EF
-    if (reg >= 0xE0 && reg <= 0xEF) {
-        return iwm.readRegister(address);  // Durch IWM leiten
-    }
+        // IWM/Disk II I/O: $C0E0-$C0EF
+        if (reg >= 0xE0 && reg <= 0xEF) {
+            return iwm.readRegister(address); // Durch IWM leiten
+        }
 
-    // SmartPort Slot 5: $C0C0-$C0CF
-    if (reg >= 0xC0 && reg < 0xD0) {
-        return smartPort.readRegister(reg);
-    }
+        // SmartPort Slot 5: $C0C0-$C0CF
+        if (reg >= 0xC0 && reg < 0xD0) {
+            return smartPort.readRegister(reg);
+        }
         // Disk II I/O: $C0E0-$C0EF (Slot 6)
         if (reg >= 0xE0 && reg <= 0xEF && USE_FLOPPY) {
             int result = disk525.readRegister(address);
             if (DEBUG_DISK) {
                 if ((cycles - lastDiskAccessCycle) > 1000) {
-                    System.out.println("Disk II read $C0" + Integer.toHexString(reg)
-                            + " = $" + Integer.toHexString(result)
-                            + " motor=" + disk525.isMotorOn()
-                            + " drive=" + disk525.getCurrentDrive()
-                            + " track=" + disk525.getCurrentTrack(disk525.getCurrentDrive()));
+                    System.out.println(
+                            "Disk II read $C0"
+                                    + Integer.toHexString(reg)
+                                    + " = $"
+                                    + Integer.toHexString(result)
+                                    + " motor="
+                                    + disk525.isMotorOn()
+                                    + " drive="
+                                    + disk525.getCurrentDrive()
+                                    + " track="
+                                    + disk525.getCurrentTrack(disk525.getCurrentDrive()));
                 }
                 lastDiskAccessCycle = cycles;
             }
@@ -283,7 +297,7 @@ protected int handleIORead(int address) {
         }
 
         switch (reg) {
-            // Keyboard
+                // Keyboard
             case 0x00:
                 return keyboard.read();
 
@@ -291,7 +305,7 @@ protected int handleIORead(int address) {
                 keyboard.clearStrobe();
                 return keyboard.read() & 0x7F;
 
-            // Soft switch reads (status)
+                // Soft switch reads (status)
             case 0x11:
                 return memory.isLCBank2() ? 0x80 : 0x00;
             case 0x12:
@@ -323,18 +337,20 @@ protected int handleIORead(int address) {
             case 0x1F:
                 return memory.is80Col() ? 0x80 : 0x00;
 
-            // ADB Registers
+                // ADB Registers
             case 0x26:
                 return adb.readData();
             case 0x27:
                 return adb.readStatus();
 
-            // NEWVIDEO Register
-            case 0x29: return video.getNewVideoReg();
+                // NEWVIDEO Register
+            case 0x29:
+                return video.getNewVideoReg();
 
-            // C023 contains the IIgs scan-line / one-second interrupt enables and flags.
+                // C023 contains the IIgs scan-line / one-second interrupt enables and flags.
             case 0x23:
-                int intStatus = (scanLineInterruptEnabled ? 2 : 0) | (oneSecondInterruptEnabled ? 4 : 0);
+                int intStatus =
+                        (scanLineInterruptEnabled ? 2 : 0) | (oneSecondInterruptEnabled ? 4 : 0);
                 if (video.isScanLineInterrupt()) intStatus |= 0x20;
                 if (video.isOneSecondInterrupt()) intStatus |= 0x40;
                 if ((intStatus & 0x22) == 0x22 || (intStatus & 0x44) == 0x44) intStatus |= 0x80;
@@ -352,10 +368,14 @@ protected int handleIORead(int address) {
             case 0x24:
                 return keyboard.getMouseData();
 
-            case 0x2D: return memory.getSlotROMMask();
-            case 0x22: return video.getTextColor();
-            case 0x34: return clock.readControl();
-            case 0x33: return clock.readData();
+            case 0x2D:
+                return memory.getSlotROMMask();
+            case 0x22:
+                return video.getTextColor();
+            case 0x34:
+                return clock.readControl();
+            case 0x33:
+                return clock.readData();
 
             case 0x2E:
                 return video.getVerticalRegister();
@@ -364,7 +384,7 @@ protected int handleIORead(int address) {
                 return video.getHorizontalRegister();
 
             case 0x31:
-                return 0x00;  // 3.5" disk status
+                return 0x00; // 3.5" disk status
 
             case 0x35:
                 return memory.getShadowReg();
@@ -429,33 +449,36 @@ protected int handleIORead(int address) {
         }
     }
 
-protected void handleIOWrite(int address, int value) {
-    int reg = address & 0xFF;
-    value &= 0xFF;
+    protected void handleIOWrite(int address, int value) {
+        int reg = address & 0xFF;
+        value &= 0xFF;
 
-    // $C031 - DISKREG
-    if (reg == 0x31) {
-        iwm.writeDiskReg(value);
-        return;
-    }
+        // $C031 - DISKREG
+        if (reg == 0x31) {
+            iwm.writeDiskReg(value);
+            return;
+        }
 
-    // IWM/Disk II I/O: $C0E0-$C0EF
-    if (reg >= 0xE0 && reg <= 0xEF) {
-        iwm.writeRegister(address, value);
-        return;
-    }
+        // IWM/Disk II I/O: $C0E0-$C0EF
+        if (reg >= 0xE0 && reg <= 0xEF) {
+            iwm.writeRegister(address, value);
+            return;
+        }
 
-    // SmartPort Slot 5: $C0C0-$C0CF
-    if (reg >= 0xC0 && reg < 0xD0) {
-        smartPort.writeRegister(reg, value);
-        return;
-    }
+        // SmartPort Slot 5: $C0C0-$C0CF
+        if (reg >= 0xC0 && reg < 0xD0) {
+            smartPort.writeRegister(reg, value);
+            return;
+        }
 
         // Disk II I/O: $C0E0-$C0EF (Slot 6)
         if (reg >= 0xE0 && reg <= 0xEF && USE_FLOPPY) {
             if (DEBUG_DISK) {
-                System.out.println("Disk II write $C0" + Integer.toHexString(reg)
-                        + " = $" + Integer.toHexString(value));
+                System.out.println(
+                        "Disk II write $C0"
+                                + Integer.toHexString(reg)
+                                + " = $"
+                                + Integer.toHexString(value));
             }
             disk525.writeRegister(address, value);
             return;
@@ -472,7 +495,9 @@ protected void handleIOWrite(int address, int value) {
                 keyboard.clearStrobe();
                 return;
 
-            case 0x22: video.setTextColor(value);return;
+            case 0x22:
+                video.setTextColor(value);
+                return;
             case 0x41:
                 vblInterruptEnabled = (value & 8) != 0;
                 quarterSecondInterruptEnabled = (value & 16) != 0;
@@ -502,10 +527,19 @@ protected void handleIOWrite(int address, int value) {
                 adb.writeStatus(value);
                 return;
 
-            case 0x29: video.setNewVideoReg(value);return;
-            case 0x2D: memory.setSlotROMMask(value);return;
-            case 0x33: clock.writeData(value);return;
-            case 0x34: clock.writeControl(value);video.setBorderColor(value);return;
+            case 0x29:
+                video.setNewVideoReg(value);
+                return;
+            case 0x2D:
+                memory.setSlotROMMask(value);
+                return;
+            case 0x33:
+                clock.writeData(value);
+                return;
+            case 0x34:
+                clock.writeControl(value);
+                video.setBorderColor(value);
+                return;
 
             case 0x35:
                 memory.setShadowReg(value);
@@ -600,7 +634,7 @@ protected void handleIOWrite(int address, int value) {
         } else if (lower.endsWith(".2mg") || lower.endsWith(".2img")) {
             // 2IMG format - prüfe Header
             System.out.println("Loading as 2IMG image");
-            disk525.loadDisk(0, name);  // IIGSDiskII kann 2IMG parsen
+            disk525.loadDisk(0, name); // IIGSDiskII kann 2IMG parsen
         } else if (lower.endsWith(".nib")) {
             // Pre-nibblized 5.25" disk
             System.out.println("Loading as NIB image");
@@ -730,10 +764,11 @@ protected void handleIOWrite(int address, int value) {
     }
 
     private void updateIRQ() {
-        cpu.setIRQ((vblInterruptEnabled && video.isVBLInterrupt())
-                || (quarterSecondInterruptEnabled && video.quarterSecondInterrupt)
-                || (scanLineInterruptEnabled && video.isScanLineInterrupt())
-                || (oneSecondInterruptEnabled && video.isOneSecondInterrupt()));
+        cpu.setIRQ(
+                (vblInterruptEnabled && video.isVBLInterrupt())
+                        || (quarterSecondInterruptEnabled && video.quarterSecondInterrupt)
+                        || (scanLineInterruptEnabled && video.isScanLineInterrupt())
+                        || (oneSecondInterruptEnabled && video.isOneSecondInterrupt()));
     }
 
     @Override

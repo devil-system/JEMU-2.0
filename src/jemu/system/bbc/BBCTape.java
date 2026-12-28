@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Digital cassette transport for the BBC Micro serial ULA and 6850 ACIA.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.bbc;
 
 import java.io.ByteArrayInputStream;
@@ -11,11 +21,10 @@ import java.util.zip.InflaterInputStream;
 /**
  * Digital cassette transport for the BBC Micro serial ULA and 6850 ACIA.
  *
- * The BBC cassette connector carries a 1200/2400 Hz FSK signal.  UEF data
- * chunks are converted to the corresponding serial bit stream and are then
- * clocked into the ACIA only while the cassette motor and cassette input are
- * enabled.  CSW files are reduced from their recorded pulse lengths to the
- * same bit stream.  No host sleeps or direct memory loading is used.
+ * <p>The BBC cassette connector carries a 1200/2400 Hz FSK signal. UEF data chunks are converted to
+ * the corresponding serial bit stream and are then clocked into the ACIA only while the cassette
+ * motor and cassette input are enabled. CSW files are reduced from their recorded pulse lengths to
+ * the same bit stream. No host sleeps or direct memory loading is used.
  */
 public final class BBCTape {
 
@@ -24,7 +33,7 @@ public final class BBCTape {
     private static final int MAX_EVENTS = 4_000_000;
 
     private static final class Event {
-        final int bit;       // 0/1: serial bit, -1: no serial bit
+        final int bit; // 0/1: serial bit, -1: no serial bit
         final int cycles;
         final boolean carrier; // physical 2400 Hz carrier is present
 
@@ -142,14 +151,13 @@ public final class BBCTape {
 
     /** True while the transport still has a signal/data stream to play. */
     public boolean isActive() {
-        return !paused && inserted && motorOn && cassetteEnabled
-                && eventIndex < events.size();
+        return !paused && inserted && motorOn && cassetteEnabled && eventIndex < events.size();
     }
 
     /**
-     * True while a UEF carrier tone is currently crossing the cassette input.
-     * The BBC MOS uses the ACIA DCD indication to find this carrier before it
-     * accepts the following synchronisation byte.
+     * True while a UEF carrier tone is currently crossing the cassette input. The BBC MOS uses the
+     * ACIA DCD indication to find this carrier before it accepts the following synchronisation
+     * byte.
      */
     public boolean isCarrier() {
         return isActive() && events.get(eventIndex).carrier;
@@ -161,11 +169,10 @@ public final class BBCTape {
 
     private void parseUEF(byte[] source) throws IOException {
         byte[] data = source;
-        if (source.length >= 2 && (source[0] & 0xff) == 0x1f
-                && (source[1] & 0xff) == 0x8b) {
+        if (source.length >= 2 && (source[0] & 0xff) == 0x1f && (source[1] & 0xff) == 0x8b) {
             data = readAll(new GZIPInputStream(new ByteArrayInputStream(source)));
         }
-        byte[] magic = new byte[]{'U', 'E', 'F', ' ', 'F', 'i', 'l', 'e', '!', 0};
+        byte[] magic = new byte[] {'U', 'E', 'F', ' ', 'F', 'i', 'l', 'e', '!', 0};
         if (data.length < 12 || !startsWith(data, magic)) {
             throw new IOException("Not a BBC UEF or CSW image");
         }
@@ -176,8 +183,7 @@ public final class BBCTape {
             int id = le16(data, position);
             long lengthLong = le32(data, position + 2);
             position += 6;
-            if (lengthLong > data.length - position
-                    || lengthLong > Integer.MAX_VALUE) {
+            if (lengthLong > data.length - position || lengthLong > Integer.MAX_VALUE) {
                 throw new IOException("Invalid UEF chunk length");
             }
             int length = (int) lengthLong;
@@ -201,8 +207,7 @@ public final class BBCTape {
                         int parity = data[position + 1] & 0xff;
                         int stop = (byte) data[position + 2];
                         for (int i = position + 3; i < end; i++) {
-                            appendByte(data[i] & 0xff, dataBits, parity, stop,
-                                    frequency);
+                            appendByte(data[i] & 0xff, dataBits, parity, stop, frequency);
                         }
                     }
                     break;
@@ -210,25 +215,37 @@ public final class BBCTape {
                     // A carrier is not a serial byte, but it is visible on
                     // ACIA DCD and is how MOS finds the start of a block.
                     if (length >= 2) {
-                        appendCarrier(Math.round((double) le16(data, position)
-                                * CPU_CLOCK / (2.0 * frequency)));
+                        appendCarrier(
+                                Math.round(
+                                        (double) le16(data, position)
+                                                * CPU_CLOCK
+                                                / (2.0 * frequency)));
                     }
                     break;
                 case 0x0111:
                     if (length >= 4) {
-                        appendCarrier(Math.round((double) le16(data, position)
-                                * CPU_CLOCK / (2.0 * frequency)));
+                        appendCarrier(
+                                Math.round(
+                                        (double) le16(data, position)
+                                                * CPU_CLOCK
+                                                / (2.0 * frequency)));
                         appendByte(0xaa, 8, 'N', 1, frequency);
-                        appendCarrier(Math.round((double) le16(data, position + 2)
-                                * CPU_CLOCK / (2.0 * frequency)));
+                        appendCarrier(
+                                Math.round(
+                                        (double) le16(data, position + 2)
+                                                * CPU_CLOCK
+                                                / (2.0 * frequency)));
                     }
                     break;
                 case 0x0112:
                     if (length >= 2) {
                         // Integer gaps use the same 1/(2*base-frequency)
                         // time unit as carrier cycles, but carry no DCD.
-                        appendGap(Math.round((double) le16(data, position)
-                                * CPU_CLOCK / (2.0 * frequency)));
+                        appendGap(
+                                Math.round(
+                                        (double) le16(data, position)
+                                                * CPU_CLOCK
+                                                / (2.0 * frequency)));
                     }
                     break;
                 case 0x0113:
@@ -258,8 +275,7 @@ public final class BBCTape {
         }
     }
 
-    private void appendByte(int value, int dataBits, int parity, int stopBits,
-            double frequency) {
+    private void appendByte(int value, int dataBits, int parity, int stopBits, double frequency) {
         appendBit(0, frequency);
         int parityValue = 0;
         for (int bit = 0; bit < dataBits && bit < 8; bit++) {
@@ -281,8 +297,7 @@ public final class BBCTape {
         }
     }
 
-    private void appendRawBits(byte[] data, int offset, int bitCount,
-            double frequency) {
+    private void appendRawBits(byte[] data, int offset, int bitCount, double frequency) {
         for (int bit = 0; bit < bitCount; bit++) {
             int value = (data[offset + (bit >> 3)] >> (bit & 7)) & 1;
             appendBit(value, frequency);
@@ -290,8 +305,7 @@ public final class BBCTape {
     }
 
     private void appendBit(int bit, double frequency) {
-        int cycles = (int) Math.max(1,
-                Math.round(CPU_CLOCK / frequency));
+        int cycles = (int) Math.max(1, Math.round(CPU_CLOCK / frequency));
         appendEvent(bit, cycles);
     }
 
@@ -327,10 +341,9 @@ public final class BBCTape {
             Event last = events.get(events.size() - 1);
             if (last.bit < 0 && last.carrier == carrier) {
                 long merged = (long) last.cycles + cycles;
-                events.set(events.size() - 1,
-                        new Event(-1,
-                                (int) Math.min(Integer.MAX_VALUE, merged),
-                                carrier));
+                events.set(
+                        events.size() - 1,
+                        new Event(-1, (int) Math.min(Integer.MAX_VALUE, merged), carrier));
                 return;
             }
         }
@@ -367,8 +380,11 @@ public final class BBCTape {
         if (compression == 1) {
             pulses = copyOfRange(data, position, data.length);
         } else if (compression == 2) {
-            pulses = readAll(new InflaterInputStream(new ByteArrayInputStream(
-                    data, position, data.length - position)));
+            pulses =
+                    readAll(
+                            new InflaterInputStream(
+                                    new ByteArrayInputStream(
+                                            data, position, data.length - position)));
         } else {
             throw new IOException("Unsupported CSW compression: " + compression);
         }
@@ -380,8 +396,7 @@ public final class BBCTape {
         double cellEnd = bitSamples;
         double positionInCell = 0.0;
         int transitions = 0;
-        int bitCycles = (int) Math.max(1,
-                Math.round(CPU_CLOCK / DEFAULT_BAUD));
+        int bitCycles = (int) Math.max(1, Math.round(CPU_CLOCK / DEFAULT_BAUD));
         boolean initialCarrier = true;
         long initialCarrierCycles = 0;
         int pulsePosition = 0;
@@ -430,8 +445,11 @@ public final class BBCTape {
     }
 
     private static boolean isCSW(byte[] data) {
-        byte[] magic = new byte[]{'C', 'o', 'm', 'p', 'r', 'e', 's', 's',
-            'e', 'd', ' ', 'S', 'q', 'u', 'a', 'r', 'e', ' ', 'W', 'a', 'v', 'e'};
+        byte[] magic =
+                new byte[] {
+                    'C', 'o', 'm', 'p', 'r', 'e', 's', 's', 'e', 'd', ' ', 'S', 'q', 'u', 'a', 'r',
+                    'e', ' ', 'W', 'a', 'v', 'e'
+                };
         return startsWith(data, magic);
     }
 
@@ -474,8 +492,20 @@ public final class BBCTape {
                 | ((data[offset + 2] & 0xffL) << 16)
                 | ((data[offset + 3] & 0xffL) << 24);
     }
-    public void setPaused(boolean value){paused=value;}
-    public boolean isPaused(){return paused;}
-    public void rewind(){eventIndex=eventOffset=0;}
-    public int getProgress(){return events.isEmpty()?0:(int)((long)eventIndex*100/events.size());}
+
+    public void setPaused(boolean value) {
+        paused = value;
+    }
+
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public void rewind() {
+        eventIndex = eventOffset = 0;
+    }
+
+    public int getProgress() {
+        return events.isEmpty() ? 0 : (int) ((long) eventIndex * 100 / events.size());
+    }
 }

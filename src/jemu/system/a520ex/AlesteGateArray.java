@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Aleste Gate Array hardware component for Atari 520ST.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // a520ex/AlesteGateArray.java
 package jemu.system.a520ex;
 
@@ -8,40 +18,40 @@ import jemu.core.renderer.*;
 
 public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
 
-    protected static final int HOFFSET  = 0x0b0000 - 0x800;
+    protected static final int HOFFSET = 0x0b0000 - 0x800;
     protected static final int HOFFSEND = HOFFSET + 0x300000;
 
-    protected static Dimension HALF_DISPLAY_SIZE       = new Dimension(384,  270);
-    protected static Dimension FULL_DISPLAY_SIZE       = new Dimension(768,  270);
-    protected static Dimension HALF_DISPLAY_SIZE_HIRES = new Dimension(768,  270);
+    protected static Dimension HALF_DISPLAY_SIZE = new Dimension(384, 270);
+    protected static Dimension FULL_DISPLAY_SIZE = new Dimension(768, 270);
+    protected static Dimension HALF_DISPLAY_SIZE_HIRES = new Dimension(768, 270);
     protected static Dimension FULL_DISPLAY_SIZE_HIRES = new Dimension(1536, 270);
 
     protected Aleste520EX aleste;
-    protected Z80         z80;
-    protected Basic6845   crtc;
+    protected Z80 z80;
+    protected Basic6845 crtc;
 
-    protected int     r52;
-    protected int     vSyncInt = 0;
-    protected int     interruptMask;
+    protected int r52;
+    protected int vSyncInt = 0;
+    protected int interruptMask;
 
-    protected int     hSyncCount;
-    protected int     vSyncCount = 0;
-    protected boolean inHSync    = false;
-    protected boolean outHSync   = false;
+    protected int hSyncCount;
+    protected int vSyncCount = 0;
+    protected boolean inHSync = false;
+    protected boolean outHSync = false;
 
     protected int screenMode = -1;
-    protected int newMode    = 0;
+    protected int newMode = 0;
 
-    protected int[] inks   = new int[33];
-    protected int   selInk = 0;
+    protected int[] inks = new int[33];
+    protected int selInk = 0;
 
     protected byte[] fullMap;
     protected byte[] halfMap;
     protected byte[] hiFullMap;
     protected byte[] hiHalfMap;
 
-    protected int     offset     = 0;
-    protected int     scanStart  = 0;
+    protected int offset = 0;
+    protected int scanStart = 0;
     protected boolean scanStarted;
     protected Renderer borderRenderer;
     protected Renderer syncRenderer;
@@ -49,19 +59,19 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected Renderer startRenderer;
     protected Renderer endRenderer;
     protected Renderer renderer;
-    protected int      endPix;
-    protected boolean  render    = true;
-    protected boolean  rendering = true;
-    protected byte[]   memory;
-    protected boolean  halfSize  = false;
-    protected int      screenData;
+    protected int endPix;
+    protected boolean render = true;
+    protected boolean rendering = true;
+    protected byte[] memory;
+    protected boolean halfSize = false;
+    protected int screenData;
 
-    protected boolean highResMode   = false;
+    protected boolean highResMode = false;
     private int nativeLine = -1;
     private int nativeEnd;
-    protected boolean highResY      = false;
+    protected boolean highResY = false;
     protected boolean mapModPalette = false;
-    protected boolean blackScreen   = false;
+    protected boolean blackScreen = false;
 
     protected int[] palTranslate = new int[4096];
 
@@ -74,8 +84,8 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
 
     protected static final int[] maTranslate = new int[0x10000];
 
-    protected static final byte[][] fullMaps   = new byte[3][];
-    protected static final byte[][] halfMaps   = new byte[3][];
+    protected static final byte[][] fullMaps = new byte[3][];
+    protected static final byte[][] halfMaps = new byte[3][];
     protected static final byte[][] hiFullMaps = new byte[3][];
     protected static final byte[][] hiHalfMaps = new byte[3][];
 
@@ -86,7 +96,7 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
             fullMaps[mode] = full;
             halfMaps[mode] = half;
 
-            for (int i = 0; i < 65536 * 8;) {
+            for (int i = 0; i < 65536 * 8; ) {
                 int b1 = (i >> 3) & 0xff;
                 int b2 = (i >> 11) & 0xff;
                 decodeHalf(half, i, mode, b1);
@@ -117,22 +127,32 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected static void decodeHalf(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs    ] = map[offs + 1] = (byte)
-                    (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 2] = map[offs + 3] = (byte)
-                    (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        map[offs + 1] =
+                                (byte)
+                                        (((b & 0x80) >> 7)
+                                                | ((b & 0x08) >> 2)
+                                                | ((b & 0x20) >> 3)
+                                                | ((b & 0x02) << 2));
+                map[offs + 2] =
+                        map[offs + 3] =
+                                (byte)
+                                        (((b & 0x40) >> 6)
+                                                | ((b & 0x04) >> 1)
+                                                | ((b & 0x10) >> 2)
+                                                | ((b & 0x01) << 3));
                 break;
             case 1:
-                map[offs++] = (byte)(((b & 0x80) >> 7) | ((b & 0x08) >> 2));
-                map[offs++] = (byte)(((b & 0x40) >> 6) | ((b & 0x04) >> 1));
-                map[offs++] = (byte)(((b & 0x20) >> 5) |  (b & 0x02)      );
-                map[offs  ] = (byte)(((b & 0x10) >> 4) | ((b & 0x01) << 1));
+                map[offs++] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2));
+                map[offs++] = (byte) (((b & 0x40) >> 6) | ((b & 0x04) >> 1));
+                map[offs++] = (byte) (((b & 0x20) >> 5) | (b & 0x02));
+                map[offs] = (byte) (((b & 0x10) >> 4) | ((b & 0x01) << 1));
                 break;
             case 2:
-                map[offs++] = (byte)((b & 0x80) >> 7);
-                map[offs++] = (byte)((b & 0x20) >> 5);
-                map[offs++] = (byte)((b & 0x08) >> 3);
-                map[offs  ] = (byte)((b & 0x02) >> 1);
+                map[offs++] = (byte) ((b & 0x80) >> 7);
+                map[offs++] = (byte) ((b & 0x20) >> 5);
+                map[offs++] = (byte) ((b & 0x08) >> 3);
+                map[offs] = (byte) ((b & 0x02) >> 1);
                 break;
         }
     }
@@ -140,26 +160,40 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected static void decodeFull(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs    ] = map[offs + 1] = map[offs + 2] = map[offs + 3] = (byte)
-                    (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 4] = map[offs + 5] = map[offs + 6] = map[offs + 7] = (byte)
-                    (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        map[offs + 1] =
+                                map[offs + 2] =
+                                        map[offs + 3] =
+                                                (byte)
+                                                        (((b & 0x80) >> 7)
+                                                                | ((b & 0x08) >> 2)
+                                                                | ((b & 0x20) >> 3)
+                                                                | ((b & 0x02) << 2));
+                map[offs + 4] =
+                        map[offs + 5] =
+                                map[offs + 6] =
+                                        map[offs + 7] =
+                                                (byte)
+                                                        (((b & 0x40) >> 6)
+                                                                | ((b & 0x04) >> 1)
+                                                                | ((b & 0x10) >> 2)
+                                                                | ((b & 0x01) << 3));
                 break;
             case 1:
-                map[offs    ] = map[offs + 1] = (byte)(((b & 0x80) >> 7) | ((b & 0x08) >> 2));
-                map[offs + 2] = map[offs + 3] = (byte)(((b & 0x40) >> 6) | ((b & 0x04) >> 1));
-                map[offs + 4] = map[offs + 5] = (byte)(((b & 0x20) >> 5) |  (b & 0x02)      );
-                map[offs + 6] = map[offs + 7] = (byte)(((b & 0x10) >> 4) | ((b & 0x01) << 1));
+                map[offs] = map[offs + 1] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2));
+                map[offs + 2] = map[offs + 3] = (byte) (((b & 0x40) >> 6) | ((b & 0x04) >> 1));
+                map[offs + 4] = map[offs + 5] = (byte) (((b & 0x20) >> 5) | (b & 0x02));
+                map[offs + 6] = map[offs + 7] = (byte) (((b & 0x10) >> 4) | ((b & 0x01) << 1));
                 break;
             case 2:
-                map[offs++] = (byte)((b & 0x80) >> 7);
-                map[offs++] = (byte)((b & 0x40) >> 6);
-                map[offs++] = (byte)((b & 0x20) >> 5);
-                map[offs++] = (byte)((b & 0x10) >> 4);
-                map[offs++] = (byte)((b & 0x08) >> 3);
-                map[offs++] = (byte)((b & 0x04) >> 2);
-                map[offs++] = (byte)((b & 0x02) >> 1);
-                map[offs  ] = (byte)( b & 0x01       );
+                map[offs++] = (byte) ((b & 0x80) >> 7);
+                map[offs++] = (byte) ((b & 0x40) >> 6);
+                map[offs++] = (byte) ((b & 0x20) >> 5);
+                map[offs++] = (byte) ((b & 0x10) >> 4);
+                map[offs++] = (byte) ((b & 0x08) >> 3);
+                map[offs++] = (byte) ((b & 0x04) >> 2);
+                map[offs++] = (byte) ((b & 0x02) >> 1);
+                map[offs] = (byte) (b & 0x01);
                 break;
         }
     }
@@ -167,22 +201,32 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected static void decodeHiFull(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs    ] = map[offs + 1] = (byte)
-                    (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 2] = map[offs + 3] = (byte)
-                    (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        map[offs + 1] =
+                                (byte)
+                                        (((b & 0x80) >> 7)
+                                                | ((b & 0x08) >> 2)
+                                                | ((b & 0x20) >> 3)
+                                                | ((b & 0x02) << 2));
+                map[offs + 2] =
+                        map[offs + 3] =
+                                (byte)
+                                        (((b & 0x40) >> 6)
+                                                | ((b & 0x04) >> 1)
+                                                | ((b & 0x10) >> 2)
+                                                | ((b & 0x01) << 3));
                 break;
             case 1:
-                map[offs    ] = (byte)(((b & 0x80) >> 7) | ((b & 0x08) >> 2));
-                map[offs + 1] = (byte)(((b & 0x40) >> 6) | ((b & 0x04) >> 1));
-                map[offs + 2] = (byte)(((b & 0x20) >> 5) |  (b & 0x02)      );
-                map[offs + 3] = (byte)(((b & 0x10) >> 4) | ((b & 0x01) << 1));
+                map[offs] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2));
+                map[offs + 1] = (byte) (((b & 0x40) >> 6) | ((b & 0x04) >> 1));
+                map[offs + 2] = (byte) (((b & 0x20) >> 5) | (b & 0x02));
+                map[offs + 3] = (byte) (((b & 0x10) >> 4) | ((b & 0x01) << 1));
                 break;
             case 2:
-                map[offs    ] = (byte)((b & 0x80) >> 7);
-                map[offs + 1] = (byte)((b & 0x20) >> 5);
-                map[offs + 2] = (byte)((b & 0x08) >> 3);
-                map[offs + 3] = (byte)((b & 0x02) >> 1);
+                map[offs] = (byte) ((b & 0x80) >> 7);
+                map[offs + 1] = (byte) ((b & 0x20) >> 5);
+                map[offs + 2] = (byte) ((b & 0x08) >> 3);
+                map[offs + 3] = (byte) ((b & 0x02) >> 1);
                 break;
         }
     }
@@ -190,18 +234,26 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected static void decodeHiHalf(byte[] map, int offs, int mode, int b) {
         switch (mode) {
             case 0:
-                map[offs    ] = (byte)
-                    (((b & 0x80) >> 7) | ((b & 0x08) >> 2) | ((b & 0x20) >> 3) | ((b & 0x02) << 2));
-                map[offs + 1] = (byte)
-                    (((b & 0x40) >> 6) | ((b & 0x04) >> 1) | ((b & 0x10) >> 2) | ((b & 0x01) << 3));
+                map[offs] =
+                        (byte)
+                                (((b & 0x80) >> 7)
+                                        | ((b & 0x08) >> 2)
+                                        | ((b & 0x20) >> 3)
+                                        | ((b & 0x02) << 2));
+                map[offs + 1] =
+                        (byte)
+                                (((b & 0x40) >> 6)
+                                        | ((b & 0x04) >> 1)
+                                        | ((b & 0x10) >> 2)
+                                        | ((b & 0x01) << 3));
                 break;
             case 1:
-                map[offs    ] = (byte)(((b & 0x80) >> 7) | ((b & 0x08) >> 2));
-                map[offs + 1] = (byte)(((b & 0x20) >> 5) | (b & 0x02));
+                map[offs] = (byte) (((b & 0x80) >> 7) | ((b & 0x08) >> 2));
+                map[offs + 1] = (byte) (((b & 0x20) >> 5) | (b & 0x02));
                 break;
             case 2:
-                map[offs    ] = (byte)((b & 0x80) >> 7);
-                map[offs + 1] = (byte)((b & 0x08) >> 3);
+                map[offs] = (byte) ((b & 0x80) >> 7);
+                map[offs + 1] = (byte) ((b & 0x08) >> 3);
                 break;
         }
     }
@@ -210,8 +262,8 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         super("Aleste 520EX Gate Array");
         setCycleFrequency(1000000);
         this.aleste = aleste;
-        this.z80    = aleste.z80;
-        this.crtc   = aleste.crtc;
+        this.z80 = aleste.z80;
+        this.crtc = aleste.crtc;
 
         for (int i = 0; i < 4096; i++) {
             int b = i & 0x00f;
@@ -237,17 +289,18 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
 
     protected void updateRenderers() {
         if (highResMode) {
-            defRenderer    = halfSize ? (Renderer) new HiHalfRenderer()      : new HiFullRenderer();
-            startRenderer  = halfSize ? (Renderer) new HiHalfStartRenderer() : new HiFullStartRenderer();
-            endRenderer    = halfSize ? (Renderer) new HiHalfEndRenderer()   : new HiFullEndRenderer();
+            defRenderer = halfSize ? (Renderer) new HiHalfRenderer() : new HiFullRenderer();
+            startRenderer =
+                    halfSize ? (Renderer) new HiHalfStartRenderer() : new HiFullStartRenderer();
+            endRenderer = halfSize ? (Renderer) new HiHalfEndRenderer() : new HiFullEndRenderer();
             borderRenderer = new BorderRenderer(16, halfSize ? 4 : 8);
-            syncRenderer   = new BorderRenderer(32, halfSize ? 4 : 8);
+            syncRenderer = new BorderRenderer(32, halfSize ? 4 : 8);
         } else {
-            defRenderer    = halfSize ? (Renderer) new HalfRenderer()      : new FullRenderer();
-            startRenderer  = halfSize ? (Renderer) new HalfStartRenderer() : new FullStartRenderer();
-            endRenderer    = halfSize ? (Renderer) new HalfEndRenderer()   : new FullEndRenderer();
+            defRenderer = halfSize ? (Renderer) new HalfRenderer() : new FullRenderer();
+            startRenderer = halfSize ? (Renderer) new HalfStartRenderer() : new FullStartRenderer();
+            endRenderer = halfSize ? (Renderer) new HalfEndRenderer() : new FullEndRenderer();
             borderRenderer = new BorderRenderer(16, halfSize ? 8 : 16);
-            syncRenderer   = new BorderRenderer(32, halfSize ? 8 : 16);
+            syncRenderer = new BorderRenderer(32, halfSize ? 8 : 16);
         }
         renderer = borderRenderer;
     }
@@ -264,9 +317,17 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         }
     }
 
-    public void setHighResY(boolean value) { highResY = value; }
-    public void setMapModPalette(boolean value) { mapModPalette = value; }
-    public void setBlackScreen(boolean value) { blackScreen = value; }
+    public void setHighResY(boolean value) {
+        highResY = value;
+    }
+
+    public void setMapModPalette(boolean value) {
+        mapModPalette = value;
+    }
+
+    public void setBlackScreen(boolean value) {
+        blackScreen = value;
+    }
 
     @Override
     public void reset() {
@@ -284,8 +345,7 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         mapModPalette = false;
         blackScreen = false;
         setScreenMode(1);
-        for (int i = 0; i < 33; i++)
-            inks[i] = 0xff000000;
+        for (int i = 0; i < 33; i++) inks[i] = 0xff000000;
         inks[0x10] = 0xff808080;
         updateRenderers();
     }
@@ -335,8 +395,8 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         if (screenMode != mode) {
             screenMode = mode;
             int effectiveMode = (mode == 3) ? 0 : mode;
-            fullMap   = fullMaps[effectiveMode];
-            halfMap   = halfMaps[effectiveMode];
+            fullMap = fullMaps[effectiveMode];
+            halfMap = halfMaps[effectiveMode];
             hiFullMap = hiFullMaps[effectiveMode];
             hiHalfMap = hiHalfMaps[effectiveMode];
         }
@@ -355,7 +415,7 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     }
 
     protected int calculateAddressCPC(int ma, int ra) {
-        int addr   = maTranslate[ma & 0x3fff];
+        int addr = maTranslate[ma & 0x3fff];
         int addrHi = (addr >> 8) & 0xFF;
         addrHi &= 0xC7;
         addrHi |= (ra & 0x07) << 3;
@@ -364,9 +424,9 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
 
     protected int calculateAddressHiRes(int ma, int ra) {
         // Unlike CPC, MA10 supplies video address bit 11 in HIGHTX.
-        int addr   = maTranslate[ma & 0x3fff] | ((ma & 0x400) << 1);
+        int addr = maTranslate[ma & 0x3fff] | ((ma & 0x400) << 1);
         int addrHi = (addr >> 8) & 0xFF;
-        int rc     = ra << 3;
+        int rc = ra << 3;
         addrHi &= 0xCF;
         addrHi |= (rc & 0x30) | ((rc & 0x08) << 3);
         return ((addrHi << 8) | (addr & 0xFF)) & 0xFFFF;
@@ -376,8 +436,9 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         if (memory != null) {
             int a0 = addr & 0xFFFF;
             int a1 = (addr + 1) & 0xFFFF;
-            screenData = ((a0 < memory.length ? memory[a0] & 0xff : 0))
-                       | ((a1 < memory.length ? memory[a1] & 0xff : 0) << 8);
+            screenData =
+                    ((a0 < memory.length ? memory[a0] & 0xff : 0))
+                            | ((a1 < memory.length ? memory[a1] & 0xff : 0) << 8);
         } else {
             screenData = 0;
         }
@@ -409,8 +470,12 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         for (int i = 0; i < ticks; i++) {
             if (highResMode) {
                 fetchScreenData(calculateAddressHiRes(crtc.getMA(), crtc.getRA()));
-                if (rendering && pixels != null && crtc.isHDisp() && crtc.isVDisp()
-                        && offset >= 0 && offset + (halfSize ? 4 : 8) <= nativeEnd) {
+                if (rendering
+                        && pixels != null
+                        && crtc.isHDisp()
+                        && crtc.isVDisp()
+                        && offset >= 0
+                        && offset + (halfSize ? 4 : 8) <= nativeEnd) {
                     if (mapModPalette && !blackScreen) borderRenderer.render();
                     else defRenderer.render();
                 }
@@ -425,9 +490,7 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected void renderMemoryAccess() {
         int ma = crtc.getMA();
         int ra = crtc.getRA();
-        int addr = highResMode
-            ? calculateAddressHiRes(ma, ra)
-            : calculateAddressCPC(ma, ra);
+        int addr = highResMode ? calculateAddressHiRes(ma, ra) : calculateAddressCPC(ma, ra);
         fetchScreenData(addr);
         processAndRender();
     }
@@ -451,17 +514,16 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected void endHSync() {
         if (outHSync) super.hSyncEnd();
         outHSync = false;
-        inHSync  = false;
-        if (screenMode != newMode)
-            setScreenMode(newMode);
+        inHSync = false;
+        if (screenMode != newMode) setScreenMode(newMode);
     }
 
     @Override
     public void hSyncStart() {
         if (highResMode) return;
         hSyncCount = 0;
-        inHSync    = true;
-        renderer   = syncRenderer;
+        inHSync = true;
+        renderer = syncRenderer;
     }
 
     @Override
@@ -473,12 +535,11 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         int lineWidth = halfSize ? 384 : 768;
 
         if (render = rendering && (monitorLine >= 0 && monitorLine < 270)) {
-            offset    = scanStart;
+            offset = scanStart;
             scanStart += lineWidth;
         }
         if (vSyncCount > 0) {
-            if (--vSyncCount == 0)
-                super.vSyncEnd();
+            if (--vSyncCount == 0) super.vSyncEnd();
         }
         scanStarted = false;
     }
@@ -490,16 +551,17 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
 
         r52++;
         if (vSyncInt > 0 && --vSyncInt == 0) {
-            if (r52 >= 32)
-                setInterruptMask(interruptMask | 0x80);
+            if (r52 >= 32) setInterruptMask(interruptMask | 0x80);
             r52 = 0;
         }
         if (r52 == 52) {
             r52 = 0;
             setInterruptMask(interruptMask | 0x80);
         }
-        renderer = vSyncCount > 0 ? syncRenderer :
-            (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
+        renderer =
+                vSyncCount > 0
+                        ? syncRenderer
+                        : (crtc.isVDisp() && crtc.isHDisp() ? defRenderer : borderRenderer);
     }
 
     public void hDispEnd() {
@@ -515,13 +577,23 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
                 int height = crtc.getRegister(6) * (crtc.getRegister(9) + 1);
                 int y = nativeLine + Math.max(0, (270 - height) / 2);
                 offset = y * width + Math.max(0, (width - active) / 2);
-                nativeEnd = pixels == null || y >= 270 ? 0
-                        : Math.min(pixels.length, y * width + Math.min(width, Math.max(0, (width - active) / 2) + active));
+                nativeEnd =
+                        pixels == null || y >= 270
+                                ? 0
+                                : Math.min(
+                                        pixels.length,
+                                        y * width
+                                                + Math.min(
+                                                        width,
+                                                        Math.max(0, (width - active) / 2)
+                                                                + active));
             }
             return;
         }
-        renderer = vSyncCount > 0 || crtc.isHSync() ? syncRenderer :
-            (crtc.isVDisp() ? defRenderer : borderRenderer);
+        renderer =
+                vSyncCount > 0 || crtc.isHSync()
+                        ? syncRenderer
+                        : (crtc.isVDisp() ? defRenderer : borderRenderer);
     }
 
     @Override
@@ -533,12 +605,12 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         }
         super.vSyncStart();
         vSyncCount = 32;
-        renderer   = syncRenderer;
-        vSyncInt   = 2;
+        renderer = syncRenderer;
+        vSyncInt = 2;
     }
 
     @Override
-    public void vSyncEnd() { }
+    public void vSyncEnd() {}
 
     @Override
     public void vSync(boolean interlace) {
@@ -554,7 +626,9 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         }
     }
 
-    public void setMemory(byte[] value) { memory = value; }
+    public void setMemory(byte[] value) {
+        memory = value;
+    }
 
     public void setRendering(boolean value) {
         rendering = value;
@@ -567,26 +641,29 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         return large ? FULL_DISPLAY_SIZE : HALF_DISPLAY_SIZE;
     }
 
-    public void cursor() { }
+    public void cursor() {}
 
     // ========================================================================
     // Renderers
     // ========================================================================
 
     protected abstract class Renderer {
-        public void render() { }
+        public void render() {}
     }
 
     protected class BorderRenderer extends Renderer {
         protected int ink;
         protected int width;
-        public BorderRenderer(int ink, int width) { this.ink = ink; this.width = width; }
+
+        public BorderRenderer(int ink, int width) {
+            this.ink = ink;
+            this.width = width;
+        }
 
         @Override
         public void render() {
             int pix = inks[ink];
-            for (int i = 0; i < width; i++)
-                if (offset < pixels.length) pixels[offset++] = pix;
+            for (int i = 0; i < width; i++) if (offset < pixels.length) pixels[offset++] = pix;
         }
     }
 
@@ -615,16 +692,14 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
             endPix = 8 - (((hPos - HOFFSET) >> 13) & 0x07);
             if (renderer == borderRenderer) {
                 int pix = inks[16];
-                for (int i = endPix; i < 8; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = endPix; i < 8; i++) if (offset < pixels.length) pixels[offset++] = pix;
             } else if (renderer == defRenderer) {
                 int val = ((screenData & 0xffff) << 3) + endPix;
                 for (int i = endPix; i < 8; i++)
                     if (offset < pixels.length) pixels[offset++] = inks[halfMap[val++]];
             } else {
                 int pix = inks[32];
-                for (int i = endPix; i < 8; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = endPix; i < 8; i++) if (offset < pixels.length) pixels[offset++] = pix;
             }
         }
     }
@@ -634,16 +709,14 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         public void render() {
             if (renderer == borderRenderer) {
                 int pix = inks[16];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             } else if (renderer == defRenderer) {
                 int val = (screenData & 0xffff) << 3;
                 for (int i = 0; i < endPix; i++)
                     if (offset < pixels.length) pixels[offset++] = inks[halfMap[val++]];
             } else {
                 int pix = inks[32];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             }
         }
     }
@@ -673,16 +746,14 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         public void render() {
             if (renderer == borderRenderer) {
                 int pix = inks[16];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             } else if (renderer == defRenderer) {
                 int val = (screenData & 0xffff) << 4;
                 for (int i = 0; i < endPix; i++)
                     if (offset < pixels.length) pixels[offset++] = inks[fullMap[val++]];
             } else {
                 int pix = inks[32];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             }
         }
     }
@@ -691,7 +762,7 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected class HiFullRenderer extends Renderer {
         @Override
         public void render() {
-            int b0 =  screenData       & 0xff;
+            int b0 = screenData & 0xff;
             int b1 = (screenData >> 8) & 0xff;
             int v0 = b0 << 2;
             int v1 = b1 << 2;
@@ -705,7 +776,7 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected class HiHalfRenderer extends Renderer {
         @Override
         public void render() {
-            int b0 =  screenData       & 0xff;
+            int b0 = screenData & 0xff;
             int b1 = (screenData >> 8) & 0xff;
             int v0 = b0 << 1;
             int v1 = b1 << 1;
@@ -720,22 +791,19 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         @Override
         public void render() {
             endPix = 8 - (((hPos - HOFFSET) >> 12) & 0x07);
-            int b0 =  screenData       & 0xff;
+            int b0 = screenData & 0xff;
             int b1 = (screenData >> 8) & 0xff;
             if (renderer == borderRenderer) {
                 int pix = inks[16];
-                for (int i = endPix; i < 8; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = endPix; i < 8; i++) if (offset < pixels.length) pixels[offset++] = pix;
             } else if (renderer == defRenderer) {
                 for (int i = endPix; i < 8; i++) {
-                    int ink = (i < 4) ? hiFullMap[(b0 << 2) + i]
-                                      : hiFullMap[(b1 << 2) + (i - 4)];
+                    int ink = (i < 4) ? hiFullMap[(b0 << 2) + i] : hiFullMap[(b1 << 2) + (i - 4)];
                     if (offset < pixels.length) pixels[offset++] = inks[ink];
                 }
             } else {
                 int pix = inks[32];
-                for (int i = endPix; i < 8; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = endPix; i < 8; i++) if (offset < pixels.length) pixels[offset++] = pix;
             }
         }
     }
@@ -743,22 +811,19 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected class HiFullEndRenderer extends Renderer {
         @Override
         public void render() {
-            int b0 =  screenData       & 0xff;
+            int b0 = screenData & 0xff;
             int b1 = (screenData >> 8) & 0xff;
             if (renderer == borderRenderer) {
                 int pix = inks[16];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             } else if (renderer == defRenderer) {
                 for (int i = 0; i < endPix; i++) {
-                    int ink = (i < 4) ? hiFullMap[(b0 << 2) + i]
-                                      : hiFullMap[(b1 << 2) + (i - 4)];
+                    int ink = (i < 4) ? hiFullMap[(b0 << 2) + i] : hiFullMap[(b1 << 2) + (i - 4)];
                     if (offset < pixels.length) pixels[offset++] = inks[ink];
                 }
             } else {
                 int pix = inks[32];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             }
         }
     }
@@ -767,22 +832,19 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
         @Override
         public void render() {
             endPix = 4 - (((hPos - HOFFSET) >> 13) & 0x03);
-            int b0 =  screenData       & 0xff;
+            int b0 = screenData & 0xff;
             int b1 = (screenData >> 8) & 0xff;
             if (renderer == borderRenderer) {
                 int pix = inks[16];
-                for (int i = endPix; i < 4; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = endPix; i < 4; i++) if (offset < pixels.length) pixels[offset++] = pix;
             } else if (renderer == defRenderer) {
                 for (int i = endPix; i < 4; i++) {
-                    int ink = (i < 2) ? hiHalfMap[(b0 << 1) + i]
-                                      : hiHalfMap[(b1 << 1) + (i - 2)];
+                    int ink = (i < 2) ? hiHalfMap[(b0 << 1) + i] : hiHalfMap[(b1 << 1) + (i - 2)];
                     if (offset < pixels.length) pixels[offset++] = inks[ink];
                 }
             } else {
                 int pix = inks[32];
-                for (int i = endPix; i < 4; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = endPix; i < 4; i++) if (offset < pixels.length) pixels[offset++] = pix;
             }
         }
     }
@@ -790,22 +852,19 @@ public class AlesteGateArray extends MonitorRenderer implements CRTCListener {
     protected class HiHalfEndRenderer extends Renderer {
         @Override
         public void render() {
-            int b0 =  screenData       & 0xff;
+            int b0 = screenData & 0xff;
             int b1 = (screenData >> 8) & 0xff;
             if (renderer == borderRenderer) {
                 int pix = inks[16];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             } else if (renderer == defRenderer) {
                 for (int i = 0; i < endPix; i++) {
-                    int ink = (i < 2) ? hiHalfMap[(b0 << 1) + i]
-                                      : hiHalfMap[(b1 << 1) + (i - 2)];
+                    int ink = (i < 2) ? hiHalfMap[(b0 << 1) + i] : hiHalfMap[(b1 << 1) + (i - 2)];
                     if (offset < pixels.length) pixels[offset++] = inks[ink];
                 }
             } else {
                 int pix = inks[32];
-                for (int i = 0; i < endPix; i++)
-                    if (offset < pixels.length) pixels[offset++] = pix;
+                for (int i = 0; i < endPix; i++) if (offset < pixels.length) pixels[offset++] = pix;
             }
         }
     }

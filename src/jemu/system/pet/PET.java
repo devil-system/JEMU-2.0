@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Commodore PET 2001 Computer Emulator.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pet;
 
 import java.awt.*;
@@ -11,9 +21,7 @@ import jemu.system.c64.D64DiscImage;
 import jemu.ui.*;
 import jemu.util.diss.*;
 
-/**
- * Commodore PET 2001 Computer Emulator
- */
+/** Commodore PET 2001 Computer Emulator */
 public class PET extends Computer {
 
     protected static final int CYCLES_PER_SECOND = 1000000;
@@ -129,9 +137,7 @@ public class PET extends Computer {
         super.initialise();
     }
 
-    /**
-     * Load system ROMs (BASIC, KERNAL, etc.)
-     */
+    /** Load system ROMs (BASIC, KERNAL, etc.) */
     protected void loadRoms() {
         PETRoms.RomSet romSet = PETRoms.getRomSet(romVersion);
         if (romSet != null) {
@@ -139,8 +145,11 @@ public class PET extends Computer {
                 byte[] data = getRom(romPath + entry.filename + ".rom");
                 if (data != null) {
                     memory.writeRom(data, entry.address);
-                    System.out.println("Loaded ROM: " + entry.filename + " at $"
-                            + Integer.toHexString(entry.address).toUpperCase());
+                    System.out.println(
+                            "Loaded ROM: "
+                                    + entry.filename
+                                    + " at $"
+                                    + Integer.toHexString(entry.address).toUpperCase());
                 } else {
                     System.err.println("ROM not found: " + entry.filename);
                 }
@@ -153,9 +162,7 @@ public class PET extends Computer {
         return video.baseColorOff;
     }
 
-    /**
-     * Load character ROMs
-     */
+    /** Load character ROMs */
     protected void loadCharRoms() {
         if (romVersion < 2) {
             byte[] charRom1 = getRom(romPath + "charRom1.rom");
@@ -295,11 +302,23 @@ public class PET extends Computer {
         return io;
     }
 
-    public int getDriveCount(){return ieee.isEnabled()?1:0;}
-    public void setDriveCount(int count){if(count<0||count>1)throw new IllegalArgumentException("Drive count");ieee.setEnabled(count>0);}
+    public int getDriveCount() {
+        return ieee.isEnabled() ? 1 : 0;
+    }
 
-    public boolean isLowLevelDrive() { return ieee.isLowLevel(); }
-    public void setLowLevelDrive(boolean value) { ieee.setLowLevel(value); reset(); }
+    public void setDriveCount(int count) {
+        if (count < 0 || count > 1) throw new IllegalArgumentException("Drive count");
+        ieee.setEnabled(count > 0);
+    }
+
+    public boolean isLowLevelDrive() {
+        return ieee.isLowLevel();
+    }
+
+    public void setLowLevelDrive(boolean value) {
+        ieee.setLowLevel(value);
+        reset();
+    }
 
     public PETIEEE getIEEE() {
         return ieee;
@@ -346,7 +365,9 @@ public class PET extends Computer {
             return;
         }
 
-        if (nameLower.endsWith(".d64") || nameLower.endsWith(".d80") || nameLower.endsWith(".d82")) {
+        if (nameLower.endsWith(".d64")
+                || nameLower.endsWith(".d80")
+                || nameLower.endsWith(".d82")) {
             loadD64(name);
             return;
         }
@@ -360,8 +381,8 @@ public class PET extends Computer {
     }
 
     /**
-     * Set direct load mode If true, PRG and TXT/BAS files are loaded directly
-     * into RAM If false, files are loaded via IEEE and require LOAD"*",8
+     * Set direct load mode If true, PRG and TXT/BAS files are loaded directly into RAM If false,
+     * files are loaded via IEEE and require LOAD"*",8
      */
     public void setDirectLoad(boolean direct) {
         this.directLoad = direct;
@@ -371,9 +392,7 @@ public class PET extends Computer {
         return directLoad;
     }
 
-    /**
-     * Inject "RUN" command into keyboard buffer
-     */
+    /** Inject "RUN" command into keyboard buffer */
     protected void injectRun() {
         // PET keyboard buffer location depends on ROM version
         int keyBufAddr;
@@ -381,19 +400,19 @@ public class PET extends Computer {
 
         if (romVersion >= 4) {
             // BASIC 4.0
-            keyBufAddr = 0x026F;  // Keyboard buffer
-            keyCountAddr = 0x9E;   // Number of chars in buffer
+            keyBufAddr = 0x026F; // Keyboard buffer
+            keyCountAddr = 0x9E; // Number of chars in buffer
         } else {
             // BASIC 2.0
-            keyBufAddr = 0x026F;  // Same location
-            keyCountAddr = 0x9E;   // Same location
+            keyBufAddr = 0x026F; // Same location
+            keyCountAddr = 0x9E; // Same location
         }
 
         // Write "RUN" + RETURN to keyboard buffer
-        memory.writeByte(keyBufAddr, 0x52);  // R
-        memory.writeByte(keyBufAddr + 1, 0x55);  // U
-        memory.writeByte(keyBufAddr + 2, 0x4E);  // N
-        memory.writeByte(keyBufAddr + 3, 0x0D);  // RETURN
+        memory.writeByte(keyBufAddr, 0x52); // R
+        memory.writeByte(keyBufAddr + 1, 0x55); // U
+        memory.writeByte(keyBufAddr + 2, 0x4E); // N
+        memory.writeByte(keyBufAddr + 3, 0x0D); // RETURN
 
         // Set buffer count
         memory.writeByte(keyCountAddr, 4);
@@ -410,9 +429,7 @@ public class PET extends Computer {
         }
     }
 
-    /**
-     * Load PRG file
-     */
+    /** Load PRG file */
     public void loadPRG(InputStream in) throws Exception {
         int lo = in.read();
         int hi = in.read();
@@ -433,8 +450,12 @@ public class PET extends Computer {
             throw new Exception("Invalid PRG file: no data");
         }
 
-        System.out.println("Loading PRG at $" + String.format("%04X", loadAddr)
-                + " (" + data.length + " bytes)");
+        System.out.println(
+                "Loading PRG at $"
+                        + String.format("%04X", loadAddr)
+                        + " ("
+                        + data.length
+                        + " bytes)");
 
         if (directLoad) {
             // Write directly to RAM
@@ -458,8 +479,8 @@ public class PET extends Computer {
     }
 
     /**
-     * Load ASCII BASIC file (.txt or .bas) Converts ASCII text to tokenized
-     * BASIC and loads it into memory
+     * Load ASCII BASIC file (.txt or .bas) Converts ASCII text to tokenized BASIC and loads it into
+     * memory
      */
     public void loadASCIIBasic(String filename) throws Exception {
         InputStream in = openFile(filename);
@@ -470,9 +491,7 @@ public class PET extends Computer {
         }
     }
 
-    /**
-     * Load ASCII BASIC from InputStream
-     */
+    /** Load ASCII BASIC from InputStream */
     public void loadASCIIBasic(InputStream in) throws Exception {
         BufferedReader reader = new BufferedReader(new InputStreamReader(in, "ISO-8859-1"));
         java.util.List<String> lines = new java.util.ArrayList<>();
@@ -516,8 +535,8 @@ public class PET extends Computer {
                     continue;
                 }
 
-                String lineContent = (spacePos < lineStr.length())
-                        ? lineStr.substring(spacePos) : "";
+                String lineContent =
+                        (spacePos < lineStr.length()) ? lineStr.substring(spacePos) : "";
                 if (lineContent.startsWith(" ")) {
                     lineContent = lineContent.substring(1);
                 }
@@ -572,8 +591,8 @@ public class PET extends Computer {
                     continue;
                 }
 
-                String lineContent = (spacePos < lineStr.length())
-                        ? lineStr.substring(spacePos) : "";
+                String lineContent =
+                        (spacePos < lineStr.length()) ? lineStr.substring(spacePos) : "";
                 if (lineContent.startsWith(" ")) {
                     lineContent = lineContent.substring(1);
                 }
@@ -607,9 +626,7 @@ public class PET extends Computer {
         }
     }
 
-    /**
-     * Update BASIC pointers after direct load
-     */
+    /** Update BASIC pointers after direct load */
     protected void updateBasicPointers(int basicStart, int endOfProgram) {
         memory.writeByte(0x28, basicStart & 0xFF);
         memory.writeByte(0x29, (basicStart >> 8) & 0xFF);
@@ -621,9 +638,7 @@ public class PET extends Computer {
         memory.writeByte(0x2F, (endOfProgram >> 8) & 0xFF);
     }
 
-    /**
-     * Tokenize line content
-     */
+    /** Tokenize line content */
     protected byte[] tokenizeLineContent(String text) {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
@@ -684,42 +699,95 @@ public class PET extends Computer {
         return baos.toByteArray();
     }
 
-    /**
-     * Match BASIC keyword (including operators!)
-     */
+    /** Match BASIC keyword (including operators!) */
     protected int[] matchKeyword(String text) {
         // Sorted by length descending, operators included
         String[][] keywords = {
             // Multi-char keywords
-            {"RESTORE", "8C"}, {"RETURN", "8E"}, {"VERIFY", "95"},
-            {"PRINT#", "98"}, {"INPUT#", "84"}, {"RIGHT$", "C9"},
-            {"LEFT$", "C8"}, {"GOSUB", "8D"}, {"CLOSE", "A0"},
-            {"PRINT", "99"}, {"INPUT", "85"},
-            {"GET#", "CB"}, {"DATA", "83"}, {"READ", "87"},
-            {"GOTO", "89"}, {"NEXT", "82"}, {"STEP", "A9"},
-            {"THEN", "A7"}, {"STOP", "90"}, {"WAIT", "92"},
-            {"LOAD", "93"}, {"SAVE", "94"}, {"POKE", "97"},
-            {"CONT", "9A"}, {"LIST", "9B"}, {"OPEN", "9F"},
-            {"TAB(", "A3"}, {"SPC(", "A6"}, {"CHR$", "C7"},
-            {"STR$", "C4"}, {"MID$", "CA"}, {"PEEK", "C2"},
-            {"FOR", "81"}, {"END", "80"}, {"DIM", "86"},
-            {"LET", "88"}, {"RUN", "8A"}, {"REM", "8F"},
-            {"DEF", "96"}, {"CMD", "9D"}, {"SYS", "9E"},
-            {"GET", "A1"}, {"NEW", "A2"}, {"NOT", "A8"},
-            {"AND", "AF"}, {"SGN", "B4"}, {"INT", "B5"},
-            {"ABS", "B6"}, {"USR", "B7"}, {"FRE", "B8"},
-            {"POS", "B9"}, {"SQR", "BA"}, {"RND", "BB"},
-            {"LOG", "BC"}, {"EXP", "BD"}, {"COS", "BE"},
-            {"SIN", "BF"}, {"TAN", "C0"}, {"ATN", "C1"},
-            {"LEN", "C3"}, {"VAL", "C5"}, {"ASC", "C6"},
-            {"CLR", "9C"}, {"IF", "8B"}, {"ON", "91"},
-            {"TO", "A4"}, {"FN", "A5"}, {"OR", "B0"},
+            {"RESTORE", "8C"},
+            {"RETURN", "8E"},
+            {"VERIFY", "95"},
+            {"PRINT#", "98"},
+            {"INPUT#", "84"},
+            {"RIGHT$", "C9"},
+            {"LEFT$", "C8"},
+            {"GOSUB", "8D"},
+            {"CLOSE", "A0"},
+            {"PRINT", "99"},
+            {"INPUT", "85"},
+            {"GET#", "CB"},
+            {"DATA", "83"},
+            {"READ", "87"},
+            {"GOTO", "89"},
+            {"NEXT", "82"},
+            {"STEP", "A9"},
+            {"THEN", "A7"},
+            {"STOP", "90"},
+            {"WAIT", "92"},
+            {"LOAD", "93"},
+            {"SAVE", "94"},
+            {"POKE", "97"},
+            {"CONT", "9A"},
+            {"LIST", "9B"},
+            {"OPEN", "9F"},
+            {"TAB(", "A3"},
+            {"SPC(", "A6"},
+            {"CHR$", "C7"},
+            {"STR$", "C4"},
+            {"MID$", "CA"},
+            {"PEEK", "C2"},
+            {"FOR", "81"},
+            {"END", "80"},
+            {"DIM", "86"},
+            {"LET", "88"},
+            {"RUN", "8A"},
+            {"REM", "8F"},
+            {"DEF", "96"},
+            {"CMD", "9D"},
+            {"SYS", "9E"},
+            {"GET", "A1"},
+            {"NEW", "A2"},
+            {"NOT", "A8"},
+            {"AND", "AF"},
+            {"SGN", "B4"},
+            {"INT", "B5"},
+            {"ABS", "B6"},
+            {"USR", "B7"},
+            {"FRE", "B8"},
+            {"POS", "B9"},
+            {"SQR", "BA"},
+            {"RND", "BB"},
+            {"LOG", "BC"},
+            {"EXP", "BD"},
+            {"COS", "BE"},
+            {"SIN", "BF"},
+            {"TAN", "C0"},
+            {"ATN", "C1"},
+            {"LEN", "C3"},
+            {"VAL", "C5"},
+            {"ASC", "C6"},
+            {"CLR", "9C"},
+            {"IF", "8B"},
+            {"ON", "91"},
+            {"TO", "A4"},
+            {"FN", "A5"},
+            {"OR", "B0"},
             // Multi-char operators (must be before single-char!)
-            {">=", "B1"}, {"=>", "B1"}, {"<=", "B3"}, {"=<", "B3"}, {"<>", "B1"}, {"><", "B1"},
+            {">=", "B1"},
+            {"=>", "B1"},
+            {"<=", "B3"},
+            {"=<", "B3"},
+            {"<>", "B1"},
+            {"><", "B1"},
             // Single-char operators
-            {">", "B1"}, {"=", "B2"}, {"<", "B3"},
-            {"+", "AA"}, {"-", "AB"}, {"*", "AC"},
-            {"/", "AD"}, {"^", "AE"}
+            {">", "B1"},
+            {"=", "B2"},
+            {"<", "B3"},
+            {"+", "AA"},
+            {"-", "AB"},
+            {"*", "AC"},
+            {"/", "AD"},
+            {"^", "AE"}
         };
 
         for (String[] kw : keywords) {
@@ -737,15 +805,13 @@ public class PET extends Computer {
                     }
                 }
                 int token = Integer.parseInt(kw[1], 16);
-                return new int[]{token, keyword.length()};
+                return new int[] {token, keyword.length()};
             }
         }
         return null;
     }
 
-    /**
-     * ASCII to PETSCII conversion
-     */
+    /** ASCII to PETSCII conversion */
     protected byte asciiToPetscii(char c) {
         if (c >= 'A' && c <= 'Z') {
             return (byte) c;
@@ -759,9 +825,7 @@ public class PET extends Computer {
         return 0x20;
     }
 
-    /**
-     * Find first non-digit position
-     */
+    /** Find first non-digit position */
     protected int findFirstNonDigit(String s) {
         for (int i = 0; i < s.length(); i++) {
             if (!Character.isDigit(s.charAt(i))) {
@@ -814,10 +878,18 @@ public class PET extends Computer {
         return sb.toString();
     }
     // ==================== D64 Disk Operations ====================
-    
-    public jemu.core.device.storage.floppy.Drive[] getFloppyDrives() { return ieee.getDrives(); }
-    public void ejectDisk(int unit) { ieee.eject(unit); }
-    public void mountDisk(int unit, String filename) throws Exception { ieee.mount(unit,new jemu.system.cbm2.CBM2Disk(filename,getFile(filename))); }
+
+    public jemu.core.device.storage.floppy.Drive[] getFloppyDrives() {
+        return ieee.getDrives();
+    }
+
+    public void ejectDisk(int unit) {
+        ieee.eject(unit);
+    }
+
+    public void mountDisk(int unit, String filename) throws Exception {
+        ieee.mount(unit, new jemu.system.cbm2.CBM2Disk(filename, getFile(filename)));
+    }
 
     public void loadD64(String filename) throws Exception {
         InputStream in = openFile(filename);
@@ -843,6 +915,7 @@ public class PET extends Computer {
     public D64DiscImage getCurrentDisk() {
         return ieee.getDisk();
     }
+
     public void printState() {
         System.out.println(getStateInfo());
     }

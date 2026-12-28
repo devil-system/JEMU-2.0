@@ -1,15 +1,28 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      DAVE chip: memory paging (0xB0-0xB3), interrupt control (0xB4), keyboard
+ *               (0xB5/0xB6), tape and the four sound channels (0xA0-0xAF).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 /**
- * DAVE chip: memory paging (0xB0-0xB3), interrupt control (0xB4),
- * keyboard (0xB5/0xB6), tape and the four sound channels (0xA0-0xAF).
- * Port semantics follow the reference implementation istvan-v/ep128emu
- * (dave.cpp): Dave ports live at 0xA0-0xBF, register = addr & 0x1F.
+ * DAVE chip: memory paging (0xB0-0xB3), interrupt control (0xB4), keyboard (0xB5/0xB6), tape and
+ * the four sound channels (0xA0-0xAF). Port semantics follow the reference implementation
+ * istvan-v/ep128emu (dave.cpp): Dave ports live at 0xA0-0xBF, register = addr & 0x1F.
  */
 public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     private final Enterprise machine;
 
@@ -27,16 +40,16 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
     private int daveClockDivider;
 
     /* Sound engine.  The signal ordering and polynomial counters mirror
-       ep128emu's Dave::runOneCycle_(). */
+    ep128emu's Dave::runOneCycle_(). */
     private final int[] chnPhase = new int[3];
     private final int[] chnState = new int[4];
     private final int[] chnPrv = new int[4];
     private final int[] chnState1 = new int[4];
     private int clk62500Phase, clk62500State;
-    private int chn3ClkSource;                 // 0=62.5kHz, 1..3 = chn0..2 edge
+    private int chn3ClkSource; // 0=62.5kHz, 1..3 = chn0..2 edge
     private int chn3ClkSourcePrv;
-    private final boolean[] chnRun = { true, true, true };
-    private final int[] chnPoly = new int[3];  // 0=square, 1=4, 2=5, 3=7/VL
+    private final boolean[] chnRun = {true, true, true};
+    private final int[] chnPoly = new int[3]; // 0=square, 1=4, 2=5, 3=7/VL
     private final boolean[] highPass = new boolean[3];
     private final boolean[] ringMod = new boolean[3];
     private boolean noisePoly7;
@@ -58,14 +71,14 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
     /* interrupt control, semantics from dave.cpp case 0x14 */
     private boolean enableIntSnd;
     private boolean enableInt1Hz;
-    private boolean enableInt1;      // video interrupt (NICK)
+    private boolean enableInt1; // video interrupt (NICK)
     private boolean enableInt2;
     private boolean intSndActive;
     private boolean intSndState;
     private boolean int1HzState;
     private boolean int1HzActive;
     private boolean int1Active;
-    private boolean int1State;      // VINT line state (EXOS polls bit 4 of 0xB4)
+    private boolean int1State; // VINT line state (EXOS polls bit 4 of 0xB4)
     private boolean int2Active;
 
     /* keyboard: 10 rows of 8 keys, active low (dave.cpp keyboardState) */
@@ -95,9 +108,9 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
             chnRun[i] = true;
         }
         for (int i = 0; i < 0x20; i++) {
-            writePort(i, 0);                    // dave.cpp Dave::reset
+            writePort(i, 0); // dave.cpp Dave::reset
         }
-        writePort(0x14, 0xAA);                  // clear all interrupts
+        writePort(0x14, 0xAA); // clear all interrupts
         for (int i = 0; i < 16; i++) {
             keyboardState[i] = 0xff;
         }
@@ -122,7 +135,7 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
 
     private void runSoundCycle() {
         /* Polynomial counters. The tables are stored in DAVE's reverse
-           phase order, exactly as in ep128emu. */
+        phase order, exactly as in ep128emu. */
         poly4State = POLY4[poly4Phase = decrement(poly4Phase, POLY4.length)];
         poly5State = POLY5[poly5Phase = decrement(poly5Phase, POLY5.length)];
         if (!noisePoly7) {
@@ -189,10 +202,18 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
                 }
             }
             switch (chnPoly[channel]) {
-                case 1: chnState1[channel] = poly4State; break;
-                case 2: chnState1[channel] = poly5State; break;
-                case 3: chnState1[channel] = noisePoly7 ? polyVLState : poly7State; break;
-                default: chnState1[channel] ^= 1; break;
+                case 1:
+                    chnState1[channel] = poly4State;
+                    break;
+                case 2:
+                    chnState1[channel] = poly5State;
+                    break;
+                case 3:
+                    chnState1[channel] = noisePoly7 ? polyVLState : poly7State;
+                    break;
+                default:
+                    chnState1[channel] ^= 1;
+                    break;
             }
         }
     }
@@ -200,8 +221,7 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
     private void mix() {
         /* dave.cpp: the tape input is audible while tape feedback is enabled,
          * so the motor and data stream can be heard on the speaker. */
-        int tape = (machine.tape().isFeedbackEnabled()
-                && machine.tape().inputSignal()) ? 0x3f : 0;
+        int tape = (machine.tape().isFeedbackEnabled() && machine.tape().inputSignal()) ? 0x3f : 0;
         int lval = tape, rval = tape;
         if (dacModeLeft) {
             lval += chnLeft[0] << 2;
@@ -214,10 +234,11 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
             rval += chnRight[0] << 2;
             for (int i = 0; i < 4; i++) if (chnState[i] != 0) lval += chnLeft[i];
         } else {
-            for (int i = 0; i < 4; i++) if (chnState[i] != 0) {
-                lval += chnLeft[i];
-                rval += chnRight[i];
-            }
+            for (int i = 0; i < 4; i++)
+                if (chnState[i] != 0) {
+                    lval += chnLeft[i];
+                    rval += chnRight[i];
+                }
         }
         outLeft = lval;
         outRight = rval;
@@ -249,10 +270,14 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
 
     private int[] variablePolynomial() {
         switch (polyVLLength) {
-            case 511: return POLY9;
-            case 2047: return POLY11;
-            case 32767: return POLY15;
-            default: return POLY17;
+            case 511:
+                return POLY9;
+            case 2047:
+                return POLY11;
+            case 32767:
+                return POLY15;
+            default:
+                return POLY17;
         }
     }
 
@@ -281,10 +306,10 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
             return;
         }
         if (int1State || !prv) {
-            return;                             // negative edge only
+            return; // negative edge only
         }
         if (int1Active) {
-            return;                             // already active
+            return; // already active
         }
         int1Active = true;
         machine.raiseInterrupt();
@@ -303,19 +328,39 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
     public void writePort(int reg, int value) {
         boardRegisters.transfer(-1);
         switch (reg & 0x1f) {
-            case 0x00: chnFrq[0] = (chnFrq[0] & 0x0f00) | value; break;
-            case 0x01: setToneMode(0, value); break;
-            case 0x02: chnFrq[1] = (chnFrq[1] & 0x0f00) | value; break;
-            case 0x03: setToneMode(1, value); break;
-            case 0x04: chnFrq[2] = (chnFrq[2] & 0x0f00) | value; break;
-            case 0x05: setToneMode(2, value); break;
+            case 0x00:
+                chnFrq[0] = (chnFrq[0] & 0x0f00) | value;
+                break;
+            case 0x01:
+                setToneMode(0, value);
+                break;
+            case 0x02:
+                chnFrq[1] = (chnFrq[1] & 0x0f00) | value;
+                break;
+            case 0x03:
+                setToneMode(1, value);
+                break;
+            case 0x04:
+                chnFrq[2] = (chnFrq[2] & 0x0f00) | value;
+                break;
+            case 0x05:
+                setToneMode(2, value);
+                break;
             case 0x06:
                 chn3ClkSource = value & 3;
                 switch (value & 0x0c) {
-                    case 0x04: polyVLLength = 32767; break;
-                    case 0x08: polyVLLength = 2047; break;
-                    case 0x0c: polyVLLength = 511; break;
-                    default: polyVLLength = 131071; break;
+                    case 0x04:
+                        polyVLLength = 32767;
+                        break;
+                    case 0x08:
+                        polyVLLength = 2047;
+                        break;
+                    case 0x0c:
+                        polyVLLength = 511;
+                        break;
+                    default:
+                        polyVLLength = 131071;
+                        break;
                 }
                 polyVLPhase %= polyVLLength;
                 noisePoly7 = (value & 0x10) != 0;
@@ -330,33 +375,58 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
                 dacModeLeft = (value & 0x08) != 0;
                 dacModeRight = (value & 0x10) != 0;
                 break;
-            case 0x08: chnLeft[0] = value & 0x3f; break;
-            case 0x09: chnLeft[1] = value & 0x3f; break;
-            case 0x0a: chnLeft[2] = value & 0x3f; break;
-            case 0x0b: chnLeft[3] = value & 0x3f; break;
-            case 0x0c: chnRight[0] = value & 0x3f; break;
-            case 0x0d: chnRight[1] = value & 0x3f; break;
-            case 0x0e: chnRight[2] = value & 0x3f; break;
-            case 0x0f: chnRight[3] = value & 0x3f; break;
-            case 0x10: machine.memory().setPage(0, value); break;
-            case 0x11: machine.memory().setPage(1, value); break;
-            case 0x12: machine.memory().setPage(2, value); break;
-            case 0x13: machine.memory().setPage(3, value); break;
-            case 0x14: {
-                int tmp = value ^ 0x55;
-                enableIntSnd = (tmp & 0x01) == 0;
-                if ((tmp & 0x03) != 0) intSndActive = false;
-                enableInt1Hz = (tmp & 0x04) == 0;
-                if ((tmp & 0x0c) != 0) int1HzActive = false;
-                enableInt1 = (tmp & 0x10) == 0;
-                if ((tmp & 0x30) != 0) int1Active = false;
-                enableInt2 = (tmp & 0x40) == 0;
-                if ((tmp & 0xc0) != 0) int2Active = false;
-                if (!interruptActive()) {
-                    machine.clearInterrupt();
-                }
+            case 0x08:
+                chnLeft[0] = value & 0x3f;
                 break;
-            }
+            case 0x09:
+                chnLeft[1] = value & 0x3f;
+                break;
+            case 0x0a:
+                chnLeft[2] = value & 0x3f;
+                break;
+            case 0x0b:
+                chnLeft[3] = value & 0x3f;
+                break;
+            case 0x0c:
+                chnRight[0] = value & 0x3f;
+                break;
+            case 0x0d:
+                chnRight[1] = value & 0x3f;
+                break;
+            case 0x0e:
+                chnRight[2] = value & 0x3f;
+                break;
+            case 0x0f:
+                chnRight[3] = value & 0x3f;
+                break;
+            case 0x10:
+                machine.memory().setPage(0, value);
+                break;
+            case 0x11:
+                machine.memory().setPage(1, value);
+                break;
+            case 0x12:
+                machine.memory().setPage(2, value);
+                break;
+            case 0x13:
+                machine.memory().setPage(3, value);
+                break;
+            case 0x14:
+                {
+                    int tmp = value ^ 0x55;
+                    enableIntSnd = (tmp & 0x01) == 0;
+                    if ((tmp & 0x03) != 0) intSndActive = false;
+                    enableInt1Hz = (tmp & 0x04) == 0;
+                    if ((tmp & 0x0c) != 0) int1HzActive = false;
+                    enableInt1 = (tmp & 0x10) == 0;
+                    if ((tmp & 0x30) != 0) int1Active = false;
+                    enableInt2 = (tmp & 0x40) == 0;
+                    if ((tmp & 0xc0) != 0) int2Active = false;
+                    if (!interruptActive()) {
+                        machine.clearInterrupt();
+                    }
+                    break;
+                }
             case 0x15:
                 keyboardRow = value & 0x0f;
                 machine.tape().setFeedback((value & 0x20) == 0);
@@ -364,8 +434,8 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
                 break;
             case 0x17:
                 /* port 0xB7: EnterMice RTS line on bit 1 (ep128emu
-                   mouseRTSWriteCallback).  Every edge shifts the next
-                   nibble of the mouse packet onto the 0xB6 inputs. */
+                mouseRTSWriteCallback).  Every edge shifts the next
+                nibble of the mouse packet onto the 0xB6 inputs. */
                 enterMiceRts(value);
                 break;
             case 0x1f:
@@ -397,40 +467,46 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
     public int readPort(int reg) {
         boardRegisters.transfer(1);
         switch (reg & 0x1f) {
-            case 0x10: return machine.memory().getPage(0);
-            case 0x11: return machine.memory().getPage(1);
-            case 0x12: return machine.memory().getPage(2);
-            case 0x13: return machine.memory().getPage(3);
-            case 0x14: {
-                int v = (intSndState ? 1 : 0) | (intSndActive ? 2 : 0);
-                v |= ((int1HzState ? 1 : 0) | (int1HzActive ? 2 : 0)) << 2;
-                v |= ((int1State ? 1 : 0) | (int1Active ? 2 : 0)) << 4;
-                v |= ((int2Active ? 1 : 0) | (int2Active ? 2 : 0)) << 6;
-                return v;
-            }
+            case 0x10:
+                return machine.memory().getPage(0);
+            case 0x11:
+                return machine.memory().getPage(1);
+            case 0x12:
+                return machine.memory().getPage(2);
+            case 0x13:
+                return machine.memory().getPage(3);
+            case 0x14:
+                {
+                    int v = (intSndState ? 1 : 0) | (intSndActive ? 2 : 0);
+                    v |= ((int1HzState ? 1 : 0) | (int1HzActive ? 2 : 0)) << 2;
+                    v |= ((int1State ? 1 : 0) | (int1Active ? 2 : 0)) << 4;
+                    v |= ((int2Active ? 1 : 0) | (int2Active ? 2 : 0)) << 6;
+                    return v;
+                }
             case 0x15:
                 return keyboardRow < 10 ? keyboardState[keyboardRow] : 0xff;
-            case 0x16: {
-                // dave.cpp: ((tape_input_level-1)&0x40)|((tape_input-1)&0x80)|0x0F
-                // with no tape attached both subtracts underflow -> 0xC0|0x0F
-                int n = 0x0f;
-                if (!machine.tape().inputLevel()) n |= 0x40;
-                if (!machine.tape().inputSignal()) n |= 0x80;
-                if (keyboardRow < 5) {
-                    if (keyboardRow == 0) {
-                        // EnterMice buttons (left/right) on columns 1..2
-                        n &= 0xf9 | (mouseInput >> 3);
-                    } else {
-                        // EnterMice data input on column K (rows 1..4 carry
-                        // the current nibble, bit 7 == 0 while a transfer is
-                        // active; dave.cpp)
-                        if ((mouseInput & 0x80) == 0) {
-                            n &= 0xfd | ((mouseInput << 1) >> (keyboardRow - 1));
+            case 0x16:
+                {
+                    // dave.cpp: ((tape_input_level-1)&0x40)|((tape_input-1)&0x80)|0x0F
+                    // with no tape attached both subtracts underflow -> 0xC0|0x0F
+                    int n = 0x0f;
+                    if (!machine.tape().inputLevel()) n |= 0x40;
+                    if (!machine.tape().inputSignal()) n |= 0x80;
+                    if (keyboardRow < 5) {
+                        if (keyboardRow == 0) {
+                            // EnterMice buttons (left/right) on columns 1..2
+                            n &= 0xf9 | (mouseInput >> 3);
+                        } else {
+                            // EnterMice data input on column K (rows 1..4 carry
+                            // the current nibble, bit 7 == 0 while a transfer is
+                            // active; dave.cpp)
+                            if ((mouseInput & 0x80) == 0) {
+                                n &= 0xfd | ((mouseInput << 1) >> (keyboardRow - 1));
+                            }
                         }
                     }
+                    return n;
                 }
-                return n;
-            }
             default:
                 return 0xff;
         }
@@ -440,6 +516,7 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
 
     /** b7 == 1: mouse data bits inactive (dave.hpp mouseInput). */
     private int mouseInput = 0xff;
+
     private int prvB7 = 0xff;
     private long mouseData;
     private boolean mouseTransfer;
@@ -467,9 +544,11 @@ public class EnterpriseDave implements jemu.core.device.RegisterBusActivity.Sour
                 // FW 0x19, ExCnt 4.
                 int[] m = machine.consumeMouseState();
                 int dx = m[0], dy = m[1], buttons = m[2];
-                long mouseData_ = (m[3] & 0xffL)
-                        | ((((buttons >> 2) & 0x07) | 0x10L) << 8)
-                        | ((dx & 0xffL) << 24) | ((dy & 0xffL) << 16);
+                long mouseData_ =
+                        (m[3] & 0xffL)
+                                | ((((buttons >> 2) & 0x07) | 0x10L) << 8)
+                                | ((dx & 0xffL) << 24)
+                                | ((dy & 0xffL) << 16);
                 mouseData = (mouseData_ << 32) | 0x4414195dL;
                 mouseTransfer = true;
             }

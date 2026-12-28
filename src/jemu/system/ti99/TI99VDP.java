@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      TMS9918A-compatible 16 KiB video display processor for the TI-99/4A.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.ti99;
 
 import java.awt.Dimension;
@@ -7,8 +17,12 @@ import jemu.ui.Display;
 
 /** TMS9918A-compatible 16 KiB video display processor for the TI-99/4A. */
 public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int WIDTH = 256;
     public static final int HEIGHT = 192;
@@ -37,11 +51,13 @@ public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusAct
     private Runnable interruptClear;
 
     public TI99VDP() {
-        this(0x4000,8);
+        this(0x4000, 8);
     }
-    protected TI99VDP(int memorySize,int registerCount) {
+
+    protected TI99VDP(int memorySize, int registerCount) {
         super("TI-99/4A TMS9918A VDP");
-        vram=new byte[memorySize];registers=new int[registerCount];
+        vram = new byte[memorySize];
+        registers = new int[registerCount];
         pixels = localPixels;
         reset();
     }
@@ -58,7 +74,10 @@ public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusAct
             pixels = localPixels;
         } else {
             int[] target = value.getPixels();
-            pixels = target != null && target.length >= FRAME_WIDTH * FRAME_HEIGHT ? target : localPixels;
+            pixels =
+                    target != null && target.length >= FRAME_WIDTH * FRAME_HEIGHT
+                            ? target
+                            : localPixels;
         }
         Arrays.fill(pixels, PALETTE[0]);
     }
@@ -83,12 +102,29 @@ public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusAct
         updateInterrupt();
     }
 
-    public Dimension getDisplaySize(boolean large) { return new Dimension(FRAME_WIDTH, FRAME_HEIGHT); }
-    public byte[] getVRAM() { return vram; }
-    public int getRegister(int index) { return registers[index & 7]; }
-    public int getStatus() { return status; }
-    public int getCurrentLine() { return line; }
-    public void setRendering(boolean value) { rendering = value; }
+    public Dimension getDisplaySize(boolean large) {
+        return new Dimension(FRAME_WIDTH, FRAME_HEIGHT);
+    }
+
+    public byte[] getVRAM() {
+        return vram;
+    }
+
+    public int getRegister(int index) {
+        return registers[index & 7];
+    }
+
+    public int getStatus() {
+        return status;
+    }
+
+    public int getCurrentLine() {
+        return line;
+    }
+
+    public void setRendering(boolean value) {
+        rendering = value;
+    }
 
     public int readData() {
         boardRegisters.transfer(1);
@@ -138,9 +174,9 @@ public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusAct
     }
 
     /**
-     * Advance the VDP clock. The return value marks the end of a frame; the
-     * owning computer performs presentation and timing synchronization there,
-     * just like the other JEMU video systems.
+     * Advance the VDP clock. The return value marks the end of a frame; the owning computer
+     * performs presentation and timing synchronization there, just like the other JEMU video
+     * systems.
      */
     public boolean tick(int cycles) {
         boolean frameComplete = false;
@@ -168,37 +204,59 @@ public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusAct
         } else if (interruptClear != null) interruptClear.run();
     }
 
-    private int nameBase() { return (registers[2] & 0x0f) << 10; }
-    private int colorBase() { return (registers[3] & 0xff) << 6; }
-    private int patternBase() { return (registers[4] & 7) << 11; }
+    private int nameBase() {
+        return (registers[2] & 0x0f) << 10;
+    }
 
-    private int vram(int address) { return vram[address & 0x3fff] & 0xff; }
-    protected int paletteColor(int index) { return PALETTE[index&15]; }
-    private int colour(int index) { return paletteColor(index == 0 ? registers[7] & 15 : index); }
+    private int colorBase() {
+        return (registers[3] & 0xff) << 6;
+    }
+
+    private int patternBase() {
+        return (registers[4] & 7) << 11;
+    }
+
+    private int vram(int address) {
+        return vram[address & 0x3fff] & 0xff;
+    }
+
+    protected int paletteColor(int index) {
+        return PALETTE[index & 15];
+    }
+
+    private int colour(int index) {
+        return paletteColor(index == 0 ? registers[7] & 15 : index);
+    }
 
     protected void drawLine(int y) {
         if (!rendering || pixels == null) return;
         int off = (y + BORDER_Y) * FRAME_WIDTH + BORDER_X;
         int backdrop = paletteColor(registers[7] & 15);
         if (y == 0) Arrays.fill(pixels, 0, BORDER_Y * FRAME_WIDTH, backdrop);
-        if (y == HEIGHT - 1) Arrays.fill(pixels, (BORDER_Y + HEIGHT) * FRAME_WIDTH,
-                FRAME_WIDTH * FRAME_HEIGHT, backdrop);
+        if (y == HEIGHT - 1)
+            Arrays.fill(
+                    pixels,
+                    (BORDER_Y + HEIGHT) * FRAME_WIDTH,
+                    FRAME_WIDTH * FRAME_HEIGHT,
+                    backdrop);
         Arrays.fill(pixels, off - BORDER_X, off, backdrop);
         Arrays.fill(pixels, off + WIDTH, off + WIDTH + BORDER_X, backdrop);
         if ((registers[1] & 0x40) == 0) {
             Arrays.fill(pixels, off, off + WIDTH, paletteColor(registers[7] & 15));
             return;
         }
-        int mode = ((registers[1] & 0x10) != 0) ? 1
-                : ((registers[1] & 0x08) != 0) ? 3
-                : ((registers[0] & 0x02) != 0) ? 2 : 0;
+        int mode =
+                ((registers[1] & 0x10) != 0)
+                        ? 1
+                        : ((registers[1] & 0x08) != 0) ? 3 : ((registers[0] & 0x02) != 0) ? 2 : 0;
         if (mode == 1) drawText(y, off);
         else if (mode == 3) drawMulticolor(y, off);
         else drawGraphics(y, off, mode == 2);
-        drawBitmapLayer(y,off);
+        drawBitmapLayer(y, off);
         if (mode != 1) drawSprites(y, off);
     }
-    protected void drawBitmapLayer(int y,int offset) { }
+
+    protected void drawBitmapLayer(int y, int offset) {}
 
     private void drawGraphics(int y, int off, boolean graphics2) {
         int tileRow = y >>> 3;
@@ -208,13 +266,20 @@ public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusAct
             int code = vram(name + tileRow * 32 + tile);
             int pattern = patternBase() + (code << 3) + row;
             int offset = ((y & 0xc0) << 5) | (code << 3) | row;
-            if (graphics2) pattern = ((registers[4] & 4) << 11)
-                    | (offset & (((registers[4] & 3) << 11) | 0x7ff));
+            if (graphics2)
+                pattern =
+                        ((registers[4] & 4) << 11)
+                                | (offset & (((registers[4] & 3) << 11) | 0x7ff));
             int bits = vram(pattern);
-            int colours = graphics2 ? vram(((registers[3] & 0x80) << 6)
-                    | (offset & (((registers[3] & 0x7f) << 6) | 0x3f))) : vram(colorBase() + (code >>> 3));
+            int colours =
+                    graphics2
+                            ? vram(
+                                    ((registers[3] & 0x80) << 6)
+                                            | (offset & (((registers[3] & 0x7f) << 6) | 0x3f)))
+                            : vram(colorBase() + (code >>> 3));
             int fg = (colours >>> 4) & 15, bg = colours & 15;
-            for (int bit = 0; bit < 8; bit++) pixels[off + tile * 8 + bit] = colour(((bits & (0x80 >>> bit)) != 0) ? fg : bg);
+            for (int bit = 0; bit < 8; bit++)
+                pixels[off + tile * 8 + bit] = colour(((bits & (0x80 >>> bit)) != 0) ? fg : bg);
         }
     }
 
@@ -228,7 +293,9 @@ public class TI99VDP extends Renderer implements jemu.core.device.RegisterBusAct
         for (int column = 0; column < 40; column++) {
             int code = vram(name + row * 40 + column);
             int bits = vram(patternBase + (code << 3) + (y & 7));
-            for (int bit = 0; bit < 6; bit++) pixels[off + 8 + column * 6 + bit] = colour(((bits & (0x80 >>> bit)) != 0) ? fg : bg);
+            for (int bit = 0; bit < 6; bit++)
+                pixels[off + 8 + column * 6 + bit] =
+                        colour(((bits & (0x80 >>> bit)) != 0) ? fg : bg);
         }
     }
 

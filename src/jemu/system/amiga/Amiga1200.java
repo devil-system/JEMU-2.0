@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Amiga hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.awt.BorderLayout;
@@ -37,29 +47,29 @@ public class Amiga1200 extends Computer implements AmigaMachine {
 
     @Override
     public AmigaModel getAmigaModel() {
-        return cpuModel == 68040 ? AmigaModel.A1200_040 : cpuModel == 68030 ? AmigaModel.A1200_030 : AmigaModel.A1200;
+        return cpuModel == 68040
+                ? AmigaModel.A1200_040
+                : cpuModel == 68030 ? AmigaModel.A1200_030 : AmigaModel.A1200;
     }
 
     protected static final boolean DEBUG_STATE = false;
     /**
-     * Master CPU clock of the Amiga 1200: a 68EC020-family core running at
-     * ~14.18 MHz (PAL). This is the clock the {@link Amiga1200Cpu} core is
-     * paced against ({@link jemu.core.cpu.Processor#getCyclesPerSecond()}).
+     * Master CPU clock of the Amiga 1200: a 68EC020-family core running at ~14.18 MHz (PAL). This
+     * is the clock the {@link Amiga1200Cpu} core is paced against ({@link
+     * jemu.core.cpu.Processor#getCyclesPerSecond()}).
      */
     public static final int CPU_CLOCK = 14_187_580;
     /**
-     * Cadence of the (still OCS/ECS, pre-AGA) chipset bus that the CPU talks
-     * to. The ported Agnus/Paula/Denise logic, disk DMA and audio clocking are
-     * all written for the 7.09 MHz shared bus of the A500-era chipset, so that
-     * bus keeps its original cadence while the 68020 core runs at
-     * {@link #CPU_CLOCK}. {@link #CPU_CHIPSET_DIVIDER} CPU cycles elapse for
-     * every one chipset-bus cycle.
+     * Cadence of the (still OCS/ECS, pre-AGA) chipset bus that the CPU talks to. The ported
+     * Agnus/Paula/Denise logic, disk DMA and audio clocking are all written for the 7.09 MHz shared
+     * bus of the A500-era chipset, so that bus keeps its original cadence while the 68020 core runs
+     * at {@link #CPU_CLOCK}. {@link #CPU_CHIPSET_DIVIDER} CPU cycles elapse for every one
+     * chipset-bus cycle.
      */
     public static final int CHIPSET_CLOCK = 7_093_790;
-    /**
-     * Number of CPU cycles per chipset-bus cycle (14.18 MHz / 7.09 MHz).
-     */
+    /** Number of CPU cycles per chipset-bus cycle (14.18 MHz / 7.09 MHz). */
     public static final int CPU_CHIPSET_DIVIDER = 2;
+
     public static final int AUDIO_TEST = 0x40000000;
     public static final int DISPLAY_WIDTH = Denise.OUT_WIDTH;
     public static final int DISPLAY_HEIGHT = Denise.OUT_HEIGHT;
@@ -78,7 +88,9 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     private Amiga1200Cpu cpu;
     private int cpuModel = 68020;
 
-    public int getCpuModel() { return cpuModel; }
+    public int getCpuModel() {
+        return cpuModel;
+    }
 
     /** A CPU change is a hardware change: pause, replace the core, hard reset. */
     public void setCpuModel(int model) {
@@ -94,8 +106,11 @@ public class Amiga1200 extends Computer implements AmigaMachine {
             cpu.setCycleDevice(this);
             cpu.setInterruptDevice(this);
             resetMachineWhilePaused();
-        } finally { resumeEmulationAfterStateChange(resume); }
+        } finally {
+            resumeEmulationAfterStateChange(resume);
+        }
     }
+
     private final Gary gary;
     private final AmigaChipset chipset;
     private final CIA8520 ciaA;
@@ -116,7 +131,9 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     private int chipsetDivider;
     private int cpuClockMultiplier = 1;
 
-    public int getCpuClockMultiplier() { return cpuClockMultiplier; }
+    public int getCpuClockMultiplier() {
+        return cpuClockMultiplier;
+    }
 
     /** Caller pauses emulation before changing the CPU/chipset clock ratio. */
     public void setCpuClockMultiplier(int multiplier) {
@@ -161,7 +178,10 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         // classic A500 trapdoor expansion.  A number of original loaders use
         // $C00000 as their unpack area and choose invalid fallback addresses
         // when no Ranger/Slow RAM is present (Hollywood Poker Pro QTX is one).
-        configureRam(Gary.CHIP_RAM[Gary.MAX_CHIP_RAM], Gary.SLOW_RAM[0], Gary.FAST_RAM[Gary.MAX_FAST_RAM]);
+        configureRam(
+                Gary.CHIP_RAM[Gary.MAX_CHIP_RAM],
+                Gary.SLOW_RAM[0],
+                Gary.FAST_RAM[Gary.MAX_FAST_RAM]);
         chipset = new AmigaChipset(this, floppies);
         ciaA = new CIA8520(this, true);
         ciaB = new CIA8520(this, false);
@@ -204,13 +224,22 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         if (cpu != null) cpu.setChipRamSize(getChipRamSize());
     }
 
-    public int getDriveCount(){return floppies.length;}
-    public void setDriveCount(int count){
-        if(count<1||count>4)throw new IllegalArgumentException("1..4 floppy drives");
-        AmigaFloppyDrive[] next=new AmigaFloppyDrive[count];
-        for(int i=0;i<count;i++)next[i]=i<floppies.length?floppies[i]:new AmigaFloppyDrive(i);
-        floppies=next;floppyDrives=java.util.Arrays.copyOf(next,count,Drive[].class);NUM_FLOPPY_DRIVES=count;
-        ciaA.setFloppyDrives(next);ciaB.setFloppyDrives(next);chipset.setFloppyDrives(next);reset();
+    public int getDriveCount() {
+        return floppies.length;
+    }
+
+    public void setDriveCount(int count) {
+        if (count < 1 || count > 4) throw new IllegalArgumentException("1..4 floppy drives");
+        AmigaFloppyDrive[] next = new AmigaFloppyDrive[count];
+        for (int i = 0; i < count; i++)
+            next[i] = i < floppies.length ? floppies[i] : new AmigaFloppyDrive(i);
+        floppies = next;
+        floppyDrives = java.util.Arrays.copyOf(next, count, Drive[].class);
+        NUM_FLOPPY_DRIVES = count;
+        ciaA.setFloppyDrives(next);
+        ciaB.setFloppyDrives(next);
+        chipset.setFloppyDrives(next);
+        reset();
     }
 
     public int getChipRamSize() {
@@ -254,19 +283,21 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         }
 
         if (display != null) {
-            display.showMessage(10, 10,
+            display.showMessage(
+                    10,
+                    10,
                     "[Amiga 1200] (Early Alpha)\n"
-                    + "           \n"
-                    + "           F11             - Joystick mode:\n"
-                    + "           ----------------------\n\n"
-                    + "           - Opt. 1: Number-Pad (Default)\n"
-                    + "           - Opt. 2: Cursor-Keys + Ctrl\n"
-                    + "           - Opt. 3: Off\n\n"
-                    + "           CTRL+F5         - Quick Save State\n"
-                    + "           CTRL+F9         - Quick Load State\n"
-                    + "           CTRL+SHIFT+F5/F9 - Save State Manager\n"
-                    + "           CTRL+F11        - Harddrive Manager\n"
-                    + "           F12             - Reset");
+                            + "           \n"
+                            + "           F11             - Joystick mode:\n"
+                            + "           ----------------------\n\n"
+                            + "           - Opt. 1: Number-Pad (Default)\n"
+                            + "           - Opt. 2: Cursor-Keys + Ctrl\n"
+                            + "           - Opt. 3: Off\n\n"
+                            + "           CTRL+F5         - Quick Save State\n"
+                            + "           CTRL+F9         - Quick Load State\n"
+                            + "           CTRL+SHIFT+F5/F9 - Save State Manager\n"
+                            + "           CTRL+F11        - Harddrive Manager\n"
+                            + "           F12             - Reset");
         }
         super.initialise();
     }
@@ -281,9 +312,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         }
     }
 
-    /**
-     * Resets all emulated devices while the Computer run loop is paused.
-     */
+    /** Resets all emulated devices while the Computer run loop is paused. */
     private void resetMachineWhilePaused() {
         inputReplay.stop();
         // The 68000 reads SSP and PC through the reset overlay.  Restore the
@@ -501,8 +530,9 @@ public class Amiga1200 extends Computer implements AmigaMachine {
             // scanline capture is consumed while the live frame is built.
             if (display != null && display.getImage() != null) {
                 BufferedImage source = display.getImage();
-                BufferedImage copy = new BufferedImage(
-                        source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);
+                BufferedImage copy =
+                        new BufferedImage(
+                                source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);
                 int width = source.getWidth();
                 int height = source.getHeight();
                 int[] rgb = source.getRGB(0, 0, width, height, null, 0, width);
@@ -515,10 +545,10 @@ public class Amiga1200 extends Computer implements AmigaMachine {
             // above.
             int[] pixels = new int[Denise.OUT_WIDTH * Denise.OUT_HEIGHT];
             chipset.renderFrame(pixels, Denise.OUT_WIDTH, Denise.OUT_HEIGHT);
-            BufferedImage image = new BufferedImage(
-                    Denise.OUT_WIDTH, Denise.OUT_HEIGHT, BufferedImage.TYPE_INT_ARGB);
-            image.setRGB(0, 0, Denise.OUT_WIDTH, Denise.OUT_HEIGHT,
-                    pixels, 0, Denise.OUT_WIDTH);
+            BufferedImage image =
+                    new BufferedImage(
+                            Denise.OUT_WIDTH, Denise.OUT_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+            image.setRGB(0, 0, Denise.OUT_WIDTH, Denise.OUT_HEIGHT, pixels, 0, Denise.OUT_WIDTH);
             return image;
         } catch (Exception e) {
             return null;
@@ -606,9 +636,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         chipset.requestInterrupt(ciaAInterrupt ? Agnus.INT_PORTS : Agnus.INT_EXTER);
     }
 
-    /**
-     * The selected floppy's active-low INDEX edge is wired to CIA-B FLAG.
-     */
+    /** The selected floppy's active-low INDEX edge is wired to CIA-B FLAG. */
     public void requestDiskIndexInterrupt() {
         ciaB.raiseFlagInterrupt();
     }
@@ -629,15 +657,23 @@ public class Amiga1200 extends Computer implements AmigaMachine {
 
     /** Deterministic startup/media mounting without a drive-selection dialog. */
     public void ejectFloppy(int slot) throws IOException {
-        if (slot < 0 || slot >= floppies.length) throw new IOException("Invalid floppy slot: " + slot);
+        if (slot < 0 || slot >= floppies.length)
+            throw new IOException("Invalid floppy slot: " + slot);
         boolean resume = pauseEmulationForStateChange();
-        try { floppies[slot].eject(); }
-        finally { resumeEmulationAfterStateChange(resume); }
+        try {
+            floppies[slot].eject();
+        } finally {
+            resumeEmulationAfterStateChange(resume);
+        }
     }
 
     public void mountFloppy(int slot, String path) throws IOException {
-        if (slot < 0 || slot >= floppies.length) throw new IOException("Invalid floppy slot: " + slot);
-        insertFloppyAtomically(slot, new ADFImage(path, java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path))));
+        if (slot < 0 || slot >= floppies.length)
+            throw new IOException("Invalid floppy slot: " + slot);
+        insertFloppyAtomically(
+                slot,
+                new ADFImage(
+                        path, java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path))));
     }
 
     public void mountHardDisk(String path) throws IOException {
@@ -682,17 +718,21 @@ public class Amiga1200 extends Computer implements AmigaMachine {
                         driveIndex = 0;
                     }
                     insertFloppyAtomically(driveIndex, disk);
-                    System.out.println("[A1200] ADF inserted into DF" + driveIndex
-                            + ": " + resolvedPath + " (" + data.length + " bytes)");
+                    System.out.println(
+                            "[A1200] ADF inserted into DF"
+                                    + driveIndex
+                                    + ": "
+                                    + resolvedPath
+                                    + " ("
+                                    + data.length
+                                    + " bytes)");
                     isLoading = false;
                 }
             }
         }.start();
     }
 
-    /**
-     * Mounts media without racing Paula's live MFM stream.
-     */
+    /** Mounts media without racing Paula's live MFM stream. */
     void insertFloppyAtomically(int driveIndex, ADFImage disk) {
         boolean resume = pauseEmulationForStateChange();
         try {
@@ -741,8 +781,13 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         }
         JComboBox<String> combo = new JComboBox<>(items);
         combo.setSelectedIndex(0);
-        int result = JOptionPane.showConfirmDialog(null, combo, "Choose drive",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        int result =
+                JOptionPane.showConfirmDialog(
+                        null,
+                        combo,
+                        "Choose drive",
+                        JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.PLAIN_MESSAGE);
         if (result == JOptionPane.OK_OPTION) {
             return combo.getSelectedIndex();
         }
@@ -760,8 +805,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public int getBorderColor() {
@@ -791,8 +835,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         boolean controlDown = ctrlHeld || e.isControlDown();
         boolean shiftDown = shiftHeld || e.isShiftDown();
 
-        if (controlDown && shiftDown
-                && (key == KeyEvent.VK_F5 || key == KeyEvent.VK_F9)) {
+        if (controlDown && shiftDown && (key == KeyEvent.VK_F5 || key == KeyEvent.VK_F9)) {
             ctrlHeld = false;
             shiftHeld = false;
             openSaveStateManager();
@@ -978,8 +1021,12 @@ public class Amiga1200 extends Computer implements AmigaMachine {
                 floppies[i].restoreDiskImage(disk, path);
                 System.out.println("[A1200] Restore: DF" + i + " <- " + path);
             } catch (IOException ex) {
-                System.out.println("[A1200] Restore: could not load ADF: " + path
-                        + " (" + ex.getMessage() + ")");
+                System.out.println(
+                        "[A1200] Restore: could not load ADF: "
+                                + path
+                                + " ("
+                                + ex.getMessage()
+                                + ")");
             }
         }
         chipset.afterStateRestore();
@@ -988,14 +1035,16 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     }
 
     /**
-     * Save states preserve emulated CPU/chipset time but never host time.
-     * Re-anchor JEMU's frame pacer after loading so an old state cannot force
-     * repeated frameskip/resync cycles in the currently running UI thread.
+     * Save states preserve emulated CPU/chipset time but never host time. Re-anchor JEMU's frame
+     * pacer after loading so an old state cannot force repeated frameskip/resync cycles in the
+     * currently running UI thread.
      */
     public void rebaseHostTimingAfterStateRestore() {
         // Old snapshots have no multiplier; corrupted values must not stall the bus.
-        if (cpuClockMultiplier != 1 && cpuClockMultiplier != 2
-                && cpuClockMultiplier != 4 && cpuClockMultiplier != 8) cpuClockMultiplier = 1;
+        if (cpuClockMultiplier != 1
+                && cpuClockMultiplier != 2
+                && cpuClockMultiplier != 4
+                && cpuClockMultiplier != 8) cpuClockMultiplier = 1;
         cpu.setCyclesPerSecond((long) CPU_CLOCK * cpuClockMultiplier);
         chipsetDivider = Math.floorMod(chipsetDivider, CPU_CHIPSET_DIVIDER * cpuClockMultiplier);
         startCycles = cpu.getCycles();
@@ -1034,9 +1083,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         }
     }
 
-    /**
-     * Captures one coherent machine instant while the CPU is stopped.
-     */
+    /** Captures one coherent machine instant while the CPU is stopped. */
     public void saveSlotState(int slot) throws IOException {
         boolean resume = pauseEmulationForStateChange();
         try {
@@ -1044,8 +1091,8 @@ public class Amiga1200 extends Computer implements AmigaMachine {
             // Save exactly the complete frame held by the UI.  Denise's
             // internal scanline buffers may already be preparing the next
             // frame and are therefore not a reliable thumbnail source.
-            BufferedImage thumbnailSource = display != null
-                    ? display.getImage() : captureScreenshot();
+            BufferedImage thumbnailSource =
+                    display != null ? display.getImage() : captureScreenshot();
             SaveStateManager.saveSlotMeta(this, slot, thumbnailSource, floppyPaths);
 
             AmigaSaveState state = new AmigaSaveState();
@@ -1057,9 +1104,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         }
     }
 
-    /**
-     * Restores CPU, chipset and media as one indivisible state change.
-     */
+    /** Restores CPU, chipset and media as one indivisible state change. */
     private void loadStateAtomically(String path) throws IOException {
         AmigaSaveState state = AmigaSaveState.loadFromFile(path);
         state.validateModel(this);
@@ -1076,21 +1121,21 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     }
 
     private void openSaveStateManager() {
-        SwingUtilities.invokeLater(() -> {
-            Window parent = display != null
-                    ? SwingUtilities.getWindowAncestor(display) : null;
-            SaveStateManager.showDialog(parent, this, slot -> loadSlot(slot));
-        });
+        SwingUtilities.invokeLater(
+                () -> {
+                    Window parent =
+                            display != null ? SwingUtilities.getWindowAncestor(display) : null;
+                    SaveStateManager.showDialog(parent, this, slot -> loadSlot(slot));
+                });
     }
 
     /**
-     * Select recording/playback after a state has been restored. Automated
-     * probes can bypass the Swing dialog with
-     * -Djemu.a500.inputReplayMode=record|replay|auto|off.
+     * Select recording/playback after a state has been restored. Automated probes can bypass the
+     * Swing dialog with -Djemu.a500.inputReplayMode=record|replay|auto|off.
      */
     void startInputReplayForState(String statePath) {
-        String requested = System.getProperty("jemu.a500.inputReplayMode", "ask")
-                .trim().toLowerCase();
+        String requested =
+                System.getProperty("jemu.a500.inputReplayMode", "ask").trim().toLowerCase();
         if (!"ask".equals(requested)) {
             inputReplay.startForState(statePath, requested);
             return;
@@ -1100,8 +1145,7 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         // modal dialog.  If a sidecar exists they replay it; otherwise replay
         // support simply remains off.
         if (display == null) {
-            String mode = AmigaInputReplay.sidecarFor(statePath).isFile()
-                    ? "replay" : "off";
+            String mode = AmigaInputReplay.sidecarFor(statePath).isFile() ? "replay" : "off";
             inputReplay.startForState(statePath, mode);
             return;
         }
@@ -1110,28 +1154,31 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         if (DEBUG_STATE) {
             File replayFile = AmigaInputReplay.sidecarFor(statePath);
             Object[] choices = {"Aufzeichnen", "Abspielen", "Aus"};
-            String availability = replayFile.isFile()
-                    ? "Vorhandene Aufnahme: " + replayFile.getName()
-                    : "Noch keine Aufnahme vorhanden.";
-            int choice = JOptionPane.showOptionDialog(
-                    SwingUtilities.getWindowAncestor(display),
-                    "Eingaben ab diesem Savestate aufzeichnen oder abspielen?\n"
-                    + availability,
-                    "Amiga Input-Replay",
-                    JOptionPane.DEFAULT_OPTION,
-                    JOptionPane.QUESTION_MESSAGE,
-                    null,
-                    choices,
-                    replayFile.isFile() ? choices[1] : choices[0]);
+            String availability =
+                    replayFile.isFile()
+                            ? "Vorhandene Aufnahme: " + replayFile.getName()
+                            : "Noch keine Aufnahme vorhanden.";
+            int choice =
+                    JOptionPane.showOptionDialog(
+                            SwingUtilities.getWindowAncestor(display),
+                            "Eingaben ab diesem Savestate aufzeichnen oder abspielen?\n"
+                                    + availability,
+                            "Amiga Input-Replay",
+                            JOptionPane.DEFAULT_OPTION,
+                            JOptionPane.QUESTION_MESSAGE,
+                            null,
+                            choices,
+                            replayFile.isFile() ? choices[1] : choices[0]);
 
             if (choice == 0) {
                 inputReplay.startForState(statePath, "record");
                 showStatus("Input-Replay: Aufnahme läuft");
             } else if (choice == 1) {
                 inputReplay.startForState(statePath, "replay");
-                showStatus(replayFile.isFile()
-                        ? "Input-Replay: Wiedergabe läuft"
-                        : "Input-Replay nicht gefunden: " + replayFile.getName());
+                showStatus(
+                        replayFile.isFile()
+                                ? "Input-Replay: Wiedergabe läuft"
+                                : "Input-Replay nicht gefunden: " + replayFile.getName());
             }
         }
     }
@@ -1222,16 +1269,18 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         HardfileImage[] hdfs = gary.getHardfiles();
 
         String[] colNames = {"Slot", "File", "Size", "Status", "Read only"};
-        DefaultTableModel model = new DefaultTableModel(colNames, 0) {
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return c == 4;
-            }
-            @Override
-            public Class<?> getColumnClass(int c) {
-                return c == 4 ? Boolean.class : String.class;
-            }
-        };
+        DefaultTableModel model =
+                new DefaultTableModel(colNames, 0) {
+                    @Override
+                    public boolean isCellEditable(int r, int c) {
+                        return c == 4;
+                    }
+
+                    @Override
+                    public Class<?> getColumnClass(int c) {
+                        return c == 4 ? Boolean.class : String.class;
+                    }
+                };
         refreshHdfTable(model, hdfs);
 
         JTable table = new JTable(model);
@@ -1241,25 +1290,28 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         table.getColumnModel().getColumn(3).setMaxWidth(90);
         table.getColumnModel().getColumn(4).setMaxWidth(75);
 
-        model.addTableModelListener(ev -> {
-            if (ev.getType() != javax.swing.event.TableModelEvent.UPDATE || ev.getColumn() != 4) return;
-            int slot = ev.getFirstRow();
-            if (slot < 0 || slot >= gary.getHardfiles().length) return;
-            HardfileImage mounted = gary.getHardfiles()[slot];
-            if (mounted == null) return;
-            boolean wanted = Boolean.TRUE.equals(model.getValueAt(slot, 4));
-            if (wanted == mounted.isReadOnly()) return;
-            try {
-                String path = mounted.getPath();
-                gary.unmountHardfile(slot);
-                gary.mountHardfile(slot, new HardfileImage(path, wanted));
-                saveHardfileMounts();
-                refreshHdfTable(model, gary.getHardfiles());
-            } catch (IOException | IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(null, "Could not change write protection: " + ex.getMessage());
-                refreshHdfTable(model, gary.getHardfiles());
-            }
-        });
+        model.addTableModelListener(
+                ev -> {
+                    if (ev.getType() != javax.swing.event.TableModelEvent.UPDATE
+                            || ev.getColumn() != 4) return;
+                    int slot = ev.getFirstRow();
+                    if (slot < 0 || slot >= gary.getHardfiles().length) return;
+                    HardfileImage mounted = gary.getHardfiles()[slot];
+                    if (mounted == null) return;
+                    boolean wanted = Boolean.TRUE.equals(model.getValueAt(slot, 4));
+                    if (wanted == mounted.isReadOnly()) return;
+                    try {
+                        String path = mounted.getPath();
+                        gary.unmountHardfile(slot);
+                        gary.mountHardfile(slot, new HardfileImage(path, wanted));
+                        saveHardfileMounts();
+                        refreshHdfTable(model, gary.getHardfiles());
+                    } catch (IOException | IllegalArgumentException ex) {
+                        JOptionPane.showMessageDialog(
+                                null, "Could not change write protection: " + ex.getMessage());
+                        refreshHdfTable(model, gary.getHardfiles());
+                    }
+                });
 
         JButton btnMount = new JButton("Mount...");
         JButton btnUnmount = new JButton("Unmount");
@@ -1267,160 +1319,210 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         JButton btnFiles = new JButton("Files...");
         JButton btnClose = new JButton("Close");
 
-        btnFiles.addActionListener(ev -> {
-            int slot = table.getSelectedRow();
-            if (slot < 0 || gary.getHardfiles()[slot] == null) {
-                JOptionPane.showMessageDialog(null, "Select a mounted HDD first.");
-                return;
-            }
-            java.nio.file.Path prepared = null;
-            try {
-                HardfileImage mounted = gary.getHardfiles()[slot];
-                prepared = HdfFileManager.open(mounted);
-                if (prepared == null) {
-                    return;
-                }
-                java.nio.file.Path target = java.nio.file.Paths.get(mounted.getPath());
-                java.nio.file.Path backup = target.resolveSibling(target.getFileName() + ".backup-" + java.util.UUID.randomUUID() + ".hdf");
-                mounted.flush();
-                java.nio.file.Files.copy(target, backup);
-                gary.unmountHardfile(slot);
-                try {
-                    // Same-directory atomic replacement; never fall back to a
-                    // partial in-place rewrite of the user's mounted image.
-                    java.nio.file.Files.move(prepared, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                } finally {
-                    gary.mountHardfile(slot, new HardfileImage(target.toString()));
-                    resetMachineWhilePaused();
-                    refreshHdfTable(model, gary.getHardfiles());
-                }
-                JOptionPane.showMessageDialog(null, "Files saved. Amiga reset.\nBackup: " + backup);
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(null, "HDD file manager: " + ex.getMessage());
-            } finally {
-                if (prepared != null) {
-                    try {
-                        java.nio.file.Files.deleteIfExists(prepared);
-                    } catch (IOException ignored) {
+        btnFiles.addActionListener(
+                ev -> {
+                    int slot = table.getSelectedRow();
+                    if (slot < 0 || gary.getHardfiles()[slot] == null) {
+                        JOptionPane.showMessageDialog(null, "Select a mounted HDD first.");
+                        return;
                     }
-                }
-            }
-        });
-
-        btnMount.addActionListener(ev -> {
-            int slot = table.getSelectedRow();
-            if (slot < 0) {
-                slot = firstFreeSlot(hdfs);
-            }
-            if (slot < 0) {
-                JOptionPane.showMessageDialog(null, "Both IDE units are occupied.");
-                return;
-            }
-            JFileChooser fc = new JFileChooser(new File(jemu.util.RomFiles.systemDirectory("a1200") + "/hdd"));
-            fc.setDialogTitle("Select HDF file (Slot HD" + slot + ")");
-            fc.setFileFilter(new FileNameExtensionFilter("Amiga Hardfile (*.hdf)", "hdf"));
-            if (fc.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                try {
-                    gary.mountHardfile(slot, new HardfileImage(fc.getSelectedFile().getAbsolutePath(),
-                            isSlotReadOnly(model, slot)));
-                    saveHardfileMounts();
-                    refreshHdfTable(model, gary.getHardfiles());
-                } catch (IOException | IllegalArgumentException ex) {
-                    JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
-                }
-            }
-        });
-
-        btnUnmount.addActionListener(ev -> {
-            int slot = table.getSelectedRow();
-            if (slot < 0) {
-                JOptionPane.showMessageDialog(null, "Please select a slot.");
-                return;
-            }
-            gary.unmountHardfile(slot);
-            try {
-                saveHardfileMounts();
-            } catch (IOException ex) {
-                JOptionPane.showMessageDialog(null, "Could not save HDD settings: " + ex.getMessage());
-            }
-            refreshHdfTable(model, gary.getHardfiles());
-        });
-
-        btnNew.addActionListener(ev -> {
-            int slot = table.getSelectedRow();
-            if (slot < 0) {
-                slot = firstFreeSlot(hdfs);
-            }
-            if (slot < 0) {
-                JOptionPane.showMessageDialog(null, "Both IDE units are occupied.");
-                return;
-            }
-            JFileChooser fc = new JFileChooser(new File(jemu.util.RomFiles.systemDirectory("a1200") + "/hdd"));
-            fc.setDialogTitle("Create new HDF file (Slot HD" + slot + ")");
-            fc.setFileFilter(new FileNameExtensionFilter("Amiga Hardfile (*.hdf)", "hdf"));
-            fc.setSelectedFile(new File("hd" + slot + ".hdf"));
-            if (fc.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                JSpinner cylinders = new JSpinner(new SpinnerNumberModel(620, 2, 65535, 1));
-                JSpinner heads = new JSpinner(new SpinnerNumberModel(4, 1, 16, 1));
-                JSpinner sectors = new JSpinner(new SpinnerNumberModel(17, 1, 255, 1));
-                JSpinner sizeMiB = new JSpinner(new SpinnerNumberModel(20, 1, 2048, 1));
-                JLabel geometry = new JLabel();
-                JButton applySize = new JButton("Apply MiB");
-                javax.swing.event.ChangeListener updateGeometry = change -> {
-                    int c = ((Number) cylinders.getValue()).intValue();
-                    int h = ((Number) heads.getValue()).intValue();
-                    int s = ((Number) sectors.getValue()).intValue();
-                    geometry.setText(String.format("%d blocks/cylinder; %,d bytes (%.2f MiB)",
-                            h * s, (long) c * h * s * 512, (double) c * h * s / 2048));
-                };
-                cylinders.addChangeListener(updateGeometry);
-                heads.addChangeListener(updateGeometry);
-                sectors.addChangeListener(updateGeometry);
-                applySize.addActionListener(e -> {
-                    int h = ((Number) heads.getValue()).intValue();
-                    int s = ((Number) sectors.getValue()).intValue();
-                    long requestedBlocks = ((Number) sizeMiB.getValue()).longValue() * 2048L;
-                    long c = Math.max(2L, Math.min(65535L,
-                            (requestedBlocks + (long) h * s - 1) / ((long) h * s)));
-                    cylinders.setValue((int) c);
-                });
-                updateGeometry.stateChanged(null);
-                JPanel sizePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-                sizePanel.add(sizeMiB);
-                sizePanel.add(new JLabel("MiB (optional)"));
-                sizePanel.add(applySize);
-                int res = JOptionPane.showConfirmDialog(null,
-                        new Object[]{"Size:", sizePanel, "Cylinders:", cylinders, "Heads:", heads,
-                            "Blocks per track (512 bytes):", sectors, geometry,
-                            "Creates an unpartitioned RDB disk, maximum 2 GiB."},
-                        "HDF Geometry", JOptionPane.OK_CANCEL_OPTION);
-                if (res == JOptionPane.OK_OPTION) {
-                    String path = fc.getSelectedFile().getAbsolutePath();
-                    if (!path.toLowerCase().endsWith(".hdf")) {
-                        path += ".hdf";
-                    }
+                    java.nio.file.Path prepared = null;
                     try {
-                        HardfileImage created = HardfileImage.create(path,
-                                ((Number) cylinders.getValue()).intValue(),
-                                ((Number) heads.getValue()).intValue(),
-                                ((Number) sectors.getValue()).intValue());
-                        if (isSlotReadOnly(model, slot)) {
-                            created.close();
-                            created = new HardfileImage(path, true);
+                        HardfileImage mounted = gary.getHardfiles()[slot];
+                        prepared = HdfFileManager.open(mounted);
+                        if (prepared == null) {
+                            return;
                         }
-                        gary.mountHardfile(slot, created);
-                        saveHardfileMounts();
-                        refreshHdfTable(model, gary.getHardfiles());
-                        JOptionPane.showMessageDialog(null,
-                                "HDF created: " + path + "\n"
-                                + "Reset, then partition with HDToolBox (scsi.device), format and install Workbench.");
-                    } catch (IOException | IllegalArgumentException ex) {
-                        JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
+                        java.nio.file.Path target = java.nio.file.Paths.get(mounted.getPath());
+                        java.nio.file.Path backup =
+                                target.resolveSibling(
+                                        target.getFileName()
+                                                + ".backup-"
+                                                + java.util.UUID.randomUUID()
+                                                + ".hdf");
+                        mounted.flush();
+                        java.nio.file.Files.copy(target, backup);
+                        gary.unmountHardfile(slot);
+                        try {
+                            // Same-directory atomic replacement; never fall back to a
+                            // partial in-place rewrite of the user's mounted image.
+                            java.nio.file.Files.move(
+                                    prepared,
+                                    target,
+                                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        } finally {
+                            gary.mountHardfile(slot, new HardfileImage(target.toString()));
+                            resetMachineWhilePaused();
+                            refreshHdfTable(model, gary.getHardfiles());
+                        }
+                        JOptionPane.showMessageDialog(
+                                null, "Files saved. Amiga reset.\nBackup: " + backup);
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(null, "HDD file manager: " + ex.getMessage());
+                    } finally {
+                        if (prepared != null) {
+                            try {
+                                java.nio.file.Files.deleteIfExists(prepared);
+                            } catch (IOException ignored) {
+                            }
+                        }
                     }
-                }
-            }
-        });
+                });
+
+        btnMount.addActionListener(
+                ev -> {
+                    int slot = table.getSelectedRow();
+                    if (slot < 0) {
+                        slot = firstFreeSlot(hdfs);
+                    }
+                    if (slot < 0) {
+                        JOptionPane.showMessageDialog(null, "Both IDE units are occupied.");
+                        return;
+                    }
+                    JFileChooser fc =
+                            new JFileChooser(
+                                    new File(jemu.util.RomFiles.systemDirectory("a1200") + "/hdd"));
+                    fc.setDialogTitle("Select HDF file (Slot HD" + slot + ")");
+                    fc.setFileFilter(new FileNameExtensionFilter("Amiga Hardfile (*.hdf)", "hdf"));
+                    if (fc.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                        try {
+                            gary.mountHardfile(
+                                    slot,
+                                    new HardfileImage(
+                                            fc.getSelectedFile().getAbsolutePath(),
+                                            isSlotReadOnly(model, slot)));
+                            saveHardfileMounts();
+                            refreshHdfTable(model, gary.getHardfiles());
+                        } catch (IOException | IllegalArgumentException ex) {
+                            JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
+                        }
+                    }
+                });
+
+        btnUnmount.addActionListener(
+                ev -> {
+                    int slot = table.getSelectedRow();
+                    if (slot < 0) {
+                        JOptionPane.showMessageDialog(null, "Please select a slot.");
+                        return;
+                    }
+                    gary.unmountHardfile(slot);
+                    try {
+                        saveHardfileMounts();
+                    } catch (IOException ex) {
+                        JOptionPane.showMessageDialog(
+                                null, "Could not save HDD settings: " + ex.getMessage());
+                    }
+                    refreshHdfTable(model, gary.getHardfiles());
+                });
+
+        btnNew.addActionListener(
+                ev -> {
+                    int slot = table.getSelectedRow();
+                    if (slot < 0) {
+                        slot = firstFreeSlot(hdfs);
+                    }
+                    if (slot < 0) {
+                        JOptionPane.showMessageDialog(null, "Both IDE units are occupied.");
+                        return;
+                    }
+                    JFileChooser fc =
+                            new JFileChooser(
+                                    new File(jemu.util.RomFiles.systemDirectory("a1200") + "/hdd"));
+                    fc.setDialogTitle("Create new HDF file (Slot HD" + slot + ")");
+                    fc.setFileFilter(new FileNameExtensionFilter("Amiga Hardfile (*.hdf)", "hdf"));
+                    fc.setSelectedFile(new File("hd" + slot + ".hdf"));
+                    if (fc.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
+                        JSpinner cylinders = new JSpinner(new SpinnerNumberModel(620, 2, 65535, 1));
+                        JSpinner heads = new JSpinner(new SpinnerNumberModel(4, 1, 16, 1));
+                        JSpinner sectors = new JSpinner(new SpinnerNumberModel(17, 1, 255, 1));
+                        JSpinner sizeMiB = new JSpinner(new SpinnerNumberModel(20, 1, 2048, 1));
+                        JLabel geometry = new JLabel();
+                        JButton applySize = new JButton("Apply MiB");
+                        javax.swing.event.ChangeListener updateGeometry =
+                                change -> {
+                                    int c = ((Number) cylinders.getValue()).intValue();
+                                    int h = ((Number) heads.getValue()).intValue();
+                                    int s = ((Number) sectors.getValue()).intValue();
+                                    geometry.setText(
+                                            String.format(
+                                                    "%d blocks/cylinder; %,d bytes (%.2f MiB)",
+                                                    h * s,
+                                                    (long) c * h * s * 512,
+                                                    (double) c * h * s / 2048));
+                                };
+                        cylinders.addChangeListener(updateGeometry);
+                        heads.addChangeListener(updateGeometry);
+                        sectors.addChangeListener(updateGeometry);
+                        applySize.addActionListener(
+                                e -> {
+                                    int h = ((Number) heads.getValue()).intValue();
+                                    int s = ((Number) sectors.getValue()).intValue();
+                                    long requestedBlocks =
+                                            ((Number) sizeMiB.getValue()).longValue() * 2048L;
+                                    long c =
+                                            Math.max(
+                                                    2L,
+                                                    Math.min(
+                                                            65535L,
+                                                            (requestedBlocks + (long) h * s - 1)
+                                                                    / ((long) h * s)));
+                                    cylinders.setValue((int) c);
+                                });
+                        updateGeometry.stateChanged(null);
+                        JPanel sizePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+                        sizePanel.add(sizeMiB);
+                        sizePanel.add(new JLabel("MiB (optional)"));
+                        sizePanel.add(applySize);
+                        int res =
+                                JOptionPane.showConfirmDialog(
+                                        null,
+                                        new Object[] {
+                                            "Size:",
+                                            sizePanel,
+                                            "Cylinders:",
+                                            cylinders,
+                                            "Heads:",
+                                            heads,
+                                            "Blocks per track (512 bytes):",
+                                            sectors,
+                                            geometry,
+                                            "Creates an unpartitioned RDB disk, maximum 2 GiB."
+                                        },
+                                        "HDF Geometry",
+                                        JOptionPane.OK_CANCEL_OPTION);
+                        if (res == JOptionPane.OK_OPTION) {
+                            String path = fc.getSelectedFile().getAbsolutePath();
+                            if (!path.toLowerCase().endsWith(".hdf")) {
+                                path += ".hdf";
+                            }
+                            try {
+                                HardfileImage created =
+                                        HardfileImage.create(
+                                                path,
+                                                ((Number) cylinders.getValue()).intValue(),
+                                                ((Number) heads.getValue()).intValue(),
+                                                ((Number) sectors.getValue()).intValue());
+                                if (isSlotReadOnly(model, slot)) {
+                                    created.close();
+                                    created = new HardfileImage(path, true);
+                                }
+                                gary.mountHardfile(slot, created);
+                                saveHardfileMounts();
+                                refreshHdfTable(model, gary.getHardfiles());
+                                JOptionPane.showMessageDialog(
+                                        null,
+                                        "HDF created: "
+                                                + path
+                                                + "\n"
+                                                + "Reset, then partition with HDToolBox (scsi.device), format and install Workbench.");
+                            } catch (IOException | IllegalArgumentException ex) {
+                                JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
+                            }
+                        }
+                    }
+                });
 
         JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
         btnPanel.add(btnMount);
@@ -1430,7 +1532,10 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         btnPanel.add(btnClose);
 
         JPanel main = new JPanel(new BorderLayout(5, 5));
-        main.add(new JLabel("A1200 IDE: HD0 master / HD1 slave. Reset after changes. Back up HDFs before using savestates."), BorderLayout.NORTH);
+        main.add(
+                new JLabel(
+                        "A1200 IDE: HD0 master / HD1 slave. Reset after changes. Back up HDFs before using savestates."),
+                BorderLayout.NORTH);
         main.add(new JScrollPane(table), BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout());
         footer.add(gary.hardDriveSound.controls(), BorderLayout.NORTH);
@@ -1455,17 +1560,21 @@ public class Amiga1200 extends Computer implements AmigaMachine {
         for (int i = 0; i < images.length; i++) {
             if (images[i] != null) {
                 props.setProperty("ide." + i, images[i].getPath());
-                props.setProperty("ide." + i + ".readOnly", Boolean.toString(images[i].isReadOnly()));
+                props.setProperty(
+                        "ide." + i + ".readOnly", Boolean.toString(images[i].isReadOnly()));
             }
         }
         java.nio.file.Path target = hardfileSettings().toPath().toAbsolutePath();
         java.nio.file.Files.createDirectories(target.getParent());
-        java.nio.file.Path temp = java.nio.file.Files.createTempFile(target.getParent(), "hardfiles-", ".tmp");
+        java.nio.file.Path temp =
+                java.nio.file.Files.createTempFile(target.getParent(), "hardfiles-", ".tmp");
         try {
             try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(temp)) {
-                props.store(out, "A1200 IDE mount paths; disk contents are stored in the HDF files");
+                props.store(
+                        out, "A1200 IDE mount paths; disk contents are stored in the HDF files");
             }
-            java.nio.file.Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            java.nio.file.Files.move(
+                    temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } finally {
             java.nio.file.Files.deleteIfExists(temp);
         }
@@ -1483,11 +1592,15 @@ public class Amiga1200 extends Computer implements AmigaMachine {
                 String path = props.getProperty("ide." + i);
                 if (path != null) {
                     try {
-                        boolean readOnly = Boolean.parseBoolean(props.getProperty("ide." + i + ".readOnly",
-                                Boolean.toString(i == 0)));
+                        boolean readOnly =
+                                Boolean.parseBoolean(
+                                        props.getProperty(
+                                                "ide." + i + ".readOnly",
+                                                Boolean.toString(i == 0)));
                         gary.mountHardfile(i, new HardfileImage(path, readOnly));
                     } catch (IOException | IllegalArgumentException ex) {
-                        JOptionPane.showMessageDialog(null, "IDE unit " + i + " was not mounted:\n" + ex.getMessage());
+                        JOptionPane.showMessageDialog(
+                                null, "IDE unit " + i + " was not mounted:\n" + ex.getMessage());
                     }
                 }
             }
@@ -1502,17 +1615,25 @@ public class Amiga1200 extends Computer implements AmigaMachine {
             HardfileImage h = hdfs[i];
             if (h != null) {
                 long mb = h.getSizeMB();
-                model.addRow(new Object[]{"HD" + i, h.getFileName(), mb + " MB",
-                    (h.isPartitionImage() ? "Partition" : h.hasRdb() ? "RDB" : "Raw")
-                    + (h.isReadOnly() ? " (RO)" : " (RW)"), h.isReadOnly()});
+                model.addRow(
+                        new Object[] {
+                            "HD" + i,
+                            h.getFileName(),
+                            mb + " MB",
+                            (h.isPartitionImage() ? "Partition" : h.hasRdb() ? "RDB" : "Raw")
+                                    + (h.isReadOnly() ? " (RO)" : " (RW)"),
+                            h.isReadOnly()
+                        });
             } else {
-                model.addRow(new Object[]{"HD" + i, "[empty]", "-", "Empty", i == 0});
+                model.addRow(new Object[] {"HD" + i, "[empty]", "-", "Empty", i == 0});
             }
         }
     }
 
     private boolean isSlotReadOnly(DefaultTableModel model, int slot) {
-        return slot >= 0 && slot < model.getRowCount() && Boolean.TRUE.equals(model.getValueAt(slot, 4));
+        return slot >= 0
+                && slot < model.getRowCount()
+                && Boolean.TRUE.equals(model.getValueAt(slot, 4));
     }
 
     private int firstFreeSlot(HardfileImage[] hdfs) {
@@ -1724,7 +1845,8 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     }
 
     private void hdfRead(int ioReq, HardfileImage hdf) {
-        gary.hardDriveAccess(gary.readLong(ioReq + 24),
+        gary.hardDriveAccess(
+                gary.readLong(ioReq + 24),
                 Integer.toUnsignedLong(gary.readLong(ioReq + 44)) / 512,
                 Math.max(1, gary.readLong(ioReq + 36) / 512));
         int dataPtr = gary.readLong(ioReq + 40);
@@ -1755,7 +1877,8 @@ public class Amiga1200 extends Computer implements AmigaMachine {
     }
 
     private void hdfWrite(int ioReq, HardfileImage hdf) {
-        gary.hardDriveAccess(gary.readLong(ioReq + 24),
+        gary.hardDriveAccess(
+                gary.readLong(ioReq + 24),
                 Integer.toUnsignedLong(gary.readLong(ioReq + 44)) / 512,
                 Math.max(1, gary.readLong(ioReq + 36) / 512));
         int dataPtr = gary.readLong(ioReq + 40);

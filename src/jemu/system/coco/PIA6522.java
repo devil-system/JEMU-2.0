@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      MC6821 Peripheral Interface Adapter used by every Color Computer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.coco;
 
 import jemu.core.device.Device;
@@ -5,15 +15,17 @@ import jemu.core.device.Device;
 /**
  * MC6821 Peripheral Interface Adapter used by every Color Computer.
  *
- * <p>The class keeps its historical (incorrect) name so existing CoCo code and
- * saved configurations continue to link. It is not a MOS 6522. Registers 0/2
- * select DDR or peripheral data through control bit 2; registers 1/3 are the
- * independent A/B control registers.</p>
+ * <p>The class keeps its historical (incorrect) name so existing CoCo code and saved configurations
+ * continue to link. It is not a MOS 6522. Registers 0/2 select DDR or peripheral data through
+ * control bit 2; registers 1/3 are the independent A/B control registers.
  */
 public class PIA6522 extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public Runnable onADataWrite;
     public Runnable onBDataWrite;
@@ -105,29 +117,42 @@ public class PIA6522 extends Device implements jemu.core.device.RegisterBusActiv
         return (bCR & 0x20) != 0 && cb2OutputLevel;
     }
 
-    public int aOutput() { return aData & aDDr; }
-    public int bOutput() { return bData & bDDr; }
-    public int aDDR() { return aDDr; }
-    public int bDDR() { return bDDr; }
+    public int aOutput() {
+        return aData & aDDr;
+    }
+
+    public int bOutput() {
+        return bData & bDDr;
+    }
+
+    public int aDDR() {
+        return aDDr;
+    }
+
+    public int bDDR() {
+        return bDDr;
+    }
 
     public boolean irqa() {
-        return (aCA1Flag && (aCR & 0x01) != 0)
-                || (aCA2Flag && (aCR & 0x28) == 0x08);
+        return (aCA1Flag && (aCR & 0x01) != 0) || (aCA2Flag && (aCR & 0x28) == 0x08);
     }
 
     public boolean irqb() {
-        return (bCB1Flag && (bCR & 0x01) != 0)
-                || (bCB2Flag && (bCR & 0x28) == 0x08);
+        return (bCB1Flag && (bCR & 0x01) != 0) || (bCB2Flag && (bCR & 0x28) == 0x08);
     }
 
     @Override
     public int readByte(int address) {
         boardRegisters.transfer(1);
         switch (address & 3) {
-            case 0: return readData(true);
-            case 1: return readControl(true);
-            case 2: return readData(false);
-            default: return readControl(false);
+            case 0:
+                return readData(true);
+            case 1:
+                return readControl(true);
+            case 2:
+                return readData(false);
+            default:
+                return readControl(false);
         }
     }
 
@@ -136,10 +161,18 @@ public class PIA6522 extends Device implements jemu.core.device.RegisterBusActiv
         boardRegisters.transfer(-1);
         value &= 0xff;
         switch (address & 3) {
-            case 0: writeData(true, value); break;
-            case 1: writeControl(true, value); break;
-            case 2: writeData(false, value); break;
-            default: writeControl(false, value); break;
+            case 0:
+                writeData(true, value);
+                break;
+            case 1:
+                writeControl(true, value);
+                break;
+            case 2:
+                writeData(false, value);
+                break;
+            default:
+                writeControl(false, value);
+                break;
         }
         return value;
     }
@@ -163,11 +196,9 @@ public class PIA6522 extends Device implements jemu.core.device.RegisterBusActiv
 
     protected int readControl(boolean sideA) {
         if (sideA) {
-            return (aCR & 0x3f) | (aCA1Flag ? 0x80 : 0)
-                    | (aCA2Flag ? 0x40 : 0);
+            return (aCR & 0x3f) | (aCA1Flag ? 0x80 : 0) | (aCA2Flag ? 0x40 : 0);
         }
-        return (bCR & 0x3f) | (bCB1Flag ? 0x80 : 0)
-                | (bCB2Flag ? 0x40 : 0);
+        return (bCR & 0x3f) | (bCB1Flag ? 0x80 : 0) | (bCB2Flag ? 0x40 : 0);
     }
 
     protected void writeData(boolean sideA, int value) {

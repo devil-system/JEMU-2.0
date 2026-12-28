@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Sega Master System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.sega;
 
 import java.util.Arrays;
@@ -21,18 +31,13 @@ public class SMSMemory extends Memory {
 
     /** Cartridge-ROM Pages */
     protected byte[][] cartPages = null;
+
     protected int cartNumberOfPages = 0;
 
-    /**
-     * true  = BIOS in Slot 0 aktiv
-     * false = Cartridge in Slot 0 aktiv
-     */
+    /** true = BIOS in Slot 0 aktiv false = Cartridge in Slot 0 aktiv */
     protected boolean biosEnabled = false;
 
-    /**
-     * true  = Cartridge-Slot aktiv
-     * false = Cartridge-Slot deaktiviert
-     */
+    /** true = Cartridge-Slot aktiv false = Cartridge-Slot deaktiviert */
     protected boolean cartEnabled = false;
 
     protected byte[] rawRom;
@@ -56,15 +61,12 @@ public class SMSMemory extends Memory {
     /**
      * Vollständiges Mapping neu setzen basierend auf biosEnabled/cartEnabled.
      *
-     * Slot 0 (0x0000-0x3FFF):
-     *   - BIOS wenn biosEnabled && biosPage != null
-     *   - Cartridge Page 0 sonst
+     * <p>Slot 0 (0x0000-0x3FFF): - BIOS wenn biosEnabled && biosPage != null - Cartridge Page 0
+     * sonst
      *
-     * Slot 1 (0x4000-0x7FFF):
-     *   - immer Cartridge Page 1 (BIOS liest hier den TMR SEGA Header)
+     * <p>Slot 1 (0x4000-0x7FFF): - immer Cartridge Page 1 (BIOS liest hier den TMR SEGA Header)
      *
-     * Slot 2 (0x8000-0xBFFF):
-     *   - Cartridge Page 2 oder Cart RAM
+     * <p>Slot 2 (0x8000-0xBFFF): - Cartridge Page 2 oder Cart RAM
      */
     protected void applyMapping() {
         // Slot 0
@@ -103,8 +105,8 @@ public class SMSMemory extends Memory {
     /**
      * Memory Control via Port 0x3E (SMS) oder Port 0x00 (GG).
      *
-     * @param biosEnabled  true = BIOS in Slot 0 einblenden
-     * @param cartEnabled  true = Cartridge aktiv
+     * @param biosEnabled true = BIOS in Slot 0 einblenden
+     * @param cartEnabled true = Cartridge aktiv
      */
     public void setMemoryControl(boolean biosEnabled, boolean cartEnabled) {
         this.biosEnabled = biosEnabled;
@@ -112,17 +114,15 @@ public class SMSMemory extends Memory {
         applyMapping();
     }
 
-    /**
-     * Kompatibilitätsmethode - nur Slot 0 umschalten.
-     */
+    /** Kompatibilitätsmethode - nur Slot 0 umschalten. */
     public void setBiosEnabled(boolean enabled) {
         this.biosEnabled = enabled;
         applyMapping();
     }
 
     /**
-     * BIOS-ROM laden (SMS oder GG).
-     * Wird in einer 16KB-Page gespeichert (kleinere BIOSe werden eingebettet).
+     * BIOS-ROM laden (SMS oder GG). Wird in einer 16KB-Page gespeichert (kleinere BIOSe werden
+     * eingebettet).
      */
     public void loadBios(byte[] biosData) {
         if (biosData == null || biosData.length == 0) {
@@ -139,8 +139,8 @@ public class SMSMemory extends Memory {
     }
 
     /**
-     * Cartridge-ROM laden.
-     * Das BIOS bleibt aktiv bis Port 0x3E (SMS) / Port 0x00 (GG) es deaktiviert.
+     * Cartridge-ROM laden. Das BIOS bleibt aktiv bis Port 0x3E (SMS) / Port 0x00 (GG) es
+     * deaktiviert.
      */
     public void loadCartridge(byte[] romData) {
         rawRom = romData;

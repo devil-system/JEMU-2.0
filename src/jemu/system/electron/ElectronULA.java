@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Java model of the Acorn Electron Ferranti ULA.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import jemu.core.device.Device;
@@ -5,15 +15,18 @@ import jemu.core.device.Device;
 /**
  * Java model of the Acorn Electron Ferranti ULA.
  *
- * Register mirrors and ROM/keyboard selection follow
- * ElectronFpga/src/common/ElectronULA.vhd.  The ULA owns the 1024 by 312
- * 16 MHz raster and exposes eight pixel clocks for each nominal 2 MHz CPU
- * cycle, which keeps video, interrupts and the 6502 on the same event model.
+ * <p>Register mirrors and ROM/keyboard selection follow ElectronFpga/src/common/ElectronULA.vhd.
+ * The ULA owns the 1024 by 312 16 MHz raster and exposes eight pixel clocks for each nominal 2 MHz
+ * CPU cycle, which keeps video, interrupts and the 6502 on the same event model.
  */
-public final class ElectronULA extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+public final class ElectronULA extends Device
+        implements jemu.core.device.RegisterBusActivity.Source {
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int FRAME_EVENT = 1;
     private static final int IRQ_MASK = 1;
@@ -60,8 +73,12 @@ public final class ElectronULA extends Device implements jemu.core.device.Regist
         reset();
     }
 
-    public void connect(ElectronMemory memory, ElectronKeyboard keyboard,
-            ElectronVideo video, ElectronSound sound, Runnable irqListener) {
+    public void connect(
+            ElectronMemory memory,
+            ElectronKeyboard keyboard,
+            ElectronVideo video,
+            ElectronSound sound,
+            Runnable irqListener) {
         this.memory = memory;
         this.keyboard = keyboard;
         this.video = video;
@@ -110,8 +127,7 @@ public final class ElectronULA extends Device implements jemu.core.device.Regist
         }
         switch (address & 0x0f) {
             case 0x00:
-                int status = 0x80 | isr | (powerOnReset ? 0x02 : 0)
-                        | (masterIRQ() ? 0x01 : 0);
+                int status = 0x80 | isr | (powerOnReset ? 0x02 : 0) | (masterIRQ() ? 0x01 : 0);
                 powerOnReset = false;
                 updateIRQ();
                 return status;
@@ -184,8 +200,10 @@ public final class ElectronULA extends Device implements jemu.core.device.Regist
     }
 
     public boolean isKeyboardWindow(int address) {
-        return (address & 0xffff) >= 0x8000 && (address & 0xffff) < 0xc000
-                && pageEnable != 0 && page < 2;
+        return (address & 0xffff) >= 0x8000
+                && (address & 0xffff) < 0xc000
+                && pageEnable != 0
+                && page < 2;
     }
 
     public int readKeyboard(int address) {
@@ -226,15 +244,17 @@ public final class ElectronULA extends Device implements jemu.core.device.Regist
     }
 
     /**
-     * The standard Electron runs RAM and FCxx-FExx I/O at 1 MHz while its
-     * 6502 bus is clocked at 2 MHz.  Sideways ROM remains on the 2 MHz path;
-     * slots 8/9 are the exception because they expose the keyboard matrix.
+     * The standard Electron runs RAM and FCxx-FExx I/O at 1 MHz while its 6502 bus is clocked at 2
+     * MHz. Sideways ROM remains on the 2 MHz path; slots 8/9 are the exception because they expose
+     * the keyboard matrix.
      */
     public boolean needsBusWait(int address) {
         address &= 0xffff;
         if (address < 0x8000) return true;
         if (address >= 0xfc00 && address < 0xff00) return true;
-        return pageEnable != 0 && address >= 0x8000 && address < 0xc000
+        return pageEnable != 0
+                && address >= 0x8000
+                && address < 0xc000
                 && (getRomLatch() == 8 || getRomLatch() == 9);
     }
 

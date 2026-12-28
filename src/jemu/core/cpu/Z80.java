@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Executes Zilog Z80 instructions, flags, interrupts and bus cycles.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.cpu;
 
 import jemu.core.*;
@@ -119,22 +129,21 @@ public class Z80 extends Processor {
     // ========================================================================
 
     /**
-     * Interface for handling CPU extension hooks (ED FE sequences).
-     * Used by the MSX2 emulator for disk BIOS patching.
+     * Interface for handling CPU extension hooks (ED FE sequences). Used by the MSX2 emulator for
+     * disk BIOS patching.
      */
     public interface CpuExtensionHandler {
         /**
          * Handle a CPU extension at the given PC.
+         *
          * @param pc the address of the ED byte
-         * @return true if handled (Z80 should let the following C9/RET execute),
-         *         false if not handled (treat as NOP)
+         * @return true if handled (Z80 should let the following C9/RET execute), false if not
+         *     handled (treat as NOP)
          */
         boolean handleCpuExtension(int pc);
     }
 
-    /**
-     * Set the CPU extension handler for ED FE hooks.
-     */
+    /** Set the CPU extension handler for ED FE hooks. */
     public void setCpuExtensionHandler(Object handler) {
         if (handler instanceof CpuExtensionHandler) {
             this.cpuExtensionHandler = (CpuExtensionHandler) handler;
@@ -142,27 +151,33 @@ public class Z80 extends Processor {
             // Wrap an MSX2 instance that has handleCpuExtension method
             // via reflection for backward compatibility
             final Object target = handler;
-            this.cpuExtensionHandler = new CpuExtensionHandler() {
-                private java.lang.reflect.Method method;
-                {
-                    try {
-                        method = target.getClass().getMethod("handleCpuExtension", int.class);
-                    } catch (NoSuchMethodException e) {
-                        System.err.println("Z80: CpuExtensionHandler target has no handleCpuExtension(int) method");
-                        method = null;
-                    }
-                }
-                @Override
-                public boolean handleCpuExtension(int pc) {
-                    if (method == null) return false;
-                    try {
-                        return (Boolean) method.invoke(target, pc);
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                        return false;
-                    }
-                }
-            };
+            this.cpuExtensionHandler =
+                    new CpuExtensionHandler() {
+                        private java.lang.reflect.Method method;
+
+                        {
+                            try {
+                                method =
+                                        target.getClass()
+                                                .getMethod("handleCpuExtension", int.class);
+                            } catch (NoSuchMethodException e) {
+                                System.err.println(
+                                        "Z80: CpuExtensionHandler target has no handleCpuExtension(int) method");
+                                method = null;
+                            }
+                        }
+
+                        @Override
+                        public boolean handleCpuExtension(int pc) {
+                            if (method == null) return false;
+                            try {
+                                return (Boolean) method.invoke(target, pc);
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                                return false;
+                            }
+                        }
+                    };
         } else {
             this.cpuExtensionHandler = null;
         }
@@ -491,8 +506,14 @@ public class Z80 extends Processor {
             case 0xed:
                 stepOverED();
                 break;
-            case 0xc4: case 0xcc: case 0xcd: case 0xd4:
-            case 0xdc: case 0xe4: case 0xf4: case 0xfc:
+            case 0xc4:
+            case 0xcc:
+            case 0xcd:
+            case 0xd4:
+            case 0xdc:
+            case 0xe4:
+            case 0xf4:
+            case 0xfc:
                 runTo((PC + 3) & 0xffff);
                 break;
             default:
@@ -504,8 +525,14 @@ public class Z80 extends Processor {
     protected void stepOverED() {
         int opcode = memory.readByte((PC + 1) & 0xffff);
         switch (opcode) {
-            case 0xb0: case 0xb1: case 0xb2: case 0xb3:
-            case 0xb8: case 0xb9: case 0xba: case 0xbb:
+            case 0xb0:
+            case 0xb1:
+            case 0xb2:
+            case 0xb3:
+            case 0xb8:
+            case 0xb9:
+            case 0xba:
+            case 0xbb:
                 runTo((PC + 2) & 0xffff);
                 break;
             default:
@@ -533,164 +560,451 @@ public class Z80 extends Processor {
     protected void executeNormal(int opcode) {
         R++;
         switch (opcode) {
-            case 0x00: nop(); break;
-            case 0x01: case 0x11: case 0x21: case 0x31:
-                ldddnn(opcode, fetchWord()); break;
-            case 0x02: ldbca(); break;
-            case 0x03: case 0x13: case 0x23: case 0x33:
-                incss(opcode); break;
-            case 0x04: case 0x0c: case 0x14: case 0x1c:
-            case 0x24: case 0x2c: case 0x3c:
-                incr(opcode); break;
-            case 0x05: case 0x0d: case 0x15: case 0x1d:
-            case 0x25: case 0x2d: case 0x3d:
-                decr(opcode); break;
-            case 0x06: case 0x0e: case 0x16: case 0x1e:
-            case 0x26: case 0x2e: case 0x3e:
-                ldrn(opcode, fetchByte()); break;
-            case 0x07: rlca(); break;
-            case 0x08: exafaf1(); break;
-            case 0x09: case 0x19: case 0x29: case 0x39:
-                addhlss(opcode); break;
-            case 0x0a: ldabc(); break;
-            case 0x0b: case 0x1b: case 0x2b: case 0x3b:
-                decss(opcode); break;
-            case 0x0f: rrca(); break;
-            case 0x10: djnz(); break;
-            case 0x12: lddea(); break;
-            case 0x17: rla(); break;
-            case 0x18: jre((byte) fetchByte()); break;
-            case 0x1a: ldade(); break;
-            case 0x1f: rra(); break;
-            case 0x20: jrnze((byte) fetchByte()); break;
-            case 0x22: ldxxhl(fetchWord()); break;
-            case 0x27: daa(); break;
-            case 0x28: jrze((byte) fetchByte()); break;
-            case 0x2a: ldhlxx(fetchWord()); break;
-            case 0x2f: cpl(); break;
-            case 0x30: jrnce((byte) fetchByte()); break;
-            case 0x32: ldxxa(fetchWord()); break;
-            case 0x34: incchl(); break;
-            case 0x35: decchl(); break;
-            case 0x36: ldhln(fetchByte()); break;
-            case 0x37: scf(); break;
-            case 0x38: jrce((byte) fetchByte()); break;
-            case 0x3a: ldaxx(fetchWord()); break;
-            case 0x3f: ccf(); break;
+            case 0x00:
+                nop();
+                break;
+            case 0x01:
+            case 0x11:
+            case 0x21:
+            case 0x31:
+                ldddnn(opcode, fetchWord());
+                break;
+            case 0x02:
+                ldbca();
+                break;
+            case 0x03:
+            case 0x13:
+            case 0x23:
+            case 0x33:
+                incss(opcode);
+                break;
+            case 0x04:
+            case 0x0c:
+            case 0x14:
+            case 0x1c:
+            case 0x24:
+            case 0x2c:
+            case 0x3c:
+                incr(opcode);
+                break;
+            case 0x05:
+            case 0x0d:
+            case 0x15:
+            case 0x1d:
+            case 0x25:
+            case 0x2d:
+            case 0x3d:
+                decr(opcode);
+                break;
+            case 0x06:
+            case 0x0e:
+            case 0x16:
+            case 0x1e:
+            case 0x26:
+            case 0x2e:
+            case 0x3e:
+                ldrn(opcode, fetchByte());
+                break;
+            case 0x07:
+                rlca();
+                break;
+            case 0x08:
+                exafaf1();
+                break;
+            case 0x09:
+            case 0x19:
+            case 0x29:
+            case 0x39:
+                addhlss(opcode);
+                break;
+            case 0x0a:
+                ldabc();
+                break;
+            case 0x0b:
+            case 0x1b:
+            case 0x2b:
+            case 0x3b:
+                decss(opcode);
+                break;
+            case 0x0f:
+                rrca();
+                break;
+            case 0x10:
+                djnz();
+                break;
+            case 0x12:
+                lddea();
+                break;
+            case 0x17:
+                rla();
+                break;
+            case 0x18:
+                jre((byte) fetchByte());
+                break;
+            case 0x1a:
+                ldade();
+                break;
+            case 0x1f:
+                rra();
+                break;
+            case 0x20:
+                jrnze((byte) fetchByte());
+                break;
+            case 0x22:
+                ldxxhl(fetchWord());
+                break;
+            case 0x27:
+                daa();
+                break;
+            case 0x28:
+                jrze((byte) fetchByte());
+                break;
+            case 0x2a:
+                ldhlxx(fetchWord());
+                break;
+            case 0x2f:
+                cpl();
+                break;
+            case 0x30:
+                jrnce((byte) fetchByte());
+                break;
+            case 0x32:
+                ldxxa(fetchWord());
+                break;
+            case 0x34:
+                incchl();
+                break;
+            case 0x35:
+                decchl();
+                break;
+            case 0x36:
+                ldhln(fetchByte());
+                break;
+            case 0x37:
+                scf();
+                break;
+            case 0x38:
+                jrce((byte) fetchByte());
+                break;
+            case 0x3a:
+                ldaxx(fetchWord());
+                break;
+            case 0x3f:
+                ccf();
+                break;
 
-            case 0x40: case 0x41: case 0x42: case 0x43:
-            case 0x44: case 0x45: case 0x47: case 0x48:
-            case 0x49: case 0x4a: case 0x4b: case 0x4c:
-            case 0x4d: case 0x4f: case 0x50: case 0x51:
-            case 0x52: case 0x53: case 0x54: case 0x55:
-            case 0x57: case 0x58: case 0x59: case 0x5a:
-            case 0x5b: case 0x5c: case 0x5d: case 0x5f:
-            case 0x60: case 0x61: case 0x62: case 0x63:
-            case 0x64: case 0x65: case 0x67: case 0x68:
-            case 0x69: case 0x6a: case 0x6b: case 0x6c:
-            case 0x6d: case 0x6f: case 0x78: case 0x79:
-            case 0x7a: case 0x7b: case 0x7c: case 0x7d:
+            case 0x40:
+            case 0x41:
+            case 0x42:
+            case 0x43:
+            case 0x44:
+            case 0x45:
+            case 0x47:
+            case 0x48:
+            case 0x49:
+            case 0x4a:
+            case 0x4b:
+            case 0x4c:
+            case 0x4d:
+            case 0x4f:
+            case 0x50:
+            case 0x51:
+            case 0x52:
+            case 0x53:
+            case 0x54:
+            case 0x55:
+            case 0x57:
+            case 0x58:
+            case 0x59:
+            case 0x5a:
+            case 0x5b:
+            case 0x5c:
+            case 0x5d:
+            case 0x5f:
+            case 0x60:
+            case 0x61:
+            case 0x62:
+            case 0x63:
+            case 0x64:
+            case 0x65:
+            case 0x67:
+            case 0x68:
+            case 0x69:
+            case 0x6a:
+            case 0x6b:
+            case 0x6c:
+            case 0x6d:
+            case 0x6f:
+            case 0x78:
+            case 0x79:
+            case 0x7a:
+            case 0x7b:
+            case 0x7c:
+            case 0x7d:
             case 0x7f:
-                ldrr(opcode); break;
+                ldrr(opcode);
+                break;
 
-            case 0x46: case 0x4e: case 0x56: case 0x5e:
-            case 0x66: case 0x6e: case 0x7e:
-                ldrhl(opcode); break;
+            case 0x46:
+            case 0x4e:
+            case 0x56:
+            case 0x5e:
+            case 0x66:
+            case 0x6e:
+            case 0x7e:
+                ldrhl(opcode);
+                break;
 
-            case 0x70: case 0x71: case 0x72: case 0x73:
-            case 0x74: case 0x75: case 0x77:
-                ldhlr(opcode); break;
+            case 0x70:
+            case 0x71:
+            case 0x72:
+            case 0x73:
+            case 0x74:
+            case 0x75:
+            case 0x77:
+                ldhlr(opcode);
+                break;
 
-            case 0x76: halt(); break;
+            case 0x76:
+                halt();
+                break;
 
-            case 0x80: case 0x81: case 0x82: case 0x83:
-            case 0x84: case 0x85: case 0x87:
-                addar(opcode); break;
-            case 0x86: addahl(); break;
+            case 0x80:
+            case 0x81:
+            case 0x82:
+            case 0x83:
+            case 0x84:
+            case 0x85:
+            case 0x87:
+                addar(opcode);
+                break;
+            case 0x86:
+                addahl();
+                break;
 
-            case 0x88: case 0x89: case 0x8a: case 0x8b:
-            case 0x8c: case 0x8d: case 0x8f:
-                adcar(opcode); break;
-            case 0x8e: adcahl(); break;
+            case 0x88:
+            case 0x89:
+            case 0x8a:
+            case 0x8b:
+            case 0x8c:
+            case 0x8d:
+            case 0x8f:
+                adcar(opcode);
+                break;
+            case 0x8e:
+                adcahl();
+                break;
 
-            case 0x90: case 0x91: case 0x92: case 0x93:
-            case 0x94: case 0x95: case 0x97:
-                subar(opcode); break;
-            case 0x96: subahl(); break;
+            case 0x90:
+            case 0x91:
+            case 0x92:
+            case 0x93:
+            case 0x94:
+            case 0x95:
+            case 0x97:
+                subar(opcode);
+                break;
+            case 0x96:
+                subahl();
+                break;
 
-            case 0x98: case 0x99: case 0x9a: case 0x9b:
-            case 0x9c: case 0x9d: case 0x9f:
-                sbcar(opcode); break;
-            case 0x9e: sbcahl(); break;
+            case 0x98:
+            case 0x99:
+            case 0x9a:
+            case 0x9b:
+            case 0x9c:
+            case 0x9d:
+            case 0x9f:
+                sbcar(opcode);
+                break;
+            case 0x9e:
+                sbcahl();
+                break;
 
-            case 0xa0: case 0xa1: case 0xa2: case 0xa3:
-            case 0xa4: case 0xa5: case 0xa7:
-                andar(opcode); break;
-            case 0xa6: andahl(); break;
+            case 0xa0:
+            case 0xa1:
+            case 0xa2:
+            case 0xa3:
+            case 0xa4:
+            case 0xa5:
+            case 0xa7:
+                andar(opcode);
+                break;
+            case 0xa6:
+                andahl();
+                break;
 
-            case 0xa8: case 0xa9: case 0xaa: case 0xab:
-            case 0xac: case 0xad: case 0xaf:
-                xorar(opcode); break;
-            case 0xae: xorahl(); break;
+            case 0xa8:
+            case 0xa9:
+            case 0xaa:
+            case 0xab:
+            case 0xac:
+            case 0xad:
+            case 0xaf:
+                xorar(opcode);
+                break;
+            case 0xae:
+                xorahl();
+                break;
 
-            case 0xb0: case 0xb1: case 0xb2: case 0xb3:
-            case 0xb4: case 0xb5: case 0xb7:
-                orar(opcode); break;
-            case 0xb6: orahl(); break;
+            case 0xb0:
+            case 0xb1:
+            case 0xb2:
+            case 0xb3:
+            case 0xb4:
+            case 0xb5:
+            case 0xb7:
+                orar(opcode);
+                break;
+            case 0xb6:
+                orahl();
+                break;
 
-            case 0xb8: case 0xb9: case 0xba: case 0xbb:
-            case 0xbc: case 0xbd: case 0xbf:
-                cpar(opcode); break;
-            case 0xbe: cpahl(); break;
+            case 0xb8:
+            case 0xb9:
+            case 0xba:
+            case 0xbb:
+            case 0xbc:
+            case 0xbd:
+            case 0xbf:
+                cpar(opcode);
+                break;
+            case 0xbe:
+                cpahl();
+                break;
 
-            case 0xc0: case 0xc8: case 0xd0: case 0xd8:
-            case 0xe0: case 0xe8: case 0xf0: case 0xf8:
-                retcc(opcode); break;
+            case 0xc0:
+            case 0xc8:
+            case 0xd0:
+            case 0xd8:
+            case 0xe0:
+            case 0xe8:
+            case 0xf0:
+            case 0xf8:
+                retcc(opcode);
+                break;
 
-            case 0xc1: case 0xd1: case 0xe1: case 0xf1:
-                popqq(opcode); break;
+            case 0xc1:
+            case 0xd1:
+            case 0xe1:
+            case 0xf1:
+                popqq(opcode);
+                break;
 
-            case 0xc2: case 0xca: case 0xd2: case 0xda:
-            case 0xe2: case 0xea: case 0xf2: case 0xfa:
-                jpccnn(opcode, fetchWord()); break;
+            case 0xc2:
+            case 0xca:
+            case 0xd2:
+            case 0xda:
+            case 0xe2:
+            case 0xea:
+            case 0xf2:
+            case 0xfa:
+                jpccnn(opcode, fetchWord());
+                break;
 
-            case 0xc3: jpnn(fetchWord()); break;
+            case 0xc3:
+                jpnn(fetchWord());
+                break;
 
-            case 0xc4: case 0xcc: case 0xd4: case 0xdc:
-            case 0xe4: case 0xec: case 0xf4: case 0xfc:
-                callccnn(opcode, fetchWord()); break;
+            case 0xc4:
+            case 0xcc:
+            case 0xd4:
+            case 0xdc:
+            case 0xe4:
+            case 0xec:
+            case 0xf4:
+            case 0xfc:
+                callccnn(opcode, fetchWord());
+                break;
 
-            case 0xc5: case 0xd5: case 0xe5: case 0xf5:
-                pushqq(opcode); break;
+            case 0xc5:
+            case 0xd5:
+            case 0xe5:
+            case 0xf5:
+                pushqq(opcode);
+                break;
 
-            case 0xc6: addan(fetchByte()); break;
+            case 0xc6:
+                addan(fetchByte());
+                break;
 
-            case 0xc7: case 0xcf: case 0xd7: case 0xdf:
-            case 0xe7: case 0xef: case 0xf7: case 0xff:
-                rstp(opcode); break;
+            case 0xc7:
+            case 0xcf:
+            case 0xd7:
+            case 0xdf:
+            case 0xe7:
+            case 0xef:
+            case 0xf7:
+            case 0xff:
+                rstp(opcode);
+                break;
 
-            case 0xc9: ret(); break;
-            case 0xcb: executeCB(fetchOpCode()); break;
-            case 0xcd: callnn(fetchWord()); break;
-            case 0xce: adcan(fetchByte()); break;
-            case 0xd3: outna(fetchByte()); break;
-            case 0xd6: suban(fetchByte()); break;
-            case 0xd9: exx(); break;
-            case 0xdb: inan(fetchByte()); break;
-            case 0xdd: executeDDFD(true); break;
-            case 0xde: sbcan(fetchByte()); break;
-            case 0xe3: exsphl(); break;
-            case 0xe6: andan(fetchByte()); break;
-            case 0xe9: jphl(); break;
-            case 0xeb: exdehl(); break;
-            case 0xed: executeED(fetchOpCode()); break;
-            case 0xee: xoran(fetchByte()); break;
-            case 0xf3: di(); break;
-            case 0xf6: oran(fetchByte()); break;
-            case 0xf9: ldsphl(); break;
-            case 0xfb: ei(); break;
-            case 0xfd: executeDDFD(false); break;
-            case 0xfe: cpan(fetchByte()); break;
+            case 0xc9:
+                ret();
+                break;
+            case 0xcb:
+                executeCB(fetchOpCode());
+                break;
+            case 0xcd:
+                callnn(fetchWord());
+                break;
+            case 0xce:
+                adcan(fetchByte());
+                break;
+            case 0xd3:
+                outna(fetchByte());
+                break;
+            case 0xd6:
+                suban(fetchByte());
+                break;
+            case 0xd9:
+                exx();
+                break;
+            case 0xdb:
+                inan(fetchByte());
+                break;
+            case 0xdd:
+                executeDDFD(true);
+                break;
+            case 0xde:
+                sbcan(fetchByte());
+                break;
+            case 0xe3:
+                exsphl();
+                break;
+            case 0xe6:
+                andan(fetchByte());
+                break;
+            case 0xe9:
+                jphl();
+                break;
+            case 0xeb:
+                exdehl();
+                break;
+            case 0xed:
+                executeED(fetchOpCode());
+                break;
+            case 0xee:
+                xoran(fetchByte());
+                break;
+            case 0xf3:
+                di();
+                break;
+            case 0xf6:
+                oran(fetchByte());
+                break;
+            case 0xf9:
+                ldsphl();
+                break;
+            case 0xfb:
+                ei();
+                break;
+            case 0xfd:
+                executeDDFD(false);
+                break;
+            case 0xfe:
+                cpan(fetchByte());
+                break;
 
             default:
                 throw new RuntimeException("Invalid Opcode: " + Util.hex((byte) opcode));
@@ -705,105 +1019,319 @@ public class Z80 extends Processor {
         R++;
         int result = -1;
         switch (opcode) {
-            case 0x00: case 0x01: case 0x02: case 0x03:
-            case 0x04: case 0x05: case 0x07:
-                rlcr(opcode); break;
-            case 0x06: result = rlchl(); break;
+            case 0x00:
+            case 0x01:
+            case 0x02:
+            case 0x03:
+            case 0x04:
+            case 0x05:
+            case 0x07:
+                rlcr(opcode);
+                break;
+            case 0x06:
+                result = rlchl();
+                break;
 
-            case 0x08: case 0x09: case 0x0a: case 0x0b:
-            case 0x0c: case 0x0d: case 0x0f:
-                rrcr(opcode); break;
-            case 0x0e: result = rrchl(); break;
+            case 0x08:
+            case 0x09:
+            case 0x0a:
+            case 0x0b:
+            case 0x0c:
+            case 0x0d:
+            case 0x0f:
+                rrcr(opcode);
+                break;
+            case 0x0e:
+                result = rrchl();
+                break;
 
-            case 0x10: case 0x11: case 0x12: case 0x13:
-            case 0x14: case 0x15: case 0x17:
-                rlr(opcode); break;
-            case 0x16: result = rlhl(); break;
+            case 0x10:
+            case 0x11:
+            case 0x12:
+            case 0x13:
+            case 0x14:
+            case 0x15:
+            case 0x17:
+                rlr(opcode);
+                break;
+            case 0x16:
+                result = rlhl();
+                break;
 
-            case 0x18: case 0x19: case 0x1a: case 0x1b:
-            case 0x1c: case 0x1d: case 0x1f:
-                rrr(opcode); break;
-            case 0x1e: result = rrhl(); break;
+            case 0x18:
+            case 0x19:
+            case 0x1a:
+            case 0x1b:
+            case 0x1c:
+            case 0x1d:
+            case 0x1f:
+                rrr(opcode);
+                break;
+            case 0x1e:
+                result = rrhl();
+                break;
 
-            case 0x20: case 0x21: case 0x22: case 0x23:
-            case 0x24: case 0x25: case 0x27:
-                slar(opcode); break;
-            case 0x26: result = slahl(); break;
+            case 0x20:
+            case 0x21:
+            case 0x22:
+            case 0x23:
+            case 0x24:
+            case 0x25:
+            case 0x27:
+                slar(opcode);
+                break;
+            case 0x26:
+                result = slahl();
+                break;
 
-            case 0x28: case 0x29: case 0x2a: case 0x2b:
-            case 0x2c: case 0x2d: case 0x2f:
-                srar(opcode); break;
-            case 0x2e: result = srahl(); break;
+            case 0x28:
+            case 0x29:
+            case 0x2a:
+            case 0x2b:
+            case 0x2c:
+            case 0x2d:
+            case 0x2f:
+                srar(opcode);
+                break;
+            case 0x2e:
+                result = srahl();
+                break;
 
-            case 0x30: case 0x31: case 0x32: case 0x33:
-            case 0x34: case 0x35: case 0x37:
-                sllr(opcode); break;
-            case 0x36: result = sllhl(); break;
+            case 0x30:
+            case 0x31:
+            case 0x32:
+            case 0x33:
+            case 0x34:
+            case 0x35:
+            case 0x37:
+                sllr(opcode);
+                break;
+            case 0x36:
+                result = sllhl();
+                break;
 
-            case 0x38: case 0x39: case 0x3a: case 0x3b:
-            case 0x3c: case 0x3d: case 0x3f:
-                srlr(opcode); break;
-            case 0x3e: result = srlhl(); break;
+            case 0x38:
+            case 0x39:
+            case 0x3a:
+            case 0x3b:
+            case 0x3c:
+            case 0x3d:
+            case 0x3f:
+                srlr(opcode);
+                break;
+            case 0x3e:
+                result = srlhl();
+                break;
 
-            case 0x40: case 0x41: case 0x42: case 0x43:
-            case 0x44: case 0x45: case 0x47: case 0x48:
-            case 0x49: case 0x4a: case 0x4b: case 0x4c:
-            case 0x4d: case 0x4f: case 0x50: case 0x51:
-            case 0x52: case 0x53: case 0x54: case 0x55:
-            case 0x57: case 0x58: case 0x59: case 0x5a:
-            case 0x5b: case 0x5c: case 0x5d: case 0x5f:
-            case 0x60: case 0x61: case 0x62: case 0x63:
-            case 0x64: case 0x65: case 0x67: case 0x68:
-            case 0x69: case 0x6a: case 0x6b: case 0x6c:
-            case 0x6d: case 0x6f: case 0x70: case 0x71:
-            case 0x72: case 0x73: case 0x74: case 0x75:
-            case 0x77: case 0x78: case 0x79: case 0x7a:
-            case 0x7b: case 0x7c: case 0x7d: case 0x7f:
-                bitbr(opcode); break;
+            case 0x40:
+            case 0x41:
+            case 0x42:
+            case 0x43:
+            case 0x44:
+            case 0x45:
+            case 0x47:
+            case 0x48:
+            case 0x49:
+            case 0x4a:
+            case 0x4b:
+            case 0x4c:
+            case 0x4d:
+            case 0x4f:
+            case 0x50:
+            case 0x51:
+            case 0x52:
+            case 0x53:
+            case 0x54:
+            case 0x55:
+            case 0x57:
+            case 0x58:
+            case 0x59:
+            case 0x5a:
+            case 0x5b:
+            case 0x5c:
+            case 0x5d:
+            case 0x5f:
+            case 0x60:
+            case 0x61:
+            case 0x62:
+            case 0x63:
+            case 0x64:
+            case 0x65:
+            case 0x67:
+            case 0x68:
+            case 0x69:
+            case 0x6a:
+            case 0x6b:
+            case 0x6c:
+            case 0x6d:
+            case 0x6f:
+            case 0x70:
+            case 0x71:
+            case 0x72:
+            case 0x73:
+            case 0x74:
+            case 0x75:
+            case 0x77:
+            case 0x78:
+            case 0x79:
+            case 0x7a:
+            case 0x7b:
+            case 0x7c:
+            case 0x7d:
+            case 0x7f:
+                bitbr(opcode);
+                break;
 
-            case 0x46: case 0x4e: case 0x56: case 0x5e:
-            case 0x66: case 0x6e: case 0x76: case 0x7e:
-                bitbhl(opcode); break;
+            case 0x46:
+            case 0x4e:
+            case 0x56:
+            case 0x5e:
+            case 0x66:
+            case 0x6e:
+            case 0x76:
+            case 0x7e:
+                bitbhl(opcode);
+                break;
 
-            case 0x80: case 0x81: case 0x82: case 0x83:
-            case 0x84: case 0x85: case 0x87: case 0x88:
-            case 0x89: case 0x8a: case 0x8b: case 0x8c:
-            case 0x8d: case 0x8f: case 0x90: case 0x91:
-            case 0x92: case 0x93: case 0x94: case 0x95:
-            case 0x97: case 0x98: case 0x99: case 0x9a:
-            case 0x9b: case 0x9c: case 0x9d: case 0x9f:
-            case 0xa0: case 0xa1: case 0xa2: case 0xa3:
-            case 0xa4: case 0xa5: case 0xa7: case 0xa8:
-            case 0xa9: case 0xaa: case 0xab: case 0xac:
-            case 0xad: case 0xaf: case 0xb0: case 0xb1:
-            case 0xb2: case 0xb3: case 0xb4: case 0xb5:
-            case 0xb7: case 0xb8: case 0xb9: case 0xba:
-            case 0xbb: case 0xbc: case 0xbd: case 0xbf:
-                resbr(opcode); break;
+            case 0x80:
+            case 0x81:
+            case 0x82:
+            case 0x83:
+            case 0x84:
+            case 0x85:
+            case 0x87:
+            case 0x88:
+            case 0x89:
+            case 0x8a:
+            case 0x8b:
+            case 0x8c:
+            case 0x8d:
+            case 0x8f:
+            case 0x90:
+            case 0x91:
+            case 0x92:
+            case 0x93:
+            case 0x94:
+            case 0x95:
+            case 0x97:
+            case 0x98:
+            case 0x99:
+            case 0x9a:
+            case 0x9b:
+            case 0x9c:
+            case 0x9d:
+            case 0x9f:
+            case 0xa0:
+            case 0xa1:
+            case 0xa2:
+            case 0xa3:
+            case 0xa4:
+            case 0xa5:
+            case 0xa7:
+            case 0xa8:
+            case 0xa9:
+            case 0xaa:
+            case 0xab:
+            case 0xac:
+            case 0xad:
+            case 0xaf:
+            case 0xb0:
+            case 0xb1:
+            case 0xb2:
+            case 0xb3:
+            case 0xb4:
+            case 0xb5:
+            case 0xb7:
+            case 0xb8:
+            case 0xb9:
+            case 0xba:
+            case 0xbb:
+            case 0xbc:
+            case 0xbd:
+            case 0xbf:
+                resbr(opcode);
+                break;
 
-            case 0x86: case 0x8e: case 0x96: case 0x9e:
-            case 0xa6: case 0xae: case 0xb6: case 0xbe:
-                result = resbhl(opcode); break;
+            case 0x86:
+            case 0x8e:
+            case 0x96:
+            case 0x9e:
+            case 0xa6:
+            case 0xae:
+            case 0xb6:
+            case 0xbe:
+                result = resbhl(opcode);
+                break;
 
-            case 0xc0: case 0xc1: case 0xc2: case 0xc3:
-            case 0xc4: case 0xc5: case 0xc7: case 0xc8:
-            case 0xc9: case 0xca: case 0xcb: case 0xcc:
-            case 0xcd: case 0xcf: case 0xd0: case 0xd1:
-            case 0xd2: case 0xd3: case 0xd4: case 0xd5:
-            case 0xd7: case 0xd8: case 0xd9: case 0xda:
-            case 0xdb: case 0xdc: case 0xdd: case 0xdf:
-            case 0xe0: case 0xe1: case 0xe2: case 0xe3:
-            case 0xe4: case 0xe5: case 0xe7: case 0xe8:
-            case 0xe9: case 0xea: case 0xeb: case 0xec:
-            case 0xed: case 0xef: case 0xf0: case 0xf1:
-            case 0xf2: case 0xf3: case 0xf4: case 0xf5:
-            case 0xf7: case 0xf8: case 0xf9: case 0xfa:
-            case 0xfb: case 0xfc: case 0xfd: case 0xff:
-                setbr(opcode); break;
+            case 0xc0:
+            case 0xc1:
+            case 0xc2:
+            case 0xc3:
+            case 0xc4:
+            case 0xc5:
+            case 0xc7:
+            case 0xc8:
+            case 0xc9:
+            case 0xca:
+            case 0xcb:
+            case 0xcc:
+            case 0xcd:
+            case 0xcf:
+            case 0xd0:
+            case 0xd1:
+            case 0xd2:
+            case 0xd3:
+            case 0xd4:
+            case 0xd5:
+            case 0xd7:
+            case 0xd8:
+            case 0xd9:
+            case 0xda:
+            case 0xdb:
+            case 0xdc:
+            case 0xdd:
+            case 0xdf:
+            case 0xe0:
+            case 0xe1:
+            case 0xe2:
+            case 0xe3:
+            case 0xe4:
+            case 0xe5:
+            case 0xe7:
+            case 0xe8:
+            case 0xe9:
+            case 0xea:
+            case 0xeb:
+            case 0xec:
+            case 0xed:
+            case 0xef:
+            case 0xf0:
+            case 0xf1:
+            case 0xf2:
+            case 0xf3:
+            case 0xf4:
+            case 0xf5:
+            case 0xf7:
+            case 0xf8:
+            case 0xf9:
+            case 0xfa:
+            case 0xfb:
+            case 0xfc:
+            case 0xfd:
+            case 0xff:
+                setbr(opcode);
+                break;
 
-            case 0xc6: case 0xce: case 0xd6: case 0xde:
-            case 0xe6: case 0xee: case 0xf6: case 0xfe:
-                result = setbhl(opcode); break;
+            case 0xc6:
+            case 0xce:
+            case 0xd6:
+            case 0xde:
+            case 0xe6:
+            case 0xee:
+            case 0xf6:
+            case 0xfe:
+                result = setbhl(opcode);
+                break;
 
             default:
                 throw new RuntimeException("Invalid Opcode: CB " + opcode);
@@ -818,88 +1346,187 @@ public class Z80 extends Processor {
     protected void executeED(int opcode) {
         R++;
         switch (opcode) {
-            case 0x40: case 0x48: case 0x50: case 0x58:
-            case 0x60: case 0x68: case 0x78:
-                inrc(opcode); break;
+            case 0x40:
+            case 0x48:
+            case 0x50:
+            case 0x58:
+            case 0x60:
+            case 0x68:
+            case 0x78:
+                inrc(opcode);
+                break;
 
-            case 0x41: case 0x49: case 0x51: case 0x59:
-            case 0x61: case 0x69: case 0x79:
-                outcr(opcode); break;
+            case 0x41:
+            case 0x49:
+            case 0x51:
+            case 0x59:
+            case 0x61:
+            case 0x69:
+            case 0x79:
+                outcr(opcode);
+                break;
 
-            case 0x42: case 0x52: case 0x62: case 0x72:
-                sbchlss(opcode); break;
+            case 0x42:
+            case 0x52:
+            case 0x62:
+            case 0x72:
+                sbchlss(opcode);
+                break;
 
-            case 0x43: case 0x53: case 0x63: case 0x73:
-                ldxxdd(opcode, fetchWord()); break;
+            case 0x43:
+            case 0x53:
+            case 0x63:
+            case 0x73:
+                ldxxdd(opcode, fetchWord());
+                break;
 
-            case 0x44: case 0x4c: case 0x54: case 0x5c:
-            case 0x64: case 0x6c: case 0x74: case 0x7c:
-                neg(); break;
+            case 0x44:
+            case 0x4c:
+            case 0x54:
+            case 0x5c:
+            case 0x64:
+            case 0x6c:
+            case 0x74:
+            case 0x7c:
+                neg();
+                break;
 
-            case 0x45: case 0x55: case 0x65: case 0x75:
-                retn(); break;
+            case 0x45:
+            case 0x55:
+            case 0x65:
+            case 0x75:
+                retn();
+                break;
 
-            case 0x46: case 0x4e: case 0x66: case 0x6e:
-                imn(0); break;
+            case 0x46:
+            case 0x4e:
+            case 0x66:
+            case 0x6e:
+                imn(0);
+                break;
 
-            case 0x47: ldia(); break;
+            case 0x47:
+                ldia();
+                break;
 
-            case 0x4a: case 0x5a: case 0x6a: case 0x7a:
-                adchlss(opcode); break;
+            case 0x4a:
+            case 0x5a:
+            case 0x6a:
+            case 0x7a:
+                adchlss(opcode);
+                break;
 
-            case 0x4b: case 0x5b: case 0x6b: case 0x7b:
-                ldddxx(opcode, fetchWord()); break;
+            case 0x4b:
+            case 0x5b:
+            case 0x6b:
+            case 0x7b:
+                ldddxx(opcode, fetchWord());
+                break;
 
-            case 0x4d: case 0x5d: case 0x6d: case 0x7d:
-                reti(); break;
+            case 0x4d:
+            case 0x5d:
+            case 0x6d:
+            case 0x7d:
+                reti();
+                break;
 
-            case 0x4f: ldra(); break;
+            case 0x4f:
+                ldra();
+                break;
 
-            case 0x56: case 0x76:
-                imn(1); break;
+            case 0x56:
+            case 0x76:
+                imn(1);
+                break;
 
-            case 0x57: ldai(); break;
+            case 0x57:
+                ldai();
+                break;
 
-            case 0x5e: case 0x7e:
-                imn(2); break;
+            case 0x5e:
+            case 0x7e:
+                imn(2);
+                break;
 
-            case 0x5f: ldar(); break;
+            case 0x5f:
+                ldar();
+                break;
 
-            case 0x67: rrd(); break;
-            case 0x6f: rld(); break;
+            case 0x67:
+                rrd();
+                break;
+            case 0x6f:
+                rld();
+                break;
 
-            case 0x70: inc(); break;
-            case 0x71: outc0(); break;
+            case 0x70:
+                inc();
+                break;
+            case 0x71:
+                outc0();
+                break;
 
-            case 0xa0: ldi(); break;
-            case 0xa1: cpi(); break;
-            case 0xa2: ini(); break;
-            case 0xa3: outi(); break;
-            case 0xa8: ldd(); break;
-            case 0xa9: cpd(); break;
-            case 0xaa: ind(); break;
-            case 0xab: outd(); break;
+            case 0xa0:
+                ldi();
+                break;
+            case 0xa1:
+                cpi();
+                break;
+            case 0xa2:
+                ini();
+                break;
+            case 0xa3:
+                outi();
+                break;
+            case 0xa8:
+                ldd();
+                break;
+            case 0xa9:
+                cpd();
+                break;
+            case 0xaa:
+                ind();
+                break;
+            case 0xab:
+                outd();
+                break;
 
-            case 0xb0: ldir(); break;
-            case 0xb1: cpir(); break;
-            case 0xb2: inir(); break;
-            case 0xb3: otir(); break;
-            case 0xb8: lddr(); break;
-            case 0xb9: cpdr(); break;
-            case 0xba: indr(); break;
-            case 0xbb: otdr(); break;
+            case 0xb0:
+                ldir();
+                break;
+            case 0xb1:
+                cpir();
+                break;
+            case 0xb2:
+                inir();
+                break;
+            case 0xb3:
+                otir();
+                break;
+            case 0xb8:
+                lddr();
+                break;
+            case 0xb9:
+                cpdr();
+                break;
+            case 0xba:
+                indr();
+                break;
+            case 0xbb:
+                otdr();
+                break;
 
-            // ============================================================
-            // ED FE: CPU Extension Hook for disk BIOS patching
-            // 
-            // When the MSX disk ROM is patched, the target routines start
-            // with ED FE C9. The Z80 decodes ED, then fetches the next
-            // byte (FE). We detect this and call the extension handler.
-            // The handler performs the disk operation by manipulating
-            // Z80 registers directly. After the handler returns, the
-            // next instruction is C9 (RET), which returns from the
-            // BIOS call normally.
-            // ============================================================
+                // ============================================================
+                // ED FE: CPU Extension Hook for disk BIOS patching
+                //
+                // When the MSX disk ROM is patched, the target routines start
+                // with ED FE C9. The Z80 decodes ED, then fetches the next
+                // byte (FE). We detect this and call the extension handler.
+                // The handler performs the disk operation by manipulating
+                // Z80 registers directly. After the handler returns, the
+                // next instruction is C9 (RET), which returns from the
+                // BIOS call normally.
+                // ============================================================
             case 0xFE:
                 handleExtensionHook();
                 break;
@@ -911,9 +1538,8 @@ public class Z80 extends Processor {
     }
 
     /**
-     * Handle the ED FE CPU extension hook.
-     * PC currently points to the byte AFTER FE (which should be C9/RET).
-     * The hook PC is the address of the ED byte (PC - 2).
+     * Handle the ED FE CPU extension hook. PC currently points to the byte AFTER FE (which should
+     * be C9/RET). The hook PC is the address of the ED byte (PC - 2).
      */
     protected void handleExtensionHook() {
         if (cpuExtensionHandler != null) {
@@ -950,41 +1576,110 @@ public class Z80 extends Processor {
 
         int ixiy = ix ? IX : IY;
         switch (opcode) {
-            case 0x09: case 0x19: case 0x21: case 0x22:
-            case 0x23: case 0x24: case 0x25: case 0x26:
-            case 0x29: case 0x2a: case 0x2b: case 0x2c:
-            case 0x2d: case 0x2e: case 0x39: case 0x44:
-            case 0x45: case 0x4c: case 0x4d: case 0x54:
-            case 0x55: case 0x5c: case 0x5d: case 0x60:
-            case 0x61: case 0x62: case 0x63: case 0x65:
-            case 0x67: case 0x68: case 0x69: case 0x6a:
-            case 0x6b: case 0x6c: case 0x6f: case 0x7c:
-            case 0x7d: case 0x84: case 0x85: case 0x8c:
-            case 0x8d: case 0x94: case 0x95: case 0x9c:
-            case 0x9d: case 0xa4: case 0xa5: case 0xac:
-            case 0xad: case 0xb4: case 0xb5: case 0xbc:
-            case 0xbd: case 0xe1: case 0xe3: case 0xe5:
-            case 0xe9: case 0xf9:
-                ixiy = swapDDFD(ixiy, opcode); break;
+            case 0x09:
+            case 0x19:
+            case 0x21:
+            case 0x22:
+            case 0x23:
+            case 0x24:
+            case 0x25:
+            case 0x26:
+            case 0x29:
+            case 0x2a:
+            case 0x2b:
+            case 0x2c:
+            case 0x2d:
+            case 0x2e:
+            case 0x39:
+            case 0x44:
+            case 0x45:
+            case 0x4c:
+            case 0x4d:
+            case 0x54:
+            case 0x55:
+            case 0x5c:
+            case 0x5d:
+            case 0x60:
+            case 0x61:
+            case 0x62:
+            case 0x63:
+            case 0x65:
+            case 0x67:
+            case 0x68:
+            case 0x69:
+            case 0x6a:
+            case 0x6b:
+            case 0x6c:
+            case 0x6f:
+            case 0x7c:
+            case 0x7d:
+            case 0x84:
+            case 0x85:
+            case 0x8c:
+            case 0x8d:
+            case 0x94:
+            case 0x95:
+            case 0x9c:
+            case 0x9d:
+            case 0xa4:
+            case 0xa5:
+            case 0xac:
+            case 0xad:
+            case 0xb4:
+            case 0xb5:
+            case 0xbc:
+            case 0xbd:
+            case 0xe1:
+            case 0xe3:
+            case 0xe5:
+            case 0xe9:
+            case 0xf9:
+                ixiy = swapDDFD(ixiy, opcode);
+                break;
 
-            case 0x34: case 0x35: case 0x46: case 0x4e:
-            case 0x56: case 0x5e: case 0x70: case 0x71:
-            case 0x72: case 0x73: case 0x77: case 0x7e:
-            case 0x86: case 0x8e: case 0x96: case 0x9e:
-            case 0xa6: case 0xae: case 0xb6: case 0xbe:
-                indexDDFD(ixiy, opcode); break;
+            case 0x34:
+            case 0x35:
+            case 0x46:
+            case 0x4e:
+            case 0x56:
+            case 0x5e:
+            case 0x70:
+            case 0x71:
+            case 0x72:
+            case 0x73:
+            case 0x77:
+            case 0x7e:
+            case 0x86:
+            case 0x8e:
+            case 0x96:
+            case 0x9e:
+            case 0xa6:
+            case 0xae:
+            case 0xb6:
+            case 0xbe:
+                indexDDFD(ixiy, opcode);
+                break;
 
-            case 0x36: ldixiydn(ixiy); break;
-            case 0xcb: indexDDFDCB(ixiy); break;
+            case 0x36:
+                ldixiydn(ixiy);
+                break;
+            case 0xcb:
+                indexDDFDCB(ixiy);
+                break;
 
-            case 0x66: case 0x6e:
-                ldrixiyd(ixiy, opcode); break;
+            case 0x66:
+            case 0x6e:
+                ldrixiyd(ixiy, opcode);
+                break;
 
-            case 0x74: case 0x75:
-                ldixiydr(ixiy, opcode); break;
+            case 0x74:
+            case 0x75:
+                ldixiydr(ixiy, opcode);
+                break;
 
             default:
-                executeNormal(opcode); break;
+                executeNormal(opcode);
+                break;
         }
 
         if (ix) IX = ixiy;
@@ -1003,7 +1698,11 @@ public class Z80 extends Processor {
     protected void indexDDFD(int ixiy, int opcode) {
         int hl = getqq(HL);
         setqq(HL, MEMPTR = (ixiy + (byte) fetchByte()) & 0xffff);
-        cycle(); cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         executeNormal(opcode);
         setqq(HL, hl);
     }
@@ -1018,10 +1717,16 @@ public class Z80 extends Processor {
         if ((opcode & 0xc0) != 0x40) {
             int r = opcode & 0x07;
             switch (r) {
-                case 0x04: saveH = result; break;
-                case 0x05: saveL = result; break;
-                case 0x06: break;
-                default: reg[r] = result;
+                case 0x04:
+                    saveH = result;
+                    break;
+                case 0x05:
+                    saveL = result;
+                    break;
+                case 0x06:
+                    break;
+                default:
+                    reg[r] = result;
             }
         }
         reg[H] = saveH;
@@ -1033,7 +1738,11 @@ public class Z80 extends Processor {
         int r = (opcode & 0x38) >> 3;
         MEMPTR = (ixiy + (byte) fetchByte()) & 0xffff;
         scfMask = FLAG_MASK_SCF_NORMAL;
-        cycle(); cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         reg[r] = readMemory(MEMPTR);
     }
 
@@ -1042,7 +1751,11 @@ public class Z80 extends Processor {
         int r = opcode & 0x07;
         MEMPTR = (ixiy + (byte) fetchByte()) & 0xffff;
         scfMask = FLAG_MASK_SCF_NORMAL;
-        cycle(); cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         writeMemory(MEMPTR, reg[r]);
     }
 
@@ -1051,7 +1764,8 @@ public class Z80 extends Processor {
         MEMPTR = (ixiy + (byte) fetchByte()) & 0xffff;
         scfMask = FLAG_MASK_SCF_NORMAL;
         int n = fetchByte();
-        cycle(); cycle();
+        cycle();
+        cycle();
         writeMemory(MEMPTR, n);
     }
 
@@ -1074,14 +1788,17 @@ public class Z80 extends Processor {
         IFF2 = IFF1;
         IFF1 = false;
         stopHalt();
-        cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         callnn(0x0066);
     }
 
     /**
-     * Opcode sampled from the data bus in interrupt mode 0.  Most machines
-     * execute the supplied byte directly; systems whose interrupt hardware
-     * hard-wires IM0 to a particular instruction can override this hook.
+     * Opcode sampled from the data bus in interrupt mode 0. Most machines execute the supplied byte
+     * directly; systems whose interrupt hardware hard-wires IM0 to a particular instruction can
+     * override this hook.
      */
     protected int interruptMode0Opcode(int acknowledgedVector) {
         return acknowledgedVector & 0xff;
@@ -1100,12 +1817,16 @@ public class Z80 extends Processor {
         }
         interruptNotify();
 
-        cycle(); cycle();
         cycle();
-        do { cycle(); } while (waitAsserted());
+        cycle();
+        cycle();
+        do {
+            cycle();
+        } while (waitAsserted());
 
         IFF1 = IFF2 = false;
-        cycle(); cycle();
+        cycle();
+        cycle();
 
         switch (IM) {
             case 0:
@@ -1125,8 +1846,7 @@ public class Z80 extends Processor {
         }
     }
 
-    protected void interruptNotify() {
-    }
+    protected void interruptNotify() {}
 
     // ========================================================================
     // Memory access primitives
@@ -1139,7 +1859,9 @@ public class Z80 extends Processor {
 
     protected int fetchOpCode() {
         cycle();
-        do { cycle(); } while (waitAsserted());
+        do {
+            cycle();
+        } while (waitAsserted());
         int result = fetcher.fetch();
         cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
@@ -1149,7 +1871,9 @@ public class Z80 extends Processor {
 
     protected int fetchByte() {
         cycle();
-        do { cycle(); } while (waitAsserted());
+        do {
+            cycle();
+        } while (waitAsserted());
         int result = fetcher.fetch();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
@@ -1158,7 +1882,9 @@ public class Z80 extends Processor {
 
     protected int readMemory(int address) {
         cycle();
-        do { cycle(); } while (waitAsserted());
+        do {
+            cycle();
+        } while (waitAsserted());
         int result = readByte(address);
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
@@ -1167,7 +1893,9 @@ public class Z80 extends Processor {
 
     protected int writeMemory(int address, int value) {
         cycle();
-        do { cycle(); } while (waitAsserted());
+        do {
+            cycle();
+        } while (waitAsserted());
         int result = writeByte(address, value);
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
@@ -1178,8 +1906,7 @@ public class Z80 extends Processor {
     public int readMemoryWord(int address) {
         // A Z80 word is two separate memory bus cycles. In particular a
         // POP/LD at FFFF wraps its second byte to 0000, not to address 10000.
-        return readMemory(address & 0xffff)
-                | (readMemory((address + 1) & 0xffff) << 8);
+        return readMemory(address & 0xffff) | (readMemory((address + 1) & 0xffff) << 8);
     }
 
     @Override
@@ -1192,7 +1919,9 @@ public class Z80 extends Processor {
     protected int inPort(int port) {
         cycle();
         cycle();
-        do { cycle(); } while (waitAsserted());
+        do {
+            cycle();
+        } while (waitAsserted());
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
         return in(port);
@@ -1202,11 +1931,12 @@ public class Z80 extends Processor {
         cycle();
         cycle();
         out(port, value);
-        do { cycle(); } while (waitAsserted());
+        do {
+            cycle();
+        } while (waitAsserted());
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
     }
-
 
     // ========================================================================
     // 8-Bit Load Group
@@ -1285,8 +2015,13 @@ public class Z80 extends Processor {
         MEMPTR = ((xx + 1) & 0xff) | (a << 8);
     }
 
-    protected void ldai() { ldair(I); }
-    protected void ldar() { ldair(R & 0x7f | R7); }
+    protected void ldai() {
+        ldair(I);
+    }
+
+    protected void ldar() {
+        ldair(R & 0x7f | R7);
+    }
 
     protected void ldia() {
         scfMask = FLAG_MASK_SCF_NORMAL;
@@ -1366,20 +2101,30 @@ public class Z80 extends Processor {
 
     protected void exdehl() {
         scfMask = FLAG_MASK_SCF_NORMAL;
-        int temp = reg[D]; reg[D] = reg[H]; reg[H] = temp;
-        temp = reg[E]; reg[E] = reg[L]; reg[L] = temp;
+        int temp = reg[D];
+        reg[D] = reg[H];
+        reg[H] = temp;
+        temp = reg[E];
+        reg[E] = reg[L];
+        reg[L] = temp;
     }
 
     protected void exafaf1() {
         scfMask = FLAG_MASK_SCF_NORMAL;
-        int temp = reg[A]; reg[A] = reg[A1]; reg[A1] = temp;
-        temp = reg[F]; reg[F] = reg[F1]; reg[F1] = temp;
+        int temp = reg[A];
+        reg[A] = reg[A1];
+        reg[A1] = temp;
+        temp = reg[F];
+        reg[F] = reg[F1];
+        reg[F1] = temp;
     }
 
     protected void exx() {
         scfMask = FLAG_MASK_SCF_NORMAL;
         for (int i = B; i <= L; i++) {
-            int temp = reg[i]; reg[i] = reg[i + 8]; reg[i + 8] = temp;
+            int temp = reg[i];
+            reg[i] = reg[i + 8];
+            reg[i + 8] = temp;
         }
     }
 
@@ -1420,14 +2165,18 @@ public class Z80 extends Processor {
         if ((reg[F] & FPV) != 0) endblock();
     }
 
-    protected void cpi() { cpid(1); }
+    protected void cpi() {
+        cpid(1);
+    }
 
     protected void cpir() {
         cpid(1);
         if ((reg[F] & (FPV | FZ)) == FPV) endblock();
     }
 
-    protected void cpd() { cpid(-1); }
+    protected void cpd() {
+        cpid(-1);
+    }
 
     protected void cpdr() {
         cpid(-1);
@@ -1438,15 +2187,41 @@ public class Z80 extends Processor {
     // 8-Bit Arithmetic and Logical Group
     // ========================================================================
 
-    protected void addar(int opcode) { addan(reg[opcode & 0x07]); }
-    protected void addahl() { addan(readMemory(getqq(HL))); }
-    protected void adcar(int opcode) { adcan(reg[opcode & 0x07]); }
-    protected void adcahl() { adcan(readMemory(getqq(HL))); }
-    protected void subar(int opcode) { suban(reg[opcode & 0x07]); }
-    protected void subahl() { suban(readMemory(getqq(HL))); }
-    protected void sbcar(int opcode) { sbcan(reg[opcode & 0x07]); }
-    protected void sbcahl() { sbcan(readMemory(getqq(HL))); }
-    protected void andar(int opcode) { andan(reg[opcode & 0x07]); }
+    protected void addar(int opcode) {
+        addan(reg[opcode & 0x07]);
+    }
+
+    protected void addahl() {
+        addan(readMemory(getqq(HL)));
+    }
+
+    protected void adcar(int opcode) {
+        adcan(reg[opcode & 0x07]);
+    }
+
+    protected void adcahl() {
+        adcan(readMemory(getqq(HL)));
+    }
+
+    protected void subar(int opcode) {
+        suban(reg[opcode & 0x07]);
+    }
+
+    protected void subahl() {
+        suban(readMemory(getqq(HL)));
+    }
+
+    protected void sbcar(int opcode) {
+        sbcan(reg[opcode & 0x07]);
+    }
+
+    protected void sbcahl() {
+        sbcan(readMemory(getqq(HL)));
+    }
+
+    protected void andar(int opcode) {
+        andan(reg[opcode & 0x07]);
+    }
 
     protected void andan(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
@@ -1455,8 +2230,13 @@ public class Z80 extends Processor {
         reg[F] = a == 0 ? f | FZ : f;
     }
 
-    protected void andahl() { andan(readMemory(getqq(HL))); }
-    protected void orar(int opcode) { oran(reg[opcode & 0x07]); }
+    protected void andahl() {
+        andan(readMemory(getqq(HL)));
+    }
+
+    protected void orar(int opcode) {
+        oran(reg[opcode & 0x07]);
+    }
 
     protected void oran(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
@@ -1465,8 +2245,13 @@ public class Z80 extends Processor {
         reg[F] = a == 0 ? f | FZ : f;
     }
 
-    protected void orahl() { oran(readMemory(getqq(HL))); }
-    protected void xorar(int opcode) { xoran(reg[opcode & 0x07]); }
+    protected void orahl() {
+        oran(readMemory(getqq(HL)));
+    }
+
+    protected void xorar(int opcode) {
+        xoran(reg[opcode & 0x07]);
+    }
 
     protected void xoran(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
@@ -1475,8 +2260,13 @@ public class Z80 extends Processor {
         reg[F] = a == 0 ? f | FZ : f;
     }
 
-    protected void xorahl() { xoran(readMemory(getqq(HL))); }
-    protected void cpar(int opcode) { cpan(reg[opcode & 0x07]); }
+    protected void xorahl() {
+        xoran(readMemory(getqq(HL)));
+    }
+
+    protected void cpar(int opcode) {
+        cpan(reg[opcode & 0x07]);
+    }
 
     protected void cpan(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
@@ -1490,7 +2280,9 @@ public class Z80 extends Processor {
         reg[F] = result == 0 ? f | FZ : f;
     }
 
-    protected void cpahl() { cpan(readMemory(getqq(HL))); }
+    protected void cpahl() {
+        cpan(readMemory(getqq(HL)));
+    }
 
     protected void incr(int opcode) {
         int r = (opcode & 0x38) >> 3;
@@ -1600,8 +2392,12 @@ public class Z80 extends Processor {
         if ((hl & 0xfff) + (n & 0xfff) > 0xfff) f |= FH;
         setqq(HL, result);
         reg[F] = f;
-        cycle(); cycle(); cycle(); cycle();
-        cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
     }
@@ -1620,8 +2416,12 @@ public class Z80 extends Processor {
         if (((hl ^ n) & 0x8000) == 0 && ((result ^ hl) & 0x8000) != 0) f |= FPV;
         setqq(HL, result &= 0xffff);
         reg[F] = result == 0 ? f | FZ : f;
-        cycle(); cycle(); cycle(); cycle();
-        cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
     }
@@ -1640,8 +2440,12 @@ public class Z80 extends Processor {
         if (((hl ^ n) & 0x8000) != 0 && ((result ^ hl) & 0x8000) != 0) f |= FPV;
         setqq(HL, result &= 0xffff);
         reg[F] = result == 0 ? f | FZ : f;
-        cycle(); cycle(); cycle(); cycle();
-        cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
     }
@@ -1703,60 +2507,104 @@ public class Z80 extends Processor {
         reg[F] = (reg[F] & FLAG_MASK_RLCA) | (a & (F5 | F3)) | c;
     }
 
-    protected void rlcr(int opcode) { reg[opcode & 0x07] = rlcn(reg[opcode & 0x07]); }
+    protected void rlcr(int opcode) {
+        reg[opcode & 0x07] = rlcn(reg[opcode & 0x07]);
+    }
+
     protected int rlchl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, rlcn(value));
     }
 
-    protected void rlr(int opcode) { reg[opcode & 0x07] = rln(reg[opcode & 0x07]); }
+    protected void rlr(int opcode) {
+        reg[opcode & 0x07] = rln(reg[opcode & 0x07]);
+    }
+
     protected int rlhl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, rln(value));
     }
 
-    protected void rrcr(int opcode) { reg[opcode & 0x07] = rrcn(reg[opcode & 0x07]); }
+    protected void rrcr(int opcode) {
+        reg[opcode & 0x07] = rrcn(reg[opcode & 0x07]);
+    }
+
     protected int rrchl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, rrcn(value));
     }
 
-    protected void rrr(int opcode) { reg[opcode & 0x07] = rrn(reg[opcode & 0x07]); }
+    protected void rrr(int opcode) {
+        reg[opcode & 0x07] = rrn(reg[opcode & 0x07]);
+    }
+
     protected int rrhl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, rrn(value));
     }
 
-    protected void slar(int opcode) { reg[opcode & 0x07] = slan(reg[opcode & 0x07]); }
+    protected void slar(int opcode) {
+        reg[opcode & 0x07] = slan(reg[opcode & 0x07]);
+    }
+
     protected int slahl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, slan(value));
     }
 
-    protected void sllr(int opcode) { reg[opcode & 0x07] = slln(reg[opcode & 0x07]); }
+    protected void sllr(int opcode) {
+        reg[opcode & 0x07] = slln(reg[opcode & 0x07]);
+    }
+
     protected int sllhl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, slln(value));
     }
 
-    protected void srar(int opcode) { reg[opcode & 0x07] = sran(reg[opcode & 0x07]); }
+    protected void srar(int opcode) {
+        reg[opcode & 0x07] = sran(reg[opcode & 0x07]);
+    }
+
     protected int srahl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, sran(value));
     }
 
-    protected void srlr(int opcode) { reg[opcode & 0x07] = srln(reg[opcode & 0x07]); }
+    protected void srlr(int opcode) {
+        reg[opcode & 0x07] = srln(reg[opcode & 0x07]);
+    }
+
     protected int srlhl() {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, srln(value));
     }
 
     protected void rld() {
         scfMask = FLAG_MASK_SCF_CLEAR;
-        int a = reg[A]; int hl = getqq(HL);
+        int a = reg[A];
+        int hl = getqq(HL);
         MEMPTR = hl + 1;
         int b = readMemory(hl);
-        cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         writeMemory(hl, ((b << 4) | (a & 0x0f)) & 0xff);
         reg[A] = a = (a & 0xf0) | ((b >> 4) & 0x0f);
         int f = (reg[F] & FLAG_MASK_RLD) | (a & (FS | F5 | F3)) | PARITY[a];
@@ -1765,10 +2613,14 @@ public class Z80 extends Processor {
 
     protected void rrd() {
         scfMask = FLAG_MASK_SCF_CLEAR;
-        int a = reg[A]; int hl = getqq(HL);
+        int a = reg[A];
+        int hl = getqq(HL);
         MEMPTR = hl + 1;
         int b = readMemory(hl);
-        cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         writeMemory(hl, ((a << 4) & 0xf0) | ((b >> 4) & 0x0f));
         reg[A] = a = (a & 0xf0) | (b & 0x0f);
         int f = (reg[F] & FLAG_MASK_RLD) | (a & (FS | F5 | F3)) | PARITY[a];
@@ -1794,15 +2646,25 @@ public class Z80 extends Processor {
         cycle();
     }
 
-    protected void setbr(int opcode) { reg[opcode & 0x07] = setbn(reg[opcode & 0x07], opcode); }
+    protected void setbr(int opcode) {
+        reg[opcode & 0x07] = setbn(reg[opcode & 0x07], opcode);
+    }
+
     protected int setbhl(int opcode) {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, setbn(value, opcode));
     }
 
-    protected void resbr(int opcode) { reg[opcode & 0x07] = resbn(reg[opcode & 0x07], opcode); }
+    protected void resbr(int opcode) {
+        reg[opcode & 0x07] = resbn(reg[opcode & 0x07], opcode);
+    }
+
     protected int resbhl(int opcode) {
-        int hl = getqq(HL); int value = readMemory(hl); cycle();
+        int hl = getqq(HL);
+        int value = readMemory(hl);
+        cycle();
         return writeMemory(hl, resbn(value, opcode));
     }
 
@@ -1810,7 +2672,10 @@ public class Z80 extends Processor {
     // Jump Group
     // ========================================================================
 
-    protected void jpnn(int nn) { scfMask = FLAG_MASK_SCF_NORMAL; MEMPTR = PC = nn; }
+    protected void jpnn(int nn) {
+        scfMask = FLAG_MASK_SCF_NORMAL;
+        MEMPTR = PC = nn;
+    }
 
     protected static final int[] CC_MASK = {FZ, FZ, FC, FC, FPV, FPV, FS, FS};
     protected static final int[] CC_TEST = {0, FZ, 0, FC, 0, FPV, 0, FS};
@@ -1825,7 +2690,10 @@ public class Z80 extends Processor {
     protected void jre(byte e) {
         scfMask = FLAG_MASK_SCF_NORMAL;
         MEMPTR = PC = (PC + e) & 0xffff;
-        cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
     }
@@ -1850,7 +2718,10 @@ public class Z80 extends Processor {
         else scfMask = FLAG_MASK_SCF_NORMAL;
     }
 
-    protected void jphl() { scfMask = FLAG_MASK_SCF_NORMAL; PC = getqq(HL); }
+    protected void jphl() {
+        scfMask = FLAG_MASK_SCF_NORMAL;
+        PC = getqq(HL);
+    }
 
     protected void djnz() {
         cycle();
@@ -1866,19 +2737,26 @@ public class Z80 extends Processor {
 
     protected void callnn(int nn) {
         scfMask = FLAG_MASK_SCF_NORMAL;
-        cycle(); push(PC); MEMPTR = PC = nn;
+        cycle();
+        push(PC);
+        MEMPTR = PC = nn;
     }
 
     protected void callccnn(int opcode, int nn) {
         scfMask = FLAG_MASK_SCF_NORMAL;
         int cc = (opcode & 0x38) >> 3;
         if ((reg[F] & CC_MASK[cc]) == CC_TEST[cc]) {
-            cycle(); push(PC); PC = nn;
+            cycle();
+            push(PC);
+            PC = nn;
         }
         MEMPTR = nn;
     }
 
-    protected void ret() { scfMask = FLAG_MASK_SCF_NORMAL; MEMPTR = PC = pop(); }
+    protected void ret() {
+        scfMask = FLAG_MASK_SCF_NORMAL;
+        MEMPTR = PC = pop();
+    }
 
     protected void retcc(int opcode) {
         scfMask = FLAG_MASK_SCF_NORMAL;
@@ -1889,17 +2767,21 @@ public class Z80 extends Processor {
 
     protected void reti() {
         scfMask = FLAG_MASK_SCF_NORMAL;
-        MEMPTR = PC = pop(); IFF1 = IFF2;
+        MEMPTR = PC = pop();
+        IFF1 = IFF2;
     }
 
     protected void retn() {
         scfMask = FLAG_MASK_SCF_NORMAL;
-        MEMPTR = PC = pop(); IFF1 = IFF2;
+        MEMPTR = PC = pop();
+        IFF1 = IFF2;
     }
 
     protected void rstp(int opcode) {
         scfMask = FLAG_MASK_SCF_NORMAL;
-        cycle(); push(PC); MEMPTR = PC = opcode & 0x38;
+        cycle();
+        push(PC);
+        MEMPTR = PC = opcode & 0x38;
     }
 
     // ========================================================================
@@ -1932,14 +2814,28 @@ public class Z80 extends Processor {
         MEMPTR = bc + 1;
     }
 
-    protected void ini() { inid(1); }
-    protected void inir() { inid(1); if ((reg[F] & FZ) == 0) endioblock(); }
-    protected void ind() { inid(-1); }
-    protected void indr() { inid(-1); if ((reg[F] & FZ) == 0) endioblock(); }
+    protected void ini() {
+        inid(1);
+    }
+
+    protected void inir() {
+        inid(1);
+        if ((reg[F] & FZ) == 0) endioblock();
+    }
+
+    protected void ind() {
+        inid(-1);
+    }
+
+    protected void indr() {
+        inid(-1);
+        if ((reg[F] & FZ) == 0) endioblock();
+    }
 
     protected void outna(int n) {
         scfMask = FLAG_MASK_SCF_NORMAL;
-        int a = reg[A]; int a8 = a << 8;
+        int a = reg[A];
+        int a8 = a << 8;
         outPort(a8 | n, a);
         MEMPTR = ((n + 1) & 0xff) | a8;
     }
@@ -1974,17 +2870,33 @@ public class Z80 extends Processor {
         return extendedOutputCycle;
     }
 
-    protected void outi() { outid(1); }
-    protected void otir() { outid(1); if ((reg[F] & FZ) == 0) endioblock(); }
-    protected void outd() { outid(-1); }
-    protected void otdr() { outid(-1); if ((reg[F] & FZ) == 0) endioblock(); }
+    protected void outi() {
+        outid(1);
+    }
+
+    protected void otir() {
+        outid(1);
+        if ((reg[F] & FZ) == 0) endioblock();
+    }
+
+    protected void outd() {
+        outid(-1);
+    }
+
+    protected void otdr() {
+        outid(-1);
+        if ((reg[F] & FZ) == 0) endioblock();
+    }
 
     // ========================================================================
     // Utility functions
     // ========================================================================
 
     protected void endblock() {
-        cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
         PC = (PC - 2) & 0xffff;
@@ -1992,7 +2904,10 @@ public class Z80 extends Processor {
     }
 
     protected void endioblock() {
-        cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
         PC = (PC - 2) & 0xffff;
@@ -2017,13 +2932,19 @@ public class Z80 extends Processor {
         int hl = getqq(HL);
         int a = reg[A];
         int n = readMemory(hl);
-        cycle(); cycle(); cycle(); cycle();
+        cycle();
+        cycle();
+        cycle();
+        cycle();
         interruptExecute = (interruptPending != 0) && IFF1;
         cycle();
         int result = (a - n) & 0xff;
         int f = (reg[F] & FC) | (result & FS) | FN;
         if (result == 0) f |= FZ;
-        if ((a & 0x0f) - (n & 0x0f) < 0) { f |= FH; result--; }
+        if ((a & 0x0f) - (n & 0x0f) < 0) {
+            f |= FH;
+            result--;
+        }
         hl = (hl + add) & 0xffff;
         setqq(HL, hl);
         int bc = (getqq(BC) - 1) & 0xffff;
@@ -2044,7 +2965,8 @@ public class Z80 extends Processor {
 
     protected void adcan(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
-        int a = reg[A]; int c = reg[F] & FC;
+        int a = reg[A];
+        int c = reg[F] & FC;
         int result = a + n + c;
         int f = result & (FS | F3 | F5);
         if ((result & 0x100) != 0) f |= FC;
@@ -2068,7 +2990,8 @@ public class Z80 extends Processor {
 
     protected void sbcan(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
-        int a = reg[A]; int c = reg[F] & FC;
+        int a = reg[A];
+        int c = reg[F] & FC;
         int result = a - n - c;
         int f = result & (FS | F3 | F5) | FN;
         if (result < 0) f |= FC;
@@ -2123,7 +3046,8 @@ public class Z80 extends Processor {
 
     protected int rln(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
-        int f = reg[F]; n = (n << 1) | (f & FC);
+        int f = reg[F];
+        n = (n << 1) | (f & FC);
         f = (n & (FS | F5 | F3));
         if ((n & 0x100) != 0) f |= FC;
         n &= 0xff;
@@ -2142,7 +3066,8 @@ public class Z80 extends Processor {
 
     protected int rrn(int n) {
         scfMask = FLAG_MASK_SCF_CLEAR;
-        int f = reg[F]; int c = n & 0x01;
+        int f = reg[F];
+        int c = n & 0x01;
         n = ((f & FC) == 0 ? n >> 1 : (n >> 1) | 0x80) & 0xff;
         f = (n & (FS | F5 | F3)) | c | PARITY[n];
         reg[F] = n == 0 ? f | FZ : f;
@@ -2210,15 +3135,20 @@ public class Z80 extends Processor {
     protected void inid(int add) {
         scfMask = FLAG_MASK_SCF_CLEAR;
         int hl = getqq(HL);
-        int b = reg[B]; int c = reg[C]; int bc = (b << 8) | c;
+        int b = reg[B];
+        int c = reg[C];
+        int bc = (b << 8) | c;
         cycle();
         int result = inPort(bc);
         writeMemory(hl, result);
         setqq(HL, (hl + add) & 0xffff);
         c = ((c + add) & 0xff) + result;
         reg[B] = b = decn(b);
-        reg[F] = (reg[F] & FLAG_MASK_INI) | ((c & 0x100) != 0 ? FC | FH : 0) |
-                 ((result & 0x80) >> 6) | PARITY[c & 0x07 ^ b];
+        reg[F] =
+                (reg[F] & FLAG_MASK_INI)
+                        | ((c & 0x100) != 0 ? FC | FH : 0)
+                        | ((result & 0x80) >> 6)
+                        | PARITY[c & 0x07 ^ b];
         MEMPTR = bc + add;
     }
 
@@ -2232,8 +3162,11 @@ public class Z80 extends Processor {
         setqq(HL, hl = (hl + add) & 0xffff);
         outPort(addr, n);
         int k = (hl & 0xff) + n;
-        reg[F] = (reg[F] & FLAG_MASK_INI) | ((k & 0x100) != 0 ? FC | FH : 0) |
-                 ((n & 0x80) >> 6) | PARITY[(k & 0x07) ^ b];
+        reg[F] =
+                (reg[F] & FLAG_MASK_INI)
+                        | ((k & 0x100) != 0 ? FC | FH : 0)
+                        | ((n & 0x80) >> 6)
+                        | PARITY[(k & 0x07) ^ b];
         MEMPTR = addr + add;
     }
 
@@ -2242,7 +3175,8 @@ public class Z80 extends Processor {
     // ========================================================================
 
     protected int getqq(int index) {
-        return index == AF ? reg[index] | (reg[index + 1] << 8)
+        return index == AF
+                ? reg[index] | (reg[index + 1] << 8)
                 : reg[index + 1] | (reg[index] << 8);
     }
 
@@ -2288,25 +3222,48 @@ public class Z80 extends Processor {
 
     @Override
     public String getState() {
-        return "AF :" + Util.hex((short) getqq(AF)) + " HL :" + Util.hex((short) getqq(HL))
-            + " DE :" + Util.hex((short) getqq(DE)) + " BC :" + Util.hex((short) getqq(BC))
-            + " IX :" + Util.hex((short) IX) + " IY :" + Util.hex((short) IY) + "\n"
-            + "AF':" + Util.hex((byte) reg[A1]) + Util.hex((byte) reg[F1])
-            + " HL':" + Util.hex((short) getqq(H1))
-            + " DE':" + Util.hex((short) getqq(D1))
-            + " BC':" + Util.hex((short) getqq(B1))
-            + " Cycles: " + Util.hex((int) cycles);
+        return "AF :"
+                + Util.hex((short) getqq(AF))
+                + " HL :"
+                + Util.hex((short) getqq(HL))
+                + " DE :"
+                + Util.hex((short) getqq(DE))
+                + " BC :"
+                + Util.hex((short) getqq(BC))
+                + " IX :"
+                + Util.hex((short) IX)
+                + " IY :"
+                + Util.hex((short) IY)
+                + "\n"
+                + "AF':"
+                + Util.hex((byte) reg[A1])
+                + Util.hex((byte) reg[F1])
+                + " HL':"
+                + Util.hex((short) getqq(H1))
+                + " DE':"
+                + Util.hex((short) getqq(D1))
+                + " BC':"
+                + Util.hex((short) getqq(B1))
+                + " Cycles: "
+                + Util.hex((int) cycles);
     }
 
     protected static final Register[] REGISTERS = {
         new Register("Flags", 8, "SZ-H-VNC"),
-        new Register("AF", 16), new Register("AF'", 16, 1),
-        new Register("HL", 16), new Register("HL'", 16, 1),
-        new Register("DE", 16), new Register("DE'", 16, 1),
-        new Register("BC", 16), new Register("BC'", 16, 1),
-        new Register("IX", 16), new Register("SP", 16, 1),
-        new Register("IY", 16), new Register("I", 8, 1),
-        new Register("PC", 16), new Register("R", 8, 1)
+        new Register("AF", 16),
+        new Register("AF'", 16, 1),
+        new Register("HL", 16),
+        new Register("HL'", 16, 1),
+        new Register("DE", 16),
+        new Register("DE'", 16, 1),
+        new Register("BC", 16),
+        new Register("BC'", 16, 1),
+        new Register("IX", 16),
+        new Register("SP", 16, 1),
+        new Register("IY", 16),
+        new Register("I", 8, 1),
+        new Register("PC", 16),
+        new Register("R", 8, 1)
     };
 
     @Override
@@ -2317,22 +3274,38 @@ public class Z80 extends Processor {
     @Override
     public int getRegisterValue(int index) {
         switch (index) {
-            case 0:  return reg[F];
-            case 1:  return getqq(AF);
-            case 2:  return reg[F1] | (reg[A1] << 8);
-            case 3:  return getqq(HL);
-            case 4:  return getqq(H1);
-            case 5:  return getqq(DE);
-            case 6:  return getqq(D1);
-            case 7:  return getqq(BC);
-            case 8:  return getqq(B1);
-            case 9:  return IX;
-            case 10: return SP;
-            case 11: return IY;
-            case 12: return I;
-            case 13: return PC;
-            case 14: return (R & 0x7f) | R7;
-            default: return 0;
+            case 0:
+                return reg[F];
+            case 1:
+                return getqq(AF);
+            case 2:
+                return reg[F1] | (reg[A1] << 8);
+            case 3:
+                return getqq(HL);
+            case 4:
+                return getqq(H1);
+            case 5:
+                return getqq(DE);
+            case 6:
+                return getqq(D1);
+            case 7:
+                return getqq(BC);
+            case 8:
+                return getqq(B1);
+            case 9:
+                return IX;
+            case 10:
+                return SP;
+            case 11:
+                return IY;
+            case 12:
+                return I;
+            case 13:
+                return PC;
+            case 14:
+                return (R & 0x7f) | R7;
+            default:
+                return 0;
         }
     }
 

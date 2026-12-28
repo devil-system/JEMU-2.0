@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Acorn Electron 14-row by 4-column keyboard matrix.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import java.awt.event.KeyEvent;
@@ -6,9 +16,9 @@ import jemu.core.device.keyboard.MatrixKeyboard;
 /**
  * Acorn Electron 14-row by 4-column keyboard matrix.
  *
- * The ULA drives one or more active-low row lines with A13..A0 while the four
- * column inputs are returned through sideways-ROM slots 8 and 9.  The matrix
- * wiring below follows ElectronFpga/src/common/ps2kybrd/keyboard.vhd.
+ * <p>The ULA drives one or more active-low row lines with A13..A0 while the four column inputs are
+ * returned through sideways-ROM slots 8 and 9. The matrix wiring below follows
+ * ElectronFpga/src/common/ps2kybrd/keyboard.vhd.
  */
 public final class ElectronKeyboard extends MatrixKeyboard {
 

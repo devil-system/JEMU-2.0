@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Texas Instruments TMS9900 processor.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.cpu;
 
 import jemu.core.device.Register;
@@ -5,37 +15,46 @@ import jemu.core.device.Register;
 /**
  * Texas Instruments TMS9900 processor.
  *
- * The 9900 is a 16-bit, big-endian processor with an external workspace:
- * R0-R15 are sixteen words in memory selected by WP.  This implementation is
- * intentionally bus-oriented; all memory and CRU accesses go through the
- * devices supplied by the TI-99 system.
+ * <p>The 9900 is a 16-bit, big-endian processor with an external workspace: R0-R15 are sixteen
+ * words in memory selected by WP. This implementation is intentionally bus-oriented; all memory and
+ * CRU accesses go through the devices supplied by the TI-99 system.
  */
 public class TMS9900 extends Processor {
 
     public interface CRU {
         void write(int address, int value);
+
         int read(int address);
     }
 
     private static final int LGT = 0x8000;
     private static final int AGT = 0x4000;
-    private static final int EQ  = 0x2000;
-    private static final int C   = 0x1000;
-    private static final int OV  = 0x0800;
-    private static final int OP  = 0x0400;
+    private static final int EQ = 0x2000;
+    private static final int C = 0x1000;
+    private static final int OV = 0x0800;
+    private static final int OP = 0x0400;
     private static final int XOP = 0x0200;
 
     private static final Register[] REGISTERS = {
-        new Register("WP", 16), new Register("PC", 16),
+        new Register("WP", 16),
+        new Register("PC", 16),
         new Register("ST", 16, "L A E C O P X I"),
-        new Register("R0", 16), new Register("R1", 16),
-        new Register("R2", 16), new Register("R3", 16),
-        new Register("R4", 16), new Register("R5", 16),
-        new Register("R6", 16), new Register("R7", 16),
-        new Register("R8", 16), new Register("R9", 16),
-        new Register("R10", 16), new Register("R11", 16),
-        new Register("R12", 16), new Register("R13", 16),
-        new Register("R14", 16), new Register("R15", 16)
+        new Register("R0", 16),
+        new Register("R1", 16),
+        new Register("R2", 16),
+        new Register("R3", 16),
+        new Register("R4", 16),
+        new Register("R5", 16),
+        new Register("R6", 16),
+        new Register("R7", 16),
+        new Register("R8", 16),
+        new Register("R9", 16),
+        new Register("R10", 16),
+        new Register("R11", 16),
+        new Register("R12", 16),
+        new Register("R13", 16),
+        new Register("R14", 16),
+        new Register("R15", 16)
     };
 
     private int wp;
@@ -99,7 +118,7 @@ public class TMS9900 extends Processor {
         idle = false;
     }
 
-    /** Trigger a 9900 context-switch interrupt.  Vector 0000 is reset. */
+    /** Trigger a 9900 context-switch interrupt. Vector 0000 is reset. */
     public void triggerInterrupt(int vector, int level) {
         if (memory != null) {
             loadContext(vector & 0xfffe, level);
@@ -117,26 +136,50 @@ public class TMS9900 extends Processor {
         interruptPending &= ~mask;
     }
 
-    public int getWorkspacePointer() { return wp; }
-    public int getStatus() { return st; }
-    public void setWorkspacePointer(int value) { wp = value & 0xfffe; }
-    public void setStatus(int value) { st = value & 0xffff; }
-    public int getXPC() { return xpc; }
-    public boolean isIdle() { return idle; }
+    public int getWorkspacePointer() {
+        return wp;
+    }
+
+    public int getStatus() {
+        return st;
+    }
+
+    public void setWorkspacePointer(int value) {
+        wp = value & 0xfffe;
+    }
+
+    public void setStatus(int value) {
+        st = value & 0xffff;
+    }
+
+    public int getXPC() {
+        return xpc;
+    }
+
+    public boolean isIdle() {
+        return idle;
+    }
 
     @Override
-    public int getProgramCounter() { return pc; }
+    public int getProgramCounter() {
+        return pc;
+    }
 
-    public void setProgramCounter(int value) { pc = value & 0xfffe; }
+    public void setProgramCounter(int value) {
+        pc = value & 0xfffe;
+    }
 
     @Override
     public String getState() {
-        return String.format("WP=%04X PC=%04X ST=%04X R0=%04X R1=%04X R2=%04X R3=%04X",
+        return String.format(
+                "WP=%04X PC=%04X ST=%04X R0=%04X R1=%04X R2=%04X R3=%04X",
                 wp, pc, st, getRegister(0), getRegister(1), getRegister(2), getRegister(3));
     }
 
     @Override
-    public Register[] getRegisters() { return REGISTERS; }
+    public Register[] getRegisters() {
+        return REGISTERS;
+    }
 
     @Override
     public int getRegisterValue(int index) {
@@ -190,9 +233,10 @@ public class TMS9900 extends Processor {
         // registers and for devices that decode only the even lane.
         int a = address & 0xffff;
         int old = readWord(a);
-        int merged = (a & 1) == 0
-                ? ((old & 0x00ff) | ((value & 0xff) << 8))
-                : ((old & 0xff00) | (value & 0xff));
+        int merged =
+                (a & 1) == 0
+                        ? ((old & 0x00ff) | ((value & 0xff) << 8))
+                        : ((old & 0xff00) | (value & 0xff));
         writeWord(a, merged);
     }
 
@@ -217,8 +261,10 @@ public class TMS9900 extends Processor {
                 break;
             case 2:
                 int displacement = fetchWord();
-                result.address = (result.reg == 0)
-                        ? displacement : (displacement + readWord(registerAddress));
+                result.address =
+                        (result.reg == 0)
+                                ? displacement
+                                : (displacement + readWord(registerAddress));
                 break;
             default:
                 result.address = readWord(registerAddress);
@@ -288,7 +334,8 @@ public class TMS9900 extends Processor {
         if (byteOperation && (Integer.bitCount(source) & 1) != 0) st |= OP;
     }
 
-    private void arithmeticFlags(int left, int right, int result, boolean subtract, boolean byteOperation) {
+    private void arithmeticFlags(
+            int left, int right, int result, boolean subtract, boolean byteOperation) {
         int mask = byteOperation ? 0xff : 0xffff;
         int sign = byteOperation ? 0x80 : 0x8000;
         int a = left & mask;
@@ -315,9 +362,17 @@ public class TMS9900 extends Processor {
         }
     }
 
-    private int cruRead(int address) { return cru == null ? 1 : (cru.read(address) & 1); }
-    private void cruWrite(int address, int value) { if (cru != null) cru.write(address, value & 1); }
-    private int cruBase() { return (readWord((wp + 24) & 0xffff) >>> 1) & 0x0fff; }
+    private int cruRead(int address) {
+        return cru == null ? 1 : (cru.read(address) & 1);
+    }
+
+    private void cruWrite(int address, int value) {
+        if (cru != null) cru.write(address, value & 1);
+    }
+
+    private int cruBase() {
+        return (readWord((wp + 24) & 0xffff) >>> 1) & 0x0fff;
+    }
 
     private void executeShift(int op, int kind) {
         int count = (op >>> 4) & 15;
@@ -333,10 +388,20 @@ public class TMS9900 extends Processor {
         int originalSign = value & 0x8000;
         if (kind == 2) st &= ~OV; // SLA is the only shift that defines OV.
         for (int i = 0; i < count; i++) {
-            if (kind == 0) { carry = value & 1; value = (value >>> 1) | originalSign; }
-            else if (kind == 1) { carry = value & 1; value >>>= 1; }
-            else if (kind == 2) { carry = (value >>> 15) & 1; value = (value << 1) & 0xffff; if (((value ^ originalSign) & 0x8000) != 0) st |= OV; }
-            else { carry = value & 1; value = (value >>> 1) | (carry << 15); }
+            if (kind == 0) {
+                carry = value & 1;
+                value = (value >>> 1) | originalSign;
+            } else if (kind == 1) {
+                carry = value & 1;
+                value >>>= 1;
+            } else if (kind == 2) {
+                carry = (value >>> 15) & 1;
+                value = (value << 1) & 0xffff;
+                if (((value ^ originalSign) & 0x8000) != 0) st |= OV;
+            } else {
+                carry = value & 1;
+                value = (value >>> 1) | (carry << 15);
+            }
         }
         writeWord(operand.address, value);
         st &= ~(LGT | AGT | EQ | C);
@@ -370,10 +435,18 @@ public class TMS9900 extends Processor {
                 store(operand, result, false);
                 logicFlags(result, false);
                 return;
-            case 4: result = (value + 1) & 0xffff; break;
-            case 5: result = (value + 2) & 0xffff; break;
-            case 6: result = (value - 1) & 0xffff; break;
-            case 7: result = (value - 2) & 0xffff; break;
+            case 4:
+                result = (value + 1) & 0xffff;
+                break;
+            case 5:
+                result = (value + 2) & 0xffff;
+                break;
+            case 6:
+                result = (value - 1) & 0xffff;
+                break;
+            case 7:
+                result = (value - 2) & 0xffff;
+                break;
             case 8: // SWPB does not alter status bits.
                 store(operand, ((value & 0xff) << 8) | (value >>> 8), false);
                 return;
@@ -408,13 +481,31 @@ public class TMS9900 extends Processor {
         int right = value(destination, byteOperation);
         int result;
         switch (operation) {
-            case 0: result = (~left) & right; logicFlags(result, byteOperation); break; // SZC/SZCB
-            case 1: result = right - left; arithmeticFlags(right, left, result, true, byteOperation); break; // S/SB
-            case 2: compareFlags(left, right, byteOperation); return; // C/CB
-            case 3: result = right + left; arithmeticFlags(right, left, result, false, byteOperation); break; // A/AB
-            case 4: result = left; logicFlags(result, byteOperation); break; // MOV/MOVB
-            case 5: result = left | right; logicFlags(result, byteOperation); break; // SOC/SOCB
-            default: result = right;
+            case 0:
+                result = (~left) & right;
+                logicFlags(result, byteOperation);
+                break; // SZC/SZCB
+            case 1:
+                result = right - left;
+                arithmeticFlags(right, left, result, true, byteOperation);
+                break; // S/SB
+            case 2:
+                compareFlags(left, right, byteOperation);
+                return; // C/CB
+            case 3:
+                result = right + left;
+                arithmeticFlags(right, left, result, false, byteOperation);
+                break; // A/AB
+            case 4:
+                result = left;
+                logicFlags(result, byteOperation);
+                break; // MOV/MOVB
+            case 5:
+                result = left | right;
+                logicFlags(result, byteOperation);
+                break; // SOC/SOCB
+            default:
+                result = right;
         }
         store(destination, result, byteOperation);
     }
@@ -425,10 +516,28 @@ public class TMS9900 extends Processor {
         if (kind <= 4 || kind == 7 || kind == 8) immediate = fetchWord();
         int old;
         switch (kind) {
-            case 0: writeWord(registerAddress, immediate); logicFlags(immediate, false); break; // LI
-            case 1: old = readWord(registerAddress); int add = (old + immediate) & 0xffff; writeWord(registerAddress, add); arithmeticFlags(old, immediate, add, false, false); break;
-            case 2: old = readWord(registerAddress); int and = old & immediate; writeWord(registerAddress, and); logicFlags(and, false); break;
-            case 3: old = readWord(registerAddress); int or = old | immediate; writeWord(registerAddress, or); logicFlags(or, false); break;
+            case 0:
+                writeWord(registerAddress, immediate);
+                logicFlags(immediate, false);
+                break; // LI
+            case 1:
+                old = readWord(registerAddress);
+                int add = (old + immediate) & 0xffff;
+                writeWord(registerAddress, add);
+                arithmeticFlags(old, immediate, add, false, false);
+                break;
+            case 2:
+                old = readWord(registerAddress);
+                int and = old & immediate;
+                writeWord(registerAddress, and);
+                logicFlags(and, false);
+                break;
+            case 3:
+                old = readWord(registerAddress);
+                int or = old | immediate;
+                writeWord(registerAddress, or);
+                logicFlags(or, false);
+                break;
             case 4:
                 // CI compares the register (the decoded destination) with
                 // the immediate operand. Its LGT/AGT result is therefore
@@ -436,10 +545,18 @@ public class TMS9900 extends Processor {
                 // source operand is the first comparison value.
                 compareFlags(readWord(registerAddress), immediate, false);
                 break;
-            case 5: writeWord(registerAddress, wp); break;
-            case 6: writeWord(registerAddress, st); break;
-            case 7: wp = immediate & 0xfffe; break;
-            case 8: st = (st & 0xfff0) | (immediate & 15); break;
+            case 5:
+                writeWord(registerAddress, wp);
+                break;
+            case 6:
+                writeWord(registerAddress, st);
+                break;
+            case 7:
+                wp = immediate & 0xfffe;
+                break;
+            case 8:
+                st = (st & 0xfff0) | (immediate & 15);
+                break;
         }
     }
 
@@ -456,12 +573,15 @@ public class TMS9900 extends Processor {
             int bit = 1;
             for (int i = 0; i < count; i++, bit <<= 1) if (cruRead(base + i) != 0) data |= bit;
             store(operand, data, count < 9);
-            if (count < 9) logicFlags(data, true); else logicFlags(data, false);
+            if (count < 9) logicFlags(data, true);
+            else logicFlags(data, false);
         } else {
             data = value(operand, count < 9);
             int bit = 1;
-            for (int i = 0; i < count; i++, bit <<= 1) cruWrite(base + i, (data & bit) != 0 ? 1 : 0);
-            if (count < 9) logicFlags(data, true); else logicFlags(data, false);
+            for (int i = 0; i < count; i++, bit <<= 1)
+                cruWrite(base + i, (data & bit) != 0 ? 1 : 0);
+            if (count < 9) logicFlags(data, true);
+            else logicFlags(data, false);
         }
     }
 
@@ -469,22 +589,54 @@ public class TMS9900 extends Processor {
         int conditionCode = (op >>> 8) & 15;
         boolean condition;
         switch (conditionCode) {
-            case 0: condition = true; break;                 // JMP
-            case 1: condition = (st & AGT) == 0 && (st & EQ) == 0; break;
-            case 2: condition = (st & LGT) == 0 || (st & EQ) != 0; break;
-            case 3: condition = (st & EQ) != 0; break;
-            case 4: condition = (st & LGT) != 0 || (st & EQ) != 0; break;
-            case 5: condition = (st & AGT) != 0; break;
-            case 6: condition = (st & EQ) == 0; break;
-            case 7: condition = (st & C) == 0; break;
-            case 8: condition = (st & C) != 0; break;
-            case 9: condition = (st & OV) == 0; break;
-            case 10: condition = (st & LGT) == 0 && (st & EQ) == 0; break; // JL
-            case 11: condition = (st & LGT) != 0 && (st & EQ) == 0; break; // JH
-            case 12: condition = (st & OP) != 0; break;
-            case 13: condition = true; break; // SBO is handled by caller
-            case 14: condition = true; break; // SBZ
-            default: condition = true; break;  // TB
+            case 0:
+                condition = true;
+                break; // JMP
+            case 1:
+                condition = (st & AGT) == 0 && (st & EQ) == 0;
+                break;
+            case 2:
+                condition = (st & LGT) == 0 || (st & EQ) != 0;
+                break;
+            case 3:
+                condition = (st & EQ) != 0;
+                break;
+            case 4:
+                condition = (st & LGT) != 0 || (st & EQ) != 0;
+                break;
+            case 5:
+                condition = (st & AGT) != 0;
+                break;
+            case 6:
+                condition = (st & EQ) == 0;
+                break;
+            case 7:
+                condition = (st & C) == 0;
+                break;
+            case 8:
+                condition = (st & C) != 0;
+                break;
+            case 9:
+                condition = (st & OV) == 0;
+                break;
+            case 10:
+                condition = (st & LGT) == 0 && (st & EQ) == 0;
+                break; // JL
+            case 11:
+                condition = (st & LGT) != 0 && (st & EQ) == 0;
+                break; // JH
+            case 12:
+                condition = (st & OP) != 0;
+                break;
+            case 13:
+                condition = true;
+                break; // SBO is handled by caller
+            case 14:
+                condition = true;
+                break; // SBZ
+            default:
+                condition = true;
+                break; // TB
         }
         relativeJump(condition, op & 0xff);
     }
@@ -576,20 +728,26 @@ public class TMS9900 extends Processor {
         } else if (top == 0x1000) {
             int group = (op >>> 8) & 15;
             if (group <= 12) executeJump(op);
-            else if (group == 13) cruWrite(cruBase() + (byte)(op & 0xff), 1);
-            else if (group == 14) cruWrite(cruBase() + (byte)(op & 0xff), 0);
+            else if (group == 13) cruWrite(cruBase() + (byte) (op & 0xff), 1);
+            else if (group == 14) cruWrite(cruBase() + (byte) (op & 0xff), 0);
             else if (group == 15) {
                 // TB changes only EQ; LGT/AGT, carry, overflow and parity
                 // retain their previous values.
-                if (cruRead(cruBase() + (byte)(op & 0xff)) != 0) st |= EQ;
+                if (cruRead(cruBase() + (byte) (op & 0xff)) != 0) st |= EQ;
                 else st &= ~EQ;
             }
         } else if (top == 0x2000) {
             int group = (op >>> 10) & 3;
             if (group == 0) { // COC
-                int a = source(op, false); int b = value(registerDestination(op), false); if ((a & b) == a) st |= EQ; else st &= ~EQ;
+                int a = source(op, false);
+                int b = value(registerDestination(op), false);
+                if ((a & b) == a) st |= EQ;
+                else st &= ~EQ;
             } else if (group == 1) { // CZC
-                int a = source(op, false); int b = value(registerDestination(op), false); if ((a & b) == 0) st |= EQ; else st &= ~EQ;
+                int a = source(op, false);
+                int b = value(registerDestination(op), false);
+                if ((a & b) == 0) st |= EQ;
+                else st &= ~EQ;
             } else if (group == 2) {
                 Operand source = sourceOperand(op, false);
                 int left = value(source, false);
@@ -624,18 +782,25 @@ public class TMS9900 extends Processor {
         } else {
             int group = (op >>> 12) & 15;
             if (group >= 4 && group <= 15) {
-                int operation = group == 4 || group == 5 ? 0
-                        : group == 6 || group == 7 ? 1
-                        : group == 8 || group == 9 ? 2
-                        : group == 10 || group == 11 ? 3
-                        : group == 12 || group == 13 ? 4 : 5;
+                int operation =
+                        group == 4 || group == 5
+                                ? 0
+                                : group == 6 || group == 7
+                                        ? 1
+                                        : group == 8 || group == 9
+                                                ? 2
+                                                : group == 10 || group == 11
+                                                        ? 3
+                                                        : group == 12 || group == 13 ? 4 : 5;
                 executeTwoOperand(op, operation);
             }
         }
     }
 
     private Operand newAddress(int address) {
-        Operand result = new Operand(); result.address = address & 0xffff; return result;
+        Operand result = new Operand();
+        result.address = address & 0xffff;
+        return result;
     }
 
     @Override
@@ -660,5 +825,7 @@ public class TMS9900 extends Processor {
     }
 
     @Override
-    public void stepOver() { step(); }
+    public void stepOver() {
+        step();
+    }
 }

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Commodore Plus/4 hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.plus4;
 
 import java.awt.*;
@@ -13,12 +23,10 @@ import jemu.util.diss.*;
 /**
  * Commodore Plus/4 and C16/C116 Emulator
  *
- * Plus/4: 64KB RAM, Function ROMs (3-Plus-1) loaded C16/C116: 16KB RAM, no
- * Function ROMs
+ * <p>Plus/4: 64KB RAM, Function ROMs (3-Plus-1) loaded C16/C116: 16KB RAM, no Function ROMs
  *
- * CPU clock: 886,724 Hz (PAL) in single clock mode CPU clock: 1,773,448 Hz
- * (PAL) in double clock mode TED internally runs at double rate (2 half-cycles
- * per CPU cycle).
+ * <p>CPU clock: 886,724 Hz (PAL) in single clock mode CPU clock: 1,773,448 Hz (PAL) in double clock
+ * mode TED internally runs at double rate (2 half-cycles per CPU cycle).
  */
 public class Plus4 extends Computer {
 
@@ -134,15 +142,15 @@ public class Plus4 extends Computer {
     }
 
     /**
-     * Called at 886,724 Hz (base CPU rate). TED always gets 2 half-cycles per
-     * call. In double clock mode, the CPU effectively runs at double speed, so
-     * we give TED an additional 2 half-cycles (= extra CPU cycle).
+     * Called at 886,724 Hz (base CPU rate). TED always gets 2 half-cycles per call. In double clock
+     * mode, the CPU effectively runs at double speed, so we give TED an additional 2 half-cycles (=
+     * extra CPU cycle).
      */
     @Override
     public void cycle() {
         // Normal: 2 TED half-cycles per CPU cycle
-        ted.cycle();  // half-cycle 1 (timer/audio update)
-        ted.cycle();  // half-cycle 2 (video counter only)
+        ted.cycle(); // half-cycle 1 (timer/audio update)
+        ted.cycle(); // half-cycle 2 (video counter only)
 
         if (player != null) {
             audioCount += audioAdd;
@@ -204,8 +212,7 @@ public class Plus4 extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     // ==================== Joystick Management ====================
     public void setJoystickEnabled(int port, boolean enabled) {
@@ -222,8 +229,10 @@ public class Plus4 extends Computer {
         int keyCode = e.getKeyCode();
 
         // Function keys for system control - consume and ignore on press
-        if (keyCode == KeyEvent.VK_F8 || keyCode == KeyEvent.VK_F9
-                || keyCode == KeyEvent.VK_F10 || keyCode == KeyEvent.VK_F11) {
+        if (keyCode == KeyEvent.VK_F8
+                || keyCode == KeyEvent.VK_F9
+                || keyCode == KeyEvent.VK_F10
+                || keyCode == KeyEvent.VK_F11) {
             e.consume();
             return;
         }

@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the NES Mapper211 hardware component for Nintendo Entertainment
+ *               System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -6,16 +17,16 @@ import jemu.system.nes.NESPPU;
 
 /**
  * NES Mapper 211 - J.Y. Company Type C
- * 
- * Nametable handling via handlesNametables() / readNametable() / writeNametable()
- * so the PPU delegates $2000-$2FFF access to this mapper.
+ *
+ * <p>Nametable handling via handlesNametables() / readNametable() / writeNametable() so the PPU
+ * delegates $2000-$2FFF access to this mapper.
  */
 public class NESMapper211 extends NESMapper {
 
     private int prgMode = 0;
     private boolean lastBankSwitch = false;
     private int chrMode = 0;
-    private boolean romNTAll = false;  // D000 bit 6
+    private boolean romNTAll = false; // D000 bit 6
     private boolean prgAt6000 = false;
 
     private int d002 = 0;
@@ -123,11 +134,16 @@ public class NESMapper211 extends NESMapper {
 
         if (address >= 0x5800 && address < 0x6000) {
             switch (address & 0xF803) {
-                case 0x5800: return (mulA * mulB) & 0xFF;
-                case 0x5801: return ((mulA * mulB) >> 8) & 0xFF;
-                case 0x5802: return accumulator & 0xFF;
-                case 0x5803: return testReg & 0xFF;
-                default: return 0xFF;
+                case 0x5800:
+                    return (mulA * mulB) & 0xFF;
+                case 0x5801:
+                    return ((mulA * mulB) >> 8) & 0xFF;
+                case 0x5802:
+                    return accumulator & 0xFF;
+                case 0x5803:
+                    return testReg & 0xFF;
+                default:
+                    return 0xFF;
             }
         }
 
@@ -159,10 +175,19 @@ public class NESMapper211 extends NESMapper {
     public void writeCPU(int address, int value) {
         if (address >= 0x5800 && address < 0x6000) {
             switch (address & 0xF803) {
-                case 0x5800: mulA = value & 0xFF; break;
-                case 0x5801: mulB = value & 0xFF; break;
-                case 0x5802: accumulator = (accumulator + (value & 0xFF)) & 0xFF; break;
-                case 0x5803: accumulator = 0; testReg = value & 0xFF; break;
+                case 0x5800:
+                    mulA = value & 0xFF;
+                    break;
+                case 0x5801:
+                    mulB = value & 0xFF;
+                    break;
+                case 0x5802:
+                    accumulator = (accumulator + (value & 0xFF)) & 0xFF;
+                    break;
+                case 0x5803:
+                    accumulator = 0;
+                    testReg = value & 0xFF;
+                    break;
             }
             return;
         }
@@ -176,15 +201,25 @@ public class NESMapper211 extends NESMapper {
             int reg = (address >> 12) & 0x0F;
             if ((address & 0x0800) == 0 || reg == 0xC) {
                 switch (reg) {
-                    case 0x8: prgBanks[address & 0x03] = value & 0x7F; break;
-                    case 0x9: chrBankLo[address & 0x07] = value & 0xFF; break;
-                    case 0xA: chrBankHi[address & 0x07] = value & 0xFF; break;
+                    case 0x8:
+                        prgBanks[address & 0x03] = value & 0x7F;
+                        break;
+                    case 0x9:
+                        chrBankLo[address & 0x07] = value & 0xFF;
+                        break;
+                    case 0xA:
+                        chrBankHi[address & 0x07] = value & 0xFF;
+                        break;
                     case 0xB:
                         if ((address & 0x04) == 0) ntBankLo[address & 0x03] = value & 0xFF;
                         else ntBankHi[address & 0x03] = value & 0xFF;
                         break;
-                    case 0xC: writeIRQ(address, value); break;
-                    case 0xD: writeMode(address, value); break;
+                    case 0xC:
+                        writeIRQ(address, value);
+                        break;
+                    case 0xD:
+                        writeMode(address, value);
+                        break;
                 }
             }
         }
@@ -224,16 +259,19 @@ public class NESMapper211 extends NESMapper {
         int outerPRG = ((outerBank >> 1) & 0x03) << 5;
 
         switch (prgMode) {
-            case 0: {
-                int bankNum = lastBankSwitch ? (prgBanks[3] & 0x1F) : (prgMask8k >> 2);
-                return (outerPRG | ((bankNum << 2) + slot)) & prgMask8k;
-            }
-            case 1: {
-                int bank16 = (slot < 2)
-                    ? (prgBanks[1] & 0x3F)
-                    : (lastBankSwitch ? (prgBanks[3] & 0x3F) : (prgMask8k >> 1));
-                return (outerPRG | ((bank16 << 1) + (slot & 1))) & prgMask8k;
-            }
+            case 0:
+                {
+                    int bankNum = lastBankSwitch ? (prgBanks[3] & 0x1F) : (prgMask8k >> 2);
+                    return (outerPRG | ((bankNum << 2) + slot)) & prgMask8k;
+                }
+            case 1:
+                {
+                    int bank16 =
+                            (slot < 2)
+                                    ? (prgBanks[1] & 0x3F)
+                                    : (lastBankSwitch ? (prgBanks[3] & 0x3F) : (prgMask8k >> 1));
+                    return (outerPRG | ((bank16 << 1) + (slot & 1))) & prgMask8k;
+                }
             case 2:
                 if (slot == 3 && !lastBankSwitch) return prgMask8k;
                 return (outerPRG | (prgBanks[slot] & 0x7F)) & prgMask8k;
@@ -250,14 +288,18 @@ public class NESMapper211 extends NESMapper {
     private int get6000Bank() {
         int v = prgBanks[3] & 0x7F;
         switch (prgMode) {
-            case 0: return (v << 2) | 3;
-            case 1: return (v << 1) | 1;
-            case 2: return v;
+            case 0:
+                return (v << 2) | 3;
+            case 1:
+                return (v << 1) | 1;
+            case 2:
+                return v;
             case 3:
                 int r = 0;
                 for (int i = 0; i < 7; i++) r |= ((v >> i) & 1) << (6 - i);
                 return r;
-            default: return v;
+            default:
+                return v;
         }
     }
 
@@ -280,23 +322,25 @@ public class NESMapper211 extends NESMapper {
             case 0:
                 innerBank = (getCHRBankFull(0) << 3) | slot;
                 break;
-            case 1: {
-                int regIdx = (slot < 4) ? 0 : 4;
-                if (mmc4Mode) {
-                    int half = (address >> 12) & 1;
-                    regIdx = (half * 4) + (mmc4Latch[half] * 2);
-                    int tileAddr = address & 0x0FF8;
-                    if (tileAddr == 0x0FD8 || tileAddr == 0x1FD8) mmc4Latch[half] = 0;
-                    else if (tileAddr == 0x0FE8 || tileAddr == 0x1FE8) mmc4Latch[half] = 1;
+            case 1:
+                {
+                    int regIdx = (slot < 4) ? 0 : 4;
+                    if (mmc4Mode) {
+                        int half = (address >> 12) & 1;
+                        regIdx = (half * 4) + (mmc4Latch[half] * 2);
+                        int tileAddr = address & 0x0FF8;
+                        if (tileAddr == 0x0FD8 || tileAddr == 0x1FD8) mmc4Latch[half] = 0;
+                        else if (tileAddr == 0x0FE8 || tileAddr == 0x1FE8) mmc4Latch[half] = 1;
+                    }
+                    innerBank = (getCHRBankFull(regIdx) << 2) | (slot & 3);
+                    break;
                 }
-                innerBank = (getCHRBankFull(regIdx) << 2) | (slot & 3);
-                break;
-            }
-            case 2: {
-                int r2 = slot & 0x06;
-                innerBank = (getCHRBankFull(r2) << 1) | (slot & 1);
-                break;
-            }
+            case 2:
+                {
+                    int r2 = slot & 0x06;
+                    innerBank = (getCHRBankFull(r2) << 1) | (slot & 1);
+                    break;
+                }
             case 3:
             default:
                 innerBank = getCHRBankFull(slot);
@@ -381,7 +425,10 @@ public class NESMapper211 extends NESMapper {
         switch (address & 0xF007) {
             case 0xC000:
                 irqEnabled = (value & 0x01) != 0;
-                if (!irqEnabled) { irqPending = false; irqPrescaler = 0; }
+                if (!irqEnabled) {
+                    irqPending = false;
+                    irqPrescaler = 0;
+                }
                 break;
             case 0xC001:
                 irqSource = value & 0x03;
@@ -389,7 +436,9 @@ public class NESMapper211 extends NESMapper {
                 irqDirection = (value >> 6) & 0x03;
                 break;
             case 0xC002:
-                irqEnabled = false; irqPending = false; irqPrescaler = 0;
+                irqEnabled = false;
+                irqPending = false;
+                irqPrescaler = 0;
                 break;
             case 0xC003:
                 irqEnabled = true;

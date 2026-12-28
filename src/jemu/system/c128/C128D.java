@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Commodore 128D — standalone emulation (does not extend C64).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c128;
 
 import jemu.core.device.WarpTiming;
@@ -32,13 +42,12 @@ import jemu.util.diss.DissZ80;
 /**
  * Commodore 128D — standalone emulation (does not extend C64).
  *
- * Contains all C64 hardware components directly plus the C128-specific
- * additions: MMU, VDC 8563, Z80, C128 ROMs and C128 memory map.
+ * <p>Contains all C64 hardware components directly plus the C128-specific additions: MMU, VDC 8563,
+ * Z80, C128 ROMs and C128 memory map.
  *
- * Boot sequence: 1. On reset the Z80 starts first (MMU $D505 bit 0 = 0). 2. The
- * Z80 BIOS initialises the MMU, checks the 40/80 key and then writes $D505 bit
- * 0 = 1 to hand control to the 8502. 3. The 8502 starts executing the C128
- * kernal from $E000.
+ * <p>Boot sequence: 1. On reset the Z80 starts first (MMU $D505 bit 0 = 0). 2. The Z80 BIOS
+ * initialises the MMU, checks the 40/80 key and then writes $D505 bit 0 = 1 to hand control to the
+ * 8502. 3. The 8502 starts executing the C128 kernal from $E000.
  */
 public class C128D extends jemu.core.device.Computer implements IECHost {
 
@@ -61,10 +70,9 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
 
     public static final boolean DISPLAY_CPU = false;
 
-    protected static final Dimension DISPLAY_SIZE_LARGE
-            = new Dimension(DISPLAY_WIDTH_LARGE, DISPLAY_HEIGHT);
-    protected static final Dimension DISPLAY_SIZE
-            = new Dimension(DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    protected static final Dimension DISPLAY_SIZE_LARGE =
+            new Dimension(DISPLAY_WIDTH_LARGE, DISPLAY_HEIGHT);
+    protected static final Dimension DISPLAY_SIZE = new Dimension(DISPLAY_WIDTH, DISPLAY_HEIGHT);
 
     // ----------------------------------------------------------------
     // Timing constants
@@ -139,7 +147,11 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     // Warp
     protected boolean isWarp = false;
     private final WarpTiming warpTiming = new WarpTiming();
-    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
+
+    public double getWarpSpeedMultiplier() {
+        return isWarp ? warpTiming.getSpeed() : 1.0;
+    }
+
     protected boolean manualWarp = false;
     protected boolean autoWarpEnabled = false;
     protected long autoWarpCheckCounter = 0;
@@ -189,12 +201,13 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         // 8502 CPU
         cpu = new MC6502(CYCLES_PER_SECOND);
         cpu.setMemoryDevice(this);
-        cpu.setCycleDevice(new Device("C128 8502 timing") {
-            @Override
-            public void cycle() {
-                advance8502MachineCycle();
-            }
-        });
+        cpu.setCycleDevice(
+                new Device("C128 8502 timing") {
+                    @Override
+                    public void cycle() {
+                        advance8502MachineCycle();
+                    }
+                });
 
         // VIC-II
         vic = (VICII) addDevice(new VICII(this, FRAME_EVENT));
@@ -223,24 +236,26 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
 
         // Z80
         z80 = new Z80(Z80_CLOCK);
-        z80.setMemoryDevice(new Device("C128 Z80 memory bus") {
-            @Override
-            public int readByte(int address) {
-                return readZ80Byte(address);
-            }
+        z80.setMemoryDevice(
+                new Device("C128 Z80 memory bus") {
+                    @Override
+                    public int readByte(int address) {
+                        return readZ80Byte(address);
+                    }
 
-            @Override
-            public int writeByte(int address, int value) {
-                writeZ80Byte(address, value);
-                return value & 0xff;
-            }
-        });
-        z80.setCycleDevice(new Device("C128 Z80 timing") {
-            @Override
-            public void cycle() {
-                advanceZ80MachineCycle();
-            }
-        });
+                    @Override
+                    public int writeByte(int address, int value) {
+                        writeZ80Byte(address, value);
+                        return value & 0xff;
+                    }
+                });
+        z80.setCycleDevice(
+                new Device("C128 Z80 timing") {
+                    @Override
+                    public void cycle() {
+                        advanceZ80MachineCycle();
+                    }
+                });
         z80.addInputDeviceMapping(new DeviceMapping(this, 0x0000, 0x0000));
         z80.addOutputDeviceMapping(new DeviceMapping(this, 0x0000, 0x0000));
 
@@ -295,9 +310,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     @Override
     public void initialise() {
         // C128 ROMs
-        c128Memory.loadBasic128(
-                loadRom("basiclo.rom", 0x4000),
-                loadRom("basichi.rom", 0x4000));
+        c128Memory.loadBasic128(loadRom("basiclo.rom", 0x4000), loadRom("basichi.rom", 0x4000));
         c128Memory.loadKernal128(loadRom("kernal.rom", 0x4000));
         charGenRom = loadRom("chargen.rom", 0x2000);
         c128Memory.loadChargen128(charGenRom);
@@ -332,8 +345,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         reset();
 
         if (display != null) {
-            display.showMessage(4, 10,
-                    "C128D: CTRL+F5 Save - CTRL+F9 Load - CTRL+F6 40/80 - F9/F10 Joy");
+            display.showMessage(
+                    4, 10, "C128D: CTRL+F5 Save - CTRL+F9 Load - CTRL+F6 40/80 - F9/F10 Joy");
         }
     }
 
@@ -368,10 +381,11 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
             romPath + "floppy.rom",
             romPath + "FLOPPY.ROM",
             romPath + "1541.rom",
-            "system/c64/rom/FLOPPY.ROM"};
+            "system/c64/rom/FLOPPY.ROM"
+        };
         for (String n : names) {
             try {
-                System.out.println("C128 Floppy rom loaded:"+n);
+                System.out.println("C128 Floppy rom loaded:" + n);
                 return getRom(n);
             } catch (RuntimeException ignored) {
             }
@@ -396,7 +410,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         stop();
 
         c128Memory.resetC128();
-//        c128Memory.setColumn80(bootColumn80);
+        //        c128Memory.setColumn80(bootColumn80);
         ddrMask = 0x00;
         romEnable = 0x37;
         ioEnable = true;
@@ -471,9 +485,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         }.start();
     }
 
-    /**
-     * Step the Z80 until the 8502 is selected or a safety limit is reached.
-     */
+    /** Step the Z80 until the 8502 is selected or a safety limit is reached. */
     private void runZ80Bootstrap() {
         int guard = 200_000;
         int steps = 0;
@@ -482,8 +494,10 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
             steps++;
         }
         if (!c128Memory.is8502Selected()) {
-            System.out.println("[C128D] Z80 bootstrap timed out after " + steps
-                    + " steps — forcing 8502 selection");
+            System.out.println(
+                    "[C128D] Z80 bootstrap timed out after "
+                            + steps
+                            + " steps — forcing 8502 selection");
             finishZ80MachineCycle();
             c128Memory.force8502Selected();
         } else {
@@ -596,7 +610,10 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
                 baLineLow = false;
                 baHoldoffCycles = 0;
                 cpu.setReady(true);
-                if ((isWarp ? warpTiming.frame(getProcessor().getCycles(), CYCLES_PER_SECOND, sid.getSoundPlayer()) : frameSkip == 0)) {
+                if ((isWarp
+                        ? warpTiming.frame(
+                                getProcessor().getCycles(), CYCLES_PER_SECOND, sid.getSoundPlayer())
+                        : frameSkip == 0)) {
                     if (realDrive8 != null && realDrive8.isActive()) {
                         display.showMessage(86, 10, realDrive8.getTrackInfo(), 50);
                     }
@@ -614,26 +631,27 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
                     if (stateLoaded && useMe) {
                         boolean save = false;
                         int off = 0;
-                        for (int x = 0; x < image.getWidth(); x ++) {
-                            for (int y = 0; y < image.getHeight(); y ++) {
+                        for (int x = 0; x < image.getWidth(); x++) {
+                            for (int y = 0; y < image.getHeight(); y++) {
                                 isRGB[off++] = image.getRGB(x, y);
                             }
                         }
                         off = 0;
-                        for (int x = 0; x < image.getWidth(); x ++) {
-                            for (int y = 0; y < image.getHeight(); y ++) {
-                                if (lastRGB[off] != isRGB[off]){
+                        for (int x = 0; x < image.getWidth(); x++) {
+                            for (int y = 0; y < image.getHeight(); y++) {
+                                if (lastRGB[off] != isRGB[off]) {
                                     lastRGB[off] = isRGB[off];
                                     save = true;
                                 }
-                                    off++;
+                                off++;
                             }
                         }
-                        if (save){
-                            try{
-                                ImageIO.write(image, "PNG", new File(scr+".png"));
+                        if (save) {
+                            try {
+                                ImageIO.write(image, "PNG", new File(scr + ".png"));
                                 scr++;
-                            } catch (Exception ex){}
+                            } catch (Exception ex) {
+                            }
                         }
                     }
                 }
@@ -744,9 +762,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     /**
      * Large display is 1:1 pixel mapping (768×544). Normal display is 384×272.
      *
-     * The VIC shadow is always 272 px tall; copyVicShadowToDisplay() doubles
-     * each line to 544 px. The VDC renderer handles its own vertical scaling
-     * inside renderFrame().
+     * <p>The VIC shadow is always 272 px tall; copyVicShadowToDisplay() doubles each line to 544
+     * px. The VDC renderer handles its own vertical scaling inside renderFrame().
      */
     @Override
     public Dimension getDisplayScale(boolean large) {
@@ -772,9 +789,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     /**
      * Copy VIC shadow (384×272) to the main display (768×544).
      *
-     * Every VIC pixel row is written twice vertically, giving the authentic
-     * C128 "double-line" look in 40-column mode. Horizontal pixels are doubled
-     * from 384 → 768.
+     * <p>Every VIC pixel row is written twice vertically, giving the authentic C128 "double-line"
+     * look in 40-column mode. Horizontal pixels are doubled from 384 → 768.
      */
     private void copyVicShadowToDisplay() {
         if (display == null || vicShadowDisplay == null) {
@@ -797,8 +813,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         }
 
         // ---- centre the VIC picture inside the destination ----
-        int vicDisplayWidth = srcWidth * 2;   // 384 → 768
-        int vicDisplayHeight = srcHeight * 2;   // 272 → 544
+        int vicDisplayWidth = srcWidth * 2; // 384 → 768
+        int vicDisplayHeight = srcHeight * 2; // 272 → 544
 
         int offsetX = Math.max(0, (dstWidth - vicDisplayWidth) / 2);
         int offsetY = Math.max(0, (dstHeight - vicDisplayHeight) / 2);
@@ -895,14 +911,14 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         return value;
     }
 
-// ----------------------------------------------------------------
-// C64-compatibility mode memory access
-// ----------------------------------------------------------------
+    // ----------------------------------------------------------------
+    // C64-compatibility mode memory access
+    // ----------------------------------------------------------------
     private int readByteC64Mode(int address) {
         if (ioEnable && address >= 0xd000 && address < 0xe000) {
             return readC64IO(address);
         }
-        return c128Memory.readByte(address);  // readByte, NICHT readC128Byte
+        return c128Memory.readByte(address); // readByte, NICHT readC128Byte
     }
 
     private int writeByteC64Mode(int address, int value) {
@@ -910,13 +926,11 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
             writeC64IO(address, value);
             return value;
         }
-        c128Memory.writeByte(address, value);  // writeByte, NICHT writeC128Byte
+        c128Memory.writeByte(address, value); // writeByte, NICHT writeC128Byte
         return value;
     }
 
-    /**
-     * C64-mode I/O: identical layout to C64, no VDC/MMU
-     */
+    /** C64-mode I/O: identical layout to C64, no VDC/MMU */
     private int readC64IO(int address) {
         if (address < 0xd400) {
             if ((address & 0x3f) == 0x30) {
@@ -1046,7 +1060,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
             return vdc.readPort(address);
         }
         if (address < 0xd800) {
-            return 0xff;                          // unused
+            return 0xff; // unused
         }
         if (address < 0xdc00) {
             return vic.readByte(address & 0x3ff); // colour RAM
@@ -1144,9 +1158,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     // ----------------------------------------------------------------
     // CIA2  ($DC00–$DCFF / $DD00–$DDFF)
     // ----------------------------------------------------------------
-    /**
-     * Read CIA2 in C128 mode (with fast-serial and IEC).
-     */
+    /** Read CIA2 in C128 mode (with fast-serial and IEC). */
     private int readC128CIA2(int address) {
         int reg = address & 0x0f;
         if (reg == 0x00) {
@@ -1155,9 +1167,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         return cia2.readPort(address);
     }
 
-    /**
-     * Read CIA2 in C64-compatibility mode.
-     */
+    /** Read CIA2 in C64-compatibility mode. */
     private int readCIA2(int address) {
         int reg = address & 0x0f;
         if (reg == 0x00) {
@@ -1166,9 +1176,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         return cia2.readPort(address);
     }
 
-    /**
-     * Shared IEC port-A read (handles drives and ATN).
-     */
+    /** Shared IEC port-A read (handles drives and ATN). */
     private int readIECPortA() {
         if (!c128Memory.isC64Mode()) serviceIECDrives(2);
 
@@ -1212,16 +1220,12 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         return (getCIA2PortAReadBack() & 0x3f) | input;
     }
 
-    /**
-     * Write CIA2 in C128 mode.
-     */
+    /** Write CIA2 in C128 mode. */
     private void writeC128CIA2(int address, int value) {
-        writeCIA2(address, value);        // shared path handles fast serial too
+        writeCIA2(address, value); // shared path handles fast serial too
     }
 
-    /**
-     * Write CIA2 — shared between C64 and C128 modes.
-     */
+    /** Write CIA2 — shared between C64 and C128 modes. */
     private void writeCIA2(int address, int value) {
         int reg = address & 0x0f;
         cia2.writePort(address, value);
@@ -1238,8 +1242,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
 
     private void updateFastSerialState() {
         int cra = cia2.getCRA();
-        fastSerialActive = (cra & M6526.CRA_SPMODE) != 0
-                && (cra & M6526.CR_START) != 0;
+        fastSerialActive = (cra & M6526.CRA_SPMODE) != 0 && (cra & M6526.CR_START) != 0;
     }
 
     // ================================================================
@@ -1285,7 +1288,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         c128Memory.setROMEnable(enable);
 
         if (pla != null) {
-            pla.setCartridge(null);          // C128D has no CRT slot
+            pla.setCartridge(null); // C128D has no CRT slot
             pla.setCpuPortMode(enable);
             ioEnable = pla.isIOVisible();
         } else {
@@ -1321,8 +1324,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         manualWarp = !manualWarp;
         applyWarp(manualWarp);
         if (display != null) {
-            display.showMessage(102, 10,
-                    "WARP MODE: " + (isWarp ? "ACTIVATED" : "DEACTIVATED"), 50);
+            display.showMessage(
+                    102, 10, "WARP MODE: " + (isWarp ? "ACTIVATED" : "DEACTIVATED"), 50);
         }
     }
 
@@ -1382,8 +1385,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
             applyWarp(false);
         }
         if (display != null) {
-            display.showMessage(102, 10,
-                    "AUTO-WARP: " + (enabled ? "ENABLED" : "DISABLED"), 50);
+            display.showMessage(102, 10, "AUTO-WARP: " + (enabled ? "ENABLED" : "DISABLED"), 50);
         }
     }
 
@@ -1522,8 +1524,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         if (key == KeyEvent.VK_F9) {
             setJoystickEnabled(Joystick.PORT_1, !joystick.isEnabled(Joystick.PORT_1));
             if (display != null) {
-                display.showMessage(10, 10, "JOY 1 "
-                        + (joystick.isEnabled(Joystick.PORT_1) ? "ON" : "OFF"));
+                display.showMessage(
+                        10, 10, "JOY 1 " + (joystick.isEnabled(Joystick.PORT_1) ? "ON" : "OFF"));
             }
             e.consume();
             return;
@@ -1531,8 +1533,8 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         if (key == KeyEvent.VK_F10) {
             setJoystickEnabled(Joystick.PORT_2, !joystick.isEnabled(Joystick.PORT_2));
             if (display != null) {
-                display.showMessage(10, 10, "JOY 2 "
-                        + (joystick.isEnabled(Joystick.PORT_2) ? "ON" : "OFF"));
+                display.showMessage(
+                        10, 10, "JOY 2 " + (joystick.isEnabled(Joystick.PORT_2) ? "ON" : "OFF"));
             }
             e.consume();
             return;
@@ -1626,10 +1628,13 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     private void toggleColumnDisplay() {
         c128Memory.setColumn80(!c128Memory.isColumn80Selected());
         if (display != null) {
-            display.showMessage(12, 10,
+            display.showMessage(
+                    12,
+                    10,
                     c128Memory.isColumn80Selected()
-                    ? "C128D 80 COLUMN MONITOR"
-                    : "C128D 40 COLUMN MONITOR", 70);
+                            ? "C128D 80 COLUMN MONITOR"
+                            : "C128D 40 COLUMN MONITOR",
+                    70);
         }
         if (isVdcDisplaySelected()) {
             vdc.renderFrame();
@@ -1652,13 +1657,19 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     // ================================================================
     // File loading
     // ================================================================
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>1)throw new java.io.IOException("Use device 8 or 9");
-        if(getFloppyDrives()==null||slot>=getFloppyDrives().length)throw new java.io.IOException("Drive is not enabled");
-        jemu.system.c64.D64DiscImage image=path.toLowerCase(java.util.Locale.ROOT).endsWith(".d71")
-                ?new jemu.system.c128.D71DiscImage():new jemu.system.c64.D64DiscImage();
-        try(java.io.InputStream in=openFile(path)){image.load(in,path);}
-        if(slot==0)realDrive8.insertDisk(image);else realDrive9.insertDisk(image);
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot > 1) throw new java.io.IOException("Use device 8 or 9");
+        if (getFloppyDrives() == null || slot >= getFloppyDrives().length)
+            throw new java.io.IOException("Drive is not enabled");
+        jemu.system.c64.D64DiscImage image =
+                path.toLowerCase(java.util.Locale.ROOT).endsWith(".d71")
+                        ? new jemu.system.c128.D71DiscImage()
+                        : new jemu.system.c64.D64DiscImage();
+        try (java.io.InputStream in = openFile(path)) {
+            image.load(in, path);
+        }
+        if (slot == 0) realDrive8.insertDisk(image);
+        else realDrive9.insertDisk(image);
     }
 
     @Override
@@ -1795,8 +1806,7 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
         try {
             datasette.loadTAP(in);
             if (display != null) {
-                display.showMessage(20, 10,
-                        "DATASETTE: " + new File(filename).getName());
+                display.showMessage(20, 10, "DATASETTE: " + new File(filename).getName());
             }
         } finally {
             in.close();
@@ -1876,10 +1886,10 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
     @Override
     public jemu.core.device.storage.floppy.Drive[] getFloppyDrives() {
         if (realDrive8 != null && realDrive9 != null) {
-            return new jemu.core.device.storage.floppy.Drive[]{realDrive8, realDrive9};
+            return new jemu.core.device.storage.floppy.Drive[] {realDrive8, realDrive9};
         }
         if (realDrive8 != null) {
-            return new jemu.core.device.storage.floppy.Drive[]{realDrive8};
+            return new jemu.core.device.storage.floppy.Drive[] {realDrive8};
         }
         return null;
     }
@@ -2064,10 +2074,18 @@ public class C128D extends jemu.core.device.Computer implements IECHost {
 
     protected boolean autorun = false;
 
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,()->datasette.isLoaded(),"tap")
-            .transport(datasette::play,datasette::pause,datasette::rewind,datasette::ejectTape)
-            .progress(datasette::getPosition)
-            .status(()->datasette.isPlaying()?"Playing":datasette.isPlayPressed()?"Play engaged / motor stopped":"Paused / press Play");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(this, () -> datasette.isLoaded(), "tap")
+                .transport(
+                        datasette::play, datasette::pause, datasette::rewind, datasette::ejectTape)
+                .progress(datasette::getPosition)
+                .status(
+                        () ->
+                                datasette.isPlaying()
+                                        ? "Playing"
+                                        : datasette.isPlayPressed()
+                                                ? "Play engaged / motor stopped"
+                                                : "Paused / press Play");
     }
 }

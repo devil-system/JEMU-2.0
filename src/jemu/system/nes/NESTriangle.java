@@ -1,8 +1,16 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      NES APU Triangle Channel.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
-/**
- * NES APU Triangle Channel
- */
+/** NES APU Triangle Channel */
 public class NESTriangle {
 
     protected static final int[] LENGTH_TABLE = {
@@ -54,11 +62,11 @@ public class NESTriangle {
                 lengthHalt = linearCounterControl;
                 linearCounterReload = value & 0x7F;
                 break;
-                
+
             case 2: // $400A
                 timerPeriod = (timerPeriod & 0x700) | value;
                 break;
-                
+
             case 3: // $400B
                 timerPeriod = (timerPeriod & 0x0FF) | ((value & 0x07) << 8);
                 if (enabled) {
@@ -93,7 +101,7 @@ public class NESTriangle {
         } else if (linearCounter > 0) {
             linearCounter--;
         }
-        
+
         if (!linearCounterControl) {
             linearCounterReloadFlag = false;
         }
@@ -110,7 +118,7 @@ public class NESTriangle {
         if (lengthCounter == 0) return 0;
         if (linearCounter == 0) return 0;
         if (timerPeriod < 2) return 0; // Ultrasonic silencing
-        
+
         return TRIANGLE_TABLE[sequencePosition];
     }
 

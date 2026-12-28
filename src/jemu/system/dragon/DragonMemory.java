@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Dragon 32/64 memory wrapper.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.dragon;
 
 import java.util.Arrays;
@@ -7,12 +17,11 @@ import jemu.system.coco.CocoMemory;
 /**
  * Dragon 32/64 memory wrapper.
  *
- * Dragon 32 starts in the same 32 KiB RAM / 16 KiB BASIC-ROM arrangement as
- * a CoCo 1/2.  Dragon 64 starts in that compatible 32 KiB mode and can switch
- * the upper 32 KiB of RAM into the address space through PIA1 PB2 and SAM.
- * The common CoCo memory device already implements the PIA, SAM, cartridge
- * and interrupt address decoding; this class supplies the Dragon ROM-bank and
- * 64 KiB mode differences.
+ * <p>Dragon 32 starts in the same 32 KiB RAM / 16 KiB BASIC-ROM arrangement as a CoCo 1/2. Dragon
+ * 64 starts in that compatible 32 KiB mode and can switch the upper 32 KiB of RAM into the address
+ * space through PIA1 PB2 and SAM. The common CoCo memory device already implements the PIA, SAM,
+ * cartridge and interrupt address decoding; this class supplies the Dragon ROM-bank and 64 KiB mode
+ * differences.
  */
 public class DragonMemory extends CocoMemory {
 
@@ -136,8 +145,7 @@ public class DragonMemory extends CocoMemory {
             }
             if (dragon64 && address >= 0xFFE0) {
                 int bank = rom32kSelected ? 0 : 0x4000;
-                return rom[(bank + 0x3FE0 + address - 0xFFE0)
-                        & (rom.length - 1)] & 0xFF;
+                return rom[(bank + 0x3FE0 + address - 0xFFE0) & (rom.length - 1)] & 0xFF;
             }
             return super.readByte(address);
         }
@@ -148,8 +156,7 @@ public class DragonMemory extends CocoMemory {
         // remains ROM-backed even after SAM maps RAM at $8000-$FEFF.
         if (address >= 0xFFE0) {
             int bank = rom32kSelected ? 0 : 0x4000;
-            return rom[(bank + 0x3FE0 + address - 0xFFE0)
-                    & (rom.length - 1)] & 0xFF;
+            return rom[(bank + 0x3FE0 + address - 0xFFE0) & (rom.length - 1)] & 0xFF;
         }
 
         // I/O and SAM remain memory-mapped devices in 64K mode.

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Commodore 1541 Disk Drive Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.storage.floppy;
 
 import jemu.core.device.storage.floppy.Drive;
@@ -13,30 +23,33 @@ import jemu.system.c64.D64DiscImage;
 /**
  * Commodore 1541 Disk Drive Emulation.
  *
- * Write path explanation: ----------------------- The 1541 DOS writes a sector
- * by: 1. Switching VIA2 PCR to write mode (CB2 low = write gate open) 2.
- * Writing $FF bytes to VIA2 ORA to generate SYNC marks 3. Writing the
- * GCR-encoded header or data bytes 4. Switching back to read mode
+ * <p>Write path explanation: ----------------------- The 1541 DOS writes a sector by: 1. Switching
+ * VIA2 PCR to write mode (CB2 low = write gate open) 2. Writing $FF bytes to VIA2 ORA to generate
+ * SYNC marks 3. Writing the GCR-encoded header or data bytes 4. Switching back to read mode
  *
- * The drive hardware clocks bytes out at the speed-zone rate. After each byte
- * is clocked out, byte-ready (SO line + CA1) fires to tell the CPU it can load
- * the next byte into the shift register.
+ * <p>The drive hardware clocks bytes out at the speed-zone rate. After each byte is clocked out,
+ * byte-ready (SO line + CA1) fires to tell the CPU it can load the next byte into the shift
+ * register.
  *
- * On the read side, SYNC is detected by hardware (10+ consecutive 1-bits).
- * During SYNC, no byte-ready fires. After SYNC ends, the first data byte
- * triggers byte-ready.
+ * <p>On the read side, SYNC is detected by hardware (10+ consecutive 1-bits). During SYNC, no
+ * byte-ready fires. After SYNC ends, the first data byte triggers byte-ready.
  *
- * For write, the CPU controls everything - it writes SYNC bytes ($FF) and data
- * bytes. The hardware just clocks them out. Every byte written triggers
- * byte-ready so the CPU knows to write the next one.
+ * <p>For write, the CPU controls everything - it writes SYNC bytes ($FF) and data bytes. The
+ * hardware just clocks them out. Every byte written triggers byte-ready so the CPU knows to write
+ * the next one.
  */
 public class C1541 extends Drive {
 
     /** Read-only access to the existing drive processor for debugger observers. */
-    public MC6502 getBoardProcessor() { return cpu; }
-    private final DriveBoardActivity boardActivity=new DriveBoardActivity();
-    public DriveBoardActivity getBoardActivity() { return boardActivity; }
+    public MC6502 getBoardProcessor() {
+        return cpu;
+    }
 
+    private final DriveBoardActivity boardActivity = new DriveBoardActivity();
+
+    public DriveBoardActivity getBoardActivity() {
+        return boardActivity;
+    }
 
     // ---------------------------------------------------------------
     //  GCR encoding tables
@@ -87,8 +100,10 @@ public class C1541 extends Drive {
     // ---------------------------------------------------------------
     private boolean enabled = true;
     private boolean debug = false;
+
     @SuppressWarnings("unused")
     private boolean iecTrace = false;
+
     private final int deviceNumber;
     protected boolean isWarp = false;
 
@@ -141,36 +156,30 @@ public class C1541 extends Drive {
     protected boolean ledOn = false;
     protected boolean syncActive = false;
 
-    /**
-     * Tracks whether we are currently in write mode.
-     */
+    /** Tracks whether we are currently in write mode. */
     protected boolean writeMode = false;
 
     /**
-     * The byte the CPU has placed into VIA2 ORA for writing. -1 means no byte
-     * has been written yet since last byte-ready.
+     * The byte the CPU has placed into VIA2 ORA for writing. -1 means no byte has been written yet
+     * since last byte-ready.
      */
     protected int currentWriteByte = -1;
 
-    /**
-     * True after the CPU has written a new byte to VIA2 ORA.
-     */
+    /** True after the CPU has written a new byte to VIA2 ORA. */
     protected boolean writeLatchReady = false;
 
-    /**
-     * Number of bytes written since last sector load.
-     */
+    /** Number of bytes written since last sector load. */
     protected int bytesWritten = 0;
 
     /**
-     * Tracks whether write mode was active during this sector pass. Used to
-     * decide whether commitWrite() is needed on sector transition.
+     * Tracks whether write mode was active during this sector pass. Used to decide whether
+     * commitWrite() is needed on sector transition.
      */
     protected boolean sectorDirty = false;
 
     /**
-     * Position in the GCR buffer where write mode was first entered. Used by
-     * commitWrite() to find the written data.
+     * Position in the GCR buffer where write mode was first entered. Used by commitWrite() to find
+     * the written data.
      */
     protected int writeStartPos = -1;
 
@@ -236,74 +245,77 @@ public class C1541 extends Drive {
     //  VIA setup
     // ===============================================================
     private void setupVIAs() {
-        Device irqHandler = new Device("1541 IRQ Handler") {
-            @Override
-            public void setInterrupt(int mask) {
-                updateCPUIRQ();
-            }
+        Device irqHandler =
+                new Device("1541 IRQ Handler") {
+                    @Override
+                    public void setInterrupt(int mask) {
+                        updateCPUIRQ();
+                    }
 
-            @Override
-            public void clearInterrupt(int mask) {
-                updateCPUIRQ();
-            }
-        };
+                    @Override
+                    public void clearInterrupt(int mask) {
+                        updateCPUIRQ();
+                    }
+                };
 
         // ---- VIA 1: IEC serial bus ----
-        via1 = new VIA6522("1541 VIA1") {
-            @Override
-            protected int readPortA() {
-                int ora = getORA();
-                int ddra = getDDRA();
-                return (ora & ddra) | (getVIA1PortAInput() & ~ddra);
-            }
+        via1 =
+                new VIA6522("1541 VIA1") {
+                    @Override
+                    protected int readPortA() {
+                        int ora = getORA();
+                        int ddra = getDDRA();
+                        return (ora & ddra) | (getVIA1PortAInput() & ~ddra);
+                    }
 
-            @Override
-            protected void writePortA() {
-                onVIA1PortAWrite(getORA() & 0xFF);
-            }
+                    @Override
+                    protected void writePortA() {
+                        onVIA1PortAWrite(getORA() & 0xFF);
+                    }
 
-            @Override
-            protected int readPortB() {
-                int orb = getORB();
-                int ddrb = getDDRB();
-                return (orb & ddrb) | (getVIA1PortBInput() & ~ddrb);
-            }
+                    @Override
+                    protected int readPortB() {
+                        int orb = getORB();
+                        int ddrb = getDDRB();
+                        return (orb & ddrb) | (getVIA1PortBInput() & ~ddrb);
+                    }
 
-            @Override
-            protected void writePortB() {
-                queueIECOutput();
-                updateIEC();
-            }
-        };
+                    @Override
+                    protected void writePortB() {
+                        queueIECOutput();
+                        updateIEC();
+                    }
+                };
         via1.setInterruptDevice(irqHandler, 1);
 
         // ---- VIA 2: Drive mechanics & disk data ----
-        via2 = new VIA6522("1541 VIA2") {
-            @Override
-            protected int readPortA() {
-                int ora = getORA();
-                int ddra = getDDRA();
-                return (ora & ddra) | (diskDataIn & ~ddra);
-            }
+        via2 =
+                new VIA6522("1541 VIA2") {
+                    @Override
+                    protected int readPortA() {
+                        int ora = getORA();
+                        int ddra = getDDRA();
+                        return (ora & ddra) | (diskDataIn & ~ddra);
+                    }
 
-            @Override
-            protected int readPortB() {
-                int orb = getORB();
-                int ddrb = getDDRB();
-                return (orb & ddrb) | (getVIA2PortBInput() & ~ddrb);
-            }
+                    @Override
+                    protected int readPortB() {
+                        int orb = getORB();
+                        int ddrb = getDDRB();
+                        return (orb & ddrb) | (getVIA2PortBInput() & ~ddrb);
+                    }
 
-            @Override
-            protected void writePortB() {
-                updateDriveControl();
-            }
+                    @Override
+                    protected void writePortB() {
+                        updateDriveControl();
+                    }
 
-            @Override
-            protected void writePortA() {
-                currentWriteByte = getORA() & 0xFF;
-                writeLatchReady = true;
-            }
-        };
+                    @Override
+                    protected void writePortA() {
+                        currentWriteByte = getORA() & 0xFF;
+                        writeLatchReady = true;
+                    }
+                };
         via2.setInterruptDevice(irqHandler, 2);
     }
 
@@ -311,9 +323,8 @@ public class C1541 extends Drive {
     //  IRQ management
     // ===============================================================
     protected void updateCPUIRQ() {
-        boolean irq = (via1.getIFR() & 0x80) != 0
-                || (via2.getIFR() & 0x80) != 0
-                || isExtraIRQActive();
+        boolean irq =
+                (via1.getIFR() & 0x80) != 0 || (via2.getIFR() & 0x80) != 0 || isExtraIRQActive();
         if (irq) {
             cpu.setIRQ(0x02);
         } else {
@@ -325,8 +336,7 @@ public class C1541 extends Drive {
         return false;
     }
 
-    protected void onVIA1PortAWrite(int value) {
-    }
+    protected void onVIA1PortAWrite(int value) {}
 
     protected int getVIA1PortAInput() {
         return diskDataIn & 0xFF;
@@ -346,12 +356,10 @@ public class C1541 extends Drive {
     // ===============================================================
     public void loadROM(byte[] romData) {
         if (romData != null && romData.length > 0) {
-            System.arraycopy(romData, 0, rom, 0,
-                    Math.min(romData.length, rom.length));
+            System.arraycopy(romData, 0, rom, 0, Math.min(romData.length, rom.length));
             log("ROM loaded (" + romData.length + " bytes).");
             cpu.reset();
-            int vector = memory.readByte(0xFFFC)
-                    | (memory.readByte(0xFFFD) << 8);
+            int vector = memory.readByte(0xFFFC) | (memory.readByte(0xFFFD) << 8);
             log("Reset vector: $" + String.format("%04X", vector));
         }
     }
@@ -440,44 +448,72 @@ public class C1541 extends Drive {
     }
 
     private boolean iecReadIsInFuture() {
-        int pc=cpu.getPC();
+        int pc = cpu.getPC();
         // Never perform speculative reads from I/O while decoding an opcode.
-        if(pc>=0x1000 && pc<romBase) return false;
-        if(cpu.interruptPending!=0 && (cpu.getP()&4)==0) return false;
+        if (pc >= 0x1000 && pc < romBase) return false;
+        if (cpu.interruptPending != 0 && (cpu.getP() & 4) == 0) return false;
         // Absolute reads sample the port on their fourth bus cycle. Unlike
         // RAM, a future host-driven input cannot be predicted by running ahead.
-        int op=memory.readByte(pc);
-        switch(op) {
-            case 0x0d: case 0x2c: case 0x2d: case 0x4d: case 0x6d:
-            case 0xac: case 0xad: case 0xae: case 0xcc: case 0xcd:
-            case 0xec: case 0xed:
-                int address=memory.readByte((pc+1)&65535) | (memory.readByte((pc+2)&65535)<<8);
-                return isHostInputRegister(address) && cpu.getCycles()+3>targetCycles;
-            default: return false;
+        int op = memory.readByte(pc);
+        switch (op) {
+            case 0x0d:
+            case 0x2c:
+            case 0x2d:
+            case 0x4d:
+            case 0x6d:
+            case 0xac:
+            case 0xad:
+            case 0xae:
+            case 0xcc:
+            case 0xcd:
+            case 0xec:
+            case 0xed:
+                int address =
+                        memory.readByte((pc + 1) & 65535)
+                                | (memory.readByte((pc + 2) & 65535) << 8);
+                return isHostInputRegister(address) && cpu.getCycles() + 3 > targetCycles;
+            default:
+                return false;
         }
     }
 
-    protected boolean isHostInputRegister(int address) { return (address & 0xfc0f)==0x1800; }
-    protected long getHostTargetCycles() { return targetCycles; }
+    protected boolean isHostInputRegister(int address) {
+        return (address & 0xfc0f) == 0x1800;
+    }
+
+    protected long getHostTargetCycles() {
+        return targetCycles;
+    }
 
     protected void queueIECOutput() {
         // VIA inputs float high at the IEC inverter/ATN acknowledge logic.
-        int value=0x100 | ((via1.getORB() | ~via1.getDDRB()) & 0xff);
+        int value = 0x100 | ((via1.getORB() | ~via1.getDDRB()) & 0xff);
         // MC6502 calls writeByte before advancing its clock. The VIA output
         // becomes visible at the end of that write cycle, not one tick early.
-        long at=cpu.getCycles()+1;
-        if(at<=targetCycles) { iecOutputLatch=value; return; }
-        if(iecPending1==0) { iecPending1=value; iecPendingCycle1=at; }
+        long at = cpu.getCycles() + 1;
+        if (at <= targetCycles) {
+            iecOutputLatch = value;
+            return;
+        }
+        if (iecPending1 == 0) {
+            iecPending1 = value;
+            iecPendingCycle1 = at;
+        }
         // At most two writes can be pending: an RMW's dummy and final write.
         // Both are due before the next instruction may start.
-        else { iecPending2=value; iecPendingCycle2=at; }
+        else {
+            iecPending2 = value;
+            iecPendingCycle2 = at;
+        }
     }
 
     protected void publishIECOutput() {
-        while(iecPending1!=0 && iecPendingCycle1<=targetCycles) {
-            iecOutputLatch=iecPending1;
-            iecPending1=iecPending2; iecPendingCycle1=iecPendingCycle2;
-            iecPending2=0; iecPendingCycle2=0;
+        while (iecPending1 != 0 && iecPendingCycle1 <= targetCycles) {
+            iecOutputLatch = iecPending1;
+            iecPending1 = iecPending2;
+            iecPendingCycle1 = iecPendingCycle2;
+            iecPending2 = 0;
+            iecPendingCycle2 = 0;
         }
     }
 
@@ -487,7 +523,7 @@ public class C1541 extends Drive {
     protected void updateIEC() {
         int pb = via1.getORB();
         int ddrb = via1.getDDRB();
-        if(iecOutputLatch==0) iecOutputLatch=0x100 | ((pb | ~ddrb) & 0xff);
+        if (iecOutputLatch == 0) iecOutputLatch = 0x100 | ((pb | ~ddrb) & 0xff);
         int pbOut = iecOutputLatch & 0xff;
 
         int hostOutput = host.readIECOutput();
@@ -496,8 +532,7 @@ public class C1541 extends Drive {
         boolean c64DataLow = (hostOutput & 0x20) != 0;
 
         boolean atnAck = (pbOut & 0x10) != 0;
-        driveDataLow = (pbOut & 0x02) != 0
-                || (c64AtnLow != atnAck);
+        driveDataLow = (pbOut & 0x02) != 0 || (c64AtnLow != atnAck);
         driveClkLow = (pbOut & 0x08) != 0;
 
         lastBusAtn = c64AtnLow;
@@ -505,7 +540,7 @@ public class C1541 extends Drive {
         lastBusData = c64DataLow || driveDataLow;
 
         via1.setCA1(lastBusAtn);
-        boardActivity.iec(hostOutput,(driveClkLow?0x40:0)|(driveDataLow?0x80:0));
+        boardActivity.iec(hostOutput, (driveClkLow ? 0x40 : 0) | (driveDataLow ? 0x80 : 0));
     }
 
     public int getIECLines() {
@@ -520,11 +555,9 @@ public class C1541 extends Drive {
     }
 
     /**
-     * VIA1 Port B input lines. The IEC bus inputs are active-high here
-     * (matching the 1541/1571 hardware where the VIA sees the active state):
-     * bit 0 = DATA IN (1 when bus data is low)
-     * bit 2 = CLK IN  (1 when bus clock is low)
-     * bit 7 = ATN IN  (1 when bus ATN is low)
+     * VIA1 Port B input lines. The IEC bus inputs are active-high here (matching the 1541/1571
+     * hardware where the VIA sees the active state): bit 0 = DATA IN (1 when bus data is low) bit 2
+     * = CLK IN (1 when bus clock is low) bit 7 = ATN IN (1 when bus ATN is low)
      */
     protected int getVIA1PortBInput() {
         int pb = 0x1a; // Output-capable pins read high when configured as inputs.
@@ -542,8 +575,8 @@ public class C1541 extends Drive {
     }
 
     /**
-     * VIA2 Port B input lines: Bit 4: Write protect (1 = NOT protected) Bit 7:
-     * SYNC (0 = sync detected)
+     * VIA2 Port B input lines: Bit 4: Write protect (1 = NOT protected) Bit 7: SYNC (0 = sync
+     * detected)
      */
     private int getVIA2PortBInput() {
         int pb = 0;
@@ -560,8 +593,7 @@ public class C1541 extends Drive {
         if (mediaChangeCycles > 0) {
             // An immediate image replacement still passes through an empty
             // slot. The loader polls this sensor, not a CPU reset or NMI.
-            return !replacingMedia || mediaChangeCycles > 1200000
-                    || mediaChangeCycles <= 600000;
+            return !replacingMedia || mediaChangeCycles > 1200000 || mediaChangeCycles <= 600000;
         }
         return disk != null && writeProtected;
     }
@@ -740,9 +772,15 @@ public class C1541 extends Drive {
             writeLatchReady = false;
 
             if (debug) {
-                log("W[$" + String.format("%02X", byteToWrite)
-                        + "] @pos=" + sectorPos
-                        + " T" + currentTrack + " S" + currentSector);
+                log(
+                        "W[$"
+                                + String.format("%02X", byteToWrite)
+                                + "] @pos="
+                                + sectorPos
+                                + " T"
+                                + currentTrack
+                                + " S"
+                                + currentSector);
             }
         }
 
@@ -813,14 +851,15 @@ public class C1541 extends Drive {
             // The spindle keeps rotating while the head moves. Restarting
             // each track at sector zero makes DOS miss the same header after
             // every settle delay, adding a whole revolution to each seek.
-            double rotation = (currentSector + (double) sectorPos / Math.max(1, sectorLength))
-                    / getSectorsPerTrack(currentTrack);
+            double rotation =
+                    (currentSector + (double) sectorPos / Math.max(1, sectorLength))
+                            / getSectorsPerTrack(currentTrack);
             currentTrack = newTrack;
             double position = rotation * getSectorsPerTrack(currentTrack);
             currentSector = Math.min(getSectorsPerTrack(currentTrack) - 1, (int) position);
             loadGcrSector();
-            sectorPos = Math.min(sectorLength - 1,
-                    (int) ((position - currentSector) * sectorLength));
+            sectorPos =
+                    Math.min(sectorLength - 1, (int) ((position - currentSector) * sectorLength));
         }
 
         long elapsed = System.currentTimeMillis() - currentMillis;
@@ -838,8 +877,10 @@ public class C1541 extends Drive {
     // ===============================================================
     public String getTrackInfo() {
         return (isWarp ? "[W]" : "")
-                + "[1541]: Track " + String.format("%02d", currentTrack)
-                + ", Sector " + String.format("%02d", currentSector);
+                + "[1541]: Track "
+                + String.format("%02d", currentTrack)
+                + ", Sector "
+                + String.format("%02d", currentSector);
     }
 
     // ===============================================================
@@ -851,16 +892,17 @@ public class C1541 extends Drive {
         writeLatchReady = false;
         int imageTrack = getImageTrackForCurrentHead();
 
-        if (imageTrack >= 1 && imageTrack <= maxTracks
-                && currentSector >= 0 && currentSector < MAX_SECTORS
+        if (imageTrack >= 1
+                && imageTrack <= maxTracks
+                && currentSector >= 0
+                && currentSector < MAX_SECTORS
                 && gcrCache[imageTrack][currentSector] != null) {
             gcrSector = gcrCache[imageTrack][currentSector].clone();
             sectorLength = gcrSector.length;
             return;
         }
 
-        if (disk == null || !disk.isLoaded()
-                || imageTrack < 1 || imageTrack > maxTracks) {
+        if (disk == null || !disk.isLoaded() || imageTrack < 1 || imageTrack > maxTracks) {
             gcrSector = new int[100];
             Arrays.fill(gcrSector, GAP_BYTE);
             sectorLength = gcrSector.length;
@@ -905,7 +947,9 @@ public class C1541 extends Drive {
             dataXor ^= (rawSector[i] & 0xFF);
         }
 
-        encodeGCR(gcrSector, pos,
+        encodeGCR(
+                gcrSector,
+                pos,
                 0x07,
                 rawSector[0] & 0xFF,
                 rawSector[1] & 0xFF,
@@ -913,7 +957,9 @@ public class C1541 extends Drive {
         pos += 5;
 
         for (int i = 3; i <= 254; i += 4) {
-            encodeGCR(gcrSector, pos,
+            encodeGCR(
+                    gcrSector,
+                    pos,
                     rawSector[i] & 0xFF,
                     rawSector[i + 1] & 0xFF,
                     rawSector[i + 2] & 0xFF,
@@ -921,10 +967,7 @@ public class C1541 extends Drive {
             pos += 5;
         }
 
-        encodeGCR(gcrSector, pos,
-                rawSector[255] & 0xFF,
-                dataXor & 0xFF,
-                0x00, 0x00);
+        encodeGCR(gcrSector, pos, rawSector[255] & 0xFF, dataXor & 0xFF, 0x00, 0x00);
         pos += 5;
 
         for (int i = 0; i < DATA_GAP_COUNT; i++) {
@@ -959,8 +1002,7 @@ public class C1541 extends Drive {
 
         int imageTrack = getImageTrackForCurrentHead();
 
-        log("Commit write: " + bytesWritten + " bytes at T"
-                + imageTrack + " S" + currentSector);
+        log("Commit write: " + bytesWritten + " bytes at T" + imageTrack + " S" + currentSector);
 
         int dataStart = findDataBlockStart();
         if (dataStart < 0) {
@@ -981,12 +1023,13 @@ public class C1541 extends Drive {
                 break;
             }
 
-            long result = convertFromGCR(
-                    gcrSector[srcIdx] & 0xFF,
-                    gcrSector[srcIdx + 1] & 0xFF,
-                    gcrSector[srcIdx + 2] & 0xFF,
-                    gcrSector[srcIdx + 3] & 0xFF,
-                    gcrSector[srcIdx + 4] & 0xFF);
+            long result =
+                    convertFromGCR(
+                            gcrSector[srcIdx] & 0xFF,
+                            gcrSector[srcIdx + 1] & 0xFF,
+                            gcrSector[srcIdx + 2] & 0xFF,
+                            gcrSector[srcIdx + 3] & 0xFF,
+                            gcrSector[srcIdx + 4] & 0xFF);
 
             if (dPos < 260) {
                 decoded[dPos++] = (int) ((result >> 24) & 0xFF);
@@ -1007,9 +1050,10 @@ public class C1541 extends Drive {
         }
 
         if (decoded[0] != 0x07) {
-            log("WARNING: Data block marker is $"
-                    + String.format("%02X", decoded[0])
-                    + " (expected $07)");
+            log(
+                    "WARNING: Data block marker is $"
+                            + String.format("%02X", decoded[0])
+                            + " (expected $07)");
         }
 
         byte[] newSector = new byte[256];
@@ -1024,9 +1068,11 @@ public class C1541 extends Drive {
                 actualXor ^= (newSector[i] & 0xFF);
             }
             if (actualXor != expectedXor) {
-                log("WARNING: Data checksum mismatch: computed=$"
-                        + String.format("%02X", actualXor)
-                        + " stored=$" + String.format("%02X", expectedXor));
+                log(
+                        "WARNING: Data checksum mismatch: computed=$"
+                                + String.format("%02X", actualXor)
+                                + " stored=$"
+                                + String.format("%02X", expectedXor));
             }
         }
 
@@ -1047,8 +1093,7 @@ public class C1541 extends Drive {
         boolean inSync = false;
 
         for (int i = 0; i < sectorLength; i++) {
-            boolean isSyncByte = (gcrSector[i] == SYNC_MARK)
-                    || (gcrSector[i] == 0xFF);
+            boolean isSyncByte = (gcrSector[i] == SYNC_MARK) || (gcrSector[i] == 0xFF);
             if (isSyncByte) {
                 if (!inSync) {
                     inSync = true;
@@ -1064,8 +1109,8 @@ public class C1541 extends Drive {
 
         if (writeStartPos >= 0) {
             int pos = writeStartPos;
-            while (pos < sectorLength && ((gcrSector[pos] & 0xFF) == 0xFF
-                    || gcrSector[pos] == SYNC_MARK)) {
+            while (pos < sectorLength
+                    && ((gcrSector[pos] & 0xFF) == 0xFF || gcrSector[pos] == SYNC_MARK)) {
                 pos++;
             }
             if (pos < sectorLength - 325) {
@@ -1084,16 +1129,16 @@ public class C1541 extends Drive {
     // ===============================================================
     //  GCR encoding/decoding primitives
     // ===============================================================
-    public static int encodeGCR(int[] buf, int pos,
-            int b1, int b2, int b3, int b4) {
-        long gcr = ((long) GCR[(b1 >> 4) & 0x0F] << 35)
-                | ((long) GCR[b1 & 0x0F] << 30)
-                | ((long) GCR[(b2 >> 4) & 0x0F] << 25)
-                | ((long) GCR[b2 & 0x0F] << 20)
-                | ((long) GCR[(b3 >> 4) & 0x0F] << 15)
-                | ((long) GCR[b3 & 0x0F] << 10)
-                | ((long) GCR[(b4 >> 4) & 0x0F] << 5)
-                | ((long) GCR[b4 & 0x0F]);
+    public static int encodeGCR(int[] buf, int pos, int b1, int b2, int b3, int b4) {
+        long gcr =
+                ((long) GCR[(b1 >> 4) & 0x0F] << 35)
+                        | ((long) GCR[b1 & 0x0F] << 30)
+                        | ((long) GCR[(b2 >> 4) & 0x0F] << 25)
+                        | ((long) GCR[b2 & 0x0F] << 20)
+                        | ((long) GCR[(b3 >> 4) & 0x0F] << 15)
+                        | ((long) GCR[b3 & 0x0F] << 10)
+                        | ((long) GCR[(b4 >> 4) & 0x0F] << 5)
+                        | ((long) GCR[b4 & 0x0F]);
 
         buf[pos] = (int) ((gcr >> 32) & 0xFF);
         buf[pos + 1] = (int) ((gcr >> 24) & 0xFF);
@@ -1104,13 +1149,13 @@ public class C1541 extends Drive {
         return b1 ^ b2 ^ b3 ^ b4;
     }
 
-    public static long convertFromGCR(long b1, long b2, long b3,
-            long b4, long b5) {
-        long data = ((b1 & 0xFF) << 32)
-                | ((b2 & 0xFF) << 24)
-                | ((b3 & 0xFF) << 16)
-                | ((b4 & 0xFF) << 8)
-                | (b5 & 0xFF);
+    public static long convertFromGCR(long b1, long b2, long b3, long b4, long b5) {
+        long data =
+                ((b1 & 0xFF) << 32)
+                        | ((b2 & 0xFF) << 24)
+                        | ((b3 & 0xFF) << 16)
+                        | ((b4 & 0xFF) << 8)
+                        | (b5 & 0xFF);
 
         int n1 = GCR_REV[(int) ((data >> 35) & 0x1F)];
         int n2 = GCR_REV[(int) ((data >> 30) & 0x1F)];
@@ -1172,16 +1217,24 @@ public class C1541 extends Drive {
     }
 
     private int legacyTrackBytes() {
-        return currentTrack <= 17 ? 7692 : currentTrack <= 24 ? 7142 : currentTrack <= 30 ? 6666 : 6250;
+        return currentTrack <= 17
+                ? 7692
+                : currentTrack <= 24 ? 7142 : currentTrack <= 30 ? 6666 : 6250;
     }
 
     public int getLegacyHeadOffset() {
-        int sectors=currentTrack <= 17 ? 21 : currentTrack <= 24 ? 19 : currentTrack <= 30 ? 18 : 17;
-        return (int)((currentSector + (double)sectorPos / Math.max(1,sectorLength)) * legacyTrackBytes() * 8 / sectors);
+        int sectors =
+                currentTrack <= 17 ? 21 : currentTrack <= 24 ? 19 : currentTrack <= 30 ? 18 : 17;
+        return (int)
+                ((currentSector + (double) sectorPos / Math.max(1, sectorLength))
+                        * legacyTrackBytes()
+                        * 8
+                        / sectors);
     }
 
     /** Restores old VICE 1541 mechanics without resetting its loaded CPU/RAM. */
-    public void restoreLegacyMechanics(int halfTrack, int trackOffset, int readData, boolean protectedDisk) {
+    public void restoreLegacyMechanics(
+            int halfTrack, int trackOffset, int readData, boolean protectedDisk) {
         stepperHalfTrack = Math.max(2, Math.min(maxTracks * 2, halfTrack));
         currentTrack = stepperHalfTrack / 2;
         stepperPhase = via2.getORB() & 3;
@@ -1197,12 +1250,16 @@ public class C1541 extends Drive {
         // synthesized sector buffers. Translate rotational phase between them.
         // Exact JEMU exports additionally
         // restore the original sector buffer and byte deadline.
-        int sectors=currentTrack <= 17 ? 21 : currentTrack <= 24 ? 19 : currentTrack <= 30 ? 18 : 17;
-        double position=(double)Math.floorMod(trackOffset,legacyTrackBytes()*8)*sectors/(legacyTrackBytes()*8);
-        currentSector=(int)position;
+        int sectors =
+                currentTrack <= 17 ? 21 : currentTrack <= 24 ? 19 : currentTrack <= 30 ? 18 : 17;
+        double position =
+                (double) Math.floorMod(trackOffset, legacyTrackBytes() * 8)
+                        * sectors
+                        / (legacyTrackBytes() * 8);
+        currentSector = (int) position;
         clearGcrCache();
         loadGcrSector();
-        sectorPos = (int)((position-currentSector)*sectorLength);
+        sectorPos = (int) ((position - currentSector) * sectorLength);
         diskDataIn = readData;
         syncActive = false;
         targetCycles = cpu.getCycles();
@@ -1253,10 +1310,14 @@ public class C1541 extends Drive {
     }
 
     public String getStateInfo() {
-        return "C1541: PC=$" + String.format("%04X", cpu.getProgramCounter())
-                + " Track=" + currentTrack
-                + " Motor=" + (motorOn ? "ON" : "OFF")
-                + " Write=" + (writeMode ? "ON" : "OFF");
+        return "C1541: PC=$"
+                + String.format("%04X", cpu.getProgramCounter())
+                + " Track="
+                + currentTrack
+                + " Motor="
+                + (motorOn ? "ON" : "OFF")
+                + " Write="
+                + (writeMode ? "ON" : "OFF");
     }
 
     public String getDebugState() {
@@ -1264,10 +1325,21 @@ public class C1541 extends Drive {
         return String.format(
                 "pc=$%04X op=%02X %02X %02X a=$%02X x=$%02X y=$%02X p=$%02X via1-orb=$%02X ddrb=$%02X pcr=$%02X ifr=$%02X via2-orb=$%02X ddrb=$%02X pcr=$%02X ifr=$%02X",
                 pc,
-                memory.readByte(pc), memory.readByte((pc + 1) & 0xFFFF), memory.readByte((pc + 2) & 0xFFFF),
-                cpu.getA(), cpu.getX(), cpu.getY(), cpu.getP(),
-                via1.getORB(), via1.getDDRB(), via1.getPCR(), via1.getIFR(),
-                via2.getORB(), via2.getDDRB(), via2.getPCR(), via2.getIFR());
+                memory.readByte(pc),
+                memory.readByte((pc + 1) & 0xFFFF),
+                memory.readByte((pc + 2) & 0xFFFF),
+                cpu.getA(),
+                cpu.getX(),
+                cpu.getY(),
+                cpu.getP(),
+                via1.getORB(),
+                via1.getDDRB(),
+                via1.getPCR(),
+                via1.getIFR(),
+                via2.getORB(),
+                via2.getDDRB(),
+                via2.getPCR(),
+                via2.getIFR());
     }
 
     // ===============================================================

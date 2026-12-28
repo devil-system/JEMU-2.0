@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Builds and reads standard 720 KiB FAT12/EXDOS disks.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import com.github.junrar.Archive;
@@ -50,7 +60,7 @@ public final class EnterpriseVirtualDisk {
         List<HostFile> files = new ArrayList<HostFile>();
         try (InputStream in = Files.newInputStream(path);
                 ZipInputStream zip = new ZipInputStream(in)) {
-            for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
                 if (entry.isDirectory()) continue;
                 byte[] content = readEntry(zip, entry.getName());
                 addArchiveContent(files, entry.getName(), content);
@@ -78,7 +88,7 @@ public final class EnterpriseVirtualDisk {
     private static byte[] readEntry(InputStream in, String name) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
-        for (int n; (n = in.read(buffer)) >= 0;) {
+        for (int n; (n = in.read(buffer)) >= 0; ) {
             out.write(buffer, 0, n);
             if (out.size() > 720 * 1024) {
                 throw new IOException("Archive entry too large: " + name);
@@ -88,8 +98,8 @@ public final class EnterpriseVirtualDisk {
     }
 
     /** A .dsk/.img inside an archive contributes its files, not itself. */
-    private static void addArchiveContent(List<HostFile> files, String name,
-            byte[] content) throws IOException {
+    private static void addArchiveContent(List<HostFile> files, String name, byte[] content)
+            throws IOException {
         String lower = name.toLowerCase(Locale.ROOT);
         if ((lower.endsWith(".dsk") || lower.endsWith(".img"))
                 && content.length >= DATA_SECTOR * SECTOR_SIZE) {
@@ -139,7 +149,7 @@ public final class EnterpriseVirtualDisk {
                 break;
             }
             if (first == 0xe5 || (d[e + 11] & 0x10) != 0) {
-                continue;                       /* deleted or subdirectory */
+                continue; /* deleted or subdirectory */
             }
             StringBuilder sb = new StringBuilder();
             for (int k = 0; k < 8; k++) sb.append((char) d[e + k]);
@@ -148,8 +158,11 @@ public final class EnterpriseVirtualDisk {
             for (int k = 8; k < 11; k++) sb.append((char) d[e + k]);
             String ext = sb.toString().trim();
             String name = ext.isEmpty() ? base : base + "." + ext;
-            int size = (d[e + 28] & 0xff) | (d[e + 29] & 0xff) << 8
-                    | (d[e + 30] & 0xff) << 16 | (d[e + 31] & 0xff) << 24;
+            int size =
+                    (d[e + 28] & 0xff)
+                            | (d[e + 29] & 0xff) << 8
+                            | (d[e + 30] & 0xff) << 16
+                            | (d[e + 31] & 0xff) << 24;
             int cluster = (d[e + 26] & 0xff) | (d[e + 27] & 0xff) << 8;
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             while (cluster >= 2 && cluster < 0xff0 && out.size() < size) {
@@ -234,7 +247,8 @@ public final class EnterpriseVirtualDisk {
     private static String clean(String value, int max) {
         StringBuilder b = new StringBuilder();
         for (char c : value.toUpperCase(Locale.ROOT).toCharArray()) {
-            if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+            if ((c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9')
                     || "!#$%&'()-@^_`{}~".indexOf(c) >= 0) b.append(c);
             if (b.length() == max) break;
         }
@@ -248,13 +262,22 @@ public final class EnterpriseVirtualDisk {
     }
 
     private static void writeBootSector(byte[] d) {
-        d[0] = (byte) 0xeb; d[1] = 0x3c; d[2] = (byte) 0x90;
+        d[0] = (byte) 0xeb;
+        d[1] = 0x3c;
+        d[2] = (byte) 0x90;
         putAscii(d, 3, "JEMU EP ");
-        put16(d, 11, SECTOR_SIZE); d[13] = SECTORS_PER_CLUSTER;
-        put16(d, 14, 1); d[16] = 2; put16(d, 17, ROOT_ENTRIES);
-        put16(d, 19, TOTAL_SECTORS); d[21] = (byte) 0xf9;
-        put16(d, 22, FAT_SECTORS); put16(d, 24, 9); put16(d, 26, 2);
-        d[510] = 0x55; d[511] = (byte) 0xaa;
+        put16(d, 11, SECTOR_SIZE);
+        d[13] = SECTORS_PER_CLUSTER;
+        put16(d, 14, 1);
+        d[16] = 2;
+        put16(d, 17, ROOT_ENTRIES);
+        put16(d, 19, TOTAL_SECTORS);
+        d[21] = (byte) 0xf9;
+        put16(d, 22, FAT_SECTORS);
+        put16(d, 24, 9);
+        put16(d, 26, 2);
+        d[510] = 0x55;
+        d[511] = (byte) 0xaa;
     }
 
     private static void setFat12(byte[] fat, int cluster, int value) {
@@ -274,10 +297,12 @@ public final class EnterpriseVirtualDisk {
     }
 
     private static void put16(byte[] b, int p, int n) {
-        b[p] = (byte) n; b[p + 1] = (byte) (n >>> 8);
+        b[p] = (byte) n;
+        b[p + 1] = (byte) (n >>> 8);
     }
 
     private static void put32(byte[] b, int p, int n) {
-        put16(b, p, n); put16(b, p + 2, n >>> 16);
+        put16(b, p, n);
+        put16(b, p + 2, n >>> 16);
     }
 }

@@ -1,25 +1,34 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Amstrad PCW16.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw16;
 
 import java.util.Arrays;
 import jemu.core.device.memory.Memory;
 
 /**
- * Amstrad PcW16 (Anne) memory: up to 2 MB DRAM, a 64 KB boot ROM and two
- * 1 MB Intel E28F008SA flash chips, paged into the Z80 address space as four
- * 16 KB banks through the Anne ASIC registers at ports F0-F3.
+ * Amstrad PcW16 (Anne) memory: up to 2 MB DRAM, a 64 KB boot ROM and two 1 MB Intel E28F008SA flash
+ * chips, paged into the Z80 address space as four 16 KB banks through the Anne ASIC registers at
+ * ports F0-F3.
  *
- * Bank register semantics (MAME pcw16 driver / Cliff Lawson ASIC notes):
- *   bit 7 set   - DRAM, bits 6-0 = 16 KB page (128 pages = 2 MB)
- *   type 0..3   - boot ROM sector (write protected, from pcw045.sys[0..0xFFFF])
- *   type 4..3F  - flash0 16 KB page (type & 0x3F)
- *   type >= 40  - flash1 16 KB page (type & 0x3F)
+ * <p>Bank register semantics (MAME pcw16 driver / Cliff Lawson ASIC notes): bit 7 set - DRAM, bits
+ * 6-0 = 16 KB page (128 pages = 2 MB) type 0..3 - boot ROM sector (write protected, from
+ * pcw045.sys[0..0xFFFF]) type 4..3F - flash0 16 KB page (type & 0x3F) type >= 40 - flash1 16 KB
+ * page (type & 0x3F)
  *
- * The lower four flash0 pages hold the write-protected boot ROM on real
- * hardware, so writes to type 0..3 are ignored.
+ * <p>The lower four flash0 pages hold the write-protected boot ROM on real hardware, so writes to
+ * type 0..3 are ignored.
  *
- * The flash chips implement the Intel command protocol (read ID / status,
- * byte program, 64 KB block erase) exactly like ANNE's FlashChip model, so
- * the PcW16 rescue-disc installer can program them.
+ * <p>The flash chips implement the Intel command protocol (read ID / status, byte program, 64 KB
+ * block erase) exactly like ANNE's FlashChip model, so the PcW16 rescue-disc installer can program
+ * them.
  */
 public final class PCW16Memory extends Memory {
     public static final int PAGE_SIZE = 0x4000;
@@ -35,9 +44,15 @@ public final class PCW16Memory extends Memory {
     private final int[] banks = new int[4];
 
     /* Intel flash command state, per chip (ANNE FlashChip). */
-    private static final int FM_NORMAL = 0, FM_READID = 1, FM_READSTAT = 2,
-            FM_ERASE1 = 3, FM_ERASE2 = 4, FM_ERSUSP = 5, FM_ERSUSP2 = 6,
-            FM_WRBYTE1 = 7, FM_WRBYTE2 = 8;
+    private static final int FM_NORMAL = 0,
+            FM_READID = 1,
+            FM_READSTAT = 2,
+            FM_ERASE1 = 3,
+            FM_ERASE2 = 4,
+            FM_ERSUSP = 5,
+            FM_ERSUSP2 = 6,
+            FM_WRBYTE1 = 7,
+            FM_WRBYTE2 = 8;
     private final int[] fmode = {FM_NORMAL, FM_NORMAL};
     private final int[] fstat = {0, 0};
     private final int[] fwraddr = {0, 0};
@@ -56,9 +71,8 @@ public final class PCW16Memory extends Memory {
     }
 
     /**
-     * Installs the pcw045.sys dump: first 64 KB form the write-protected
-     * boot ROM, the whole file preloads flash0 like a machine fresh out of
-     * the box (factory-fitted Rosanne).
+     * Installs the pcw045.sys dump: first 64 KB form the write-protected boot ROM, the whole file
+     * preloads flash0 like a machine fresh out of the box (factory-fitted Rosanne).
      */
     public void setRomDump(byte[] dump) {
         int romLength = Math.min(dump.length, bootRom.length);
@@ -67,8 +81,8 @@ public final class PCW16Memory extends Memory {
     }
 
     /**
-     * "Flash lost" machine: only the bootstrap sectors survived, the OS area
-     * is erased. The boot ROM then takes the rescue-disc reinstall path.
+     * "Flash lost" machine: only the bootstrap sectors survived, the OS area is erased. The boot
+     * ROM then takes the rescue-disc reinstall path.
      */
     public void setBootstrapDump(byte[] dump) {
         int romLength = Math.min(dump.length, bootRom.length);
@@ -105,8 +119,10 @@ public final class PCW16Memory extends Memory {
         banks[1] = 0;
         banks[2] = 0;
         banks[3] = 0;
-        fmode[0] = FM_NORMAL; fmode[1] = FM_NORMAL;
-        fstat[0] = 0; fstat[1] = 0;
+        fmode[0] = FM_NORMAL;
+        fmode[1] = FM_NORMAL;
+        fstat[0] = 0;
+        fstat[1] = 0;
     }
 
     /** Write to ports F0-F3. */
@@ -173,9 +189,10 @@ public final class PCW16Memory extends Memory {
         flashDirty = false;
     }
 
-    /** Persists both flash chips (flash0 then flash1) like the real
-     *  non-volatile chips; the next power-on restores exactly this
-     *  machine state (installed OS, user settings, system data). */
+    /**
+     * Persists both flash chips (flash0 then flash1) like the real non-volatile chips; the next
+     * power-on restores exactly this machine state (installed OS, user settings, system data).
+     */
     public void saveFlash(java.nio.file.Path file) throws java.io.IOException {
         byte[] all = new byte[flash0.length + flash1.length];
         System.arraycopy(flash0, 0, all, 0, flash0.length);
@@ -222,15 +239,39 @@ public final class PCW16Memory extends Memory {
         byte[] m = chip == 0 ? flash0 : flash1;
         switch (fmode[chip]) {
             case FM_NORMAL:
-                if (b == 0xFF) { fmode[chip] = FM_NORMAL; return; }
-                if (b == 0x90) { fmode[chip] = FM_READID; return; }
-                if (b == 0x70) { fmode[chip] = FM_READSTAT; return; }
-                if (b == 0x50) { fstat[chip] = 0; return; }
-                if (b == 0x20) { feraddr[chip] = addr; fmode[chip] = FM_ERASE1; return; }
-                if (b == 0x40 || b == 0x10) { fwraddr[chip] = addr; fmode[chip] = FM_WRBYTE1; return; }
+                if (b == 0xFF) {
+                    fmode[chip] = FM_NORMAL;
+                    return;
+                }
+                if (b == 0x90) {
+                    fmode[chip] = FM_READID;
+                    return;
+                }
+                if (b == 0x70) {
+                    fmode[chip] = FM_READSTAT;
+                    return;
+                }
+                if (b == 0x50) {
+                    fstat[chip] = 0;
+                    return;
+                }
+                if (b == 0x20) {
+                    feraddr[chip] = addr;
+                    fmode[chip] = FM_ERASE1;
+                    return;
+                }
+                if (b == 0x40 || b == 0x10) {
+                    fwraddr[chip] = addr;
+                    fmode[chip] = FM_WRBYTE1;
+                    return;
+                }
                 return;
             case FM_WRBYTE2:
-                if (b == 0x40 || b == 0x10) { fwraddr[chip] = addr; fmode[chip] = FM_WRBYTE1; return; }
+                if (b == 0x40 || b == 0x10) {
+                    fwraddr[chip] = addr;
+                    fmode[chip] = FM_WRBYTE1;
+                    return;
+                }
                 /* fall through */
             case FM_READID:
             case FM_READSTAT:

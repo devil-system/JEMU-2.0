@@ -1,11 +1,22 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      ICE Felix HC-85, standard 48K BASIC configuration (no disk expansion).
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.hc85;
 
 import jemu.core.device.Device;
 import jemu.system.spectrum.Spectrum;
 
-/** ICE Felix HC-85, standard 48K BASIC configuration (no disk expansion).
- * Shares the Spectrum CPU, keyboard, video layout, beeper and tape support.
- * Unlike the Spectrum, unassigned odd I/O reads do not expose the video bus.
+/**
+ * ICE Felix HC-85, standard 48K BASIC configuration (no disk expansion). Shares the Spectrum CPU,
+ * keyboard, video layout, beeper and tape support. Unlike the Spectrum, unassigned odd I/O reads do
+ * not expose the video bus.
  */
 public class HC85 extends Spectrum {
     public HC85(String name) {
@@ -15,7 +26,9 @@ public class HC85 extends Spectrum {
     }
 
     @Override
-    protected Device getOddPortDevice() { return this; }
+    protected Device getOddPortDevice() {
+        return this;
+    }
 
     @Override
     protected byte[] loadSystemROM() {

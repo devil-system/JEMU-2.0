@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Amiga Cpu hardware component for Amiga 500.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 final class AmigaCpu extends Amiga500MC68000 {
@@ -30,8 +40,7 @@ final class AmigaCpu extends Amiga500MC68000 {
          * limited to code executing in physical Chip RAM and to BLTPRI;
          * Fast/Slow-RAM code and ordinary background blits remain unaffected.
          */
-        while (bus.isCpuChipRamAddress(pc)
-                && amiga.getChipset().isBlitterNastyActive()) {
+        while (bus.isCpuChipRamAddress(pc) && amiga.getChipset().isBlitterNastyActive()) {
             cycle();
         }
         super.step();
@@ -104,16 +113,32 @@ final class AmigaCpu extends Amiga500MC68000 {
     @Override
     protected void processInterrupt(int level) {
         if (DEBUG_INTERRUPT_WATCH) {
-            System.out.printf("[IRQ-source] level=%d pc=$%06x sr=$%04x a7=$%06x "
+            System.out.printf(
+                    "[IRQ-source] level=%d pc=$%06x sr=$%04x a7=$%06x "
                             + "intena=$%04x intreq=$%04x%n",
-                    level, getPC(), getSR(), getA(7),
-                    bus.readWord(0xDFF01C), bus.readWord(0xDFF01E));
+                    level,
+                    getPC(),
+                    getSR(),
+                    getA(7),
+                    bus.readWord(0xDFF01C),
+                    bus.readWord(0xDFF01E));
         }
         super.processInterrupt(level);
     }
 
-    int  getDReg(int n)        { return d[n & 7]; }
-    void setDReg(int n, int v) { d[n & 7] = v; }
-    int  getAReg(int n)        { return a[n & 7]; }
-    void setAReg(int n, int v) { a[n & 7] = v; }
+    int getDReg(int n) {
+        return d[n & 7];
+    }
+
+    void setDReg(int n, int v) {
+        d[n & 7] = v;
+    }
+
+    int getAReg(int n) {
+        return a[n & 7];
+    }
+
+    void setAReg(int n, int v) {
+        a[n & 7] = v;
+    }
 }

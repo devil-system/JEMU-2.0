@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      AY-3-8914 PSG with the Intellivision's physical register ordering.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.intellivision;
 
 import java.util.Arrays;
@@ -9,9 +19,7 @@ public final class IntellivisionPSG {
         0xff, 0xff, 0xff, 0xff, 0x0f, 0x0f, 0x0f, 0xff,
         0xff, 0x1f, 0x0f, 0x3f, 0x3f, 0x3f, 0xff, 0xff
     };
-    private static final int[] LEVEL = {
-        0, 1, 2, 3, 4, 5, 7, 10, 13, 17, 21, 27, 37, 47, 65, 127
-    };
+    private static final int[] LEVEL = {0, 1, 2, 3, 4, 5, 7, 10, 13, 17, 21, 27, 37, 47, 65, 127};
 
     private final int[] registers = new int[16];
     private final int[] toneCounter = new int[3];
@@ -34,7 +42,9 @@ public final class IntellivisionPSG {
     private IntSupplier portAInput;
     private IntSupplier portBInput;
 
-    public IntellivisionPSG() { reset(); }
+    public IntellivisionPSG() {
+        reset();
+    }
 
     public void reset() {
         Arrays.fill(registers, 0);
@@ -70,16 +80,31 @@ public final class IntellivisionPSG {
         value &= 0xff;
         registers[register] = value;
         switch (register) {
-            case 0: case 4: updateTonePeriod(0); break;
-            case 1: case 5: updateTonePeriod(1); break;
-            case 2: case 6: updateTonePeriod(2); break;
-            case 3: case 7: updateEnvelopePeriod(); break;
+            case 0:
+            case 4:
+                updateTonePeriod(0);
+                break;
+            case 1:
+            case 5:
+                updateTonePeriod(1);
+                break;
+            case 2:
+            case 6:
+                updateTonePeriod(2);
+                break;
+            case 3:
+            case 7:
+                updateEnvelopePeriod();
+                break;
             case 9:
                 noisePeriod = value & 0x1f;
                 if (noisePeriod == 0) noisePeriod = 1;
                 break;
-            case 10: restartEnvelope(value); break;
-            default: break;
+            case 10:
+                restartEnvelope(value);
+                break;
+            default:
+                break;
         }
     }
 
@@ -144,21 +169,35 @@ public final class IntellivisionPSG {
         int envelope = envelopeStep ^ envelopeAttack;
         int sample = 0;
         for (int channel = 0; channel < 3; channel++) {
-            boolean gate = (toneOutput[channel] || (mixer & (1 << channel)) != 0)
-                    && (noiseOutput || (mixer & (8 << channel)) != 0);
+            boolean gate =
+                    (toneOutput[channel] || (mixer & (1 << channel)) != 0)
+                            && (noiseOutput || (mixer & (8 << channel)) != 0);
             int volumeRegister = registers[11 + channel] & 0x3f;
             int envelopeMode = (volumeRegister >> 4) & 3;
-            int volume = envelopeMode == 0 ? volumeRegister & 15
-                    : envelope >> (3 - envelopeMode);
+            int volume = envelopeMode == 0 ? volumeRegister & 15 : envelope >> (3 - envelopeMode);
             int level = LEVEL[volume & 15];
             sample += gate ? level : -level;
         }
         return sample;
     }
 
-    public int getRegister(int register) { return registers[register & 15]; }
-    public void setRightController(int value) { rightController = value & 0xff; }
-    public void setLeftController(int value) { leftController = value & 0xff; }
-    public void setPortAInput(IntSupplier provider) { portAInput = provider; }
-    public void setPortBInput(IntSupplier provider) { portBInput = provider; }
+    public int getRegister(int register) {
+        return registers[register & 15];
+    }
+
+    public void setRightController(int value) {
+        rightController = value & 0xff;
+    }
+
+    public void setLeftController(int value) {
+        leftController = value & 0xff;
+    }
+
+    public void setPortAInput(IntSupplier provider) {
+        portAInput = provider;
+    }
+
+    public void setPortBInput(IntSupplier provider) {
+        portBInput = provider;
+    }
 }

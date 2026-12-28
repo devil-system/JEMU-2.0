@@ -1,12 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Thomson TO8 Floppy Disk Drive Controller Handles SAP and FD format disk
+ *               operations.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.to8;
 
 import jemu.core.device.storage.floppy.Drive;
 import jemu.core.device.storage.floppy.Samples;
 
-/**
- * Thomson TO8 Floppy Disk Drive Controller
- * Handles SAP and FD format disk operations
- */
+/** Thomson TO8 Floppy Disk Drive Controller Handles SAP and FD format disk operations */
 public class TO8Diskdrive {
 
     private static final int SAP_HEADER_SIZE = 66;
@@ -58,9 +66,7 @@ public class TO8Diskdrive {
         return drives;
     }
 
-    /**
-     * Detect disc format from filename and data
-     */
+    /** Detect disc format from filename and data */
     private DiscFormat detectFormat(String name, byte[] data) {
         String lower = (name != null) ? name.toLowerCase() : "";
 
@@ -90,12 +96,13 @@ public class TO8Diskdrive {
         }
 
         // Check by size: FD images are exact multiples of track size
-        int fdSingleSided = 80 * 16 * 256;   // 327680
+        int fdSingleSided = 80 * 16 * 256; // 327680
         int fdDoubleSided = 80 * 16 * 256 * 2; // 655360
-        int fdSingle40 = 40 * 16 * 256;       // 163840
+        int fdSingle40 = 40 * 16 * 256; // 163840
 
-        if (data.length == fdSingleSided || data.length == fdDoubleSided ||
-            data.length == fdSingle40) {
+        if (data.length == fdSingleSided
+                || data.length == fdDoubleSided
+                || data.length == fdSingle40) {
             return DiscFormat.FD;
         }
 
@@ -113,9 +120,7 @@ public class TO8Diskdrive {
         return DiscFormat.SAP;
     }
 
-    /**
-     * Load a disc image into a drive (auto-detects format)
-     */
+    /** Load a disc image into a drive (auto-detects format) */
     public void loadDisc(int drive, String name, byte[] data) {
         if (drive < 0 || drive >= NBDRIVE) {
             System.out.println("TO8Diskdrive.loadDisc: Invalid drive " + drive);
@@ -138,29 +143,37 @@ public class TO8Diskdrive {
             case FD:
                 TO8FdDiscImage fdImage = new TO8FdDiscImage(name, data);
                 drives[drive].setDisc(Drive.BOTH_HEADS, fdImage);
-                System.out.println("TO8Diskdrive: Loaded FD disc '" + name +
-                    "' into drive " + drive + " (" + data.length + " bytes)");
+                System.out.println(
+                        "TO8Diskdrive: Loaded FD disc '"
+                                + name
+                                + "' into drive "
+                                + drive
+                                + " ("
+                                + data.length
+                                + " bytes)");
                 break;
 
             case SAP:
             default:
                 drives[drive].setDisc(Drive.BOTH_HEADS, new TO8DiscImage(name, data));
-                System.out.println("TO8Diskdrive: Loaded SAP disc '" + name +
-                    "' into drive " + drive + " (" + data.length + " bytes)");
+                System.out.println(
+                        "TO8Diskdrive: Loaded SAP disc '"
+                                + name
+                                + "' into drive "
+                                + drive
+                                + " ("
+                                + data.length
+                                + " bytes)");
                 break;
         }
     }
 
-    /**
-     * Check if a disc is loaded in a drive
-     */
+    /** Check if a disc is loaded in a drive */
     public boolean hasDisc(int drive) {
         return drive >= 0 && drive < NBDRIVE && discFiles[drive] != null;
     }
 
-    /**
-     * Get disc name
-     */
+    /** Get disc name */
     public String getDiscName(int drive) {
         if (drive >= 0 && drive < NBDRIVE) {
             return discNames[drive];
@@ -168,9 +181,7 @@ public class TO8Diskdrive {
         return null;
     }
 
-    /**
-     * Get disc format
-     */
+    /** Get disc format */
     public DiscFormat getDiscFormat(int drive) {
         if (drive >= 0 && drive < NBDRIVE) {
             return discFormats[drive];
@@ -187,37 +198,41 @@ public class TO8Diskdrive {
         }
     }
 
-    /**
-     * Initialize disk controller (BIOS call at $E0FE)
-     */
+    /** Initialize disk controller (BIOS call at $E0FE) */
     public void initController() {
-        computer.getCPU().andcc(0xFE);  // Clear carry = success
-        computer.memory.writeByte(0x604E, 'D');  // Drive type
+        computer.getCPU().andcc(0xFE); // Clear carry = success
+        computer.memory.writeByte(0x604E, 'D'); // Drive type
         activateLED(0);
         System.out.println("TO8Diskdrive: Controller initialized");
     }
 
     int oldTrack = -1;
-    /**
-     * Read sector (BIOS call at $E3A7)
-     */
+    /** Read sector (BIOS call at $E3A7) */
     public void readSector() {
         int drive = computer.memory.readByte(0x6049) & 0xFF;
-        int track = ((computer.memory.readByte(0x604A) & 0xFF) << 8) |
-                     (computer.memory.readByte(0x604B) & 0xFF);
+        int track =
+                ((computer.memory.readByte(0x604A) & 0xFF) << 8)
+                        | (computer.memory.readByte(0x604B) & 0xFF);
         int sector = computer.memory.readByte(0x604C) & 0xFF;
-        int destAddr = ((computer.memory.readByte(0x604F) & 0xFF) << 8) |
-                        (computer.memory.readByte(0x6050) & 0xFF);
-        if (oldTrack < track){
+        int destAddr =
+                ((computer.memory.readByte(0x604F) & 0xFF) << 8)
+                        | (computer.memory.readByte(0x6050) & 0xFF);
+        if (oldTrack < track) {
             Samples.TRACK2UP.play();
-        } else if (oldTrack > track){
+        } else if (oldTrack > track) {
             Samples.TRACK2DOWN.play();
         }
         oldTrack = track;
 
-        System.out.println("TO8Diskdrive.readSector: drive=" + drive +
-                         " track=" + track + " sector=" + sector + " dest=$" +
-                         Integer.toHexString(destAddr));
+        System.out.println(
+                "TO8Diskdrive.readSector: drive="
+                        + drive
+                        + " track="
+                        + track
+                        + " sector="
+                        + sector
+                        + " dest=$"
+                        + Integer.toHexString(destAddr));
 
         // Activate LED
         if (drive < NBDRIVE) {
@@ -249,9 +264,7 @@ public class TO8Diskdrive {
         }
     }
 
-    /**
-     * Read sector from FD (raw) image
-     */
+    /** Read sector from FD (raw) image */
     private void readSectorFd(int drive, int track, int sector, int destAddr) {
         byte[] fdData = discFiles[drive];
 
@@ -261,8 +274,12 @@ public class TO8Diskdrive {
         if (offset + SECTOR_SIZE > fdData.length) {
             computer.getCPU().orcc(0x01);
             computer.memory.writeByte(0x604E, 0x10);
-            System.out.println("  -> ERROR: FD offset " + offset +
-                " out of bounds (length=" + fdData.length + ")");
+            System.out.println(
+                    "  -> ERROR: FD offset "
+                            + offset
+                            + " out of bounds (length="
+                            + fdData.length
+                            + ")");
             return;
         }
 
@@ -277,9 +294,7 @@ public class TO8Diskdrive {
         System.out.println("  -> SUCCESS (FD format, offset=" + offset + ")");
     }
 
-    /**
-     * Read sector from SAP image
-     */
+    /** Read sector from SAP image */
     private void readSectorSap(int drive, int track, int sector, int destAddr) {
         SapSector sapSector = new SapSector();
         sapSector.piste = track;
@@ -312,20 +327,26 @@ public class TO8Diskdrive {
         System.out.println("  -> SUCCESS (SAP format)");
     }
 
-    /**
-     * Write sector (BIOS call at $E177)
-     */
+    /** Write sector (BIOS call at $E177) */
     public void writeSector() {
         int drive = computer.memory.readByte(0x6049) & 0xFF;
-        int track = ((computer.memory.readByte(0x604A) & 0xFF) << 8) |
-                     (computer.memory.readByte(0x604B) & 0xFF);
+        int track =
+                ((computer.memory.readByte(0x604A) & 0xFF) << 8)
+                        | (computer.memory.readByte(0x604B) & 0xFF);
         int sector = computer.memory.readByte(0x604C) & 0xFF;
-        int srcAddr = ((computer.memory.readByte(0x604F) & 0xFF) << 8) |
-                       (computer.memory.readByte(0x6050) & 0xFF);
+        int srcAddr =
+                ((computer.memory.readByte(0x604F) & 0xFF) << 8)
+                        | (computer.memory.readByte(0x6050) & 0xFF);
 
-        System.out.println("TO8Diskdrive.writeSector: drive=" + drive +
-                         " track=" + track + " sector=" + sector + " src=$" +
-                         Integer.toHexString(srcAddr));
+        System.out.println(
+                "TO8Diskdrive.writeSector: drive="
+                        + drive
+                        + " track="
+                        + track
+                        + " sector="
+                        + sector
+                        + " src=$"
+                        + Integer.toHexString(srcAddr));
 
         // Activate LED
         if (drive < NBDRIVE) {
@@ -357,9 +378,7 @@ public class TO8Diskdrive {
         }
     }
 
-    /**
-     * Write sector to FD (raw) image
-     */
+    /** Write sector to FD (raw) image */
     private void writeSectorFd(int drive, int track, int sector, int srcAddr) {
         byte[] fdData = discFiles[drive];
 
@@ -383,9 +402,7 @@ public class TO8Diskdrive {
         System.out.println("  -> SUCCESS (FD format, offset=" + offset + ")");
     }
 
-    /**
-     * Write sector to SAP image
-     */
+    /** Write sector to SAP image */
     private void writeSectorSap(int drive, int track, int sector, int srcAddr) {
         SapSector sapSector = new SapSector();
         sapSector.piste = track;
@@ -410,7 +427,7 @@ public class TO8Diskdrive {
         // Copy data from memory and encode with XOR 0xB3 for SAP
         for (int i = 0; i < SECTOR_SIZE; i++) {
             int value = computer.memory.readByte((srcAddr + i) & 0xFFFF);
-            sapSector.data[i] = (byte)(value ^ 0xB3);
+            sapSector.data[i] = (byte) (value ^ 0xB3);
         }
 
         updateSectorCRC(sapSector);
@@ -432,9 +449,7 @@ public class TO8Diskdrive {
     // SAP-specific methods (unchanged from original)
     // ========================================================================
 
-    /**
-     * Get sector from SAP image
-     */
+    /** Get sector from SAP image */
     private int getSector(int drive, SapSector sapSector) {
         if (drive < 0 || drive >= NBDRIVE || discFiles[drive] == null) {
             return 0x04;
@@ -442,12 +457,17 @@ public class TO8Diskdrive {
 
         byte[] sapData = discFiles[drive];
 
-        int posInSAP = SAP_HEADER_SIZE +
-                      (sapSector.piste * NBSECT + (sapSector.secteur - 1)) * SAP_SECT_SIZE;
+        int posInSAP =
+                SAP_HEADER_SIZE
+                        + (sapSector.piste * NBSECT + (sapSector.secteur - 1)) * SAP_SECT_SIZE;
 
         if (posInSAP + SAP_SECT_SIZE > sapData.length) {
-            System.out.println("  getSector: Position " + posInSAP +
-                " out of bounds (length=" + sapData.length + ")");
+            System.out.println(
+                    "  getSector: Position "
+                            + posInSAP
+                            + " out of bounds (length="
+                            + sapData.length
+                            + ")");
             return 0x04;
         }
 
@@ -458,9 +478,15 @@ public class TO8Diskdrive {
         int fileSecteur = sapData[posInSAP + 3] & 0xFF;
 
         if (sapSector.piste != filePiste || sapSector.secteur != fileSecteur) {
-            System.out.println("  getSector: Track/sector mismatch: requested " +
-                             sapSector.piste + "/" + sapSector.secteur +
-                             " file has " + filePiste + "/" + fileSecteur);
+            System.out.println(
+                    "  getSector: Track/sector mismatch: requested "
+                            + sapSector.piste
+                            + "/"
+                            + sapSector.secteur
+                            + " file has "
+                            + filePiste
+                            + "/"
+                            + fileSecteur);
             return 0x04;
         }
 
@@ -474,9 +500,7 @@ public class TO8Diskdrive {
         return 0;
     }
 
-    /**
-     * Put sector to SAP image
-     */
+    /** Put sector to SAP image */
     private int putSector(int drive, SapSector sapSector) {
         if (drive < 0 || drive >= NBDRIVE || discFiles[drive] == null) {
             return 0x04;
@@ -484,8 +508,9 @@ public class TO8Diskdrive {
 
         byte[] sapData = discFiles[drive];
 
-        int posInSAP = SAP_HEADER_SIZE +
-                      (sapSector.piste * NBSECT + (sapSector.secteur - 1)) * SAP_SECT_SIZE;
+        int posInSAP =
+                SAP_HEADER_SIZE
+                        + (sapSector.piste * NBSECT + (sapSector.secteur - 1)) * SAP_SECT_SIZE;
 
         if (posInSAP + SAP_SECT_SIZE > sapData.length) {
             return 0x04;
@@ -493,15 +518,15 @@ public class TO8Diskdrive {
 
         sapData[posInSAP] = sapSector.format;
         sapData[posInSAP + 1] = sapSector.protection;
-        sapData[posInSAP + 2] = (byte)sapSector.piste;
-        sapData[posInSAP + 3] = (byte)sapSector.secteur;
+        sapData[posInSAP + 2] = (byte) sapSector.piste;
+        sapData[posInSAP + 3] = (byte) sapSector.secteur;
 
         for (int i = 0; i < SECTOR_SIZE; i++) {
             sapData[posInSAP + 4 + i] = sapSector.data[i];
         }
 
-        sapData[posInSAP + 260] = (byte)sapSector.crc1sect;
-        sapData[posInSAP + 261] = (byte)sapSector.crc2sect;
+        sapData[posInSAP + 260] = (byte) sapSector.crc1sect;
+        sapData[posInSAP + 261] = (byte) sapSector.crc2sect;
 
         return 0;
     }
@@ -522,9 +547,11 @@ public class TO8Diskdrive {
         int storedCrc = (sapSector.crc1sect << 8) | sapSector.crc2sect;
 
         if (calculatedCrc != storedCrc) {
-            System.out.println("  verifySectorRead: CRC mismatch: calculated=$" +
-                             Integer.toHexString(calculatedCrc) +
-                             " stored=$" + Integer.toHexString(storedCrc));
+            System.out.println(
+                    "  verifySectorRead: CRC mismatch: calculated=$"
+                            + Integer.toHexString(calculatedCrc)
+                            + " stored=$"
+                            + Integer.toHexString(storedCrc));
             return 0x08;
         }
 
@@ -599,9 +626,7 @@ public class TO8Diskdrive {
         }
     }
 
-    /**
-     * SAP Sector structure
-     */
+    /** SAP Sector structure */
     private static class SapSector {
         byte format;
         byte protection;

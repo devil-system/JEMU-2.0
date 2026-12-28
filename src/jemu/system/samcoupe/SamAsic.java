@@ -1,23 +1,33 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Sam Asic hardware component for SAM Coupe.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.samcoupe;
 
 /**
- * SAM Coupé ASIC video state and renderer, ported from the SimCoupe
- * reference (Simon Owen, GPL): Frame.cpp line renderers, SAMIO.cpp palette
- * and CLUT handling, SAM.h geometry constants.
+ * SAM Coupé ASIC video state and renderer, ported from the SimCoupe reference (Simon Owen, GPL):
+ * Frame.cpp line renderers, SAMIO.cpp palette and CLUT handling, SAM.h geometry constants.
  *
- * Frame: 312 lines at 50 Hz, 48 cells of 16 output pixels (768 wide);
- * 192 screen lines between 68 top and 52 bottom border lines, 8 cells of
- * side border each side.  The frame buffer holds SimCoupe's full-active
- * viewport (40 cells x 288 lines) at raster offset (64,20), so the
- * display can scale it 1:1 without any source-rect cropping.
- * Four modes: 1 = Spectrum layout (1bpp + 8x8 attributes), 2 = 1bpp
- * linear + 8x1 attributes, 3 = 2bpp linear, 4 = 4bpp linear.  Colours go
+ * <p>Frame: 312 lines at 50 Hz, 48 cells of 16 output pixels (768 wide); 192 screen lines between
+ * 68 top and 52 bottom border lines, 8 cells of side border each side. The frame buffer holds
+ * SimCoupe's full-active viewport (40 cells x 288 lines) at raster offset (64,20), so the display
+ * can scale it 1:1 without any source-rect cropping. Four modes: 1 = Spectrum layout (1bpp + 8x8
+ * attributes), 2 = 1bpp linear + 8x1 attributes, 3 = 2bpp linear, 4 = 4bpp linear. Colours go
  * through 16 CLUT registers into the fixed 128-colour ASIC palette.
  */
 final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity boardVideo = new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity() { return boardVideo; }
+    private final transient jemu.core.device.VideoBusActivity boardVideo =
+            new jemu.core.device.VideoBusActivity();
 
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return boardVideo;
+    }
 
     /* Beam geometry (SimCoupe Frame): 48 cells of 16 px, 312 lines. */
     static final int RASTER_WIDTH = 768;
@@ -30,8 +40,8 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
     static final int FB_HEIGHT = 288;
     static final int TOP_BORDER = 68;
     static final int SCREEN_LINES = 192;
-    static final int SIDE_BORDER_PX = ((48 - 32) / 2) * 16;      /* 128 */
-    static final int MODE12_DATA_BYTES = 32 * 192;               /* 6144 */
+    static final int SIDE_BORDER_PX = ((48 - 32) / 2) * 16; /* 128 */
+    static final int MODE12_DATA_BYTES = 32 * 192; /* 6144 */
     static final int MODE2_ATTR_OFFSET = 0x2000;
 
     /* IO registers */
@@ -44,13 +54,13 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
 
     /** Fixed 128-colour ASIC palette as 0xAARRGGBB (SAMIO.cpp Palette()). */
     static final int[] PALETTE = new int[128];
+
     static {
         for (int i = 0; i < 128; i++) {
             int r = ((i & 0x02) << 0) | ((i & 0x20) >> 3) | ((i & 0x08) >> 3);
             int g = ((i & 0x04) >> 1) | ((i & 0x40) >> 4) | ((i & 0x08) >> 3);
             int b = ((i & 0x01) << 1) | ((i & 0x10) >> 2) | ((i & 0x08) >> 3);
-            PALETTE[i] = 0xff000000 | (r * 255 / 7) << 16
-                    | (g * 255 / 7) << 8 | (b * 255 / 7);
+            PALETTE[i] = 0xff000000 | (r * 255 / 7) << 16 | (g * 255 / 7) << 8 | (b * 255 / 7);
         }
     }
 
@@ -86,8 +96,12 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
         int x = cycles % 384;
         if ((port & 0x100) != 0) {
             if (!screenDisabled()) {
-                hpen = line >= TOP_BORDER && line < TOP_BORDER + SCREEN_LINES
-                        && (line != TOP_BORDER || x >= 128) ? line - TOP_BORDER : SCREEN_LINES;
+                hpen =
+                        line >= TOP_BORDER
+                                        && line < TOP_BORDER + SCREEN_LINES
+                                        && (line != TOP_BORDER || x >= 128)
+                                ? line - TOP_BORDER
+                                : SCREEN_LINES;
             }
             return hpen;
         }
@@ -98,8 +112,10 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
             int page = visibleScreenPage(), bit;
             if (mode() <= 2) {
                 int off = (mode() == 1 ? mode1LineOffset(y) : y * 32) + cell;
-                int attrOff = mode() == 1 ? MODE12_DATA_BYTES + (y >> 3) * 32 + cell
-                        : MODE2_ATTR_OFFSET + y * 32 + cell;
+                int attrOff =
+                        mode() == 1
+                                ? MODE12_DATA_BYTES + (y >> 3) * 32 + cell
+                                : MODE2_ATTR_OFFSET + y * 32 + cell;
                 int data = videoByte(pages, page, off), attr = videoByte(pages, page, attrOff);
                 boolean ink = (data & 64) != 0;
                 if (flash && (attr & 128) != 0) ink = !ink;
@@ -123,13 +139,15 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
         return vmpr & 0x1f;
     }
 
-    /** Draw only pixels already scanned, using live RAM and current registers.
-     *  {@code from}/{@code to} and {@code line} are beam coordinates; only
-     *  the visible viewport portion is written to {@code pixels}. */
+    /**
+     * Draw only pixels already scanned, using live RAM and current registers. {@code from}/{@code
+     * to} and {@code line} are beam coordinates; only the visible viewport portion is written to
+     * {@code pixels}.
+     */
     void renderSpan(int[] pixels, byte[][] pages, int line, int from, int to, boolean flash) {
         int vy = line - VIS_Y;
         if (vy < 0 || vy >= FB_HEIGHT) {
-            return;                                 /* line lies in retrace */
+            return; /* line lies in retrace */
         }
         int rowOff = vy * FB_WIDTH;
         int y = line - TOP_BORDER;
@@ -146,8 +164,10 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
                 if (mode <= 2) {
                     int col = sx >> 4;
                     int off = (mode == 1 ? mode1LineOffset(y) : y * 32) + col;
-                    int attrOff = mode == 1 ? MODE12_DATA_BYTES + (y >> 3) * 32 + col
-                            : MODE2_ATTR_OFFSET + y * 32 + col;
+                    int attrOff =
+                            mode == 1
+                                    ? MODE12_DATA_BYTES + (y >> 3) * 32 + col
+                                    : MODE2_ATTR_OFFSET + y * 32 + col;
                     int bits = videoByte(pages, page, off);
                     int attr = videoByte(pages, page, attrOff);
                     boolean ink = (bits & (0x80 >> ((sx >> 1) & 7))) != 0;
@@ -174,10 +194,9 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
     }
 
     /**
-     * Renders one frame into {@code pixels} (640x288 visible viewport) by
-     * drawing every line with the register state captured at that line's
-     * end.  Kept for headless one-shot use; the emulator core renders per
-     * line instead so mid-frame CLUT/border changes (raster bars) show up.
+     * Renders one frame into {@code pixels} (640x288 visible viewport) by drawing every line with
+     * the register state captured at that line's end. Kept for headless one-shot use; the emulator
+     * core renders per line instead so mid-frame CLUT/border changes (raster bars) show up.
      */
     void renderFrame(int[] pixels, byte[] displayPage, boolean flashPhase) {
         for (int line = 0; line < RASTER_HEIGHT; line++) {
@@ -186,24 +205,25 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
     }
 
     /**
-     * Renders a single raster line with the live register state.  Called at
-     * the end of each line so CLUT/border writes made during the line apply
-     * to it - this is what produces the boot splash colour bars.
+     * Renders a single raster line with the live register state. Called at the end of each line so
+     * CLUT/border writes made during the line apply to it - this is what produces the boot splash
+     * colour bars.
      */
     void renderLine(int[] pixels, byte[] displayPage, int line, boolean flashPhase) {
         int borderColour = PALETTE[clut[borderColorIndex(border)] & 0x7f];
         int[] mode3 = null;
         if (mode() == 3) {
             int bcd48 = (hmpr & 0x60) >> 3;
-            mode3 = new int[] {
-                PALETTE[clut[bcd48 | 0] & 0x7f], PALETTE[clut[bcd48 | 2] & 0x7f],
-                PALETTE[clut[bcd48 | 1] & 0x7f], PALETTE[clut[bcd48 | 3] & 0x7f]
-            };
+            mode3 =
+                    new int[] {
+                        PALETTE[clut[bcd48 | 0] & 0x7f], PALETTE[clut[bcd48 | 2] & 0x7f],
+                        PALETTE[clut[bcd48 | 1] & 0x7f], PALETTE[clut[bcd48 | 3] & 0x7f]
+                    };
         }
         {
             int vy = line - VIS_Y;
             if (vy < 0 || vy >= FB_HEIGHT) {
-                return;                             /* line lies in retrace */
+                return; /* line lies in retrace */
             }
             int rowOff = vy * FB_WIDTH;
             int screenLine = line - TOP_BORDER;
@@ -211,80 +231,88 @@ final class SamAsic implements jemu.core.device.VideoBusActivity.Source {
                 java.util.Arrays.fill(pixels, rowOff, rowOff + FB_WIDTH, borderColour);
                 return;
             }
-            int left = SIDE_BORDER_PX - VIS_X;      /* visible left border */
+            int left = SIDE_BORDER_PX - VIS_X; /* visible left border */
             java.util.Arrays.fill(pixels, rowOff, rowOff + left, borderColour);
-            java.util.Arrays.fill(pixels, rowOff + FB_WIDTH - left,
-                    rowOff + FB_WIDTH, borderColour);
+            java.util.Arrays.fill(
+                    pixels, rowOff + FB_WIDTH - left, rowOff + FB_WIDTH, borderColour);
             int x = rowOff + left;
             switch (mode()) {
-                case 1: {
-                    int dataOff = mode1LineOffset(screenLine);
-                    int attrBase = MODE12_DATA_BYTES + ((screenLine & 0xf8) << 2);
-                    for (int col = 0; col < 32; col++) {
-                        int data = displayPage[(dataOff + col) & 0x7fff] & 0xff;
-                        int attr = displayPage[(attrBase + col) & 0x7fff] & 0xff;
-                        int ink = clut[attrFg(attr)] & 0x7f;
-                        int paper = clut[attrBg(attr)] & 0x7f;
-                        if (flashPhase && (attr & 0x80) != 0) {
-                            int t = ink; ink = paper; paper = t;
+                case 1:
+                    {
+                        int dataOff = mode1LineOffset(screenLine);
+                        int attrBase = MODE12_DATA_BYTES + ((screenLine & 0xf8) << 2);
+                        for (int col = 0; col < 32; col++) {
+                            int data = displayPage[(dataOff + col) & 0x7fff] & 0xff;
+                            int attr = displayPage[(attrBase + col) & 0x7fff] & 0xff;
+                            int ink = clut[attrFg(attr)] & 0x7f;
+                            int paper = clut[attrBg(attr)] & 0x7f;
+                            if (flashPhase && (attr & 0x80) != 0) {
+                                int t = ink;
+                                ink = paper;
+                                paper = t;
+                            }
+                            int ci = PALETTE[ink], cp = PALETTE[paper];
+                            for (int bit = 0x80; bit != 0; bit >>= 1) {
+                                int c = (data & bit) != 0 ? ci : cp;
+                                pixels[x++] = c;
+                                pixels[x++] = c;
+                            }
                         }
-                        int ci = PALETTE[ink], cp = PALETTE[paper];
-                        for (int bit = 0x80; bit != 0; bit >>= 1) {
-                            int c = (data & bit) != 0 ? ci : cp;
-                            pixels[x++] = c;
-                            pixels[x++] = c;
-                        }
+                        break;
                     }
-                    break;
-                }
-                case 2: {
-                    int dataOff = screenLine << 5;
-                    int attrOff = dataOff + MODE2_ATTR_OFFSET;
-                    for (int col = 0; col < 32; col++) {
-                        int data = displayPage[(dataOff + col) & 0x7fff] & 0xff;
-                        int attr = displayPage[(attrOff + col) & 0x7fff] & 0xff;
-                        int ink = clut[attrFg(attr)] & 0x7f;
-                        int paper = clut[attrBg(attr)] & 0x7f;
-                        if (flashPhase && (attr & 0x80) != 0) {
-                            int t = ink; ink = paper; paper = t;
+                case 2:
+                    {
+                        int dataOff = screenLine << 5;
+                        int attrOff = dataOff + MODE2_ATTR_OFFSET;
+                        for (int col = 0; col < 32; col++) {
+                            int data = displayPage[(dataOff + col) & 0x7fff] & 0xff;
+                            int attr = displayPage[(attrOff + col) & 0x7fff] & 0xff;
+                            int ink = clut[attrFg(attr)] & 0x7f;
+                            int paper = clut[attrBg(attr)] & 0x7f;
+                            if (flashPhase && (attr & 0x80) != 0) {
+                                int t = ink;
+                                ink = paper;
+                                paper = t;
+                            }
+                            int ci = PALETTE[ink], cp = PALETTE[paper];
+                            for (int bit = 0x80; bit != 0; bit >>= 1) {
+                                int c = (data & bit) != 0 ? ci : cp;
+                                pixels[x++] = c;
+                                pixels[x++] = c;
+                            }
                         }
-                        int ci = PALETTE[ink], cp = PALETTE[paper];
-                        for (int bit = 0x80; bit != 0; bit >>= 1) {
-                            int c = (data & bit) != 0 ? ci : cp;
-                            pixels[x++] = c;
-                            pixels[x++] = c;
-                        }
+                        break;
                     }
-                    break;
-                }
-                case 3: {
-                    int off = screenLine << 7;
-                    for (int col = 0; col < 32; col++) {
-                        for (int k = 0; k < 4; k++) {
-                            int data = displayPage[(off + col * 4 + k) & 0x7fff] & 0xff;
-                            pixels[x++] = mode3[data >> 6];
-                            pixels[x++] = mode3[(data & 0x30) >> 4];
-                            pixels[x++] = mode3[(data & 0x0c) >> 2];
-                            pixels[x++] = mode3[data & 0x03];
+                case 3:
+                    {
+                        int off = screenLine << 7;
+                        for (int col = 0; col < 32; col++) {
+                            for (int k = 0; k < 4; k++) {
+                                int data = displayPage[(off + col * 4 + k) & 0x7fff] & 0xff;
+                                pixels[x++] = mode3[data >> 6];
+                                pixels[x++] = mode3[(data & 0x30) >> 4];
+                                pixels[x++] = mode3[(data & 0x0c) >> 2];
+                                pixels[x++] = mode3[data & 0x03];
+                            }
                         }
+                        break;
                     }
-                    break;
-                }
-                default: {
-                    int off = screenLine << 7;
-                    for (int col = 0; col < 32; col++) {
-                        for (int k = 0; k < 4; k++) {
-                            int data = displayPage[(off + col * 4 + k) & 0x7fff] & 0xff;
-                            int c = PALETTE[clut[data >> 4] & 0x7f];
-                            pixels[x++] = c;
-                            pixels[x++] = c;
-                            c = PALETTE[clut[data & 0x0f] & 0x7f];
-                            pixels[x++] = c;
-                            pixels[x++] = c;
+                default:
+                    {
+                        int off = screenLine << 7;
+                        for (int col = 0; col < 32; col++) {
+                            for (int k = 0; k < 4; k++) {
+                                int data = displayPage[(off + col * 4 + k) & 0x7fff] & 0xff;
+                                int c = PALETTE[clut[data >> 4] & 0x7f];
+                                pixels[x++] = c;
+                                pixels[x++] = c;
+                                c = PALETTE[clut[data & 0x0f] & 0x7f];
+                                pixels[x++] = c;
+                                pixels[x++] = c;
+                            }
                         }
+                        break;
                     }
-                    break;
-                }
             }
         }
     }

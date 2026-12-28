@@ -1,42 +1,52 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the FDS Mapper hardware component for Nintendo Entertainment System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // ===== FDSMapper.java =====
 package jemu.system.nes;
 
 public class FDSMapper extends NESMapper {
 
     protected byte[] biosROM;
-    protected byte[] workRAM;     // $6000–$DFFF (32 KB)
-    protected byte[] chrRAMFDS;   // 8 KB CHR-RAM
+    protected byte[] workRAM; // $6000–$DFFF (32 KB)
+    protected byte[] chrRAMFDS; // 8 KB CHR-RAM
 
     protected FDSDiskDrive diskDrive;
 
     // FDS Audio
-    protected byte[]  waveTable          = new byte[64];
-    protected boolean waveWriteEnabled   = false;
-    protected int     waveFreqLow        = 0;
-    protected int     waveFreqHigh       = 0;
-    protected int     waveAccumulator    = 0;
-    protected int     wavePhase          = 0;
-    protected int     waveOutput         = 0;
-    protected int     volumeGain         = 32;
-    protected boolean volEnvEnabled      = false;
-    protected int     volEnvDir          = 0;
-    protected int     volEnvSpeed        = 0;
-    protected int     modulationGain     = 0;
-    protected boolean modEnabled         = false;
-    protected int     modFreqLow         = 0;
-    protected int     modFreqHigh        = 0;
-    protected int     modAccumulator     = 0;
-    protected int[]   modulationTable    = new int[64];
-    protected int     modPhase           = 0;
-    protected int     envelopeSpeed      = 0xFF;
-    protected int     masterVolume       = 0;
+    protected byte[] waveTable = new byte[64];
+    protected boolean waveWriteEnabled = false;
+    protected int waveFreqLow = 0;
+    protected int waveFreqHigh = 0;
+    protected int waveAccumulator = 0;
+    protected int wavePhase = 0;
+    protected int waveOutput = 0;
+    protected int volumeGain = 32;
+    protected boolean volEnvEnabled = false;
+    protected int volEnvDir = 0;
+    protected int volEnvSpeed = 0;
+    protected int modulationGain = 0;
+    protected boolean modEnabled = false;
+    protected int modFreqLow = 0;
+    protected int modFreqHigh = 0;
+    protected int modAccumulator = 0;
+    protected int[] modulationTable = new int[64];
+    protected int modPhase = 0;
+    protected int envelopeSpeed = 0xFF;
+    protected int masterVolume = 0;
 
     public FDSMapper(NES nes, byte[] biosROM) {
         super(nes);
-        this.biosROM  = biosROM;
-        workRAM       = new byte[0x8000];
-        chrRAMFDS     = new byte[0x2000];
-        diskDrive     = new FDSDiskDrive(nes);
+        this.biosROM = biosROM;
+        workRAM = new byte[0x8000];
+        chrRAMFDS = new byte[0x2000];
+        diskDrive = new FDSDiskDrive(nes);
     }
 
     public void setFDSCartridge(FDSCartridge cartridge) {
@@ -49,20 +59,20 @@ public class FDSMapper extends NESMapper {
 
     @Override
     public void reset() {
-        for (int i = 0; i < workRAM.length;  i++) workRAM[i]   = 0;
-        for (int i = 0; i < chrRAMFDS.length;i++) chrRAMFDS[i] = 0;
+        for (int i = 0; i < workRAM.length; i++) workRAM[i] = 0;
+        for (int i = 0; i < chrRAMFDS.length; i++) chrRAMFDS[i] = 0;
 
         waveWriteEnabled = false;
-        waveAccumulator  = 0;
-        wavePhase        = 0;
-        waveOutput       = 0;
-        waveFreqLow      = 0;
-        waveFreqHigh     = 0;
-        volumeGain       = 32;
-        masterVolume     = 0;
-        envelopeSpeed    = 0xFF;
-        modEnabled       = false;
-        modAccumulator   = 0;
+        waveAccumulator = 0;
+        wavePhase = 0;
+        waveOutput = 0;
+        waveFreqLow = 0;
+        waveFreqHigh = 0;
+        volumeGain = 32;
+        masterVolume = 0;
+        envelopeSpeed = 0xFF;
+        modEnabled = false;
+        modAccumulator = 0;
 
         diskDrive.reset();
         System.out.println("FDS Mapper reset");
@@ -145,16 +155,19 @@ public class FDSMapper extends NESMapper {
             return waveTable[address - 0x4040] & 0x3F;
         }
         switch (address) {
-            case 0x4090: return volumeGain    & 0x3F;
-            case 0x4092: return modulationGain & 0x3F;
-            default:     return 0x00;
+            case 0x4090:
+                return volumeGain & 0x3F;
+            case 0x4092:
+                return modulationGain & 0x3F;
+            default:
+                return 0x00;
         }
     }
 
     protected void writeAudioRegister(int address, int value) {
         if (address >= 0x4040 && address <= 0x407F) {
             if (waveWriteEnabled) {
-                waveTable[address - 0x4040] = (byte)(value & 0x3F);
+                waveTable[address - 0x4040] = (byte) (value & 0x3F);
             }
             return;
         }
@@ -164,44 +177,48 @@ public class FDSMapper extends NESMapper {
                     volumeGain = value & 0x3F;
                 } else {
                     volEnvEnabled = true;
-                    volEnvDir     = (value & 0x40) != 0 ? 1 : 0;
-                    volEnvSpeed   = value & 0x3F;
+                    volEnvDir = (value & 0x40) != 0 ? 1 : 0;
+                    volEnvSpeed = value & 0x3F;
                 }
                 break;
-            case 0x4082: waveFreqLow  = value & 0xFF; break;
+            case 0x4082:
+                waveFreqLow = value & 0xFF;
+                break;
             case 0x4083:
                 waveFreqHigh = value & 0x0F;
                 if ((value & 0x80) != 0) {
                     volEnvEnabled = false;
-                    modEnabled    = false;
+                    modEnabled = false;
                 }
                 break;
             case 0x4084:
                 if ((value & 0x80) != 0) {
                     modulationGain = value & 0x3F;
                 } else {
-                    modEnabled     = true;
+                    modEnabled = true;
                     modulationGain = value & 0x3F;
                 }
                 break;
-            case 0x4086: modFreqLow  = value & 0xFF; break;
+            case 0x4086:
+                modFreqLow = value & 0xFF;
+                break;
             case 0x4087:
                 modFreqHigh = value & 0x0F;
                 if ((value & 0x80) != 0) {
-                    modEnabled     = false;
+                    modEnabled = false;
                     modAccumulator = 0;
                 }
                 break;
             case 0x4088:
                 if (!modEnabled) {
-                    modulationTable[ modPhase        & 0x3F] = value & 0x07;
-                    modulationTable[(modPhase + 1)   & 0x3F] = value & 0x07;
+                    modulationTable[modPhase & 0x3F] = value & 0x07;
+                    modulationTable[(modPhase + 1) & 0x3F] = value & 0x07;
                     modPhase = (modPhase + 2) & 0x3F;
                 }
                 break;
             case 0x4089:
                 waveWriteEnabled = (value & 0x80) != 0;
-                masterVolume     =  value & 0x03;
+                masterVolume = value & 0x03;
                 break;
             case 0x408A:
                 envelopeSpeed = value & 0xFF;
@@ -229,9 +246,9 @@ public class FDSMapper extends NESMapper {
             wavePhase = (wavePhase + 1) & 0x3F;
         }
         int sample = waveTable[wavePhase] & 0x3F;
-        int vol    = Math.min(volumeGain, 32);
+        int vol = Math.min(volumeGain, 32);
         waveOutput = (sample * vol) >> 5;
-        int[] mvTable = { 2, 4, 8, 16 };
+        int[] mvTable = {2, 4, 8, 16};
         int mv = mvTable[masterVolume & 0x03];
         waveOutput = Math.min((waveOutput * mv) >> 4, 63);
     }
@@ -240,8 +257,13 @@ public class FDSMapper extends NESMapper {
     // Accessors
     // =========================================================================
 
-    public int          getAudioOutput() { return waveOutput; }
-    public FDSDiskDrive getDiskDrive()   { return diskDrive; }
+    public int getAudioOutput() {
+        return waveOutput;
+    }
+
+    public FDSDiskDrive getDiskDrive() {
+        return diskDrive;
+    }
 
     @Override
     public boolean isIRQActive() {

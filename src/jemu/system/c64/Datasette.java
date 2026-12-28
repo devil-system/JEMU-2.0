@@ -1,11 +1,19 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Datasette hardware component for Commodore 64.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.c64;
 
 import jemu.core.device.*;
 import jemu.core.device.io.*;
 
-/**
- * Commodore Datasette emulation - mit Tape Audio
- */
+/** Commodore Datasette emulation - mit Tape Audio */
 public class Datasette extends Device {
 
     public static final int STATE_STOPPED = 0;
@@ -86,18 +94,16 @@ public class Datasette extends Device {
         }
     }
 
-    /**
-     * Wirft das Band aus - entfernt TAP komplett aus der Datasette
-     */
+    /** Wirft das Band aus - entfernt TAP komplett aus der Datasette */
     public void ejectTape() {
         // Erst stoppen falls noch aktiv
         stop();
-        
+
         // TAP-Daten leeren
         if (tapFile != null) {
             tapFile.clear();
         }
-        
+
         // Alle Zustände zurücksetzen
         state = STATE_STOPPED;
         motorOn = false;
@@ -112,11 +118,11 @@ public class Datasette extends Device {
         shortPulses = 0;
         mediumPulses = 0;
         longPulses = 0;
-        
+
         // Audio reset
         halfWaveState = false;
         currentAudioLevel = 0;
-        
+
         System.out.println("Datasette: Tape ejected");
     }
 
@@ -154,9 +160,9 @@ public class Datasette extends Device {
     }
 
     public void play() {
-        if(tapFile!=null&&tapFile.isLoaded()&&playbackStarted){
-            playPressed=true;
-            state=STATE_PLAYING;
+        if (tapFile != null && tapFile.isLoaded() && playbackStarted) {
+            playPressed = true;
+            state = STATE_PLAYING;
             return;
         }
 
@@ -250,19 +256,17 @@ public class Datasette extends Device {
 
             if (tapeAudioEnabled) {
                 halfWaveState = !halfWaveState;
-                int amplitude = (int)(8192 * tapeAudioVolume);
+                int amplitude = (int) (8192 * tapeAudioVolume);
                 currentAudioLevel = halfWaveState ? amplitude : -amplitude;
             }
 
             if (pulseCount <= debugPulseLimit) {
-                System.out.println("PULSE #" + pulseCount + ": "
-                        + currentPulseLength + " cycles");
+                System.out.println("PULSE #" + pulseCount + ": " + currentPulseLength + " cycles");
             }
 
             int progress = tapFile.getProgress();
             if (progress != lastProgress && progress % 10 == 0) {
-                System.out.println("Datasette: " + progress + "% - "
-                        + pulseCount + " pulses");
+                System.out.println("Datasette: " + progress + "% - " + pulseCount + " pulses");
                 lastProgress = progress;
             }
 
@@ -279,7 +283,7 @@ public class Datasette extends Device {
     }
 
     // ===== AUDIO API =====
-    
+
     public int getAudioSample() {
         if (!tapeAudioEnabled || !playbackStarted || !motorOn) {
             return 0;
@@ -307,7 +311,7 @@ public class Datasette extends Device {
     }
 
     // ===== STATUS METHODS =====
-    
+
     public int getPosition() {
         return tapFile != null ? tapFile.getProgress() : 0;
     }
@@ -364,7 +368,9 @@ public class Datasette extends Device {
         return debug;
     }
     /** Release PLAY without losing the remaining duration of the current pulse. */
-    public void pause(){playPressed=false;
-        state=STATE_STOPPED;currentAudioLevel=0;
+    public void pause() {
+        playPressed = false;
+        state = STATE_STOPPED;
+        currentAudioLevel = 0;
     }
 }

@@ -1,12 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Loads RIFF-based CPC Plus cartridge images and their ROM banks.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 /**
  * CPR (Cartridge Plus ROM) Loader
- * 
- * CPR Format:
- * - RIFF header with "AMS!" type identifier
- * - Multiple "cbXX" chunks containing 16KB ROM banks
- * - Banks can be 00-31 (max 512KB total)
+ *
+ * <p>CPR Format: - RIFF header with "AMS!" type identifier - Multiple "cbXX" chunks containing 16KB
+ * ROM banks - Banks can be 00-31 (max 512KB total)
  */
 public class CPRLoader {
 
@@ -21,9 +29,7 @@ public class CPRLoader {
     protected String cartridgeName = "";
     protected boolean isSystemCartridge = false;
 
-    /**
-     * Load a CPR file and return the parsed banks
-     */
+    /** Load a CPR file and return the parsed banks */
     public byte[][] loadCPR(byte[] data) {
         // Reset state
         for (int i = 0; i < MAX_BANKS; i++) {
@@ -59,14 +65,12 @@ public class CPRLoader {
         return banks;
     }
 
-    /**
-     * Parse RIFF/AMS! CPR format
-     */
+    /** Parse RIFF/AMS! CPR format */
     protected void parseCPRFormat(byte[] data) {
         int fileSize = getDWord(data, 4);
         System.out.println("CPR: RIFF file size = " + fileSize + " bytes");
-        
-        int pos = 12;  // Skip RIFF header and AMS! identifier
+
+        int pos = 12; // Skip RIFF header and AMS! identifier
 
         while (pos + 8 <= data.length) {
             // Read chunk ID (4 bytes)
@@ -84,24 +88,30 @@ public class CPRLoader {
             if (c1 == 'c' && c2 == 'b') {
                 String indexStr = "" + c3 + c4;
                 int index = parseBlockNumber(indexStr);
-                
+
                 if (index >= 0 && index < MAX_BANKS) {
                     if (!loaded[index]) {
                         banks[index] = new byte[BANK_SIZE];
                         int copyLen = Math.min(length, BANK_SIZE);
-                        
+
                         if (pos + copyLen <= data.length) {
                             System.arraycopy(data, pos, banks[index], 0, copyLen);
-                            
+
                             // Pad with 0xFF if bank is smaller than 16KB
                             for (int i = copyLen; i < BANK_SIZE; i++) {
                                 banks[index][i] = (byte) 0xFF;
                             }
-                            
+
                             loaded[index] = true;
                             bankCount++;
-                            System.out.println("CPR: Loaded bank " + index + 
-                                " (cb" + indexStr + ") - " + copyLen + " bytes");
+                            System.out.println(
+                                    "CPR: Loaded bank "
+                                            + index
+                                            + " (cb"
+                                            + indexStr
+                                            + ") - "
+                                            + copyLen
+                                            + " bytes");
                         } else {
                             System.err.println("CPR: Bank " + index + " data truncated");
                         }
@@ -113,45 +123,43 @@ public class CPRLoader {
                 }
             } else {
                 // Unknown chunk - skip it
-                System.out.println("CPR: Skipping chunk: " + c1 + c2 + c3 + c4 + 
-                    " (" + length + " bytes)");
+                System.out.println(
+                        "CPR: Skipping chunk: " + c1 + c2 + c3 + c4 + " (" + length + " bytes)");
             }
 
             // Move to next chunk (RIFF chunks are word-aligned)
             pos += length;
             if ((length & 1) != 0 && pos < data.length) {
-                pos++;  // Padding byte for odd-length chunks
+                pos++; // Padding byte for odd-length chunks
             }
         }
 
         System.out.println("CPR: Parsing complete - " + bankCount + " banks loaded");
     }
 
-    /**
-     * Parse raw binary format (sequential 16KB banks)
-     */
+    /** Parse raw binary format (sequential 16KB banks) */
     protected void parseRawFormat(byte[] data) {
         System.out.println("CPR: Loading raw binary format");
-        
+
         int pos = 0;
         int index = 0;
 
         while (pos < data.length && index < MAX_BANKS) {
             banks[index] = new byte[BANK_SIZE];
-            
+
             int copyLen = Math.min(BANK_SIZE, data.length - pos);
             System.arraycopy(data, pos, banks[index], 0, copyLen);
-            
+
             // Pad with 0xFF if partial bank
             for (int i = copyLen; i < BANK_SIZE; i++) {
                 banks[index][i] = (byte) 0xFF;
             }
-            
+
             loaded[index] = true;
             bankCount++;
-            
+
             System.out.println("CPR: Loaded raw bank " + index + " - " + copyLen + " bytes");
-            
+
             pos += BANK_SIZE;
             index++;
         }
@@ -159,9 +167,7 @@ public class CPRLoader {
         System.out.println("CPR: Loaded " + bankCount + " raw banks");
     }
 
-    /**
-     * Parse bank number from chunk ID suffix
-     */
+    /** Parse bank number from chunk ID suffix */
     protected int parseBlockNumber(String numStr) {
         try {
             return Integer.parseInt(numStr.trim());
@@ -170,53 +176,48 @@ public class CPRLoader {
         }
     }
 
-    /**
-     * Detect if this is a system cartridge or game cartridge
-     */
+    /** Detect if this is a system cartridge or game cartridge */
     protected void detectCartridgeType() {
         isSystemCartridge = false;
-        
+
         if (!loaded[0]) {
             return;
         }
-        
+
         byte[] bank0 = banks[0];
         boolean hasOSSignature = false;
-        
+
         // OS ROM typically starts with JP instruction (0xC3) or DI (0xF3)
-        if (bank0[0] == (byte)0xC3 || bank0[0] == (byte)0xF3) {
+        if (bank0[0] == (byte) 0xC3 || bank0[0] == (byte) 0xF3) {
             // Check for RST 38h handler at 0x0038
-            if (bank0.length > 0x38 && 
-                (bank0[0x38] == (byte)0xC3 || bank0[0x38] == (byte)0xC9)) {
+            if (bank0.length > 0x38 && (bank0[0x38] == (byte) 0xC3 || bank0[0x38] == (byte) 0xC9)) {
                 hasOSSignature = true;
             }
         }
-        
+
         // Check for BASIC in bank 1
         boolean hasBasic = false;
         if (loaded[1] && banks[1] != null) {
-            if (banks[1][0] == 0x01 || banks[1][0] == (byte)0xC3) {
+            if (banks[1][0] == 0x01 || banks[1][0] == (byte) 0xC3) {
                 hasBasic = true;
             }
         }
-        
+
         // Check for AMSDOS in bank 3
         boolean hasAmsdos = false;
         if (loaded[3] && banks[3] != null) {
-            if (banks[3][0] == (byte)0xC3 || banks[3][0] == 0x01) {
+            if (banks[3][0] == (byte) 0xC3 || banks[3][0] == 0x01) {
                 hasAmsdos = true;
             }
         }
-        
+
         isSystemCartridge = hasOSSignature && (hasBasic || hasAmsdos);
-        
-        System.out.println("CPR: Detected as " + 
-            (isSystemCartridge ? "System" : "Game") + " cartridge");
+
+        System.out.println(
+                "CPR: Detected as " + (isSystemCartridge ? "System" : "Game") + " cartridge");
     }
 
-    /**
-     * Get a specific bank
-     */
+    /** Get a specific bank */
     public byte[] getBank(int index) {
         if (index >= 0 && index < MAX_BANKS && loaded[index]) {
             return banks[index];
@@ -224,30 +225,22 @@ public class CPRLoader {
         return null;
     }
 
-    /**
-     * Check if a bank is loaded
-     */
+    /** Check if a bank is loaded */
     public boolean isBankLoaded(int index) {
         return index >= 0 && index < MAX_BANKS && loaded[index];
     }
 
-    /**
-     * Get number of loaded banks
-     */
+    /** Get number of loaded banks */
     public int getBankCount() {
         return bankCount;
     }
 
-    /**
-     * Check if this is a system cartridge
-     */
+    /** Check if this is a system cartridge */
     public boolean isSystemCartridge() {
         return isSystemCartridge;
     }
 
-    /**
-     * Get highest loaded bank number
-     */
+    /** Get highest loaded bank number */
     public int getHighestBank() {
         for (int i = MAX_BANKS - 1; i >= 0; i--) {
             if (loaded[i]) {
@@ -257,9 +250,7 @@ public class CPRLoader {
         return -1;
     }
 
-    /**
-     * Get all banks as flat array (for memory mapping)
-     */
+    /** Get all banks as flat array (for memory mapping) */
     public byte[] getFlatData() {
         int maxBank = getHighestBank();
         if (maxBank < 0) {
@@ -268,12 +259,12 @@ public class CPRLoader {
 
         int totalSize = (maxBank + 1) * BANK_SIZE;
         byte[] result = new byte[totalSize];
-        
+
         // Fill with 0xFF initially
         for (int i = 0; i < totalSize; i++) {
             result[i] = (byte) 0xFF;
         }
-        
+
         // Copy loaded banks
         for (int i = 0; i <= maxBank; i++) {
             if (banks[i] != null) {
@@ -284,14 +275,12 @@ public class CPRLoader {
         return result;
     }
 
-    /**
-     * Read little-endian DWORD from byte array
-     */
+    /** Read little-endian DWORD from byte array */
     protected int getDWord(byte[] data, int offset) {
         if (offset + 4 > data.length) return 0;
-        return (data[offset] & 0xff) |
-               ((data[offset + 1] & 0xff) << 8) |
-               ((data[offset + 2] & 0xff) << 16) |
-               ((data[offset + 3] & 0xff) << 24);
+        return (data[offset] & 0xff)
+                | ((data[offset + 1] & 0xff) << 8)
+                | ((data[offset + 2] & 0xff) << 16)
+                | ((data[offset + 3] & 0xff) << 24);
     }
 }

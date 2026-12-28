@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation of the HCS10017 ULA used by the Oric-1 and Oric Atmos.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.oric;
 
 import java.util.Arrays;
@@ -7,18 +17,16 @@ import jemu.core.renderer.Renderer;
 /**
  * Emulation of the HCS10017 ULA used by the Oric-1 and Oric Atmos.
  *
- * <p>The ULA is a television picture generator.  On each 1 MHz machine cycle it
- * outputs up to six pixels of one character cell using the 25 kHz font clock.
- * It renders both the standard 40x28 text screen ($BB80) and the 240x200 hires
- * screen ($A000), with the 8-colour Oric palette and the well known control
- * attributes (ink, paper, charset/semigraphics, HIRES/TEXT, double height,
- * blink and the flash mask).</p>
+ * <p>The ULA is a television picture generator. On each 1 MHz machine cycle it outputs up to six
+ * pixels of one character cell using the 25 kHz font clock. It renders both the standard 40x28 text
+ * screen ($BB80) and the 240x200 hires screen ($A000), with the 8-colour Oric palette and the well
+ * known control attributes (ink, paper, charset/semigraphics, HIRES/TEXT, double height, blink and
+ * the flash mask).
  *
- * <p>The 240 x 224 active picture is drawn pixel-for-pixel into a 256 x 240
- * ARGB raster.  The eight pixels around it model the Oric's fixed black video
- * border; no post-render scaling or resampling is involved.  The active-area
- * logic is a faithful port of the reference JOric ULA, decoupled from any
- * platform pixel writer.</p>
+ * <p>The 240 x 224 active picture is drawn pixel-for-pixel into a 256 x 240 ARGB raster. The eight
+ * pixels around it model the Oric's fixed black video border; no post-render scaling or resampling
+ * is involved. The active-area logic is a faithful port of the reference JOric ULA, decoupled from
+ * any platform pixel writer.
  */
 public class OricUla extends Renderer {
 
@@ -44,14 +52,14 @@ public class OricUla extends Renderer {
         0xFF0000FF, // blue
         0xFFFF00FF, // purple/magenta
         0xFF00FFFF, // cyan
-        0xFFFFFFFF  // white
+        0xFFFFFFFF // white
     };
 
-    private final int[] frame;          // ARGB pixels of the visible picture (w*h)
+    private final int[] frame; // ARGB pixels of the visible picture (w*h)
     private final int width, height;
     private final int borderLeft, borderTop;
 
-    private int[] mem;                  // raw Oric RAM (screen / char / hires areas)
+    private int[] mem; // raw Oric RAM (screen / char / hires areas)
 
     private int horizontalCounter;
     private int verticalCounter;
@@ -73,14 +81,14 @@ public class OricUla extends Renderer {
     }
 
     /**
-     * Creates a ULA raster.  Dimensions equal to the active area retain the
-     * legacy borderless form; larger dimensions centre the active pixels and
-     * expose the surrounding fixed black border.
+     * Creates a ULA raster. Dimensions equal to the active area retain the legacy borderless form;
+     * larger dimensions centre the active pixels and expose the surrounding fixed black border.
      */
     public OricUla(int width, int height) {
         super("HCS10017 ULA");
         if (width < ACTIVE_WIDTH || height < ACTIVE_HEIGHT) {
-            throw new IllegalArgumentException("Oric ULA raster must contain 240x224 active pixels");
+            throw new IllegalArgumentException(
+                    "Oric ULA raster must contain 240x224 active pixels");
         }
         this.width = width;
         this.height = height;
@@ -114,7 +122,8 @@ public class OricUla extends Renderer {
                 if (horizontalCounter >= HORIZONTAL_BLANK_CYCLES) {
                     if (horizontalCounter < (HORIZONTAL_BLANK_CYCLES + WINDOW_CYCLES)) {
 
-                        int screenCode = readRam(lineAddr + (horizontalCounter - HORIZONTAL_BLANK_CYCLES));
+                        int screenCode =
+                                readRam(lineAddr + (horizontalCounter - HORIZONTAL_BLANK_CYCLES));
                         int cellData = screenCode;
                         if (textMode) {
                             cellData = readRam(charsetAddr + ((screenCode & 0x7F) << 3) + charline);
@@ -131,7 +140,10 @@ public class OricUla extends Renderer {
                                     charset = screenCode & 1;
                                     charsetAddr = charsetBase + (charset << 10);
                                     doubleHeight = ((screenCode & 2) != 0);
-                                    charline = (doubleHeight ? ((windowLine & 15) >> 1) : (windowLine & 7));
+                                    charline =
+                                            (doubleHeight
+                                                    ? ((windowLine & 15) >> 1)
+                                                    : (windowLine & 7));
                                     blink = ((screenCode & 4) != 0);
                                     blinkMask = (blink && (frameCount & 16) != 0) ? 0 : 63;
                                     break;
@@ -196,8 +208,8 @@ public class OricUla extends Renderer {
                 charset = 0;
                 charsetAddr = charsetBase;
                 if (windowLine == HIRES_LINES) textMode = true;
-                lineAddr = textMode ? (0xBB80 + (windowLine >> 3) * 40)
-                                    : (0xA000 + windowLine * 40);
+                lineAddr =
+                        textMode ? (0xBB80 + (windowLine >> 3) * 40) : (0xA000 + windowLine * 40);
             } else if (verticalCounter == totalLines) {
                 newFrame();
                 frameComplete = true;

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Genesis VDP hardware component for Sega Mega Drive/Genesis.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.genesis;
 
 import java.awt.Dimension;
@@ -5,58 +15,62 @@ import java.util.Arrays;
 import jemu.core.renderer.Renderer;
 import jemu.ui.Display;
 
-public final class GenesisVDP extends Renderer implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+public final class GenesisVDP extends Renderer
+        implements jemu.core.device.RegisterBusActivity.Source {
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     /* ══════════════════════════════════════════════════════════════
-       CONSTANTS
-       ══════════════════════════════════════════════════════════════ */
+    CONSTANTS
+    ══════════════════════════════════════════════════════════════ */
 
-    public static final int DISPLAY_WIDTH       = 320;
-    public static final int DISPLAY_HEIGHT      = 224;
-    public static final int DISPLAY_HEIGHT_V30  = 240;
+    public static final int DISPLAY_WIDTH = 320;
+    public static final int DISPLAY_HEIGHT = 224;
+    public static final int DISPLAY_HEIGHT_V30 = 240;
     public static final int LINES_PER_FRAME_NTSC = 262;
-    public static final int LINES_PER_FRAME_PAL  = 313;
-    public static final int VBLANK_LINE_V28     = 224;
-    public static final int VBLANK_LINE_V30     = 240;
+    public static final int LINES_PER_FRAME_PAL = 313;
+    public static final int VBLANK_LINE_V28 = 224;
+    public static final int VBLANK_LINE_V30 = 240;
 
     private static final Dimension DISPLAY_SIZE_H32 = new Dimension(256, DISPLAY_HEIGHT);
     private static final Dimension DISPLAY_SIZE_H40 = new Dimension(DISPLAY_WIDTH, DISPLAY_HEIGHT);
 
-    private static final int VRAM_SIZE  = 0x10000;
-    private static final int CRAM_SIZE  = 64;
+    private static final int VRAM_SIZE = 0x10000;
+    private static final int CRAM_SIZE = 64;
     private static final int VSRAM_SIZE = 40;
-    private static final int NUM_REGS   = 24;
+    private static final int NUM_REGS = 24;
 
     /* Shadow/Highlight special palette indices */
-    private static final int SH_SHADOW_OP    = 0x3E; // palette 3, color 14
+    private static final int SH_SHADOW_OP = 0x3E; // palette 3, color 14
     private static final int SH_HIGHLIGHT_OP = 0x3F; // palette 3, color 15
 
     /* ══════════════════════════════════════════════════════════════
-       STATE
-       ══════════════════════════════════════════════════════════════ */
+    STATE
+    ══════════════════════════════════════════════════════════════ */
 
-    private final byte[] vram  = new byte[VRAM_SIZE];
+    private final byte[] vram = new byte[VRAM_SIZE];
     private final byte[] spriteCache = new byte[1024];
-    private final int[]  cram  = new int[CRAM_SIZE];
-    private final int[]  vsram = new int[VSRAM_SIZE];
-    private final int[]  regs  = new int[NUM_REGS];
+    private final int[] cram = new int[CRAM_SIZE];
+    private final int[] vsram = new int[VSRAM_SIZE];
+    private final int[] regs = new int[NUM_REGS];
 
     /* Pre-computed palettes */
-    private final int[] palette          = new int[CRAM_SIZE];
-    private final int[] shadowPalette    = new int[CRAM_SIZE];
+    private final int[] palette = new int[CRAM_SIZE];
+    private final int[] shadowPalette = new int[CRAM_SIZE];
     private final int[] highlightPalette = new int[CRAM_SIZE];
 
     /* Per-scanline pixel/priority buffers (indexed by screen x 0..319) */
-    private final int[]     lineScrollAColor    = new int[DISPLAY_WIDTH];
-    private final int[]     lineScrollAPriority = new int[DISPLAY_WIDTH];
-    private final int[]     lineScrollBColor    = new int[DISPLAY_WIDTH];
-    private final int[]     lineScrollBPriority = new int[DISPLAY_WIDTH];
-    private final int[]     lineSprColor        = new int[DISPLAY_WIDTH];
-    private final int[]     lineSprPriority     = new int[DISPLAY_WIDTH];
-    private final boolean[] lineSprPresent      = new boolean[DISPLAY_WIDTH];
+    private final int[] lineScrollAColor = new int[DISPLAY_WIDTH];
+    private final int[] lineScrollAPriority = new int[DISPLAY_WIDTH];
+    private final int[] lineScrollBColor = new int[DISPLAY_WIDTH];
+    private final int[] lineScrollBPriority = new int[DISPLAY_WIDTH];
+    private final int[] lineSprColor = new int[DISPLAY_WIDTH];
+    private final int[] lineSprPriority = new int[DISPLAY_WIDTH];
+    private final boolean[] lineSprPresent = new boolean[DISPLAY_WIDTH];
 
     private GenesisMemory memory;
     private Display display;
@@ -64,8 +78,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     private java.util.function.IntSupplier beamMasterClockSource;
 
     /** Query beam position at the actual I/O access, without per-cycle callbacks. */
-    public void setTimingSource(java.util.function.IntSupplier line,
-                                java.util.function.IntSupplier masterClock) {
+    public void setTimingSource(
+            java.util.function.IntSupplier line, java.util.function.IntSupplier masterClock) {
         beamLineSource = line;
         beamMasterClockSource = masterClock;
     }
@@ -75,15 +89,15 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     private int beamClock() {
-        return beamMasterClockSource == null ? 0
-            : Math.floorMod(beamMasterClockSource.getAsInt(), 3420);
+        return beamMasterClockSource == null
+                ? 0
+                : Math.floorMod(beamMasterClockSource.getAsInt(), 3420);
     }
 
     private boolean beamHBlank() {
         if (beamMasterClockSource == null) return hBlank;
         int clock = beamClock();
-        return isH40() ? clock >= 228 && clock < 872
-                       : clock >= 280 && clock < 860;
+        return isH40() ? clock >= 228 && clock < 872 : clock >= 280 && clock < 860;
     }
 
     private int horizontalCounter() {
@@ -105,21 +119,20 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     private static final int[] H40_SYNC_CLOCKS = {
-        8,16,17,20,20,20,18,20,20,20,19,19,20,20,20,18,20,20,20,17
+        8, 16, 17, 20, 20, 20, 18, 20, 20, 20, 19, 19, 20, 20, 20, 18, 20, 20, 20, 17
     };
 
-
     /* Command port state */
-    private int     address;
-    private int     code;
-    private int     firstControlWord;
+    private int address;
+    private int code;
+    private int firstControlWord;
     private boolean controlPending;
-    private int     readBuffer;
+    private int readBuffer;
 
     /* Timing / interrupt state */
-    private int     currentLine;
-    private int     vBlankLine = VBLANK_LINE_V28;
-    private int     hCounter;
+    private int currentLine;
+    private int vBlankLine = VBLANK_LINE_V28;
+    private int hCounter;
     private boolean hInterruptPending;
     private boolean vInterruptPending;
     private boolean externalInterruptPending;
@@ -139,8 +152,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     private boolean dotOverflowOnPrevLine;
 
     /* ══════════════════════════════════════════════════════════════
-       CONSTRUCTOR / RESET
-       ══════════════════════════════════════════════════════════════ */
+    CONSTRUCTOR / RESET
+    ══════════════════════════════════════════════════════════════ */
 
     public GenesisVDP() {
         super("Genesis VDP");
@@ -159,37 +172,37 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         Arrays.fill(highlightPalette, 0xFF000000);
         clearLineBuffers();
 
-        regs[0]  = 0x04;
-        regs[1]  = 0x04;
-        regs[2]  = 0x30;
-        regs[3]  = 0x3C;
-        regs[4]  = 0x07;
-        regs[5]  = 0x6C;
-        regs[7]  = 0x00;
+        regs[0] = 0x04;
+        regs[1] = 0x04;
+        regs[2] = 0x30;
+        regs[3] = 0x3C;
+        regs[4] = 0x07;
+        regs[5] = 0x6C;
+        regs[7] = 0x00;
         regs[10] = 0xFF;
         regs[12] = 0x81;
         regs[15] = 0x02;
         regs[16] = 0x01;
 
-        address          = 0;
-        code             = 0;
+        address = 0;
+        code = 0;
         firstControlWord = 0;
-        controlPending   = false;
-        readBuffer       = 0;
+        controlPending = false;
+        readBuffer = 0;
 
-        currentLine             = 0;
-        vBlankLine              = VBLANK_LINE_V28;
-        hCounter                = regs[10] & 0xFF;
-        hInterruptPending       = false;
-        vInterruptPending       = false;
+        currentLine = 0;
+        vBlankLine = VBLANK_LINE_V28;
+        hCounter = regs[10] & 0xFF;
+        hInterruptPending = false;
+        vInterruptPending = false;
         externalInterruptPending = false;
-        vBlank                  = true;
-        hBlank                  = false;
-        dmaBusy                 = false;
-        spriteOverflow          = false;
-        spriteCollision         = false;
-        dmaFillPending          = false;
-        dotOverflowOnPrevLine   = false;
+        vBlank = true;
+        hBlank = false;
+        dmaBusy = false;
+        spriteOverflow = false;
+        spriteCollision = false;
+        dmaFillPending = false;
+        dotOverflowOnPrevLine = false;
 
         clearPixels();
     }
@@ -205,8 +218,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       CONFIGURATION
-       ══════════════════════════════════════════════════════════════ */
+    CONFIGURATION
+    ══════════════════════════════════════════════════════════════ */
 
     public void setPAL(boolean value) {
         pal = value;
@@ -221,8 +234,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       INTERRUPT INTERFACE
-       ══════════════════════════════════════════════════════════════ */
+    INTERRUPT INTERFACE
+    ══════════════════════════════════════════════════════════════ */
 
     public int getBackdropColor() {
         int index = regs[7] & 0x3F;
@@ -266,15 +279,15 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       FRAME / SCANLINE LIFECYCLE
-       ══════════════════════════════════════════════════════════════ */
+    FRAME / SCANLINE LIFECYCLE
+    ══════════════════════════════════════════════════════════════ */
 
     public void beginFrame() {
         currentLine = 0;
-        vBlank      = false;
-        hBlank      = false;
-        vBlankLine  = isV30() ? VBLANK_LINE_V30 : VBLANK_LINE_V28;
-        hCounter    = regs[10] & 0xFF;
+        vBlank = false;
+        hBlank = false;
+        vBlankLine = isV30() ? VBLANK_LINE_V30 : VBLANK_LINE_V28;
+        hCounter = regs[10] & 0xFF;
         spriteOverflow = false;
         spriteCollision = false;
     }
@@ -308,7 +321,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         }
 
         int activeWidth = isH40() ? 320 : 256;
-        int xOffset     = isH40() ? 0 : 32; // center H32 in 320px buffer
+        int xOffset = isH40() ? 0 : 32; // center H32 in 320px buffer
 
         /* Clear per-plane line buffers */
         Arrays.fill(lineScrollAColor, 0);
@@ -320,12 +333,11 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         Arrays.fill(lineSprPresent, false);
 
         /* 1) Render Scroll B into its own buffer */
-        renderPlaneToBuffer(line, activeWidth, xOffset, false,
-                lineScrollBColor, lineScrollBPriority);
+        renderPlaneToBuffer(
+                line, activeWidth, xOffset, false, lineScrollBColor, lineScrollBPriority);
 
         /* 2) Render Scroll A / Window into its own buffer */
-        renderPlaneAWithWindow(line, activeWidth, xOffset,
-                lineScrollAColor, lineScrollAPriority);
+        renderPlaneAWithWindow(line, activeWidth, xOffset, lineScrollAColor, lineScrollAPriority);
 
         /* 3) Build sprite line buffer */
         buildSpriteLineBuffer(line, activeWidth, xOffset);
@@ -378,7 +390,11 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         if (shMode) {
             bdColor = shadowPalette[backdrop]; // backdrop defaults to shadow in S/H mode
         }
-        Arrays.fill(pixels, offset, offset + DISPLAY_WIDTH, shMode ? shadowPalette[backdrop] : palette[backdrop]);
+        Arrays.fill(
+                pixels,
+                offset,
+                offset + DISPLAY_WIDTH,
+                shMode ? shadowPalette[backdrop] : palette[backdrop]);
 
         /* Composite only the active area */
         for (int x = 0; x < activeWidth; x++) {
@@ -386,24 +402,24 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
             if (dst < 0 || dst >= DISPLAY_WIDTH) continue;
 
             int scrollAColor = lineScrollAColor[dst];
-            int scrollAPri   = lineScrollAPriority[dst];
+            int scrollAPri = lineScrollAPriority[dst];
             int scrollBColor = lineScrollBColor[dst];
-            int scrollBPri   = lineScrollBPriority[dst];
-            boolean hasSpr   = lineSprPresent[dst];
-            int sprColor     = lineSprColor[dst];
-            int sprPri       = lineSprPriority[dst];
+            int scrollBPri = lineScrollBPriority[dst];
+            boolean hasSpr = lineSprPresent[dst];
+            int sprColor = lineSprColor[dst];
+            int sprPri = lineSprPriority[dst];
 
             /* Extract color IDs (low 4 bits) for transparency check */
             int scrollAColorId = scrollAColor & 0x0F;
             int scrollBColorId = scrollBColor & 0x0F;
-            int sprColorId     = sprColor & 0x0F;
+            int sprColorId = sprColor & 0x0F;
 
             if (!shMode) {
                 /* ── Standard compositing ── */
                 int finalColor = backdrop;
 
                 /* Layer from back to front:
-                   Low B → Low A → Low Sprite → High B → High A → High Sprite */
+                Low B → Low A → Low Sprite → High B → High A → High Sprite */
 
                 // Low priority Scroll B
                 if (scrollBPri == 0 && scrollBColorId != 0) {
@@ -439,8 +455,9 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
                  * If both Scroll A and Scroll B priority bits are 0, default to shadow */
                 int modifier = 0; // 0=shadow, 1=normal, 2=highlight
 
-                boolean anyBGHigh = (scrollAPri == 1 && scrollAColorId != 0)
-                                 || (scrollBPri == 1 && scrollBColorId != 0);
+                boolean anyBGHigh =
+                        (scrollAPri == 1 && scrollAColorId != 0)
+                                || (scrollBPri == 1 && scrollBColorId != 0);
                 if (anyBGHigh) {
                     modifier = 1; // normal
                 }
@@ -531,8 +548,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /**
-     * Combine two S/H modifiers: shadow + highlight = normal, etc.
-     * 0=shadow, 1=normal, 2=highlight
+     * Combine two S/H modifiers: shadow + highlight = normal, etc. 0=shadow, 1=normal, 2=highlight
      */
     private static int addModifier(int a, int b) {
         // shadow(0)+highlight(2) = normal(1)
@@ -550,8 +566,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       DATA PORT
-       ══════════════════════════════════════════════════════════════ */
+    DATA PORT
+    ══════════════════════════════════════════════════════════════ */
 
     public int readData() {
         boardRegisters.transfer(1);
@@ -608,8 +624,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       CONTROL PORT
-       ══════════════════════════════════════════════════════════════ */
+    CONTROL PORT
+    ══════════════════════════════════════════════════════════════ */
 
     public int readControl() {
         boardRegisters.transfer(1);
@@ -618,18 +634,19 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         // FIFO full bit (0x0100) always 0 for simplicity
 
         if (vInterruptPending) status |= 0x0080;
-        if (spriteOverflow)    status |= 0x0040;
-        if (spriteCollision)   status |= 0x0020;
-        if (beamLineSource == null ? vBlank : (beamLine() >= vBlankLine || !isDisplayEnabled())) status |= 0x0008;
-        if (beamHBlank())      status |= 0x0004;
-        if (dmaBusy)           status |= 0x0002;
-        if (pal)               status |= 0x0001;
+        if (spriteOverflow) status |= 0x0040;
+        if (spriteCollision) status |= 0x0020;
+        if (beamLineSource == null ? vBlank : (beamLine() >= vBlankLine || !isDisplayEnabled()))
+            status |= 0x0008;
+        if (beamHBlank()) status |= 0x0004;
+        if (dmaBusy) status |= 0x0002;
+        if (pal) status |= 0x0001;
 
-        controlPending  = false;
+        controlPending = false;
         dmaFillPending = false;
         // Collision and overflow flags are cleared after read
         spriteCollision = false;
-        spriteOverflow  = false;
+        spriteOverflow = false;
 
         return status & 0xFFFF;
     }
@@ -641,10 +658,10 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         if (!controlPending) {
             firstControlWord = value;
             address = (address & 0x1C000) | (value & 0x3FFF);
-            code    = (code & 0x3C) | ((value >>> 14) & 0x03);
+            code = (code & 0x3C) | ((value >>> 14) & 0x03);
 
             if ((value & 0xC000) == 0x8000) {
-                int reg  = (value >> 8) & 0x1F;
+                int reg = (value >> 8) & 0x1F;
                 int data = value & 0xFF;
                 writeRegister(reg, data);
                 controlPending = false;
@@ -655,7 +672,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
             controlPending = true;
         } else {
             address = (address & 0x3FFF) | ((value & 0x0007) << 14);
-            code    = (code & 0x03)     | ((value >>> 2) & 0x3C);
+            code = (code & 0x03) | ((value >>> 2) & 0x3C);
             controlPending = false;
 
             /* If this is a VRAM read setup, pre-fetch into read buffer */
@@ -680,14 +697,13 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         } else if (v > 0xEA) {
             v -= LINES_PER_FRAME_NTSC;
         }
-        int h = beamMasterClockSource == null ? (hBlank ? 0xE8 : 0x40)
-                                               : horizontalCounter();
+        int h = beamMasterClockSource == null ? (hBlank ? 0xE8 : 0x40) : horizontalCounter();
         return ((v & 255) << 8) | h;
     }
 
     /* ══════════════════════════════════════════════════════════════
-       COMMAND WORD / REGISTER HELPERS
-       ══════════════════════════════════════════════════════════════ */
+    COMMAND WORD / REGISTER HELPERS
+    ══════════════════════════════════════════════════════════════ */
 
     private void writeRegister(int reg, int value) {
         if (reg >= NUM_REGS) return;
@@ -707,8 +723,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       VRAM / CRAM / VSRAM ACCESS
-       ══════════════════════════════════════════════════════════════ */
+    VRAM / CRAM / VSRAM ACCESS
+    ══════════════════════════════════════════════════════════════ */
 
     private void writeVRAMWord(int addr, int value) {
         int a = addr & 0xFFFE;
@@ -738,8 +754,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     private void writeCRAM(int addr, int value) {
         int index = (addr >> 1) & (CRAM_SIZE - 1);
         cram[index] = value & 0x0EEE;
-        palette[index]          = cramToArgb(cram[index]);
-        shadowPalette[index]    = darken(palette[index]);
+        palette[index] = cramToArgb(cram[index]);
+        shadowPalette[index] = darken(palette[index]);
         highlightPalette[index] = brighten(palette[index]);
     }
 
@@ -774,8 +790,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       DMA
-       ══════════════════════════════════════════════════════════════ */
+    DMA
+    ══════════════════════════════════════════════════════════════ */
 
     private void doDma() {
         int mode = dmaMode();
@@ -841,9 +857,9 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
 
     private void doDmaFill(int value) {
         dmaBusy = true;
-        int length   = dmaLength();
+        int length = dmaLength();
         int fillByte = (value >>> 8) & 0xFF;
-        int inc      = regs[15] & 0xFF;
+        int inc = regs[15] & 0xFF;
 
         /* First write is a normal word write at current address */
         switch (code & 0x0F) {
@@ -890,11 +906,11 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         dmaBusy = true;
         int length = dmaLength();
         int source = (regs[21] & 0xFF) | ((regs[22] & 0xFF) << 8);
-        int inc    = regs[15] & 0xFF;
+        int inc = regs[15] & 0xFF;
 
         for (int i = 0; i < length; i++) {
             writeVRAMByte(address, vram[source & 0xFFFF] & 255);
-            source  = (source + 1) & 0xFFFF;
+            source = (source + 1) & 0xFFFF;
             address = (address + inc) & 0x1FFFF;
         }
 
@@ -925,9 +941,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     private int dmaSourceAddress() {
-        int addr = ((regs[21] & 0xFF) << 1)
-                 | ((regs[22] & 0xFF) << 9)
-                 | ((regs[23] & 0x3F) << 17);
+        int addr = ((regs[21] & 0xFF) << 1) | ((regs[22] & 0xFF) << 9) | ((regs[23] & 0x3F) << 17);
         /* If DMD0 (bit 6 of reg 23) is set and DMD1 is 0, set bit 23 */
         if ((regs[23] & 0xC0) == 0x40) {
             addr |= (1 << 23);
@@ -936,20 +950,24 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       RENDERING — SCROLL PLANE (Plane B or standalone Plane A)
-       ══════════════════════════════════════════════════════════════ */
+    RENDERING — SCROLL PLANE (Plane B or standalone Plane A)
+    ══════════════════════════════════════════════════════════════ */
 
     /**
-     * Renders a scroll plane (A or B) into the given color/priority buffers.
-     * Both priority levels are rendered in a single pass.
+     * Renders a scroll plane (A or B) into the given color/priority buffers. Both priority levels
+     * are rendered in a single pass.
      */
-    private void renderPlaneToBuffer(int line, int activeWidth, int xOffset,
-                                     boolean isPlaneA,
-                                     int[] colorBuf, int[] priBuf) {
-        int tableBase    = isPlaneA ? planeATableBase() : planeBTableBase();
-        int widthCells   = planeWidthCells();
-        int heightCells  = planeHeightCells();
-        int widthPixels  = widthCells * 8;
+    private void renderPlaneToBuffer(
+            int line,
+            int activeWidth,
+            int xOffset,
+            boolean isPlaneA,
+            int[] colorBuf,
+            int[] priBuf) {
+        int tableBase = isPlaneA ? planeATableBase() : planeBTableBase();
+        int widthCells = planeWidthCells();
+        int heightCells = planeHeightCells();
+        int widthPixels = widthCells * 8;
         int heightPixels = heightCells * 8;
 
         int hScroll = getHScroll(line, isPlaneA);
@@ -1013,22 +1031,22 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
             if (color != 0) {
                 int palLine = (entry >>> 13) & 0x03;
                 colorBuf[dst] = (palLine << 4) | color;
-                priBuf[dst]   = priority ? 1 : 0;
+                priBuf[dst] = priority ? 1 : 0;
             }
         }
     }
 
     /* ══════════════════════════════════════════════════════════════
-       RENDERING — PLANE A WITH WINDOW
-       ══════════════════════════════════════════════════════════════ */
+    RENDERING — PLANE A WITH WINDOW
+    ══════════════════════════════════════════════════════════════ */
 
-    private void renderPlaneAWithWindow(int line, int activeWidth, int xOffset,
-                                        int[] colorBuf, int[] priBuf) {
+    private void renderPlaneAWithWindow(
+            int line, int activeWidth, int xOffset, int[] colorBuf, int[] priBuf) {
         /* Window position registers */
-        int windowHPos  = regs[17] & 0x1F;
+        int windowHPos = regs[17] & 0x1F;
         boolean windowRight = (regs[17] & 0x80) != 0;
-        int windowVPos  = regs[18] & 0x1F;
-        boolean windowDown  = (regs[18] & 0x80) != 0;
+        int windowVPos = regs[18] & 0x1F;
+        boolean windowDown = (regs[18] & 0x80) != 0;
 
         /* Window H boundary in pixels (2-cell units) */
         int windowHPixel = windowHPos << 4;
@@ -1043,20 +1061,20 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         }
 
         /* Plane A scroll parameters */
-        int planeABase   = planeATableBase();
-        int widthCells   = planeWidthCells();
-        int heightCells  = planeHeightCells();
-        int widthPixels  = widthCells * 8;
+        int planeABase = planeATableBase();
+        int widthCells = planeWidthCells();
+        int heightCells = planeHeightCells();
+        int widthPixels = widthCells * 8;
         int heightPixels = heightCells * 8;
-        int hScroll      = getHScroll(line, true);
+        int hScroll = getHScroll(line, true);
         boolean vscrollPerColumn = (regs[11] & 0x04) != 0;
-        int fullVScroll  = 0;
+        int fullVScroll = 0;
         if (!vscrollPerColumn) {
             fullVScroll = vsram[0] & 0x03FF;
         }
 
         /* Window nametable parameters */
-        int windowBase       = windowTableBase();
+        int windowBase = windowTableBase();
         int windowWidthCells = isH40() ? 64 : 32;
 
         for (int x = 0; x < activeWidth; x++) {
@@ -1097,7 +1115,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
                 if (color != 0) {
                     int palLine = (entry >>> 13) & 0x03;
                     colorBuf[dst] = (palLine << 4) | color;
-                    priBuf[dst]   = priority ? 1 : 0;
+                    priBuf[dst] = priority ? 1 : 0;
                 }
             } else {
                 /* ---- Plane A pixel ---- */
@@ -1106,7 +1124,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
 
                 int vScroll;
                 if (vscrollPerColumn) {
-                    int column  = x >>> 4;
+                    int column = x >>> 4;
                     int vsIndex = column * 2;
                     vScroll = (vsIndex < VSRAM_SIZE) ? (vsram[vsIndex] & 0x03FF) : 0;
                 } else {
@@ -1134,34 +1152,34 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
                 if (color != 0) {
                     int palLine = (entry >>> 13) & 0x03;
                     colorBuf[dst] = (palLine << 4) | color;
-                    priBuf[dst]   = priority ? 1 : 0;
+                    priBuf[dst] = priority ? 1 : 0;
                 }
             }
         }
     }
 
     /* ══════════════════════════════════════════════════════════════
-       RENDERING — SPRITES
-       ══════════════════════════════════════════════════════════════ */
+    RENDERING — SPRITES
+    ══════════════════════════════════════════════════════════════ */
 
     private void buildSpriteLineBuffer(int line, int activeWidth, int xOffset) {
         Arrays.fill(lineSprColor, 0);
         Arrays.fill(lineSprPriority, 0);
         Arrays.fill(lineSprPresent, false);
 
-        int sat            = spriteTableBase();
-        int maxSprites     = isH40() ? 80 : 64;
-        int maxPerLine     = isH40() ? 20 : 16;
+        int sat = spriteTableBase();
+        int maxSprites = isH40() ? 80 : 64;
+        int maxPerLine = isH40() ? 20 : 16;
         int maxDotsPerLine = isH40() ? 320 : 256;
-        int spritesOnLine  = 0;
-        int dotsOnLine     = 0;
-        int index          = 0;
+        int spritesOnLine = 0;
+        int dotsOnLine = 0;
+        int index = 0;
         boolean dotOverflow = false;
 
         /* H=0 masking: there must be a non-zero-X sprite seen first,
          * OR dot overflow occurred on the previous line */
         boolean foundNonZero = dotOverflowOnPrevLine;
-        boolean maskActive   = false;
+        boolean maskActive = false;
 
         for (int visited = 0; visited < maxSprites; visited++) {
             int base = sat + (index * 8);
@@ -1169,17 +1187,17 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
             int cached = index * 8;
             int rawY = ((spriteCache[cached] & 255) << 8) | (spriteCache[cached + 1] & 255);
             int sizeLink = ((spriteCache[cached + 2] & 255) << 8) | (spriteCache[cached + 3] & 255);
-            int attr     = readVRAMWord(base + 4);
-            int rawX     = readVRAMWord(base + 6) & 0x03FF;
+            int attr = readVRAMWord(base + 4);
+            int rawX = readVRAMWord(base + 6) & 0x03FF;
 
             int hSize = ((sizeLink >>> 10) & 0x03) + 1;
-            int vSize = ((sizeLink >>> 8)  & 0x03) + 1;
-            int link  = sizeLink & 0x7F;
+            int vSize = ((sizeLink >>> 8) & 0x03) + 1;
+            int link = sizeLink & 0x7F;
 
             /* Sprite Y position: subtract 128 (display origin) */
             int spriteY = (rawY & 0x1FF) - 128;
             int spriteX = rawX - 128;
-            int height  = vSize * 8;
+            int height = vSize * 8;
 
             if (line >= spriteY && line < spriteY + height) {
                 spritesOnLine++;
@@ -1197,8 +1215,16 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
                 }
 
                 if (!maskActive) {
-                    dotsOnLine = drawSpriteToLineBuffer(line, spriteX + xOffset, spriteY,
-                            hSize, vSize, attr, dotsOnLine, maxDotsPerLine);
+                    dotsOnLine =
+                            drawSpriteToLineBuffer(
+                                    line,
+                                    spriteX + xOffset,
+                                    spriteY,
+                                    hSize,
+                                    vSize,
+                                    attr,
+                                    dotsOnLine,
+                                    maxDotsPerLine);
                 }
 
                 if (dotsOnLine >= maxDotsPerLine) {
@@ -1221,21 +1247,20 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
         dotOverflowOnPrevLine = dotOverflow;
     }
 
-    private int drawSpriteToLineBuffer(int line, int x, int y,
-                                       int hCells, int vCells,
-                                       int attr, int dotsUsed, int maxDots) {
-        int localY   = line - y;
+    private int drawSpriteToLineBuffer(
+            int line, int x, int y, int hCells, int vCells, int attr, int dotsUsed, int maxDots) {
+        int localY = line - y;
         boolean vFlip = (attr & 0x1000) != 0;
         boolean hFlip = (attr & 0x0800) != 0;
-        int baseTile  = attr & 0x07FF;
-        int palIndex  = (attr >>> 13) & 0x03;
+        int baseTile = attr & 0x07FF;
+        int palIndex = (attr >>> 13) & 0x03;
         boolean priority = (attr & 0x8000) != 0;
 
         int tileRow = localY >>> 3;
-        int pixelY  = localY & 7;
+        int pixelY = localY & 7;
         if (vFlip) {
             tileRow = vCells - 1 - tileRow;
-            pixelY  = 7 - pixelY;
+            pixelY = 7 - pixelY;
         }
 
         for (int cell = 0; cell < hCells; cell++) {
@@ -1251,7 +1276,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
                 }
 
                 int pixelX = hFlip ? (7 - px) : px;
-                int color  = rawTilePixel(tileIndex, pixelX, pixelY);
+                int color = rawTilePixel(tileIndex, pixelX, pixelY);
 
                 int dstX = x + (cell * 8) + px;
                 if (dstX < 0 || dstX >= DISPLAY_WIDTH) {
@@ -1262,7 +1287,7 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
                     /* Transparent pixel: still record palette info for S/H operator detection
                      * but only if no sprite pixel is already present */
                     if (!lineSprPresent[dstX]) {
-                        lineSprColor[dstX]    = (palIndex << 4) | color;
+                        lineSprColor[dstX] = (palIndex << 4) | color;
                         lineSprPriority[dstX] = priority ? 1 : 0;
                         // Don't set lineSprPresent — pixel is transparent
                     }
@@ -1275,22 +1300,22 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
                     continue; // First sprite wins
                 }
 
-                lineSprColor[dstX]    = (palIndex << 4) | color;
+                lineSprColor[dstX] = (palIndex << 4) | color;
                 lineSprPriority[dstX] = priority ? 1 : 0;
-                lineSprPresent[dstX]  = true;
+                lineSprPresent[dstX] = true;
             }
         }
         return dotsUsed;
     }
 
     /* ══════════════════════════════════════════════════════════════
-       TILE PIXEL FETCH
-       ══════════════════════════════════════════════════════════════ */
+    TILE PIXEL FETCH
+    ══════════════════════════════════════════════════════════════ */
 
     /**
      * Reads a single 4bpp pixel from a tile in VRAM.
      *
-     * @param tile   11-bit tile index
+     * @param tile 11-bit tile index
      * @param pixelX x within tile (0..7), already flipped if needed
      * @param pixelY y within tile (0..7), already flipped if needed
      * @return palette color index (0..15), 0 = transparent
@@ -1304,8 +1329,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       SCROLL
-       ══════════════════════════════════════════════════════════════ */
+    SCROLL
+    ══════════════════════════════════════════════════════════════ */
 
     private int getHScroll(int line, boolean planeA) {
         int base = (regs[13] & 0x3F) << 10;
@@ -1335,8 +1360,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       TABLE BASE ADDRESSES
-       ══════════════════════════════════════════════════════════════ */
+    TABLE BASE ADDRESSES
+    ══════════════════════════════════════════════════════════════ */
 
     private int planeATableBase() {
         /* Register 2: bits 5-3 (in H40 mode bits 5-4, bit 3 ignored per some docs)
@@ -1367,32 +1392,42 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       PLANE SIZE
-       ══════════════════════════════════════════════════════════════ */
+    PLANE SIZE
+    ══════════════════════════════════════════════════════════════ */
 
     private int planeWidthCells() {
         switch (regs[16] & 0x03) {
-            case 0: return 32;
-            case 1: return 64;
-            case 2: return 32;  // Invalid → treated as 32
-            case 3: return 128;
-            default: return 32;
+            case 0:
+                return 32;
+            case 1:
+                return 64;
+            case 2:
+                return 32; // Invalid → treated as 32
+            case 3:
+                return 128;
+            default:
+                return 32;
         }
     }
 
     private int planeHeightCells() {
         switch ((regs[16] >>> 4) & 0x03) {
-            case 0: return 32;
-            case 1: return 64;
-            case 2: return 32;  // Invalid → treated as 32
-            case 3: return 128;
-            default: return 32;
+            case 0:
+                return 32;
+            case 1:
+                return 64;
+            case 2:
+                return 32; // Invalid → treated as 32
+            case 3:
+                return 128;
+            default:
+                return 32;
         }
     }
 
     /* ══════════════════════════════════════════════════════════════
-       REGISTER FLAG HELPERS
-       ══════════════════════════════════════════════════════════════ */
+    REGISTER FLAG HELPERS
+    ══════════════════════════════════════════════════════════════ */
 
     private boolean isH40() {
         return (regs[12] & 0x81) != 0;
@@ -1462,20 +1497,20 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       SHADOW / HIGHLIGHT HELPERS
-       ══════════════════════════════════════════════════════════════ */
+    SHADOW / HIGHLIGHT HELPERS
+    ══════════════════════════════════════════════════════════════ */
 
     private static int darken(int argb) {
         int r = ((argb >>> 16) & 0xFF) >>> 1;
-        int g = ((argb >>> 8)  & 0xFF) >>> 1;
-        int b = ( argb         & 0xFF) >>> 1;
+        int g = ((argb >>> 8) & 0xFF) >>> 1;
+        int b = (argb & 0xFF) >>> 1;
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     private static int brighten(int argb) {
         int r = (argb >>> 16) & 0xFF;
-        int g = (argb >>> 8)  & 0xFF;
-        int b =  argb         & 0xFF;
+        int g = (argb >>> 8) & 0xFF;
+        int b = argb & 0xFF;
         r = Math.min(255, r + (r >>> 1));
         g = Math.min(255, g + (g >>> 1));
         b = Math.min(255, b + (b >>> 1));
@@ -1483,8 +1518,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       UTILITY
-       ══════════════════════════════════════════════════════════════ */
+    UTILITY
+    ══════════════════════════════════════════════════════════════ */
 
     private void fillLine(int line, int color) {
         if (pixels == null) return;
@@ -1501,8 +1536,8 @@ public final class GenesisVDP extends Renderer implements jemu.core.device.Regis
     }
 
     /* ══════════════════════════════════════════════════════════════
-       DIRECT STATE ACCESS (debugging / save states)
-       ══════════════════════════════════════════════════════════════ */
+    DIRECT STATE ACCESS (debugging / save states)
+    ══════════════════════════════════════════════════════════════ */
 
     public byte[] getVRAM() {
         return vram;

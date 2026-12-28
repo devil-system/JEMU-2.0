@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Electron one-bit ULA sound output, paced through the existing JavaSound timer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import jemu.core.device.sound.SoundDevice;
@@ -37,7 +47,8 @@ public final class ElectronSound extends SoundDevice {
     }
 
     int tape = 0;
-    public void setTape(int tape){
+
+    public void setTape(int tape) {
         this.tape = tape;
     }
     /** Produce one host-rate sample for each accumulated CPU clock interval. */

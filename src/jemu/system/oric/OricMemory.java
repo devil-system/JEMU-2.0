@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      The Oric 64 K address space.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.oric;
 
 import jemu.core.device.memory.Memory;
@@ -5,7 +15,8 @@ import jemu.core.device.memory.Memory;
 /**
  * The Oric 64 K address space.
  *
- * <p>Layout (Oric-1/Atmos):</p>
+ * <p>Layout (Oric-1/Atmos):
+ *
  * <pre>
  *   $0000-$02FF  RAM (page zero, stack, page 2)
  *   $0300-$030F  6522 VIA
@@ -16,9 +27,9 @@ import jemu.core.device.memory.Memory;
  *   $E000-$FFFF  BASIC ROM / Microdisc ROM / RAM (ROM select)
  * </pre>
  *
- * <p>Reads and writes in the I/O region are routed to the VIA and the
- * Microdisc, while the rest goes to RAM/ROM.  The raw RAM array is exposed to
- * the ULA, which reads the screen and character data straight out of it.</p>
+ * <p>Reads and writes in the I/O region are routed to the VIA and the Microdisc, while the rest
+ * goes to RAM/ROM. The raw RAM array is exposed to the ULA, which reads the screen and character
+ * data straight out of it.
  */
 public class OricMemory extends Memory {
 
@@ -39,10 +50,10 @@ public class OricMemory extends Memory {
     }
 
     /**
-     * Restores the RAM pattern seen by a newly powered-on Oric.  In particular,
-     * Sedoric expects overlay RAM not to be uniformly zero when it probes it.
-     * This is a cold-start operation for loading a new program, not part of the
-     * normal RESET-button path (real RAM survives a warm reset).
+     * Restores the RAM pattern seen by a newly powered-on Oric. In particular, Sedoric expects
+     * overlay RAM not to be uniformly zero when it probes it. This is a cold-start operation for
+     * loading a new program, not part of the normal RESET-button path (real RAM survives a warm
+     * reset).
      */
     public void resetRamToPowerOnPattern() {
         for (int i = 0; i < ram.length; i++) {
@@ -50,8 +61,13 @@ public class OricMemory extends Memory {
         }
     }
 
-    public void setVia(OricVia via) { this.via = via; }
-    public void setDisk(OricDisk disk) { this.disk = disk; }
+    public void setVia(OricVia via) {
+        this.via = via;
+    }
+
+    public void setDisk(OricDisk disk) {
+        this.disk = disk;
+    }
 
     public void setBasicRom(byte[] rom) {
         basicRom = new int[0x4000];
@@ -67,18 +83,30 @@ public class OricMemory extends Memory {
     }
 
     public void setMicrodiscRom(byte[] rom) {
-        if (rom == null) { microdiscRom = null; return; }
+        if (rom == null) {
+            microdiscRom = null;
+            return;
+        }
         int n = Math.min(rom.length, 0x2000);
         microdiscRom = new int[n];
         for (int i = 0; i < n; i++) microdiscRom[i] = rom[i] & 0xFF;
     }
 
-    public void setBasicRomDisabled(boolean disabled) { this.basicRomDisabled = disabled; }
-    public void setDiskRomEnabled(boolean enabled) { this.diskRomEnabled = enabled; }
+    public void setBasicRomDisabled(boolean disabled) {
+        this.basicRomDisabled = disabled;
+    }
 
-    public OricRomType getRomType() { return romType; }
+    public void setDiskRomEnabled(boolean enabled) {
+        this.diskRomEnabled = enabled;
+    }
 
-    public int[] getData() { return ram; }
+    public OricRomType getRomType() {
+        return romType;
+    }
+
+    public int[] getData() {
+        return ram;
+    }
 
     private void detectRomType(byte[] rom) {
         int reset = (rom[0x3FFC] & 0xFF) | (((rom[0x3FFD] & 0xFF) << 8) & 0xFF00);
@@ -93,21 +121,20 @@ public class OricMemory extends Memory {
     @Override
     public int readByte(int address) {
         address &= 0xFFFF;
-        if (address < 0x0300) return ram[address];           // $0000-$02FF
-        if (address <= 0x03FF) {                             // I/O $0300-$03FF
+        if (address < 0x0300) return ram[address]; // $0000-$02FF
+        if (address <= 0x03FF) { // I/O $0300-$03FF
             if (address <= 0x030F) return via != null ? via.readRegister(address) : 0xFF;
             if (address <= 0x031B) return disk != null ? disk.readRegister(address) : 0xFF;
             return via != null ? via.readRegister(address) : 0xFF;
         }
-        if (address < 0xC000) return ram[address];           // $0400-$BFFF RAM
+        if (address < 0xC000) return ram[address]; // $0400-$BFFF RAM
         if (address < 0xE000) {
             if (basicRomDisabled) return ram[address];
             return basicRom != null ? basicRom[address - 0xC000] : ram[address];
         }
         // $E000-$FFFF
         if (basicRomDisabled) {
-            if (diskRomEnabled && microdiscRom != null)
-                return microdiscRom[address - 0xE000];
+            if (diskRomEnabled && microdiscRom != null) return microdiscRom[address - 0xE000];
             return ram[address];
         }
         return basicRom != null ? basicRom[address - 0xC000] : ram[address];
@@ -117,17 +144,29 @@ public class OricMemory extends Memory {
     public int writeByte(int address, int value) {
         address &= 0xFFFF;
         value &= 0xFF;
-        if (address < 0x0300) { ram[address] = value; return value; }
-        if (address <= 0x03FF) {                             // I/O $0300-$03FF
-            if (address <= 0x030F) { if (via != null) via.writeRegister(address, value); return value; }
-            if (address <= 0x031B) { if (disk != null) disk.writeRegister(address, value); return value; }
+        if (address < 0x0300) {
+            ram[address] = value;
+            return value;
+        }
+        if (address <= 0x03FF) { // I/O $0300-$03FF
+            if (address <= 0x030F) {
+                if (via != null) via.writeRegister(address, value);
+                return value;
+            }
+            if (address <= 0x031B) {
+                if (disk != null) disk.writeRegister(address, value);
+                return value;
+            }
             if (via != null) via.writeRegister(address, value);
             return value;
         }
-        if (address < 0xC000) { ram[address] = value; return value; }
+        if (address < 0xC000) {
+            ram[address] = value;
+            return value;
+        }
         // $C000-$FFFF is ROM unless switched out to RAM.
         if (basicRomDisabled) {
-            if (address >= 0xE000 && diskRomEnabled) return value;  // microdisc ROM: write ignored
+            if (address >= 0xE000 && diskRomEnabled) return value; // microdisc ROM: write ignored
             ram[address] = value;
         }
         // ROM enabled -> writes ignored.

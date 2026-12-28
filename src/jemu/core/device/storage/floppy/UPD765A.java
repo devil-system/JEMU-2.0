@@ -1,34 +1,50 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      NEC uPD765AC-2 Floppy Controller Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.core.device.storage.floppy;
 
 import jemu.core.*;
 import jemu.core.device.*;
 
+/** NEC uPD765AC-2 Floppy Controller Emulation. */
+public class UPD765A extends Device
+        implements jemu.core.device.RegisterBusActivity.Source,
+                jemu.core.device.MediaBusActivity.Source {
+    private final transient jemu.core.device.MediaBusActivity boardMedia =
+            new jemu.core.device.MediaBusActivity();
 
-/**
- * NEC uPD765AC-2 Floppy Controller Emulation.
- */
-public class UPD765A extends Device implements jemu.core.device.RegisterBusActivity.Source, jemu.core.device.MediaBusActivity.Source {
-    private final transient jemu.core.device.MediaBusActivity boardMedia = new jemu.core.device.MediaBusActivity();
-    public jemu.core.device.MediaBusActivity getMediaBusActivity(){return boardMedia;}
+    public jemu.core.device.MediaBusActivity getMediaBusActivity() {
+        return boardMedia;
+    }
 
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     // Controller-clock periods at 4 MHz: DD MFM transfers one byte every
     // 32 us (250 kbit/s); FM transfers one byte every 64 us.
-    protected static final int READ_TIME_FM  = 64 * 4;
+    protected static final int READ_TIME_FM = 64 * 4;
     protected static final int READ_TIME_MFM = 32 * 4;
-    protected static final int POLL_TIME     = 1024 * 8;
+    protected static final int POLL_TIME = 1024 * 8;
     protected static final int ROTATION_SPEED = 300;
 
     // ?? Action states ???????????????????????????????????????????????????
-    protected static final int POLL         = 0;
-    protected static final int SEEK         = 1;
-    protected static final int READ_ID      = 2;
-    protected static final int RESULT       = 3;
-    protected static final int READ         = 4;
-    protected static final int WRITE        = 5;
+    protected static final int POLL = 0;
+    protected static final int SEEK = 1;
+    protected static final int READ_ID = 2;
+    protected static final int RESULT = 3;
+    protected static final int READ = 4;
+    protected static final int WRITE = 5;
 
     // ?? Command parameter counts ????????????????????????????????????????
     protected static final int[] CMD_PARAMS = {
@@ -38,32 +54,32 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
 
     // ?? Main Status Register bits ???????????????????????????????????????
     protected static final int COMMAND_BUSY = 0x10;
-    protected static final int EXEC_MODE    = 0x20;
-    protected static final int DATA_IN_OUT  = 0x40;
-    protected static final int REQ_MASTER   = 0x80;
+    protected static final int EXEC_MODE = 0x20;
+    protected static final int DATA_IN_OUT = 0x40;
+    protected static final int REQ_MASTER = 0x80;
 
     // ?? Status Register 0 bits ??????????????????????????????????????????
-    protected static final int ST0_NORMAL       = 0x00;
-    protected static final int ST0_ABNORMAL     = 0x40;
-    protected static final int ST0_INVALID      = 0x80;
+    protected static final int ST0_NORMAL = 0x00;
+    protected static final int ST0_ABNORMAL = 0x40;
+    protected static final int ST0_INVALID = 0x80;
     protected static final int ST0_READY_CHANGE = 0xc0;
-    protected static final int ST0_NOT_READY    = 0x08;
-    protected static final int ST0_EQUIP_CHECK  = 0x10;
-    protected static final int ST0_SEEK_END     = 0x20;
+    protected static final int ST0_NOT_READY = 0x08;
+    protected static final int ST0_EQUIP_CHECK = 0x10;
+    protected static final int ST0_SEEK_END = 0x20;
 
     // ?? Status Register 1 bits ??????????????????????????????????????????
     protected static final int ST1_MISSING_ADDR = 0x01;
     protected static final int ST1_NOT_WRITABLE = 0x02;
-    protected static final int ST1_NO_DATA      = 0x04;
-    protected static final int ST1_OVERRUN      = 0x10;
-    protected static final int ST1_DATA_ERROR   = 0x20;
-    protected static final int ST1_END_CYL      = 0x80;
+    protected static final int ST1_NO_DATA = 0x04;
+    protected static final int ST1_OVERRUN = 0x10;
+    protected static final int ST1_DATA_ERROR = 0x20;
+    protected static final int ST1_END_CYL = 0x80;
 
     // ?? Status Register 3 bits ??????????????????????????????????????????
-    protected static final int ST3_TWO_SIDE     = 0x08;
-    protected static final int ST3_TRACK_0      = 0x10;
-    protected static final int ST3_READY        = 0x20;
-    protected static final int ST3_WRITE_PROT   = 0x40;
+    protected static final int ST3_TWO_SIDE = 0x08;
+    protected static final int ST3_TRACK_0 = 0x10;
+    protected static final int ST3_READY = 0x20;
+    protected static final int ST3_WRITE_PROT = 0x40;
 
     // ?? Instance fields ?????????????????????????????????????????????????
     protected int command;
@@ -81,33 +97,35 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     protected int next;
     /** Seek stepping runs independently of command/data execution. */
     protected int seekNext;
+
     protected int status;
     protected int data;
 
     protected int cycleRate;
     protected int countPoll, countStep, countFM, countMFM, countTrack;
 
-    protected Drive[] drives  = new Drive[4];
-    protected int[] pcn       = new int[4];
-    protected int[] ncn       = new int[4];
-    protected int[] dir       = new int[4];
-    protected int[] max       = new int[4];
-    protected int[] st0       = new int[4];
+    protected Drive[] drives = new Drive[4];
+    protected int[] pcn = new int[4];
+    protected int[] ncn = new int[4];
+    protected int[] dir = new int[4];
+    protected int[] max = new int[4];
+    protected int[] st0 = new int[4];
     protected boolean[] ready = new boolean[4];
 
     protected Device interruptDevice;
     protected int interruptMask;
     /** FDC response latency in controller ticks; avoids zero-time IRQ races. */
     protected int interruptDelay;
+
     protected boolean interruptWaiting;
     protected static final int INTERRUPT_DELAY = 64;
-    
+
     protected boolean overrun;
     /** Specify ND: the CPU services each execution-phase byte directly. */
     protected boolean nonDma;
     /** Real uPD765 non-DMA behaviour: INTRQ pulses for every transferred byte. */
     protected boolean perByteInterrupt;
-    
+
     // ?? Motor timeout for sound ?????????????????????????????????????????
     protected int motorTimeout = 0;
     protected static final int MOTOR_TIMEOUT_CYCLES = 2000000; // ~2 seconds at 1MHz
@@ -124,9 +142,9 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             default:
                 throw new RuntimeException("ClocksPerCycle should be 1, 2, 4 or 8");
         }
-        countPoll  = POLL_TIME / cycleRate;
-        countFM    = READ_TIME_FM / cycleRate;
-        countMFM   = READ_TIME_MFM / cycleRate;
+        countPoll = POLL_TIME / cycleRate;
+        countFM = READ_TIME_FM / cycleRate;
+        countMFM = READ_TIME_MFM / cycleRate;
         countTrack = 60000000 / cycleRate / ROTATION_SPEED;
         reset();
     }
@@ -158,7 +176,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     public void setDrive(int index, Drive value) {
         Drive oldDrive = drives[index];
         drives[index] = value;
-        
+
         if (oldDrive != value) {
             diskChanged(index);
         }
@@ -167,19 +185,17 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     public Drive getDrive(int index) {
         return drives[index];
     }
-    
-    /**
-     * Call this when a disk is inserted, removed, or changed in a drive.
-     */
+
+    /** Call this when a disk is inserted, removed, or changed in a drive. */
     public void diskChanged(int driveIndex) {
         ready[driveIndex] = false;
         st0[driveIndex] = ST0_READY_CHANGE | ST0_NOT_READY | driveIndex;
-        
+
         if (drive == drives[driveIndex] && action != POLL && action != SEEK) {
             abortCurrentOperation();
         }
     }
-    
+
     protected void abortCurrentOperation() {
         if ((status & EXEC_MODE) != 0) {
             status = REQ_MASTER;
@@ -197,37 +213,31 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
         rcount = 0;
         rindex = 0;
     }
-    
-    /**
-     * Stop all FDC-related sounds.
-     */
+
+    /** Stop all FDC-related sounds. */
     protected void stopAllSounds() {
         Samples.MOTOR.stop();
         Samples.SEEK.stop();
         Samples.SEEKBACK.stop();
         Samples.TRACK.stop();
     }
-    
-    /**
-     * Start motor sound and reset timeout.
-     */
+
+    /** Start motor sound and reset timeout. */
     protected void startMotor() {
         // Commands renew the timeout; they must not rewind a running motor.
         Samples.MOTOR.loop();
         motorTimeout = MOTOR_TIMEOUT_CYCLES;
     }
-    
-    /**
-     * Keep motor running (reset timeout).
-     */
+
+    /** Keep motor running (reset timeout). */
     protected void keepMotorRunning() {
         motorTimeout = MOTOR_TIMEOUT_CYCLES;
     }
 
     /**
-     * Sound hook for a completed data transfer.  Kept as a separate
-     * overridable method because Aleste and other machines may provide a
-     * different floppy-transfer sound while using the same uPD765A core.
+     * Sound hook for a completed data transfer. Kept as a separate overridable method because
+     * Aleste and other machines may provide a different floppy-transfer sound while using the same
+     * uPD765A core.
      */
     protected void playTransferSound() {
         // Reading/writing magnetic data does not move the head. Playing a
@@ -243,13 +253,13 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
         // Stop all sounds on reset
         stopAllSounds();
         clearInterrupt();
-        
+
         command = 0;
         pindex = 0;
         pcount = 0;
         rindex = 0;
         rcount = 0;
-        
+
         buffer = null;
         offset = 0;
         data = 0;
@@ -257,16 +267,16 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
         nonDma = false;
         interruptDelay = 0;
         interruptWaiting = false;
-        
+
         status = REQ_MASTER;
-        
+
         count = 0;
         seekNext = 0;
         countStep = 16 * 8000 / cycleRate;
         action = POLL;
         next = countPoll;
         motorTimeout = 0;
-        
+
         for (int i = 0; i < 4; i++) {
             ncn[i] = pcn[i];
             dir[i] = 0;
@@ -274,19 +284,17 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             st0[i] = ST0_INVALID;
             ready[i] = (drives[i] != null && drives[i].isReady());
         }
-        
+
         if (drive != null) {
             drive.setActive(false);
             drive = null;
         }
     }
-    
-    /**
-     * Soft reset - for disk change.
-     */
+
+    /** Soft reset - for disk change. */
     public void softReset() {
         abortCurrentOperation();
-        
+
         for (int i = 0; i < 4; i++) {
             if (drives[i] != null) {
                 diskChanged(i);
@@ -373,17 +381,39 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     protected final void executeCommand() {
         int cmd5 = command & 0x1f;
         switch (cmd5) {
-            case 0x02: readTrack();        break;
-            case 0x03: specify();          break;
-            case 0x04: senseDrive();       break;
-            case 0x05: writeSector();      break;
-            case 0x06: readSector();       break;
-            case 0x07: seek(0, 77);        break;
-            case 0x09: writeSector();      break;
-            case 0x0a: readID();           break;
-            case 0x0c: readSector();       break;
-            case 0x0f: seek(params[1], -1);break;
-            default:   invalidCommand();   break;
+            case 0x02:
+                readTrack();
+                break;
+            case 0x03:
+                specify();
+                break;
+            case 0x04:
+                senseDrive();
+                break;
+            case 0x05:
+                writeSector();
+                break;
+            case 0x06:
+                readSector();
+                break;
+            case 0x07:
+                seek(0, 77);
+                break;
+            case 0x09:
+                writeSector();
+                break;
+            case 0x0a:
+                readID();
+                break;
+            case 0x0c:
+                readSector();
+                break;
+            case 0x0f:
+                seek(params[1], -1);
+                break;
+            default:
+                invalidCommand();
+                break;
         }
     }
 
@@ -404,7 +434,10 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             if (st0[drv] == ST0_INVALID) continue;
             // A new seek replaces the previous completion for that drive.
             // Its unit/head bits alone are not a completion notification.
-            if ((st0[drv] & 0xf8) == 0) { seeking = drv; continue; }
+            if ((st0[drv] & 0xf8) == 0) {
+                seeking = drv;
+                continue;
+            }
             result[0] = st0[drv];
             st0[drv] = ST0_INVALID;
             result[1] = pcn[drv];
@@ -447,7 +480,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
                 ready[drv] = true;
             }
             if (drive.getCylinder() == 0) select |= ST3_TRACK_0;
-            if (drive.getSides() == 2)    select |= ST3_TWO_SIDE;
+            if (drive.getSides() == 2) select |= ST3_TWO_SIDE;
             if (drive.isWriteProtected()) select |= ST3_WRITE_PROT;
         }
         result[rindex = 0] = select;
@@ -502,8 +535,10 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             forward |= direction > 0;
             backward |= direction < 0;
         }
-        if (forward) Samples.SEEK.loop(); else Samples.SEEK.stop();
-        if (backward) Samples.SEEKBACK.loop(); else Samples.SEEKBACK.stop();
+        if (forward) Samples.SEEK.loop();
+        else Samples.SEEK.stop();
+        if (backward) Samples.SEEKBACK.loop();
+        else Samples.SEEKBACK.stop();
     }
 
     protected final void seekEnd(int drv, int status0) {
@@ -553,10 +588,10 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             drive.setHead(select >> 2);
             drive.setActive(true);
             ready[drv] = true;
-            
+
             // Start motor for read/write operations
             startMotor();
-            
+
             return true;
         } else {
             result[0] |= ST0_NOT_READY;
@@ -595,7 +630,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
         raiseInterrupt();
         action = POLL;
         next = count + countPoll;
-        
+
         // Keep motor running during ID reads
         keepMotorRunning();
     }
@@ -605,8 +640,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     // ????????????????????????????????????????????????????????????????????
 
     protected final void readSector() {
-        if (setupResult())
-            getNextSector(READ);
+        if (setupResult()) getNextSector(READ);
     }
 
     protected final void readTrack() {
@@ -652,10 +686,10 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             offset = 0;
             action = direction;
             overrun = false;
-            
+
             // Keep motor running during data transfer
             keepMotorRunning();
-            
+
             if (direction == READ) {
                 status = (status & ~REQ_MASTER) | DATA_IN_OUT | EXEC_MODE;
             } else {
@@ -677,9 +711,8 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
     }
 
     /**
-     * Assert terminal count for the sector currently in the execution phase.
-     * The PCW gates this through port F8 after each sector even when the
-     * command's EOT field names a later sector.
+     * Assert terminal count for the sector currently in the execution phase. The PCW gates this
+     * through port F8 after each sector even when the command's EOT field names a later sector.
      */
     public final void terminalCount() {
         if (action != READ && action != WRITE) {
@@ -687,7 +720,10 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
         }
         // A non-DMA host can assert TC immediately after writing the last
         // byte, before its scheduled byte slot consumes the data register.
-        if (action == WRITE && !overrun && data >= 0 && buffer != null
+        if (action == WRITE
+                && !overrun
+                && data >= 0
+                && buffer != null
                 && offset == buffer.length - 1) {
             buffer[offset++] = (byte) data;
             data = -1;
@@ -749,7 +785,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             if (nonDma && (perByteInterrupt || offset == 1) && interruptDevice != null) {
                 interruptDevice.setInterrupt(interruptMask);
             }
-            
+
             // Keep motor running
             keepMotorRunning();
         }
@@ -783,7 +819,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             if (nonDma && perByteInterrupt && interruptDevice != null) {
                 interruptDevice.setInterrupt(interruptMask);
             }
-            
+
             // Keep motor running
             keepMotorRunning();
         }
@@ -828,7 +864,7 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
             action = POLL;
             next = count + countPoll;
             if (drive != null) drive.setActive(false);
-            
+
             // Play the transfer sound through the overridable machine hook.
             playTransferSound();
         } else {
@@ -858,17 +894,29 @@ public class UPD765A extends Device implements jemu.core.device.RegisterBusActiv
                 Samples.MOTOR.stop();
             }
         }
-        
+
         ++count;
         if (seekNext != 0 && count == seekNext) seekStep();
         if (count == next) {
             switch (action) {
-                case SEEK:    next = count + countPoll; break;
-                case POLL:    poll();             break;
-                case READ_ID: getNextID();        break;
-                case READ:    readSectorByte();   break;
-                case WRITE:   writeSectorByte();  break;
-                case RESULT:  resultReady();      break;
+                case SEEK:
+                    next = count + countPoll;
+                    break;
+                case POLL:
+                    poll();
+                    break;
+                case READ_ID:
+                    getNextID();
+                    break;
+                case READ:
+                    readSectorByte();
+                    break;
+                case WRITE:
+                    writeSectorByte();
+                    break;
+                case RESULT:
+                    resultReady();
+                    break;
             }
         }
     }

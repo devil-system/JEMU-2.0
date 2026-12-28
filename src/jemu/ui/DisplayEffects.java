@@ -1,10 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides Display Effects behavior in the emulator user interface.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui;
 
 import java.util.Random;
 
 /**
- * DisplayEffects - EnthÃ¤lt alle CRT- und VHS-Effekte fÃ¼r das Display.
- * Wird von Display.java verwendet.
+ * DisplayEffects - EnthÃ¤lt alle CRT- und VHS-Effekte fÃ¼r das Display. Wird von Display.java
+ * verwendet.
  */
 public class DisplayEffects {
 
@@ -70,7 +80,11 @@ public class DisplayEffects {
     // ===  PHOSPHOR MODUS                                                ===
     // =====================================================================
     public enum PhosphorMode {
-        OFF, FAST, NORMAL, SLOW, VERY_SLOW
+        OFF,
+        FAST,
+        NORMAL,
+        SLOW,
+        VERY_SLOW
     }
 
     protected PhosphorMode phosphorMode = PhosphorMode.NORMAL;
@@ -135,46 +149,48 @@ public class DisplayEffects {
     /** Copy controls only: histories and lookup tables belong to the worker. */
     void copySettingsFrom(DisplayEffects source) {
         synchronized (source) {
-            boolean changed = crtFilterEnabled != source.crtFilterEnabled
-                    || crtFrameSkipEnabled != source.crtFrameSkipEnabled
-                    || scanlines != source.scanlines
-                    || rgbMask != source.rgbMask
-                    || palBlurEnabled != source.palBlurEnabled
-                    || bloomEnabled != source.bloomEnabled
-                    || curvatureEnabled != source.curvatureEnabled
-                    || phosphorEnabled != source.phosphorEnabled
-                    || scanlineIntensity != source.scanlineIntensity
-                    || phosphorBleed != source.phosphorBleed
-                    || palBlur != source.palBlur
-                    || brightness != source.brightness
-                    || contrast != source.contrast
-                    || curvature != source.curvature
-                    || cornerRadiusFactor != source.cornerRadiusFactor
-                    || phosphorDecay != source.phosphorDecay
-                    || phosphorMinimum != source.phosphorMinimum
-                    || vhsEffectEnabled != source.vhsEffectEnabled
-                    || vhsRGBShiftEnabled != source.vhsRGBShiftEnabled
-                    || vhsRGBShiftAmount != source.vhsRGBShiftAmount
-                    || vhsTrackingEnabled != source.vhsTrackingEnabled
-                    || vhsTrackingIntensity != source.vhsTrackingIntensity
-                    || vhsTrackingLines != source.vhsTrackingLines
-                    || vhsJitterEnabled != source.vhsJitterEnabled
-                    || vhsJitterAmount != source.vhsJitterAmount
-                    || vhsNoiseEnabled != source.vhsNoiseEnabled
-                    || vhsNoiseIntensity != source.vhsNoiseIntensity
-                    || vhsHeadSwitchEnabled != source.vhsHeadSwitchEnabled
-                    || vhsHeadSwitchHeight != source.vhsHeadSwitchHeight
-                    || vhsHeadSwitchShift != source.vhsHeadSwitchShift
-                    || vhsDesatEnabled != source.vhsDesatEnabled
-                    || vhsDesaturation != source.vhsDesaturation
-                    || vhsFlickerEnabled != source.vhsFlickerEnabled
-                    || vhsFlickerIntensity != source.vhsFlickerIntensity
-                    || vhsRollingBarEnabled != source.vhsRollingBarEnabled
-                    || vhsRollingBarHeight != source.vhsRollingBarHeight
-                    || vhsRollingBarSpeed != source.vhsRollingBarSpeed
-                    || vhsRollingBarIntensity != source.vhsRollingBarIntensity
-                    || phosphorMode != source.phosphorMode;
-            if (!changed && sourceResetVersion == source.resetVersion
+            boolean changed =
+                    crtFilterEnabled != source.crtFilterEnabled
+                            || crtFrameSkipEnabled != source.crtFrameSkipEnabled
+                            || scanlines != source.scanlines
+                            || rgbMask != source.rgbMask
+                            || palBlurEnabled != source.palBlurEnabled
+                            || bloomEnabled != source.bloomEnabled
+                            || curvatureEnabled != source.curvatureEnabled
+                            || phosphorEnabled != source.phosphorEnabled
+                            || scanlineIntensity != source.scanlineIntensity
+                            || phosphorBleed != source.phosphorBleed
+                            || palBlur != source.palBlur
+                            || brightness != source.brightness
+                            || contrast != source.contrast
+                            || curvature != source.curvature
+                            || cornerRadiusFactor != source.cornerRadiusFactor
+                            || phosphorDecay != source.phosphorDecay
+                            || phosphorMinimum != source.phosphorMinimum
+                            || vhsEffectEnabled != source.vhsEffectEnabled
+                            || vhsRGBShiftEnabled != source.vhsRGBShiftEnabled
+                            || vhsRGBShiftAmount != source.vhsRGBShiftAmount
+                            || vhsTrackingEnabled != source.vhsTrackingEnabled
+                            || vhsTrackingIntensity != source.vhsTrackingIntensity
+                            || vhsTrackingLines != source.vhsTrackingLines
+                            || vhsJitterEnabled != source.vhsJitterEnabled
+                            || vhsJitterAmount != source.vhsJitterAmount
+                            || vhsNoiseEnabled != source.vhsNoiseEnabled
+                            || vhsNoiseIntensity != source.vhsNoiseIntensity
+                            || vhsHeadSwitchEnabled != source.vhsHeadSwitchEnabled
+                            || vhsHeadSwitchHeight != source.vhsHeadSwitchHeight
+                            || vhsHeadSwitchShift != source.vhsHeadSwitchShift
+                            || vhsDesatEnabled != source.vhsDesatEnabled
+                            || vhsDesaturation != source.vhsDesaturation
+                            || vhsFlickerEnabled != source.vhsFlickerEnabled
+                            || vhsFlickerIntensity != source.vhsFlickerIntensity
+                            || vhsRollingBarEnabled != source.vhsRollingBarEnabled
+                            || vhsRollingBarHeight != source.vhsRollingBarHeight
+                            || vhsRollingBarSpeed != source.vhsRollingBarSpeed
+                            || vhsRollingBarIntensity != source.vhsRollingBarIntensity
+                            || phosphorMode != source.phosphorMode;
+            if (!changed
+                    && sourceResetVersion == source.resetVersion
                     && sourceVhsResetVersion == source.vhsResetVersion) return;
             crtFilterEnabled = source.crtFilterEnabled;
             crtFrameSkipEnabled = source.crtFrameSkipEnabled;
@@ -224,7 +240,9 @@ public class DisplayEffects {
         }
     }
 
-    public DisplayEffects() { this(System::nanoTime); }
+    public DisplayEffects() {
+        this(System::nanoTime);
+    }
 
     DisplayEffects(java.util.function.LongSupplier phosphorClock) {
         this.phosphorClock = java.util.Objects.requireNonNull(phosphorClock);
@@ -237,11 +255,11 @@ public class DisplayEffects {
     // =====================================================================
 
     /**
-     * Initialisiert alle internen Puffer fÃ¼r die gegebene Display-GrÃ¶ÃŸe.
-     * Muss aufgerufen werden wenn sich die Display-GrÃ¶ÃŸe Ã¤ndert.
+     * Initialisiert alle internen Puffer fÃ¼r die gegebene Display-GrÃ¶ÃŸe. Muss aufgerufen werden
+     * wenn sich die Display-GrÃ¶ÃŸe Ã¤ndert.
      */
-    public synchronized void initBuffers(int displayWidth, int displayHeight,
-            int[] displayPixels, int[] tempBuffer) {
+    public synchronized void initBuffers(
+            int displayWidth, int displayHeight, int[] displayPixels, int[] tempBuffer) {
         this.displayWidth = displayWidth;
         this.displayHeight = displayHeight;
         this.displayPixels = displayPixels;
@@ -268,8 +286,8 @@ public class DisplayEffects {
     }
 
     /**
-     * Aktualisiert die Referenzen auf die geteilten Pixel-Puffer.
-     * Muss aufgerufen werden wenn Display neue Puffer erstellt.
+     * Aktualisiert die Referenzen auf die geteilten Pixel-Puffer. Muss aufgerufen werden wenn
+     * Display neue Puffer erstellt.
      */
     public synchronized void updateBufferReferences(int[] displayPixels, int[] tempBuffer) {
         this.displayPixels = displayPixels;
@@ -286,8 +304,12 @@ public class DisplayEffects {
     }
 
     synchronized void refreshCRTParameters() {
-        updateBrightnessLUT();updateRGBMaskFactorsLUT();updateScanlineFactors();
-        invalidateCurvatureMap();clearPhosphor();frameSkipCounter=0;
+        updateBrightnessLUT();
+        updateRGBMaskFactorsLUT();
+        updateScanlineFactors();
+        invalidateCurvatureMap();
+        clearPhosphor();
+        frameSkipCounter = 0;
     }
 
     private void updateBrightnessLUT() {
@@ -299,11 +321,12 @@ public class DisplayEffects {
     }
 
     private void initRGBMaskPattern() {
-        rgbMaskPattern = new float[][]{
-            {1.0f, 0.2f, 0.2f},
-            {0.2f, 1.0f, 0.2f},
-            {0.2f, 0.2f, 1.0f}
-        };
+        rgbMaskPattern =
+                new float[][] {
+                    {1.0f, 0.2f, 0.2f},
+                    {0.2f, 1.0f, 0.2f},
+                    {0.2f, 0.2f, 1.0f}
+                };
     }
 
     private void updateRGBMaskFactorsLUT() {
@@ -363,11 +386,13 @@ public class DisplayEffects {
                 int srcX0 = (int) Math.floor(srcXf);
                 int srcY0 = (int) Math.floor(srcYf);
 
-                if (srcX0 >= 0 && srcX0 + 1 < displayWidth
-                        && srcY0 >= 0 && srcY0 + 1 < displayHeight) {
+                if (srcX0 >= 0
+                        && srcX0 + 1 < displayWidth
+                        && srcY0 >= 0
+                        && srcY0 + 1 < displayHeight) {
 
-                    float cornerAlpha = getCornerAlpha(srcXf, srcYf,
-                            displayWidth, displayHeight, cornerRadius);
+                    float cornerAlpha =
+                            getCornerAlpha(srcXf, srcYf, displayWidth, displayHeight, cornerRadius);
 
                     if (cornerAlpha > 0) {
                         int fx = (int) ((srcXf - srcX0) * 256);
@@ -375,8 +400,7 @@ public class DisplayEffects {
 
                         curvatureMapX[idx] = (srcX0 << 8) | (fx & 0xFF);
                         curvatureMapY[idx] = (srcY0 << 8) | (fy & 0xFF);
-                        curvatureAlpha[idx] = (byte) clamp(
-                                (int) (cornerAlpha * 255), 0, 255);
+                        curvatureAlpha[idx] = (byte) clamp((int) (cornerAlpha * 255), 0, 255);
                     } else {
                         curvatureAlpha[idx] = 0;
                         curvatureMapX[idx] = 0;
@@ -606,9 +630,7 @@ public class DisplayEffects {
     // ===  HAUPT-RENDER METHODEN                                         ===
     // =====================================================================
 
-    /**
-     * Wendet alle aktivierten CRT-Effekte auf displayPixels an.
-     */
+    /** Wendet alle aktivierten CRT-Effekte auf displayPixels an. */
     public synchronized void applyCRTFilter() {
         if (phosphorEnabled && phosphorBuffer != null) {
             applyPhosphorPersistence();
@@ -629,9 +651,7 @@ public class DisplayEffects {
         }
     }
 
-    /**
-     * Wendet den VHS-Effekt auf displayPixels an.
-     */
+    /** Wendet den VHS-Effekt auf displayPixels an. */
     public void applyVHSEffectOptimized() {
         vhsFrameCounter++;
 
@@ -660,8 +680,10 @@ public class DisplayEffects {
         // rate, or warp speed. One scalar pow per rendered frame, not per pixel.
         long now = phosphorClock.getAsLong();
         long elapsed = now - lastPhosphorNanos;
-        final float decay = !phosphorClockStarted || elapsed < 0 || phosphorDecay <= 0
-                ? 0f : (float)Math.pow(phosphorDecay, elapsed / 20_000_000.0);
+        final float decay =
+                !phosphorClockStarted || elapsed < 0 || phosphorDecay <= 0
+                        ? 0f
+                        : (float) Math.pow(phosphorDecay, elapsed / 20_000_000.0);
         lastPhosphorNanos = now;
         phosphorClockStarted = true;
         final float minThreshold = phosphorMinimum * 255f;
@@ -687,7 +709,7 @@ public class DisplayEffects {
             if (curG > pG) pG = curG;
             if (curB > pB) pB = curB;
 
-            phosphorBuffer[bufIdx]     = pR;
+            phosphorBuffer[bufIdx] = pR;
             phosphorBuffer[bufIdx + 1] = pG;
             phosphorBuffer[bufIdx + 2] = pB;
 
@@ -753,15 +775,17 @@ public class DisplayEffects {
                 int c1 = tempBuffer[idx];
                 int c2 = tempBuffer[idx + 1];
 
-                int r = (((c0 >> 16) & 0xFF) * iw0
-                        + ((c1 >> 16) & 0xFF) * iw1
-                        + ((c2 >> 16) & 0xFF) * iw2) >> 8;
-                int g = (((c0 >> 8) & 0xFF) * iw0
-                        + ((c1 >> 8) & 0xFF) * iw1
-                        + ((c2 >> 8) & 0xFF) * iw2) >> 8;
-                int b = ((c0 & 0xFF) * iw0
-                        + (c1 & 0xFF) * iw1
-                        + (c2 & 0xFF) * iw2) >> 8;
+                int r =
+                        (((c0 >> 16) & 0xFF) * iw0
+                                        + ((c1 >> 16) & 0xFF) * iw1
+                                        + ((c2 >> 16) & 0xFF) * iw2)
+                                >> 8;
+                int g =
+                        (((c0 >> 8) & 0xFF) * iw0
+                                        + ((c1 >> 8) & 0xFF) * iw1
+                                        + ((c2 >> 8) & 0xFF) * iw2)
+                                >> 8;
+                int b = ((c0 & 0xFF) * iw0 + (c1 & 0xFF) * iw1 + (c2 & 0xFF) * iw2) >> 8;
 
                 if (r > 255) r = 255;
                 if (g > 255) g = 255;
@@ -796,22 +820,40 @@ public class DisplayEffects {
                 int c;
 
                 c = tempBuffer[rowAbove + x - 1];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
                 c = tempBuffer[rowAbove + x];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
                 c = tempBuffer[rowAbove + x + 1];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
                 c = tempBuffer[rowStart + x - 1];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
-                sumR += origR; sumG += origG; sumB += origB;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
+                sumR += origR;
+                sumG += origG;
+                sumB += origB;
                 c = tempBuffer[rowStart + x + 1];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
                 c = tempBuffer[rowBelow + x - 1];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
                 c = tempBuffer[rowBelow + x];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
                 c = tempBuffer[rowBelow + x + 1];
-                sumR += (c >> 16) & 0xFF; sumG += (c >> 8) & 0xFF; sumB += c & 0xFF;
+                sumR += (c >> 16) & 0xFF;
+                sumG += (c >> 8) & 0xFF;
+                sumB += c & 0xFF;
 
                 int bright = (origR + origG + origB) / 3;
                 float bloomFactor = 0.1f * (bright - 128) / 127.0f;
@@ -820,10 +862,11 @@ public class DisplayEffects {
                 int g = origG + (int) ((sumG / 9 - origG) * bloomFactor);
                 int b = origB + (int) ((sumB / 9 - origB) * bloomFactor);
 
-                displayPixels[idx] = 0xFF000000
-                        | (clamp(r, 0, 255) << 16)
-                        | (clamp(g, 0, 255) << 8)
-                        | clamp(b, 0, 255);
+                displayPixels[idx] =
+                        0xFF000000
+                                | (clamp(r, 0, 255) << 16)
+                                | (clamp(g, 0, 255) << 8)
+                                | clamp(b, 0, 255);
             }
         }
     }
@@ -873,20 +916,26 @@ public class DisplayEffects {
             int c01 = tempBuffer[srcIdx01];
             int c11 = tempBuffer[srcIdx11];
 
-            int r = (((c00 >> 16) & 0xFF) * w00
-                    + ((c10 >> 16) & 0xFF) * w10
-                    + ((c01 >> 16) & 0xFF) * w01
-                    + ((c11 >> 16) & 0xFF) * w11) >> 16;
+            int r =
+                    (((c00 >> 16) & 0xFF) * w00
+                                    + ((c10 >> 16) & 0xFF) * w10
+                                    + ((c01 >> 16) & 0xFF) * w01
+                                    + ((c11 >> 16) & 0xFF) * w11)
+                            >> 16;
 
-            int g = (((c00 >> 8) & 0xFF) * w00
-                    + ((c10 >> 8) & 0xFF) * w10
-                    + ((c01 >> 8) & 0xFF) * w01
-                    + ((c11 >> 8) & 0xFF) * w11) >> 16;
+            int g =
+                    (((c00 >> 8) & 0xFF) * w00
+                                    + ((c10 >> 8) & 0xFF) * w10
+                                    + ((c01 >> 8) & 0xFF) * w01
+                                    + ((c11 >> 8) & 0xFF) * w11)
+                            >> 16;
 
-            int b = ((c00 & 0xFF) * w00
-                    + (c10 & 0xFF) * w10
-                    + (c01 & 0xFF) * w01
-                    + (c11 & 0xFF) * w11) >> 16;
+            int b =
+                    ((c00 & 0xFF) * w00
+                                    + (c10 & 0xFF) * w10
+                                    + (c01 & 0xFF) * w01
+                                    + (c11 & 0xFF) * w11)
+                            >> 16;
 
             if (alpha < 255) {
                 r = (r * alpha) >> 8;
@@ -923,8 +972,8 @@ public class DisplayEffects {
             if (vhsFlickerEnabled) {
                 flickerSeed = flickerSeed * 6364136223846793005L + 1442695040888963407L;
                 float flickerValue = ((flickerSeed >> 33) & 0xFFFF) / 65536.0f;
-                vhsLineFlicker[y] = (int) (
-                        (1.0f + (flickerValue - 0.5f) * 2.0f * vhsFlickerIntensity) * 256);
+                vhsLineFlicker[y] =
+                        (int) ((1.0f + (flickerValue - 0.5f) * 2.0f * vhsFlickerIntensity) * 256);
             } else {
                 vhsLineFlicker[y] = 256;
             }
@@ -984,17 +1033,14 @@ public class DisplayEffects {
             int flickerFactor = vhsLineFlicker[y];
             int barAdd = vhsLineBarAdd[y];
 
-            boolean isHeadSwitch = doHeadSwitch
-                    && y >= headSwitchStart && headSwitchStart >= 0;
+            boolean isHeadSwitch = doHeadSwitch && y >= headSwitchStart && headSwitchStart >= 0;
             float headProgress = 0;
 
             if (isHeadSwitch) {
                 headProgress = (float) (y - headSwitchStart) / vhsHeadSwitchHeight;
-                int lineShift = (int) (headSwitchBaseShift
-                        * headProgress * headProgress);
+                int lineShift = (int) (headSwitchBaseShift * headProgress * headProgress);
                 if (lineShift != 0) {
-                    System.arraycopy(displayPixels, rowStart,
-                            vhsTempLine, 0, displayWidth);
+                    System.arraycopy(displayPixels, rowStart, vhsTempLine, 0, displayWidth);
                     for (int x = 0; x < displayWidth; x++) {
                         int srcX = x - lineShift;
                         if (srcX >= 0 && srcX < displayWidth) {
@@ -1053,9 +1099,12 @@ public class DisplayEffects {
                     b = (b * noiseInv + noise * noiseIntensity) >> 8;
                 }
 
-                if (r > 255) r = 255; else if (r < 0) r = 0;
-                if (g > 255) g = 255; else if (g < 0) g = 0;
-                if (b > 255) b = 255; else if (b < 0) b = 0;
+                if (r > 255) r = 255;
+                else if (r < 0) r = 0;
+                if (g > 255) g = 255;
+                else if (g < 0) g = 0;
+                if (b > 255) b = 255;
+                else if (b < 0) b = 0;
 
                 displayPixels[idx] = 0xFF000000 | (r << 16) | (g << 8) | b;
             }
@@ -1064,8 +1113,7 @@ public class DisplayEffects {
 
     private void applyVHSRGBShift() {
         int baseShift = vhsRGBShiftAmount;
-        int dynamicShift = baseShift
-                + (int) (Math.sin(vhsFrameCounter * 0.05) * 1.5);
+        int dynamicShift = baseShift + (int) (Math.sin(vhsFrameCounter * 0.05) * 1.5);
         if (dynamicShift < 0) {
             dynamicShift = 0;
         }
@@ -1080,14 +1128,16 @@ public class DisplayEffects {
                 int g = (gColor >> 8) & 0xFF;
 
                 int rX = x - dynamicShift;
-                int r = (rX >= 0 && rX < displayWidth)
-                        ? (vhsRGBShiftBuffer[rowStart + rX] >> 16) & 0xFF
-                        : (gColor >> 16) & 0xFF;
+                int r =
+                        (rX >= 0 && rX < displayWidth)
+                                ? (vhsRGBShiftBuffer[rowStart + rX] >> 16) & 0xFF
+                                : (gColor >> 16) & 0xFF;
 
                 int bX = x + dynamicShift;
-                int b = (bX >= 0 && bX < displayWidth)
-                        ? vhsRGBShiftBuffer[rowStart + bX] & 0xFF
-                        : gColor & 0xFF;
+                int b =
+                        (bX >= 0 && bX < displayWidth)
+                                ? vhsRGBShiftBuffer[rowStart + bX] & 0xFF
+                                : gColor & 0xFF;
 
                 displayPixels[idx] = 0xFF000000 | (r << 16) | (g << 8) | b;
             }
@@ -1130,8 +1180,10 @@ public class DisplayEffects {
     }
 
     private void applyVHSJitter() {
-        int jitterY = (int) (Math.sin(vhsFrameCounter * 0.15) * vhsJitterAmount * 0.7
-                + Math.sin(vhsFrameCounter * 0.37) * vhsJitterAmount * 0.3);
+        int jitterY =
+                (int)
+                        (Math.sin(vhsFrameCounter * 0.15) * vhsJitterAmount * 0.7
+                                + Math.sin(vhsFrameCounter * 0.37) * vhsJitterAmount * 0.3);
         if (jitterY == 0) {
             return;
         }
@@ -1142,11 +1194,11 @@ public class DisplayEffects {
             int srcY = y - jitterY;
             int destRowStart = y * displayWidth;
             if (srcY >= 0 && srcY < displayHeight) {
-                System.arraycopy(tempBuffer, srcY * displayWidth,
-                        displayPixels, destRowStart, displayWidth);
+                System.arraycopy(
+                        tempBuffer, srcY * displayWidth, displayPixels, destRowStart, displayWidth);
             } else {
-                java.util.Arrays.fill(displayPixels, destRowStart,
-                        destRowStart + displayWidth, 0xFF000000);
+                java.util.Arrays.fill(
+                        displayPixels, destRowStart, destRowStart + displayWidth, 0xFF000000);
             }
         }
     }
@@ -1154,8 +1206,7 @@ public class DisplayEffects {
     // =====================================================================
     // ===  HILFSFUNKTIONEN                                               ===
     // =====================================================================
-    private float getCornerAlpha(float x, float y,
-            int width, int height, float radius) {
+    private float getCornerAlpha(float x, float y, int width, int height, float radius) {
         float dx = 0, dy = 0;
 
         if (x < radius && y < radius) {

@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the NES Mapper MMC3 hardware component for Nintendo Entertainment
+ *               System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -19,7 +30,6 @@ public class NESMapperMMC3 extends NESMapper {
     protected boolean irqPending = false;
 
     protected int lastClockScanline = -1;
-    
 
     public NESMapperMMC3(NES nes) {
         super(nes);
@@ -30,7 +40,7 @@ public class NESMapperMMC3 extends NESMapper {
         bankSelect = 0;
         prgMode = false;
         chrMode = false;
-        
+
         banks[0] = 0;
         banks[1] = 2;
         banks[2] = 4;
@@ -39,7 +49,7 @@ public class NESMapperMMC3 extends NESMapper {
         banks[5] = 7;
         banks[6] = 0;
         banks[7] = 1;
-        
+
         irqLatch = 0;
         irqCounter = 0;
         irqEnabled = false;
@@ -56,11 +66,11 @@ public class NESMapperMMC3 extends NESMapper {
             }
             return 0xFF;
         }
-        
+
         if (address >= 0x8000) {
             int bank;
             int numBanks = prgROMSize / 8192;
-            
+
             if (address < 0xA000) {
                 bank = prgMode ? (numBanks - 2) : (banks[6] & 0x3F);
             } else if (address < 0xC000) {
@@ -70,16 +80,16 @@ public class NESMapperMMC3 extends NESMapper {
             } else {
                 bank = numBanks - 1;
             }
-            
+
             // Bank-Nummer begrenzen
             bank = bank % numBanks;
-            
+
             int offset = (bank * 8192) + (address & 0x1FFF);
             int value = prgROM[offset] & 0xFF;
-            
+
             return value;
         }
-        
+
         return 0xFF;
     }
 
@@ -91,11 +101,10 @@ public class NESMapperMMC3 extends NESMapper {
             }
             return;
         }
-        
+
         if (address >= 0x8000) {
             int reg = ((address >> 12) & 0x6) | (address & 1);
-            
-            
+
             switch (reg) {
                 case 0:
                     bankSelect = value & 0x07;
@@ -106,9 +115,10 @@ public class NESMapperMMC3 extends NESMapper {
                     banks[bankSelect] = value;
                     break;
                 case 2:
-                    setMirroring((value & 0x01) != 0 ? 
-                        NESCartridge.MIRROR_HORIZONTAL : 
-                        NESCartridge.MIRROR_VERTICAL);
+                    setMirroring(
+                            (value & 0x01) != 0
+                                    ? NESCartridge.MIRROR_HORIZONTAL
+                                    : NESCartridge.MIRROR_VERTICAL);
                     break;
                 case 3:
                     break;
@@ -138,7 +148,7 @@ public class NESMapperMMC3 extends NESMapper {
 
         int bank;
         int offset;
-        
+
         if (!chrMode) {
             if (address < 0x1000) {
                 if (address < 0x0800) {
@@ -182,15 +192,15 @@ public class NESMapperMMC3 extends NESMapper {
     @Override
     public void ppuCycle() {
         if (nes == null || nes.getPPU() == null) return;
-        
+
         NESPPU ppu = nes.getPPU();
         int scanline = ppu.getScanline();
         int cycle = ppu.getCycle();
-        
+
         if ((ppu.getPpuMask() & 0x18) == 0) {
             return;
         }
-        
+
         int prerenderScanline = ppu.isPAL() ? 311 : 261;
         if (scanline > 239 && scanline != prerenderScanline) {
             if (scanline == 240 && cycle == 0) {
@@ -198,10 +208,10 @@ public class NESMapperMMC3 extends NESMapper {
             }
             return;
         }
-        
+
         int bgPatternTable = (ppu.getPpuCtrl() & 0x10) != 0 ? 0x1000 : 0;
         int cyclePos = (bgPatternTable == 0) ? 260 : 324;
-        
+
         if (cycle == cyclePos && scanline != lastClockScanline) {
             lastClockScanline = scanline;
             clockIRQ();
@@ -209,8 +219,7 @@ public class NESMapperMMC3 extends NESMapper {
     }
 
     @Override
-    public void cycle() {
-    }
+    public void cycle() {}
 
     protected void clockIRQ() {
         if (irqCounter == 0 || irqReload) {

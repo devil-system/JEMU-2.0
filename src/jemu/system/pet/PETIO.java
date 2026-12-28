@@ -1,8 +1,19 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      PET I/O Controller (PIA 6520 and VIA 6522 chips) Handles all I/O operations
+ *               including keyboard, IEEE-488, and sound.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pet;
 
 /**
- * PET I/O Controller (PIA 6520 and VIA 6522 chips)
- * Handles all I/O operations including keyboard, IEEE-488, and sound
+ * PET I/O Controller (PIA 6520 and VIA 6522 chips) Handles all I/O operations including keyboard,
+ * IEEE-488, and sound
  */
 public class PETIO {
 
@@ -166,8 +177,10 @@ public class PETIO {
     public void updateIrq() {
         int irq = 0;
 
-        if ((pia1_cra & 0x81) == 0x81 || (pia1_cra & 0x48) == 0x48
-                || (pia1_crb & 0x81) == 0x81 || (pia1_crb & 0x48) == 0x48) {
+        if ((pia1_cra & 0x81) == 0x81
+                || (pia1_cra & 0x48) == 0x48
+                || (pia1_crb & 0x81) == 0x81
+                || (pia1_crb & 0x48) == 0x48) {
             irq = 1;
         }
 
@@ -199,8 +212,7 @@ public class PETIO {
 
     public void sync(int sig) {
         if (sig != pia1_cb1) {
-            if (((pia1_crb & 0x02) != 0 && sig != 0)
-                    || ((pia1_crb & 0x02) == 0 && sig == 0)) {
+            if (((pia1_crb & 0x02) != 0 && sig != 0) || ((pia1_crb & 0x02) == 0 && sig == 0)) {
                 pia1_crb |= 0x80;
                 if ((pia1_crb & 0x01) != 0) {
                     updateIrq();
@@ -434,8 +446,10 @@ public class PETIO {
                 }
                 return (via_dra_in & ~via_ddra) | (via_dra_out & via_ddra);
 
-            case 0x2: return via_ddrb;
-            case 0x3: return via_ddra;
+            case 0x2:
+                return via_ddrb;
+            case 0x3:
+                return via_ddra;
 
             case 0x4: // T1CL
                 if ((via_ifr & 0x40) != 0) {
@@ -446,9 +460,12 @@ public class PETIO {
                 }
                 return via_t1cl;
 
-            case 0x5: return via_t1ch;
-            case 0x6: return via_t1ll;
-            case 0x7: return via_t1lh;
+            case 0x5:
+                return via_t1ch;
+            case 0x6:
+                return via_t1ll;
+            case 0x7:
+                return via_t1lh;
 
             case 0x8: // T2CL
                 if ((via_ifr & 0x20) != 0) {
@@ -459,7 +476,8 @@ public class PETIO {
                 }
                 return via_t2cl;
 
-            case 0x9: return via_t2ch;
+            case 0x9:
+                return via_t2ch;
 
             case 0xA: // SR
                 if ((via_ifr & 0x04) != 0) {
@@ -473,11 +491,16 @@ public class PETIO {
                 }
                 return via_sr;
 
-            case 0xB: return via_acr;
-            case 0xC: return via_pcr;
-            case 0xD: return via_ifr;
-            case 0xE: return via_ier;
-            case 0xF: return (via_dra_in & ~via_ddra) | (via_dra_out & via_ddra);
+            case 0xB:
+                return via_acr;
+            case 0xC:
+                return via_pcr;
+            case 0xD:
+                return via_ifr;
+            case 0xE:
+                return via_ier;
+            case 0xF:
+                return (via_dra_in & ~via_ddra) | (via_dra_out & via_ddra);
         }
         return 0xFF;
     }
@@ -528,8 +551,12 @@ public class PETIO {
                 via_dra_out = d8;
                 break;
 
-            case 0x2: via_ddrb = d8; break;
-            case 0x3: via_ddra = d8; break;
+            case 0x2:
+                via_ddrb = d8;
+                break;
+            case 0x3:
+                via_ddra = d8;
+                break;
 
             case 0x4: // T1CL (latch)
                 via_t1ll = d8;
@@ -547,7 +574,9 @@ public class PETIO {
                 via_t1_1shot = 1;
                 break;
 
-            case 0x6: via_t1ll = d8; break;
+            case 0x6:
+                via_t1ll = d8;
+                break;
 
             case 0x7: // T1LH
                 if ((via_ifr & 0x40) != 0) {
@@ -608,26 +637,26 @@ public class PETIO {
                 via_acr = d8;
                 break;
 
-        case 0xC: // PCR - Peripheral Control Register
-            // CA2 Control (Bits 1-3) steuert Character ROM
-            if ((via_pcr & 0x0E) != (d8 & 0x0E)) {
-                if (video != null) {
-                    // Bit 1: 0 = Graphics (Uppercase+Graphics), 1 = Text (Lowercase)
-                    // POKE 59468,12 -> Bit 1 = 0 -> Graphics
-                    // POKE 59468,14 -> Bit 1 = 1 -> Lowercase
-                    boolean lowercase = (d8 & 0x02) != 0;
-                    video.setCharset(lowercase);
+            case 0xC: // PCR - Peripheral Control Register
+                // CA2 Control (Bits 1-3) steuert Character ROM
+                if ((via_pcr & 0x0E) != (d8 & 0x0E)) {
+                    if (video != null) {
+                        // Bit 1: 0 = Graphics (Uppercase+Graphics), 1 = Text (Lowercase)
+                        // POKE 59468,12 -> Bit 1 = 0 -> Graphics
+                        // POKE 59468,14 -> Bit 1 = 1 -> Lowercase
+                        boolean lowercase = (d8 & 0x02) != 0;
+                        video.setCharset(lowercase);
+                    }
                 }
-            }
-            
-            // CB2 Control (Bits 5-7) für Audio
-            if ((d8 & 0xC0) == 0xC0) {
-                via_cb2 = (d8 >> 5) & 1;
-            } else if ((via_pcr & 0xC0) == 0xC0 && (via_t2ll == 0 || via_t2cl == 0)) {
-                audioSignal = 0;
-            }
-            via_pcr = d8;
-            break;
+
+                // CB2 Control (Bits 5-7) für Audio
+                if ((d8 & 0xC0) == 0xC0) {
+                    via_cb2 = (d8 >> 5) & 1;
+                } else if ((via_pcr & 0xC0) == 0xC0 && (via_t2ll == 0 || via_t2cl == 0)) {
+                    audioSignal = 0;
+                }
+                via_pcr = d8;
+                break;
 
             case 0xD: // IFR
                 via_ifr &= ~(d8 & 0x7F);
@@ -762,14 +791,22 @@ public class PETIO {
     public int read(int addr) {
         int cs = (addr >> 4) & 7;
         switch (cs) {
-            case 0: return (addr >> 8) & 0xFF;
-            case 1: return PIA1_read(addr & 3);
-            case 2: return PIA2_read(addr & 3);
-            case 3: return PIA1_read(addr & 3) & PIA2_read(addr & 3);
-            case 4: return VIA_read(addr & 0xF);
-            case 5: return PIA1_read(addr & 3) & VIA_read(addr & 0xF);
-            case 6: return PIA2_read(addr & 3) & VIA_read(addr & 0xF);
-            case 7: return PIA1_read(addr & 3) & PIA2_read(addr & 3) & VIA_read(addr & 0xF);
+            case 0:
+                return (addr >> 8) & 0xFF;
+            case 1:
+                return PIA1_read(addr & 3);
+            case 2:
+                return PIA2_read(addr & 3);
+            case 3:
+                return PIA1_read(addr & 3) & PIA2_read(addr & 3);
+            case 4:
+                return VIA_read(addr & 0xF);
+            case 5:
+                return PIA1_read(addr & 3) & VIA_read(addr & 0xF);
+            case 6:
+                return PIA2_read(addr & 3) & VIA_read(addr & 0xF);
+            case 7:
+                return PIA1_read(addr & 3) & PIA2_read(addr & 3) & VIA_read(addr & 0xF);
         }
         return 0xFF;
     }
@@ -778,13 +815,32 @@ public class PETIO {
         int cs = (addr >> 4) & 7;
         int d8 = value & 0xFF;
         switch (cs) {
-            case 1: PIA1_write(addr & 3, d8); break;
-            case 2: PIA2_write(addr & 3, d8); break;
-            case 3: PIA1_write(addr & 3, d8); PIA2_write(addr & 3, d8); break;
-            case 4: VIA_write(addr & 0xF, d8); break;
-            case 5: PIA1_write(addr & 3, d8); VIA_write(addr & 0xF, d8); break;
-            case 6: PIA2_write(addr & 3, d8); VIA_write(addr & 0xF, d8); break;
-            case 7: PIA1_write(addr & 3, d8); PIA2_write(addr & 3, d8); VIA_write(addr & 0xF, d8); break;
+            case 1:
+                PIA1_write(addr & 3, d8);
+                break;
+            case 2:
+                PIA2_write(addr & 3, d8);
+                break;
+            case 3:
+                PIA1_write(addr & 3, d8);
+                PIA2_write(addr & 3, d8);
+                break;
+            case 4:
+                VIA_write(addr & 0xF, d8);
+                break;
+            case 5:
+                PIA1_write(addr & 3, d8);
+                VIA_write(addr & 0xF, d8);
+                break;
+            case 6:
+                PIA2_write(addr & 3, d8);
+                VIA_write(addr & 0xF, d8);
+                break;
+            case 7:
+                PIA1_write(addr & 3, d8);
+                PIA2_write(addr & 3, d8);
+                VIA_write(addr & 0xF, d8);
+                break;
         }
     }
 

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Atari 520ST hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // a520ex/Aleste520EX.java
 package jemu.system.a520ex;
 
@@ -14,17 +24,16 @@ import jemu.core.device.storage.floppy.*;
 import jemu.ui.*;
 import jemu.util.diss.*;
 
-/**
- * Aleste 520EX Emulator.
- */
+/** Aleste 520EX Emulator. */
 public class Aleste520EX extends Computer {
 
-    protected static final int[] PSG_VALUES = new int[]{
-        AY_3_8910.BC2_MASK,
-        AY_3_8910.BC2_MASK | AY_3_8910.BC1_MASK,
-        AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK,
-        AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK | AY_3_8910.BC1_MASK
-    };
+    protected static final int[] PSG_VALUES =
+            new int[] {
+                AY_3_8910.BC2_MASK,
+                AY_3_8910.BC2_MASK | AY_3_8910.BC1_MASK,
+                AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK,
+                AY_3_8910.BC2_MASK | AY_3_8910.BDIR_MASK | AY_3_8910.BC1_MASK
+            };
 
     // Internal port IDs for our handlers
     protected static final int PORT_PSG_A = -1;
@@ -88,17 +97,23 @@ public class Aleste520EX extends Computer {
         ppi.setPortMasks(0x0100, 0x0100, 0x0200, 0x0200);
         ppi.setReadDevice(PPI8255.PORT_B, this, PORT_PPI_B);
         ppi.setWriteDevice(PPI8255.PORT_C, this, PORT_PPI_C);
-        ppi.setReadDevice(PPI8255.PORT_A, new Device("Aleste PPI A bus") {
-            @Override public int readPort(int port) {
-                if (alesteExtend.isCSAY()) {
-                    return (ppi.readOutput(PPI8255.PORT_C) & 7) == 5 ? rtc.read() : 0xFF;
-                }
-                int value = psg.readPort(0);
-                // The keyboard pulls the AY port A pins low even when
-                // the AY is driving the bus with its output latch.
-                return psg.getSelectedRegister() == 14 ? value & keyboard.readSelectedRow() : value;
-            }
-        }, 0);
+        ppi.setReadDevice(
+                PPI8255.PORT_A,
+                new Device("Aleste PPI A bus") {
+                    @Override
+                    public int readPort(int port) {
+                        if (alesteExtend.isCSAY()) {
+                            return (ppi.readOutput(PPI8255.PORT_C) & 7) == 5 ? rtc.read() : 0xFF;
+                        }
+                        int value = psg.readPort(0);
+                        // The keyboard pulls the AY port A pins low even when
+                        // the AY is driving the bus with its output latch.
+                        return psg.getSelectedRegister() == 14
+                                ? value & keyboard.readSelectedRow()
+                                : value;
+                    }
+                },
+                0);
         ppi.setWriteDevice(PPI8255.PORT_A, psg, 0);
         z80.addOutputDeviceMapping(new DeviceMapping(ppi, 0x0800, 0x0000));
         z80.addInputDeviceMapping(new DeviceMapping(ppi, 0x0800, 0x0000));
@@ -110,25 +125,37 @@ public class Aleste520EX extends Computer {
         // FDC: bits 10,7 = 0, bit 8 = 1
         // Aleste/CPC decode A0 only on reads. Both FB7E and FB7F write
         // the FDC data register (Caprice cap32.cpp z80_out_handler).
-        Device fdcWrites = new Device("Aleste FDC write decode") {
-            @Override public void writePort(int port, int value) {
-                if (Boolean.getBoolean("jemu.aleste.fdcTrace"))
-                    System.out.printf("FDC OUT %04x %02x PC=%04x MSR=%02x%n", port, value, z80.getPC(), fdc.readPort(port & ~1));
-                ((AlesteFDC)fdc).writeData(value);
-            }
-        };
+        Device fdcWrites =
+                new Device("Aleste FDC write decode") {
+                    @Override
+                    public void writePort(int port, int value) {
+                        if (Boolean.getBoolean("jemu.aleste.fdcTrace"))
+                            System.out.printf(
+                                    "FDC OUT %04x %02x PC=%04x MSR=%02x%n",
+                                    port, value, z80.getPC(), fdc.readPort(port & ~1));
+                        ((AlesteFDC) fdc).writeData(value);
+                    }
+                };
         z80.addOutputDeviceMapping(new DeviceMapping(fdcWrites, 0x0580, 0x0100));
-        Device fdcReads = new Device("Aleste FDC read decode") {
-            @Override public int readPort(int port) {
-                int status = fdc.readPort(port & ~1);
-                if (Boolean.getBoolean("jemu.aleste.fdcTrace") && (port & 1) != 0 && ((AlesteFDC)fdc).firstReadByte())
-                    System.out.printf("FIRST HL=%04x pages=%s%n", z80.getHL(), java.util.Arrays.toString(memory.mapperPages));
-                int value = ((AlesteFDC)fdc).readDecoded(port);
-                if (Boolean.getBoolean("jemu.aleste.fdcTrace") && (port & 1) != 0 && (status & 0xE0) == 0xC0)
-                    System.out.printf("FDC RESULT %02x%n", value);
-                return value;
-            }
-        };
+        Device fdcReads =
+                new Device("Aleste FDC read decode") {
+                    @Override
+                    public int readPort(int port) {
+                        int status = fdc.readPort(port & ~1);
+                        if (Boolean.getBoolean("jemu.aleste.fdcTrace")
+                                && (port & 1) != 0
+                                && ((AlesteFDC) fdc).firstReadByte())
+                            System.out.printf(
+                                    "FIRST HL=%04x pages=%s%n",
+                                    z80.getHL(), java.util.Arrays.toString(memory.mapperPages));
+                        int value = ((AlesteFDC) fdc).readDecoded(port);
+                        if (Boolean.getBoolean("jemu.aleste.fdcTrace")
+                                && (port & 1) != 0
+                                && (status & 0xE0) == 0xC0)
+                            System.out.printf("FDC RESULT %02x%n", value);
+                        return value;
+                    }
+                };
         z80.addInputDeviceMapping(new DeviceMapping(fdcReads, 0x0580, 0x0100));
 
         // FDC Motor control
@@ -182,8 +209,7 @@ public class Aleste520EX extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public void reset() {
@@ -217,16 +243,17 @@ public class Aleste520EX extends Computer {
             case 1:
                 z80.setWait(false);
                 break;
-            default: {
-                z80.setWait(true);
-                gateArray.cycle();
-                fdc.cycle();
-                psg.cycle();
-                if ((audioCount += audioAdd) >= AUDIO_TEST) {
-                    psg.writeAudio(magicSound.synthesize());
-                    audioCount -= AUDIO_TEST;
+            default:
+                {
+                    z80.setWait(true);
+                    gateArray.cycle();
+                    fdc.cycle();
+                    psg.cycle();
+                    if ((audioCount += audioAdd) >= AUDIO_TEST) {
+                        psg.writeAudio(magicSound.synthesize());
+                        audioCount -= AUDIO_TEST;
+                    }
                 }
-            }
         }
     }
 
@@ -361,23 +388,19 @@ public class Aleste520EX extends Computer {
         }
     }
 
-    /**
-     * Read PPI Port B - VSYNC, tape level, manufacturer info
-     */
+    /** Read PPI Port B - VSYNC, tape level, manufacturer info */
     protected int readPPIPortB() {
         // PB1 is part of the Amstrad OEM code in CPC mode and carries
         // the floppy interrupt in native Aleste mode.
         int result = alesteExtend.isMapMod() ? 0x5C : 0x5E;
-        if (((AlesteFDC)fdc).interruptPending()) result |= 2;
+        if (((AlesteFDC) fdc).interruptPending()) result |= 2;
         if (crtc.isVSync()) {
-            result |= 0x01;  // VSYNC active
+            result |= 0x01; // VSYNC active
         }
         return result;
     }
 
-    /**
-     * Read PSG Port A - keyboard matrix
-     */
+    /** Read PSG Port A - keyboard matrix */
     protected int readPSGPortA() {
         // Check if RTC read is requested via CSAY
         if (alesteExtend.isCSAY()) {
@@ -389,9 +412,7 @@ public class Aleste520EX extends Computer {
         return keyboard.readSelectedRow();
     }
 
-    /**
-     * Write PPI Port C - keyboard line, PSG control, tape motor, RTC
-     */
+    /** Write PPI Port C - keyboard line, PSG control, tape motor, RTC */
     protected void writePPIPortC(int value) {
         psgControl = value;
 
@@ -403,10 +424,10 @@ public class Aleste520EX extends Computer {
 
         // RTC access when CSAY is set
         if (alesteExtend.isCSAY()) {
-            if ((value & 0x02) != 0) {  // AS (Address Strobe)
+            if ((value & 0x02) != 0) { // AS (Address Strobe)
                 rtc.setAddress(ppi.readOutput(PPI8255.PORT_A));
             }
-            if ((value & 0x07) == 4) {  // DS write
+            if ((value & 0x07) == 4) { // DS write
                 rtc.write(ppi.readOutput(PPI8255.PORT_A));
             }
         }
@@ -420,10 +441,7 @@ public class Aleste520EX extends Computer {
         return alesteExtend.isBlacks();
     }
 
-    /**
-     * Called by AlesteGateArray when Gate Array command 3 (RAM config) is
-     * received.
-     */
+    /** Called by AlesteGateArray when Gate Array command 3 (RAM config) is received. */
     public void gaWriteRAMConfig(int port, int value) {
         if (alesteExtend.isMapMod()) {
             int bank = (port >> 8) & 3;
@@ -434,9 +452,7 @@ public class Aleste520EX extends Computer {
         }
     }
 
-    /**
-     * Called by AlesteGateArray for ink/palette changes.
-     */
+    /** Called by AlesteGateArray for ink/palette changes. */
     public void gaSetColour(int pen, int value) {
         if (alesteExtend.isMapMod()) {
             // Direct RGB: bits 5-4 = R, bits 3-2 = G, bits 1-0 = B (2-bit each)

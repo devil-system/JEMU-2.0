@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      TI-99/4A 16-bit CPU memory map.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.ti99;
 
 import java.io.IOException;
@@ -7,8 +17,8 @@ import java.nio.file.Path;
 import jemu.core.device.memory.Memory;
 
 /**
- * TI-99/4A 16-bit CPU memory map.  The TMS9900 presents a byte-addressed
- * 64K bus, although normal instructions access aligned big-endian words.
+ * TI-99/4A 16-bit CPU memory map. The TMS9900 presents a byte-addressed 64K bus, although normal
+ * instructions access aligned big-endian words.
  */
 public class TI99Memory extends Memory {
 
@@ -33,8 +43,15 @@ public class TI99Memory extends Memory {
     private TI99Speech speech;
     private Runnable waitClock;
     private TI99Floppy floppy;
-    public void connectFloppy(TI99Floppy value) { floppy=value; }
-    public void connectSpeech(TI99Speech device, Runnable clock) { speech=device; waitClock=clock; }
+
+    public void connectFloppy(TI99Floppy value) {
+        floppy = value;
+    }
+
+    public void connectSpeech(TI99Speech device, Runnable clock) {
+        speech = device;
+        waitClock = clock;
+    }
 
     public TI99Memory() {
         super("TI-99/4A Memory", 0x10000);
@@ -74,19 +91,23 @@ public class TI99Memory extends Memory {
     }
 
     public void loadCartridge(byte[] data) {
-        loadCartridge(data,false);
+        loadCartridge(data, false);
     }
-    public void loadCartridge(byte[] data,boolean inverted) {
-        cartridgeInverted=inverted;
-        if (data != null && data.length > 0x200000) throw new IllegalArgumentException("Cartridge exceeds 2 MiB");
+
+    public void loadCartridge(byte[] data, boolean inverted) {
+        cartridgeInverted = inverted;
+        if (data != null && data.length > 0x200000)
+            throw new IllegalArgumentException("Cartridge exceeds 2 MiB");
         cartridge = data == null ? new byte[0] : data.clone();
         cartridgeLoaded = cartridge.length != 0;
         cartridgeBank = 0;
     }
+
     public void loadCartridgeGROM(byte[] data) {
-        if (data != null && data.length > 0xa000) throw new IllegalArgumentException("Cartridge GROM exceeds 40 KiB");
-        java.util.Arrays.fill(grom,0x6000,grom.length,(byte)0);
-        if(data!=null) System.arraycopy(data,0,grom,0x6000,data.length);
+        if (data != null && data.length > 0xa000)
+            throw new IllegalArgumentException("Cartridge GROM exceeds 40 KiB");
+        java.util.Arrays.fill(grom, 0x6000, grom.length, (byte) 0);
+        if (data != null) System.arraycopy(data, 0, grom, 0x6000, data.length);
     }
 
     public void loadDsr(byte[] data) {
@@ -94,10 +115,21 @@ public class TI99Memory extends Memory {
         System.arraycopy(data, 0, dsr, 0, Math.min(data.length, dsr.length));
     }
 
-    public boolean isConsoleRomLoaded() { return consoleRomLoaded; }
-    public int getGromAddress() { return gromAddress; }
-    public byte[] getGrom() { return grom; }
-    public byte[] getConsoleRom() { return consoleRom; }
+    public boolean isConsoleRomLoaded() {
+        return consoleRomLoaded;
+    }
+
+    public int getGromAddress() {
+        return gromAddress;
+    }
+
+    public byte[] getGrom() {
+        return grom;
+    }
+
+    public byte[] getConsoleRom() {
+        return consoleRom;
+    }
 
     public void loadConsoleROM(Path path) throws IOException {
         loadConsoleROM(Files.readAllBytes(path));
@@ -182,10 +214,10 @@ public class TI99Memory extends Memory {
     public int readByte(int address) {
         int a = address & 0xffff;
         if (a < 0x2000) return consoleRom[a] & 0xff;
-        if (a >= 0x4000 && a < 0x6000) return floppy==null?0:floppy.read(a);
+        if (a >= 0x4000 && a < 0x6000) return floppy == null ? 0 : floppy.read(a);
         if (a >= 0x6000 && a < 0x8000) {
-            int offset=cartridgeBank*0x2000+a-0x6000;
-            return cartridgeLoaded && offset<cartridge.length ? cartridge[offset]&255 : 0;
+            int offset = cartridgeBank * 0x2000 + a - 0x6000;
+            return cartridgeLoaded && offset < cartridge.length ? cartridge[offset] & 255 : 0;
         }
         if (a >= 0x8000 && a < 0x8400) return scratchpad[a & 0xff] & 0xff;
         if (a >= 0x8400 && a < 0x8800) return 0;
@@ -211,12 +243,15 @@ public class TI99Memory extends Memory {
         int a = address & 0xffff;
         int v = value & 0xff;
         if (a < 0x2000) return v;
-        if (a >= 0x4000 && a < 0x6000) { if(floppy!=null)floppy.write(a,v); return v; }
+        if (a >= 0x4000 && a < 0x6000) {
+            if (floppy != null) floppy.write(a, v);
+            return v;
+        }
         if (a >= 0x6000 && a < 0x8000) {
-            if(cartridge.length>0x2000) {
-                int count=(cartridge.length+0x1fff)/0x2000;
-                cartridgeBank=((a>>>1)&255)%count;
-                if(cartridgeInverted)cartridgeBank=count-1-cartridgeBank;
+            if (cartridge.length > 0x2000) {
+                int count = (cartridge.length + 0x1fff) / 0x2000;
+                cartridgeBank = ((a >>> 1) & 255) % count;
+                if (cartridgeInverted) cartridgeBank = count - 1 - cartridgeBank;
             }
             return v;
         }
@@ -239,7 +274,8 @@ public class TI99Memory extends Memory {
         if (a >= 0x9800 && a < 0x9c00) return v;
         if (a >= 0x8c00 && a < 0x9000) {
             if ((a & 1) == 0 && vdp != null) {
-                if ((a & 2) == 0) vdp.writeData(v); else vdp.writeAddress(v);
+                if ((a & 2) == 0) vdp.writeData(v);
+                else vdp.writeAddress(v);
             }
             return v;
         }

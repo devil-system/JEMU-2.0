@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      SSA-1 and DK'Tronics SP0256-AL2 expansion interfaces.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.cpc;
 
 import java.io.*;
@@ -6,7 +16,12 @@ import jemu.util.RomFiles;
 
 /** SSA-1 and DK'Tronics SP0256-AL2 expansion interfaces. */
 public final class CPCSpeech {
-    public enum Mode { NONE, SSA1, DKTRONICS }
+    public enum Mode {
+        NONE,
+        SSA1,
+        DKTRONICS
+    }
+
     private static final int SAMPLE_RATE = 44100;
     private Mode mode = Mode.NONE;
     private SP0256 chip;
@@ -15,35 +30,58 @@ public final class CPCSpeech {
     // Listening calibration, separate from the documented oscillator settings.
     private int ratePercent = 100;
 
-    public Mode getMode() { return mode; }
-    public boolean isEnabled() { return mode != Mode.NONE; }
-    public boolean isStandby() { return chip == null || chip.isStandby(); }
-    public int getVolume() { return volume; }
-    public int getRatePercent() { return ratePercent; }
+    public Mode getMode() {
+        return mode;
+    }
+
+    public boolean isEnabled() {
+        return mode != Mode.NONE;
+    }
+
+    public boolean isStandby() {
+        return chip == null || chip.isStandby();
+    }
+
+    public int getVolume() {
+        return volume;
+    }
+
+    public int getRatePercent() {
+        return ratePercent;
+    }
+
     public void setRatePercent(int value) {
-        if (value < 50 || value > 125) throw new IllegalArgumentException("Speech rate must be 50..125 percent");
+        if (value < 50 || value > 125)
+            throw new IllegalArgumentException("Speech rate must be 50..125 percent");
         ratePercent = value;
     }
+
     public void setVolume(int value) {
-        if (value < 0 || value > 200) throw new IllegalArgumentException("Speech volume must be 0..200 percent");
+        if (value < 0 || value > 200)
+            throw new IllegalArgumentException("Speech volume must be 0..200 percent");
         volume = value;
     }
 
     static byte[] readRom(String filename, int size) throws IOException {
-        String[] paths = filename.equals("sp0256-al2.bin")
-                ? new String[] {"cpc", "samcoupe", "intellivision"} : new String[] {"cpc"};
+        String[] paths =
+                filename.equals("sp0256-al2.bin")
+                        ? new String[] {"cpc", "samcoupe", "intellivision"}
+                        : new String[] {"cpc"};
         for (String system : paths) {
             try (InputStream in = RomFiles.open("/jemu/system/" + system + "/rom/" + filename)) {
                 if (in == null) continue;
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[4096]; int n;
+                byte[] buffer = new byte[4096];
+                int n;
                 while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
                 byte[] data = out.toByteArray();
-                if (data.length != size) throw new IOException(filename + " must contain " + size + " bytes");
+                if (data.length != size)
+                    throw new IOException(filename + " must contain " + size + " bytes");
                 return data;
             }
         }
-        throw new FileNotFoundException("Copy " + filename + " into system/cpc/rom next to JEMU.jar");
+        throw new FileNotFoundException(
+                "Copy " + filename + " into system/cpc/rom next to JEMU.jar");
     }
 
     public void setMode(Mode value) throws IOException {
@@ -88,8 +126,8 @@ public final class CPCSpeech {
         // Bring quiet LPC phonemes up to the AY listening level. Smooth peak
         // limiting avoids hard clipping on the occasional much louder phoneme.
         // Volume is applied afterwards so the control remains linear.
-        long boosted = (long)sample * 24;
-        int normalized = (int)(boosted * 32767 / (32767 + Math.abs(boosted)));
+        long boosted = (long) sample * 24;
+        int normalized = (int) (boosted * 32767 / (32767 + Math.abs(boosted)));
         int amplified = normalized * volume / 100;
         return Math.max(-32768, Math.min(32767, amplified));
     }

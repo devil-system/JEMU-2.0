@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Disassembler for the Motorola 68000 CPU.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.util.diss;
 
 import jemu.core.*;
@@ -5,24 +15,17 @@ import jemu.core.device.memory.*;
 
 /**
  * Disassembler for the Motorola 68000 CPU.
- * 
- * Supports all standard 68000 instructions including:
- * - Data movement (MOVE, MOVEM, MOVEP, MOVEQ, LEA, PEA, EXG, SWAP)
- * - Arithmetic (ADD, SUB, MUL, DIV, NEG, CMP, CLR, EXT)
- * - Logic (AND, OR, EOR, NOT, TST)
- * - Shift/Rotate (ASL, ASR, LSL, LSR, ROL, ROR, ROXL, ROXR)
- * - Bit manipulation (BTST, BSET, BCLR, BCHG)
- * - BCD (ABCD, SBCD, NBCD)
- * - Program control (BRA, BSR, Bcc, DBcc, JMP, JSR, RTS, RTE, RTR)
- * - System control (TRAP, CHK, STOP, RESET, NOP, etc.)
- * 
- * All 68000 addressing modes are supported:
- * - Data/Address register direct
- * - Address register indirect (with post-increment, pre-decrement, displacement, index)
- * - Absolute short/long
- * - PC-relative (with displacement, index)
- * - Immediate
- * 
+ *
+ * <p>Supports all standard 68000 instructions including: - Data movement (MOVE, MOVEM, MOVEP,
+ * MOVEQ, LEA, PEA, EXG, SWAP) - Arithmetic (ADD, SUB, MUL, DIV, NEG, CMP, CLR, EXT) - Logic (AND,
+ * OR, EOR, NOT, TST) - Shift/Rotate (ASL, ASR, LSL, LSR, ROL, ROR, ROXL, ROXR) - Bit manipulation
+ * (BTST, BSET, BCLR, BCHG) - BCD (ABCD, SBCD, NBCD) - Program control (BRA, BSR, Bcc, DBcc, JMP,
+ * JSR, RTS, RTE, RTR) - System control (TRAP, CHK, STOP, RESET, NOP, etc.)
+ *
+ * <p>All 68000 addressing modes are supported: - Data/Address register direct - Address register
+ * indirect (with post-increment, pre-decrement, displacement, index) - Absolute short/long -
+ * PC-relative (with displacement, index) - Immediate
+ *
  * @author Markus
  */
 public class Diss68000 extends Disassembler {
@@ -38,18 +41,18 @@ public class Diss68000 extends Disassembler {
     // Condition code names
     // ========================================================================
     protected static final String[] CONDITION_CODES = {
-        "T",  "F",  "HI", "LS", "CC", "CS", "NE", "EQ",
+        "T", "F", "HI", "LS", "CC", "CS", "NE", "EQ",
         "VC", "VS", "PL", "MI", "GE", "LT", "GT", "LE"
     };
 
     // ========================================================================
     // Size suffix characters
     // ========================================================================
-    protected static final String[] SIZE_SUFFIX = { ".B", ".W", ".L" };
+    protected static final String[] SIZE_SUFFIX = {".B", ".W", ".L"};
 
     public Diss68000() {
         super();
-        addrMask = 0x00FFFFFF;  // 24-bit address space
+        addrMask = 0x00FFFFFF; // 24-bit address space
     }
 
     // ========================================================================
@@ -77,9 +80,7 @@ public class Diss68000 extends Disassembler {
         return (hi << 16) | (lo & 0xFFFF);
     }
 
-    /**
-     * Peek a word at the given address without advancing the pointer.
-     */
+    /** Peek a word at the given address without advancing the pointer. */
     protected int peekWord(Memory memory, int addr) {
         int hi = memory.readByte(addr & addrMask, config) & 0xFF;
         int lo = memory.readByte((addr + 1) & addrMask, config) & 0xFF;
@@ -96,9 +97,7 @@ public class Diss68000 extends Disassembler {
         return decodeOpcode(memory, address, startAddr, opcode);
     }
 
-    /**
-     * Disassemble with address display and optional hex dump.
-     */
+    /** Disassemble with address display and optional hex dump. */
     @Override
     public String disassemble(Memory memory, int[] address, boolean showAddr, int dataPos) {
         int start = address[0];
@@ -111,11 +110,9 @@ public class Diss68000 extends Disassembler {
         result += disassemble(memory, address);
 
         if (dataPos != 0) {
-            while (result.length() < dataPos)
-                result += " ";
+            while (result.length() < dataPos) result += " ";
             for (int i = start; i != address[0]; i = (i + 1) & addrMask) {
-                if (i != start && ((i - start) & 1) == 0)
-                    result += " ";
+                if (i != start && ((i - start) & 1) == 0) result += " ";
                 result += Util.hex((byte) memory.readByte(i, config));
             }
         }
@@ -129,23 +126,40 @@ public class Diss68000 extends Disassembler {
         int top4 = (opcode >> 12) & 0xF;
 
         switch (top4) {
-            case 0x0: return decode0(memory, address, startAddr, opcode);
-            case 0x1: return decodeMOVE(memory, address, startAddr, opcode, SIZE_BYTE);
-            case 0x2: return decodeMOVE(memory, address, startAddr, opcode, SIZE_LONG);
-            case 0x3: return decodeMOVE(memory, address, startAddr, opcode, SIZE_WORD);
-            case 0x4: return decode4(memory, address, startAddr, opcode);
-            case 0x5: return decode5(memory, address, startAddr, opcode);
-            case 0x6: return decode6(memory, address, startAddr, opcode);
-            case 0x7: return decode7(opcode);
-            case 0x8: return decode8(memory, address, startAddr, opcode);
-            case 0x9: return decode9(memory, address, startAddr, opcode);
-            case 0xA: return "DC.W    $" + Util.hex((short) opcode) + "  ; Line-A";
-            case 0xB: return decodeB(memory, address, startAddr, opcode);
-            case 0xC: return decodeC(memory, address, startAddr, opcode);
-            case 0xD: return decodeD(memory, address, startAddr, opcode);
-            case 0xE: return decodeE(memory, address, startAddr, opcode);
-            case 0xF: return "DC.W    $" + Util.hex((short) opcode) + "  ; Line-F";
-            default:  return "DC.W    $" + Util.hex((short) opcode);
+            case 0x0:
+                return decode0(memory, address, startAddr, opcode);
+            case 0x1:
+                return decodeMOVE(memory, address, startAddr, opcode, SIZE_BYTE);
+            case 0x2:
+                return decodeMOVE(memory, address, startAddr, opcode, SIZE_LONG);
+            case 0x3:
+                return decodeMOVE(memory, address, startAddr, opcode, SIZE_WORD);
+            case 0x4:
+                return decode4(memory, address, startAddr, opcode);
+            case 0x5:
+                return decode5(memory, address, startAddr, opcode);
+            case 0x6:
+                return decode6(memory, address, startAddr, opcode);
+            case 0x7:
+                return decode7(opcode);
+            case 0x8:
+                return decode8(memory, address, startAddr, opcode);
+            case 0x9:
+                return decode9(memory, address, startAddr, opcode);
+            case 0xA:
+                return "DC.W    $" + Util.hex((short) opcode) + "  ; Line-A";
+            case 0xB:
+                return decodeB(memory, address, startAddr, opcode);
+            case 0xC:
+                return decodeC(memory, address, startAddr, opcode);
+            case 0xD:
+                return decodeD(memory, address, startAddr, opcode);
+            case 0xE:
+                return decodeE(memory, address, startAddr, opcode);
+            case 0xF:
+                return "DC.W    $" + Util.hex((short) opcode) + "  ; Line-F";
+            default:
+                return "DC.W    $" + Util.hex((short) opcode);
         }
     }
 
@@ -154,19 +168,19 @@ public class Diss68000 extends Disassembler {
     // ========================================================================
 
     /**
-     * Format an effective address given mode (3 bits) and register (3 bits).
-     * Reads extension words from memory as needed.
-     * 
-     * @param memory   Memory to read extension words from
-     * @param address  Current address pointer (advanced as words are read)
-     * @param mode     EA mode field (bits 5-3 of relevant opcode portion)
-     * @param reg      EA register field (bits 2-0)
-     * @param size     Operation size (for immediate mode display)
-     * @param pcBase   PC value at start of extension words (for PC-relative)
-     * @return         Formatted EA string
+     * Format an effective address given mode (3 bits) and register (3 bits). Reads extension words
+     * from memory as needed.
+     *
+     * @param memory Memory to read extension words from
+     * @param address Current address pointer (advanced as words are read)
+     * @param mode EA mode field (bits 5-3 of relevant opcode portion)
+     * @param reg EA register field (bits 2-0)
+     * @param size Operation size (for immediate mode display)
+     * @param pcBase PC value at start of extension words (for PC-relative)
+     * @return Formatted EA string
      */
-    protected String formatEA(Memory memory, int[] address, int mode, int reg,
-                              int size, int pcBase) {
+    protected String formatEA(
+            Memory memory, int[] address, int mode, int reg, int size, int pcBase) {
         switch (mode) {
             case 0: // Dn
                 return "D" + reg;
@@ -183,66 +197,72 @@ public class Diss68000 extends Disassembler {
             case 4: // -(An)
                 return "-(A" + reg + ")";
 
-            case 5: { // d16(An)
-                int disp = readWord(memory, address);
-                return formatSignedDisp16(disp) + "(A" + reg + ")";
-            }
-
-            case 6: { // d8(An,Xn.s)
-                int ext = readWord(memory, address);
-                return formatIndexed("A" + reg, ext);
-            }
-
-            case 7: { // Absolute / PC-relative / Immediate
-                switch (reg) {
-                    case 0: { // (xxx).W - Absolute short
-                        int addr = readWord(memory, address);
-                        // Sign-extend to show as 24-bit
-                        int extended = (short) addr;
-                        return "$" + Util.hex((short) addr) + ".W";
-                    }
-                    case 1: { // (xxx).L - Absolute long
-                        int addr = readLong(memory, address);
-                        return "$" + String.format("%08X", addr) + ".L";
-                    }
-                    case 2: { // d16(PC) - PC relative with displacement
-                        int base = address[0]; // PC of extension word
-                        int disp = readWord(memory, address);
-                        int target = (base + (short) disp) & addrMask;
-                        return formatSignedDisp16(disp) + "(PC)"
-                               + "  {$" + String.format("%06X", target) + "}";
-                    }
-                    case 3: { // d8(PC,Xn.s) - PC relative with index
-                        int base = address[0]; // PC of extension word
-                        int ext = readWord(memory, address);
-                        return formatIndexedPC(ext, base);
-                    }
-                    case 4: { // #imm - Immediate
-                        return formatImmediate(memory, address, size);
-                    }
-                    default:
-                        return "???";
+            case 5:
+                { // d16(An)
+                    int disp = readWord(memory, address);
+                    return formatSignedDisp16(disp) + "(A" + reg + ")";
                 }
-            }
+
+            case 6:
+                { // d8(An,Xn.s)
+                    int ext = readWord(memory, address);
+                    return formatIndexed("A" + reg, ext);
+                }
+
+            case 7:
+                { // Absolute / PC-relative / Immediate
+                    switch (reg) {
+                        case 0:
+                            { // (xxx).W - Absolute short
+                                int addr = readWord(memory, address);
+                                // Sign-extend to show as 24-bit
+                                int extended = (short) addr;
+                                return "$" + Util.hex((short) addr) + ".W";
+                            }
+                        case 1:
+                            { // (xxx).L - Absolute long
+                                int addr = readLong(memory, address);
+                                return "$" + String.format("%08X", addr) + ".L";
+                            }
+                        case 2:
+                            { // d16(PC) - PC relative with displacement
+                                int base = address[0]; // PC of extension word
+                                int disp = readWord(memory, address);
+                                int target = (base + (short) disp) & addrMask;
+                                return formatSignedDisp16(disp)
+                                        + "(PC)"
+                                        + "  {$"
+                                        + String.format("%06X", target)
+                                        + "}";
+                            }
+                        case 3:
+                            { // d8(PC,Xn.s) - PC relative with index
+                                int base = address[0]; // PC of extension word
+                                int ext = readWord(memory, address);
+                                return formatIndexedPC(ext, base);
+                            }
+                        case 4:
+                            { // #imm - Immediate
+                                return formatImmediate(memory, address, size);
+                            }
+                        default:
+                            return "???";
+                    }
+                }
 
             default:
                 return "???";
         }
     }
 
-    /**
-     * Format EA using the standard 6-bit EA field from the opcode.
-     */
-    protected String formatEA(Memory memory, int[] address, int opcode,
-                              int size) {
+    /** Format EA using the standard 6-bit EA field from the opcode. */
+    protected String formatEA(Memory memory, int[] address, int opcode, int size) {
         int mode = (opcode >> 3) & 7;
         int reg = opcode & 7;
         return formatEA(memory, address, mode, reg, size, address[0]);
     }
 
-    /**
-     * Format a signed 16-bit displacement.
-     */
+    /** Format a signed 16-bit displacement. */
     protected String formatSignedDisp16(int disp) {
         short s = (short) disp;
         if (s < 0) {
@@ -252,9 +272,7 @@ public class Diss68000 extends Disassembler {
         }
     }
 
-    /**
-     * Format indexed addressing: d8(An/PC,Xn.W/L)
-     */
+    /** Format indexed addressing: d8(An/PC,Xn.W/L) */
     protected String formatIndexed(String baseReg, int ext) {
         int disp = (byte) (ext & 0xFF);
         int xn = (ext >> 12) & 7;
@@ -274,9 +292,7 @@ public class Diss68000 extends Disassembler {
         return dispStr + "(" + baseReg + "," + xreg + xsize + ")";
     }
 
-    /**
-     * Format PC-relative indexed addressing.
-     */
+    /** Format PC-relative indexed addressing. */
     protected String formatIndexedPC(int ext, int pcBase) {
         int disp = (byte) (ext & 0xFF);
         int xn = (ext >> 12) & 7;
@@ -296,23 +312,24 @@ public class Diss68000 extends Disassembler {
         return dispStr + "(PC," + xreg + xsize + ")";
     }
 
-    /**
-     * Format an immediate value based on operation size.
-     */
+    /** Format an immediate value based on operation size. */
     protected String formatImmediate(Memory memory, int[] address, int size) {
         switch (size) {
-            case SIZE_BYTE: {
-                int val = readWord(memory, address) & 0xFF;
-                return "#$" + Util.hex((byte) val);
-            }
-            case SIZE_WORD: {
-                int val = readWord(memory, address);
-                return "#$" + Util.hex((short) val);
-            }
-            case SIZE_LONG: {
-                int val = readLong(memory, address);
-                return "#$" + String.format("%08X", val);
-            }
+            case SIZE_BYTE:
+                {
+                    int val = readWord(memory, address) & 0xFF;
+                    return "#$" + Util.hex((byte) val);
+                }
+            case SIZE_WORD:
+                {
+                    int val = readWord(memory, address);
+                    return "#$" + Util.hex((short) val);
+                }
+            case SIZE_LONG:
+                {
+                    int val = readLong(memory, address);
+                    return "#$" + String.format("%08X", val);
+                }
             default:
                 return "#???";
         }
@@ -324,8 +341,9 @@ public class Diss68000 extends Disassembler {
 
     /**
      * Format a register list mask for MOVEM.
-     * @param mask     16-bit register mask
-     * @param reverse  true for predecrement mode (reversed bit order)
+     *
+     * @param mask 16-bit register mask
+     * @param reverse true for predecrement mode (reversed bit order)
      */
     protected String formatRegList(int mask, boolean reverse) {
         StringBuilder sb = new StringBuilder();
@@ -350,12 +368,9 @@ public class Diss68000 extends Disassembler {
         return sb.toString();
     }
 
-    /**
-     * Helper to format a range of registers, collapsing consecutive runs.
-     */
-    protected boolean formatRegRange(StringBuilder sb, int mask,
-                                     int startBit, int endBit,
-                                     String prefix, boolean first) {
+    /** Helper to format a range of registers, collapsing consecutive runs. */
+    protected boolean formatRegRange(
+            StringBuilder sb, int mask, int startBit, int endBit, String prefix, boolean first) {
         int i = startBit;
         while (i <= endBit) {
             if ((mask & (1 << i)) != 0) {
@@ -396,14 +411,24 @@ public class Diss68000 extends Disassembler {
                 return decodeMOVEP(memory, address, opcode);
             }
 
-            String ea = formatEA(memory, address, srcMode, srcReg,
-                                 srcMode == 0 ? SIZE_LONG : SIZE_BYTE, address[0]);
+            String ea =
+                    formatEA(
+                            memory,
+                            address,
+                            srcMode,
+                            srcReg,
+                            srcMode == 0 ? SIZE_LONG : SIZE_BYTE,
+                            address[0]);
 
             switch ((opcode >> 6) & 3) {
-                case 0: return pad("BTST") + "D" + bitReg + "," + ea;
-                case 1: return pad("BCHG") + "D" + bitReg + "," + ea;
-                case 2: return pad("BCLR") + "D" + bitReg + "," + ea;
-                case 3: return pad("BSET") + "D" + bitReg + "," + ea;
+                case 0:
+                    return pad("BTST") + "D" + bitReg + "," + ea;
+                case 1:
+                    return pad("BCHG") + "D" + bitReg + "," + ea;
+                case 2:
+                    return pad("BCLR") + "D" + bitReg + "," + ea;
+                case 3:
+                    return pad("BSET") + "D" + bitReg + "," + ea;
             }
         }
 
@@ -411,14 +436,24 @@ public class Diss68000 extends Disassembler {
         if ((opcode & 0x0F00) == 0x0800) {
             int bit = readWord(memory, address) & 0xFF;
             String bitStr = "#" + bit;
-            String ea = formatEA(memory, address, srcMode, srcReg,
-                                 srcMode == 0 ? SIZE_LONG : SIZE_BYTE, address[0]);
+            String ea =
+                    formatEA(
+                            memory,
+                            address,
+                            srcMode,
+                            srcReg,
+                            srcMode == 0 ? SIZE_LONG : SIZE_BYTE,
+                            address[0]);
 
             switch ((opcode >> 6) & 3) {
-                case 0: return pad("BTST") + bitStr + "," + ea;
-                case 1: return pad("BCHG") + bitStr + "," + ea;
-                case 2: return pad("BCLR") + bitStr + "," + ea;
-                case 3: return pad("BSET") + bitStr + "," + ea;
+                case 0:
+                    return pad("BTST") + bitStr + "," + ea;
+                case 1:
+                    return pad("BCHG") + bitStr + "," + ea;
+                case 2:
+                    return pad("BCLR") + bitStr + "," + ea;
+                case 3:
+                    return pad("BSET") + bitStr + "," + ea;
             }
         }
 
@@ -431,54 +466,54 @@ public class Diss68000 extends Disassembler {
         String sizeSuffix = SIZE_SUFFIX[size];
 
         switch ((opcode >> 9) & 7) {
-            case 0: { // ORI
-                String imm = formatImmediate(memory, address, size);
-                if (srcMode == 7 && srcReg == 4) {
-                    if (size == SIZE_BYTE)
-                        return pad("ORI") + imm + ",CCR";
-                    else if (size == SIZE_WORD)
-                        return pad("ORI") + imm + ",SR";
+            case 0:
+                { // ORI
+                    String imm = formatImmediate(memory, address, size);
+                    if (srcMode == 7 && srcReg == 4) {
+                        if (size == SIZE_BYTE) return pad("ORI") + imm + ",CCR";
+                        else if (size == SIZE_WORD) return pad("ORI") + imm + ",SR";
+                    }
+                    String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
+                    return pad("ORI" + sizeSuffix) + imm + "," + ea;
                 }
-                String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
-                return pad("ORI" + sizeSuffix) + imm + "," + ea;
-            }
-            case 1: { // ANDI
-                String imm = formatImmediate(memory, address, size);
-                if (srcMode == 7 && srcReg == 4) {
-                    if (size == SIZE_BYTE)
-                        return pad("ANDI") + imm + ",CCR";
-                    else if (size == SIZE_WORD)
-                        return pad("ANDI") + imm + ",SR";
+            case 1:
+                { // ANDI
+                    String imm = formatImmediate(memory, address, size);
+                    if (srcMode == 7 && srcReg == 4) {
+                        if (size == SIZE_BYTE) return pad("ANDI") + imm + ",CCR";
+                        else if (size == SIZE_WORD) return pad("ANDI") + imm + ",SR";
+                    }
+                    String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
+                    return pad("ANDI" + sizeSuffix) + imm + "," + ea;
                 }
-                String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
-                return pad("ANDI" + sizeSuffix) + imm + "," + ea;
-            }
-            case 2: { // SUBI
-                String imm = formatImmediate(memory, address, size);
-                String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
-                return pad("SUBI" + sizeSuffix) + imm + "," + ea;
-            }
-            case 3: { // ADDI
-                String imm = formatImmediate(memory, address, size);
-                String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
-                return pad("ADDI" + sizeSuffix) + imm + "," + ea;
-            }
-            case 5: { // EORI
-                String imm = formatImmediate(memory, address, size);
-                if (srcMode == 7 && srcReg == 4) {
-                    if (size == SIZE_BYTE)
-                        return pad("EORI") + imm + ",CCR";
-                    else if (size == SIZE_WORD)
-                        return pad("EORI") + imm + ",SR";
+            case 2:
+                { // SUBI
+                    String imm = formatImmediate(memory, address, size);
+                    String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
+                    return pad("SUBI" + sizeSuffix) + imm + "," + ea;
                 }
-                String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
-                return pad("EORI" + sizeSuffix) + imm + "," + ea;
-            }
-            case 6: { // CMPI
-                String imm = formatImmediate(memory, address, size);
-                String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
-                return pad("CMPI" + sizeSuffix) + imm + "," + ea;
-            }
+            case 3:
+                { // ADDI
+                    String imm = formatImmediate(memory, address, size);
+                    String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
+                    return pad("ADDI" + sizeSuffix) + imm + "," + ea;
+                }
+            case 5:
+                { // EORI
+                    String imm = formatImmediate(memory, address, size);
+                    if (srcMode == 7 && srcReg == 4) {
+                        if (size == SIZE_BYTE) return pad("EORI") + imm + ",CCR";
+                        else if (size == SIZE_WORD) return pad("EORI") + imm + ",SR";
+                    }
+                    String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
+                    return pad("EORI" + sizeSuffix) + imm + "," + ea;
+                }
+            case 6:
+                { // CMPI
+                    String imm = formatImmediate(memory, address, size);
+                    String ea = formatEA(memory, address, srcMode, srcReg, size, address[0]);
+                    return pad("CMPI" + sizeSuffix) + imm + "," + ea;
+                }
             default:
                 return "DC.W    $" + Util.hex((short) opcode);
         }
@@ -510,8 +545,7 @@ public class Diss68000 extends Disassembler {
     // ========================================================================
     // MOVE (0x1, 0x2, 0x3)
     // ========================================================================
-    protected String decodeMOVE(Memory memory, int[] address, int startAddr,
-                                int opcode, int size) {
+    protected String decodeMOVE(Memory memory, int[] address, int startAddr, int opcode, int size) {
         int srcMode = (opcode >> 3) & 7;
         int srcReg = opcode & 7;
         int dstReg = (opcode >> 9) & 7;
@@ -531,9 +565,8 @@ public class Diss68000 extends Disassembler {
     }
 
     /**
-     * Helper to check for address register mode in MOVE destination encoding.
-     * MOVE destination encoding: mode is bits 8-6, reg is bits 11-9.
-     * Mode 1 = address register = MOVEA.
+     * Helper to check for address register mode in MOVE destination encoding. MOVE destination
+     * encoding: mode is bits 8-6, reg is bits 11-9. Mode 1 = address register = MOVEA.
      */
     private int EA_AN_MODE(int m) {
         return m;
@@ -1079,12 +1112,13 @@ public class Diss68000 extends Disassembler {
 
     /**
      * Get the shift/rotate mnemonic based on type and direction.
-     * @param type      0=AS, 1=LS, 2=ROX, 3=RO
+     *
+     * @param type 0=AS, 1=LS, 2=ROX, 3=RO
      * @param direction 0=right, 1=left
      */
     protected String getShiftMnemonic(int type, int direction) {
-        String[] rightMnemonics = { "ASR", "LSR", "ROXR", "ROR" };
-        String[] leftMnemonics  = { "ASL", "LSL", "ROXL", "ROL" };
+        String[] rightMnemonics = {"ASR", "LSR", "ROXR", "ROR"};
+        String[] leftMnemonics = {"ASL", "LSL", "ROXL", "ROL"};
 
         if (direction == 0) {
             return rightMnemonics[type];
@@ -1097,9 +1131,7 @@ public class Diss68000 extends Disassembler {
     // Formatting helpers
     // ========================================================================
 
-    /**
-     * Pad a mnemonic to a fixed width for consistent formatting.
-     */
+    /** Pad a mnemonic to a fixed width for consistent formatting. */
     protected String pad(String mnemonic) {
         StringBuilder sb = new StringBuilder(mnemonic);
         while (sb.length() < 8) {
@@ -1113,11 +1145,11 @@ public class Diss68000 extends Disassembler {
     // ========================================================================
 
     /**
-     * Calculate the length of an instruction at the given address.
-     * This is done by disassembling and measuring address advancement.
+     * Calculate the length of an instruction at the given address. This is done by disassembling
+     * and measuring address advancement.
      */
     public int getInstructionLength(Memory memory, int addr) {
-        int[] address = { addr & addrMask };
+        int[] address = {addr & addrMask};
         disassemble(memory, address);
         int end = address[0];
         if (end >= addr) {
@@ -1128,11 +1160,11 @@ public class Diss68000 extends Disassembler {
     }
 
     /**
-     * Get the mnemonic for a given opcode word (first word only, simplified).
-     * For full decoding, use disassemble().
+     * Get the mnemonic for a given opcode word (first word only, simplified). For full decoding,
+     * use disassemble().
      */
     public String getMnemonic(Memory memory, int addr) {
-        int[] address = { addr & addrMask };
+        int[] address = {addr & addrMask};
         String full = disassemble(memory, address);
         // Extract just the mnemonic (first token)
         int space = full.indexOf(' ');

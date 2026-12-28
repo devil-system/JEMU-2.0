@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Memory map for the TRS-80 Color Computer 1/2/3.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.coco;
 
 import jemu.core.cpu.MC6809;
@@ -8,6 +18,7 @@ import jemu.core.device.storage.floppy.Drive;
  * Memory map for the TRS-80 Color Computer 1/2/3.
  *
  * <p>CoCo 1/2 (6883 SAM based):
+ *
  * <pre>
  *   $0000-$7FFF  RAM (size/mode from SAM control register $FFC0-$FFDF)
  *   $8000-$BFFF  ROM (Extended BASIC $8000-$9FFF, Color BASIC $A000-$BFFF)
@@ -22,6 +33,7 @@ import jemu.core.device.storage.floppy.Drive;
  * </pre>
  *
  * <p>CoCo 3 (GIME based):
+ *
  * <pre>
  *   $0000-$FEFF  eight 8K logical pages (GIME MMU or reset banks $38-$3F)
  *   $FF00-$FF0F  PIA0, $FF20-$FF2F PIA1
@@ -38,16 +50,16 @@ public class CocoMemory extends Memory {
     public static final int MODEL_1 = 1;
     public static final int MODEL_2 = 2;
     public static final int MODEL_3 = 3;
-    
+
     public int drives = 4;
 
     protected Coco coco;
     protected int model;
 
     protected byte[] ram;
-    protected byte[] rom;            // CoCo 1/2: 16K BASIC+EXT; CoCo 3: 32K Super BASIC
-    protected byte[] cartRom;        // active cartridge, mirrored through $C000-$FEFF
-    protected byte[] diskRom;        // preserved Disk Basic controller ROM
+    protected byte[] rom; // CoCo 1/2: 16K BASIC+EXT; CoCo 3: 32K Super BASIC
+    protected byte[] cartRom; // active cartridge, mirrored through $C000-$FEFF
+    protected byte[] diskRom; // preserved Disk Basic controller ROM
     protected boolean cartEn = false;
     protected boolean cartAutoStart = false;
     protected boolean cartFirqPending = false;
@@ -59,9 +71,12 @@ public class CocoMemory extends Memory {
     public boolean debugLog = false;
     public MC6809 debugCpu;
 
-    /** The floppy disk controller (present on all models; CoCo 1/2 needs it
-     *  for Disk Basic to boot from .dsk images). */
+    /**
+     * The floppy disk controller (present on all models; CoCo 1/2 needs it for Disk Basic to boot
+     * from .dsk images).
+     */
     public final CocoFDC fdc = new CocoFDC();
+
     public final Drive[] floppies = new Drive[drives];
 
     // ===================================================================
@@ -82,9 +97,10 @@ public class CocoMemory extends Memory {
             int op = readByte(pc);
             if (op == 0x10 || op == 0x11) {
                 int sub = readByte(pc + 1);
-                result = ((sub & 0x30) == 0x10 || ((sub & 0x0F) == 0x09))
-                        ? (readByte(pc + 2) & 0xFF)
-                        : readByte(0xFFFF);
+                result =
+                        ((sub & 0x30) == 0x10 || ((sub & 0x0F) == 0x09))
+                                ? (readByte(pc + 2) & 0xFF)
+                                : readByte(0xFFFF);
             } else if ((op & 0xF0) == 0x60 || (op & 0xF0) == 0x70) {
                 int post = readByte(pc + 1);
                 if (((post & 0x30) == 0x10) || ((post & 0x0F) == 0x09)) {
@@ -101,7 +117,9 @@ public class CocoMemory extends Memory {
         return result;
     }
 
-    public int samState() { return sam; }
+    public int samState() {
+        return sam;
+    }
 
     protected void samBitWrite(int offset) {
         int bit = offset >> 1;
@@ -113,21 +131,21 @@ public class CocoMemory extends Memory {
     // GIME state (CoCo 3)
     // ===================================================================
 
-    protected int[] gimeReg = new int[16];    // $FF90-$FF9F
-    protected int[] mmu = new int[16];        // $FFA0-$FFAF
-    protected int[] palette = new int[16];    // 6-bit RR/GG/BB
+    protected int[] gimeReg = new int[16]; // $FF90-$FF9F
+    protected int[] mmu = new int[16]; // $FFA0-$FFAF
+    protected int[] palette = new int[16]; // 6-bit RR/GG/BB
 
     protected int gimeIrqPending = 0;
     protected int gimeFirqPending = 0;
     protected long gimeTimerValue = 0;
     protected long gimeTimerCounter = 0;
 
-    public static final int GIME_IRQ_TMR   = 0x20;
+    public static final int GIME_IRQ_TMR = 0x20;
     public static final int GIME_IRQ_HBORD = 0x10;
     public static final int GIME_IRQ_VBORD = 0x08;
-    public static final int GIME_IRQ_EI2   = 0x04;
-    public static final int GIME_IRQ_EI1   = 0x02;
-    public static final int GIME_IRQ_EI0   = 0x01;
+    public static final int GIME_IRQ_EI2 = 0x04;
+    public static final int GIME_IRQ_EI1 = 0x02;
+    public static final int GIME_IRQ_EI0 = 0x01;
 
     protected void gimeTimerTick() {
         if (gimeTimerValue == 0) return;
@@ -145,14 +163,26 @@ public class CocoMemory extends Memory {
     }
 
     // Debug accessors
-    public int pia0cr() { return pia0.aCR; }
-    public int pia1cr() { return pia1.bCR; }
-    public boolean pia0ca1flag() { return pia0.aCA1Flag; }
-    public int pia0pbout() { return pia0.bOutput(); }
+    public int pia0cr() {
+        return pia0.aCR;
+    }
+
+    public int pia1cr() {
+        return pia1.bCR;
+    }
+
+    public boolean pia0ca1flag() {
+        return pia0.aCA1Flag;
+    }
+
+    public int pia0pbout() {
+        return pia0.bOutput();
+    }
 
     public boolean gimeIrqLine() {
         return (gimeReg[0] & 0x20) != 0 && (gimeReg[2] & gimeIrqPending) != 0;
     }
+
     public boolean gimeFirqLine() {
         return (gimeReg[0] & 0x10) != 0 && (gimeReg[3] & gimeFirqPending) != 0;
     }
@@ -161,7 +191,9 @@ public class CocoMemory extends Memory {
     // Floppy helpers
     // ===================================================================
 
-    public boolean hasFloppy() { return fdc.hasDisc(); }
+    public boolean hasFloppy() {
+        return fdc.hasDisc();
+    }
 
     public void loadDisk(byte[] image, String name) {
         if (image == null) return;
@@ -210,13 +242,13 @@ public class CocoMemory extends Memory {
         this.coco = coco;
         this.model = model;
         if (model == MODEL_1) {
-            ram = new byte[0x8000];   // 32K
+            ram = new byte[0x8000]; // 32K
             rom = new byte[0x4000];
         } else if (model == MODEL_2) {
-            ram = new byte[0x8000];   // 32K
+            ram = new byte[0x8000]; // 32K
             rom = new byte[0x4000];
         } else {
-            ram = new byte[0x20000];  // 128K
+            ram = new byte[0x20000]; // 128K
             rom = new byte[0x8000];
         }
         cartRom = new byte[0];
@@ -225,7 +257,7 @@ public class CocoMemory extends Memory {
         // Set up four floppy drives.  CoCo controllers normally expose four
         // drives via DSKREG bits 0-1; 2-drive setups are most common.
         for (int i = 0; i < drives; i++) {
-            floppies[i] = new Drive(1);  // start single-sided; DSK can be double-sided
+            floppies[i] = new Drive(1); // start single-sided; DSK can be double-sided
             fdc.setDrive(i, floppies[i]);
         }
     }
@@ -236,34 +268,46 @@ public class CocoMemory extends Memory {
     }
 
     protected void wireKeyboard() {
-        pia0.aInput = new PIA6522.IntSupplier() {
-            public int get() {
-                int cols = (~pia0.bData) & pia0.bDDr & 0xFF;
-                int pressedRows = 0;
-                if (keyboard != null) {
-                    for (int r = 0; r < 7; r++) {
-                        for (int c = 0; c < 8; c++) {
-                            if ((cols & (1 << c)) != 0 && keyboard.isKeyPressed(c, r))
-                                pressedRows |= (1 << r);
+        pia0.aInput =
+                new PIA6522.IntSupplier() {
+                    public int get() {
+                        int cols = (~pia0.bData) & pia0.bDDr & 0xFF;
+                        int pressedRows = 0;
+                        if (keyboard != null) {
+                            for (int r = 0; r < 7; r++) {
+                                for (int c = 0; c < 8; c++) {
+                                    if ((cols & (1 << c)) != 0 && keyboard.isKeyPressed(c, r))
+                                        pressedRows |= (1 << r);
+                                }
+                            }
                         }
+                        return ((~pressedRows) & 0x7F) | 0x80;
                     }
-                }
-                return ((~pressedRows) & 0x7F) | 0x80;
-            }
-        };
-        pia0.bInput = new PIA6522.IntSupplier() { public int get() { return 0xFF; } };
-        pia1.aInput = new PIA6522.IntSupplier() { public int get() { return 0xFF; } };
-        pia1.bInput = new PIA6522.IntSupplier() {
-            public int get() {
-                int sense;
-                if (model == MODEL_3) {
-                    sense = 1;
-                } else {
-                    sense = (pia0.bOutput() & 0x40) != 0 ? 1 : 0;
-                }
-                return 0x01 | (sense << 2);
-            }
-        };
+                };
+        pia0.bInput =
+                new PIA6522.IntSupplier() {
+                    public int get() {
+                        return 0xFF;
+                    }
+                };
+        pia1.aInput =
+                new PIA6522.IntSupplier() {
+                    public int get() {
+                        return 0xFF;
+                    }
+                };
+        pia1.bInput =
+                new PIA6522.IntSupplier() {
+                    public int get() {
+                        int sense;
+                        if (model == MODEL_3) {
+                            sense = 1;
+                        } else {
+                            sense = (pia0.bOutput() & 0x40) != 0 ? 1 : 0;
+                        }
+                        return 0x01 | (sense << 2);
+                    }
+                };
     }
 
     // ===================================================================
@@ -277,14 +321,14 @@ public class CocoMemory extends Memory {
         }
     }
 
-    /** Place a cartridge / Disk Basic ROM at $C000-$DFFF.
-     *  On CoCo 1/2 this range is outside the internal 16K BASIC ROM, so
-     *  the cart ROM is enabled immediately (mirroring a plugged-in
-     *  controller).  On CoCo 3 the $C000-$DFFF range is normally part of
-     *  the internal 32K Super BASIC ROM; {@link cartEn} is only asserted
-     *  when a disk image is inserted (see {@link #loadDisk}), which
-     *  brings the cart ROM in front of the internal one just like a real
-     *  disk controller pack does when PIA1 CB2 is asserted. */
+    /**
+     * Place a cartridge / Disk Basic ROM at $C000-$DFFF. On CoCo 1/2 this range is outside the
+     * internal 16K BASIC ROM, so the cart ROM is enabled immediately (mirroring a plugged-in
+     * controller). On CoCo 3 the $C000-$DFFF range is normally part of the internal 32K Super BASIC
+     * ROM; {@link cartEn} is only asserted when a disk image is inserted (see {@link #loadDisk}),
+     * which brings the cart ROM in front of the internal one just like a real disk controller pack
+     * does when PIA1 CB2 is asserted.
+     */
     public void setCartRom(byte[] data) {
         if (data == null) return;
         diskRom = data.clone();
@@ -324,9 +368,13 @@ public class CocoMemory extends Memory {
         pia1.cb1(0);
     }
 
-    public void acknowledgeCartridgeFirq() { cartFirqPending = false; }
+    public void acknowledgeCartridgeFirq() {
+        cartFirqPending = false;
+    }
 
-    public boolean takeFdcNmi() { return fdc.takeNmi(); }
+    public boolean takeFdcNmi() {
+        return fdc.takeNmi();
+    }
 
     public void reset() {
         pia0.reset();
@@ -370,12 +418,13 @@ public class CocoMemory extends Memory {
     // ===================================================================
 
     public boolean irqLine() {
-        return pia0.irqa() || pia0.irqb()
-                || (model == MODEL_3 && gimeIrqLine());
+        return pia0.irqa() || pia0.irqb() || (model == MODEL_3 && gimeIrqLine());
     }
 
     public boolean firqLine() {
-        return cartFirqPending || pia1.irqa() || pia1.irqb()
+        return cartFirqPending
+                || pia1.irqa()
+                || pia1.irqb()
                 || (model == MODEL_3 && gimeFirqLine());
     }
 
@@ -386,10 +435,10 @@ public class CocoMemory extends Memory {
     @Override
     public int readByte(int addr) {
         addr &= 0xFFFF;
-        if (debugLog && debugCpu != null
+        if (debugLog
+                && debugCpu != null
                 && (addr == 0xFF22 || addr == 0xFF20 || addr == 0xFF02 || addr == 0xFF00)) {
-            System.out.printf("[dbg] read $%04X PC=$%04X%n",
-                    addr, debugCpu.getProgramCounter());
+            System.out.printf("[dbg] read $%04X PC=$%04X%n", addr, debugCpu.getProgramCounter());
         }
         if (model == MODEL_3) {
             return readCoco3(addr);
@@ -424,7 +473,7 @@ public class CocoMemory extends Memory {
             return floatingRead();
         }
         if (addr < 0xFFE0) {
-            return floatingRead();   // SAM: reads float
+            return floatingRead(); // SAM: reads float
         }
         return rom[(addr - 0xFFE0) + 0x3FE0] & 0xFF;
     }
@@ -456,8 +505,16 @@ public class CocoMemory extends Memory {
         if (addr < 0xFF90) return fdcRead(addr);
         if (addr < 0xFFA0) {
             int o = (addr - 0xFF90) & 0x0F;
-            if (o == 2) { int r = gimeIrqPending; gimeIrqPending = 0; return r; }
-            if (o == 3) { int r = gimeFirqPending; gimeFirqPending = 0; return r; }
+            if (o == 2) {
+                int r = gimeIrqPending;
+                gimeIrqPending = 0;
+                return r;
+            }
+            if (o == 3) {
+                int r = gimeFirqPending;
+                gimeFirqPending = 0;
+                return r;
+            }
             return gimeReg[o] & 0xFF;
         }
         if (addr < 0xFFB0) return (mmu[(addr - 0xFFA0) & 0x0F] & 0x3F) | 0xC0;
@@ -506,20 +563,31 @@ public class CocoMemory extends Memory {
     public int writeByte(int addr, int value) {
         value &= 0xFF;
         addr &= 0xFFFF;
-        if (debugLog && debugCpu != null
+        if (debugLog
+                && debugCpu != null
                 && (addr == 0xFF22 || addr == 0xFF20 || addr == 0xFF02 || addr == 0xFF00)) {
-            System.out.printf("[dbg] write $%04X = %02X PC=$%04X%n", addr, value,
-                    debugCpu.getProgramCounter());
+            System.out.printf(
+                    "[dbg] write $%04X = %02X PC=$%04X%n",
+                    addr, value, debugCpu.getProgramCounter());
         }
         if (model == MODEL_3) return writeCoco3(addr, value);
-        if (addr < 0x8000) { writeCoCo12Ram(addr, value); return value; }
+        if (addr < 0x8000) {
+            writeCoCo12Ram(addr, value);
+            return value;
+        }
         if (addr < 0xC000) return value;
-        if (addr < 0xFF00) return value;  // cartridge ROM / expansion area
+        if (addr < 0xFF00) return value; // cartridge ROM / expansion area
         if (addr < 0xFF20) return pia0.writeByte(addr & 0x03, value);
         if (addr < 0xFF40) return pia1.writeByte(addr & 0x03, value);
-        if (addr < 0xFF60) { fdcWrite(addr, value); return value; }
+        if (addr < 0xFF60) {
+            fdcWrite(addr, value);
+            return value;
+        }
         if (addr < 0xFFC0) return value;
-        if (addr < 0xFFE0) { samBitWrite(addr - 0xFFC0); return value; }
+        if (addr < 0xFFE0) {
+            samBitWrite(addr - 0xFFC0);
+            return value;
+        }
         return value;
     }
 
@@ -533,28 +601,49 @@ public class CocoMemory extends Memory {
         }
         if (addr < 0xFF20) return pia0.writeByte(addr & 0x03, value);
         if (addr < 0xFF40) return pia1.writeByte(addr & 0x03, value);
-        if (addr < 0xFF90) { fdcWrite(addr, value); return value; }
-        if (addr < 0xFFA0) { gimeRegWrite((addr - 0xFF90) & 0x0F, value); return value; }
-        if (addr < 0xFFB0) { mmu[(addr - 0xFFA0) & 0x0F] = value & 0x3F; return value; }
+        if (addr < 0xFF90) {
+            fdcWrite(addr, value);
+            return value;
+        }
+        if (addr < 0xFFA0) {
+            gimeRegWrite((addr - 0xFF90) & 0x0F, value);
+            return value;
+        }
+        if (addr < 0xFFB0) {
+            mmu[(addr - 0xFFA0) & 0x0F] = value & 0x3F;
+            return value;
+        }
         if (addr < 0xFFC0) {
             int idx = (addr - 0xFFB0) & 0x0F;
             palette[idx] = value & 0x3F;
             return value;
         }
-        if (addr < 0xFFE0) { samBitWrite(addr - 0xFFC0); return value; }
+        if (addr < 0xFFE0) {
+            samBitWrite(addr - 0xFFC0);
+            return value;
+        }
         return value;
     }
 
     protected void gimeRegWrite(int o, int data) {
         gimeReg[o] = data;
         switch (o) {
-            case 0x02: gimeIrqPending &= data; break;
-            case 0x03: gimeFirqPending &= data; break;
-            case 0x04: gimeTimerValue = ((data & 0x0F) << 8) | (gimeReg[5] & 0xFF);
-                       gimeTimerCounter = 0; break;
-            case 0x05: gimeTimerValue = ((gimeReg[4] & 0x0F) << 8) | data;
-                       gimeTimerCounter = 0; break;
-            default: break;
+            case 0x02:
+                gimeIrqPending &= data;
+                break;
+            case 0x03:
+                gimeFirqPending &= data;
+                break;
+            case 0x04:
+                gimeTimerValue = ((data & 0x0F) << 8) | (gimeReg[5] & 0xFF);
+                gimeTimerCounter = 0;
+                break;
+            case 0x05:
+                gimeTimerValue = ((gimeReg[4] & 0x0F) << 8) | data;
+                gimeTimerCounter = 0;
+                break;
+            default:
+                break;
         }
     }
 

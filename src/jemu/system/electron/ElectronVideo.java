@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Electron ULA video renderer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.electron;
 
 import java.awt.Dimension;
@@ -5,8 +15,8 @@ import java.util.Arrays;
 import jemu.core.renderer.Renderer;
 
 /**
- * Electron ULA video renderer.  Timing is driven by ElectronULA at the
- * 16 MHz ULA clock (eight pixel clocks per nominal 2 MHz CPU cycle).
+ * Electron ULA video renderer. Timing is driven by ElectronULA at the 16 MHz ULA clock (eight pixel
+ * clocks per nominal 2 MHz CPU cycle).
  */
 public final class ElectronVideo extends Renderer {
 
@@ -14,6 +24,7 @@ public final class ElectronVideo extends Renderer {
     public static final int HEIGHT = 256;
     /** Visible Electron raster including a modest CRT border. */
     public static final int BORDER_LEFT = 64;
+
     public static final int BORDER_RIGHT = 64;
     public static final int BORDER_TOP = 8;
     public static final int BORDER_BOTTOM = 8;
@@ -74,10 +85,9 @@ public final class ElectronVideo extends Renderer {
     }
 
     /**
-     * Apply one of the Electron's bit-plane palette writes.  The eight ULA
-     * addresses do not each select a complete colour: even addresses carry
-     * the blue plane and odd addresses carry the red/green planes.  This is
-     * the arrangement used by ElectronFpga and by the original ULA.
+     * Apply one of the Electron's bit-plane palette writes. The eight ULA addresses do not each
+     * select a complete colour: even addresses carry the blue plane and odd addresses carry the
+     * red/green planes. This is the arrangement used by ElectronFpga and by the original ULA.
      */
     public void setPalette(int register, int value) {
         setPalette(register, value, ula == null ? -1 : ula.getRasterV());
@@ -95,7 +105,7 @@ public final class ElectronVideo extends Renderer {
             group == 0 ? 10 : group == 1 ? 14 : group == 2 ? 15 : 11
         };
         if ((register & 1) == 0) {
-            int[] bits = { 0x10, 0x20, 0x40, 0x80 };
+            int[] bits = {0x10, 0x20, 0x40, 0x80};
             for (int i = 0; i < 4; i++) {
                 int colour = colours[i];
                 paletteCodes[colour] &= ~4;
@@ -107,7 +117,7 @@ public final class ElectronVideo extends Renderer {
             if ((value & 0x04) == 0) paletteCodes[colours[2]] |= 2;
             if ((value & 0x08) == 0) paletteCodes[colours[3]] |= 2;
         } else {
-            int[] bits = { 0x01, 0x02, 0x04, 0x08 };
+            int[] bits = {0x01, 0x02, 0x04, 0x08};
             for (int i = 0; i < 4; i++) {
                 int colour = colours[i];
                 paletteCodes[colour] &= ~1;
@@ -145,8 +155,7 @@ public final class ElectronVideo extends Renderer {
                 Arrays.fill(pixels, row, row + OUTPUT_WIDTH, palette[0]);
             } else {
                 Arrays.fill(pixels, row, row + BORDER_LEFT, palette[0]);
-                Arrays.fill(pixels, row + BORDER_LEFT + WIDTH,
-                        row + OUTPUT_WIDTH, palette[0]);
+                Arrays.fill(pixels, row + BORDER_LEFT + WIDTH, row + OUTPUT_WIDTH, palette[0]);
             }
         }
     }
@@ -201,8 +210,7 @@ public final class ElectronVideo extends Renderer {
         int row = textMode ? v / 10 : v >> 3;
         int column = h / (fortyColumn ? 16 : 8);
         int span = 0x8000 - modeBase;
-        int offset = (start - modeBase) + row * bytesPerLine * 8
-                + column * 8 + scanInRow;
+        int offset = (start - modeBase) + row * bytesPerLine * 8 + column * 8 + scanInRow;
         return modeBase + floorMod(offset, span);
     }
 
@@ -225,8 +233,7 @@ public final class ElectronVideo extends Renderer {
                     | ((data >> (3 - p)) & 1) << 1
                     | ((data >> (1 - p)) & 1);
         }
-        int bit = (mode == 4 || mode == 6)
-                ? (h % 16) / 2 : h % 8;
+        int bit = (mode == 4 || mode == 6) ? (h % 16) / 2 : h % 8;
         return ((data >> (7 - bit)) & 1) == 0 ? 0 : 8;
     }
 

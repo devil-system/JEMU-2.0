@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements memory mapping and bus accesses for Sega Mega Drive/Genesis.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.genesis;
 
 import jemu.core.device.memory.Memory;
@@ -6,8 +16,8 @@ import jemu.core.device.sound.YM2612;
 
 public final class GenesisMemory extends Memory {
 
-    private final byte[] wram = new byte[0x10000];    // 64KB 68K Work RAM
-    private final byte[] zram = new byte[0x2000];     // 8KB Z80 RAM
+    private final byte[] wram = new byte[0x10000]; // 64KB 68K Work RAM
+    private final byte[] zram = new byte[0x2000]; // 8KB Z80 RAM
 
     private GenesisCartridge cartridge;
 
@@ -18,11 +28,11 @@ public final class GenesisMemory extends Memory {
 
     // BIOS ROM (TMSS boot ROM, typically 16KB mapped at 000000-003FFF)
     private byte[] bios;
-    private boolean biosEnabled;      // true while BIOS is mapped over cartridge ROM
+    private boolean biosEnabled; // true while BIOS is mapped over cartridge ROM
 
     // Z80 state
-    private int z80BankRegister;       // 9-bit bank register (bits 15-23 of 68k address)
-    private int z80BankShiftCount;     // how many bits have been shifted in (0-8)
+    private int z80BankRegister; // 9-bit bank register (bits 15-23 of 68k address)
+    private int z80BankShiftCount; // how many bits have been shifted in (0-8)
     private boolean z80BusRequested;
     private boolean z80BusAcknowledged;
     private boolean z80Reset;
@@ -92,20 +102,19 @@ public final class GenesisMemory extends Memory {
     /**
      * Load a BIOS ROM (typically the TMSS boot ROM, 16KB).
      *
-     * On Model 2+ consoles with TMSS, the BIOS ROM is mapped at 000000-003FFF
-     * on power-up instead of the cartridge. The BIOS performs the "Produced by
-     * or under license from Sega Enterprises Ltd." check by reading the
-     * cartridge header at 000100 and comparing it against "SEGA".
+     * <p>On Model 2+ consoles with TMSS, the BIOS ROM is mapped at 000000-003FFF on power-up
+     * instead of the cartridge. The BIOS performs the "Produced by or under license from Sega
+     * Enterprises Ltd." check by reading the cartridge header at 000100 and comparing it against
+     * "SEGA".
      *
-     * The BIOS maps itself out by writing to A14101, which switches the
-     * 000000-3FFFFF region back to the cartridge ROM.
+     * <p>The BIOS maps itself out by writing to A14101, which switches the 000000-3FFFFF region
+     * back to the cartridge ROM.
      *
-     * Memory map with BIOS active:
-     *   000000-003FFF : BIOS ROM (16KB, mirrored if smaller)
-     *   004000-3FFFFF : Cartridge ROM (pass-through)
+     * <p>Memory map with BIOS active: 000000-003FFF : BIOS ROM (16KB, mirrored if smaller)
+     * 004000-3FFFFF : Cartridge ROM (pass-through)
      *
-     * After BIOS disables itself (write to A14101):
-     *   000000-3FFFFF : Cartridge ROM (normal operation)
+     * <p>After BIOS disables itself (write to A14101): 000000-3FFFFF : Cartridge ROM (normal
+     * operation)
      */
     public void loadBios(byte[] data) {
         if (data == null || data.length == 0) {
@@ -158,8 +167,8 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       68K MEMORY MAP  –  BYTE ACCESS
-       ══════════════════════════════════════════════════════════════ */
+    68K MEMORY MAP  –  BYTE ACCESS
+    ══════════════════════════════════════════════════════════════ */
 
     @Override
     public int readByte(int address) {
@@ -352,8 +361,8 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       68K MEMORY MAP  –  WORD ACCESS (16-bit)
-       ══════════════════════════════════════════════════════════════ */
+    68K MEMORY MAP  –  WORD ACCESS (16-bit)
+    ══════════════════════════════════════════════════════════════ */
 
     public int readWord(int address) {
         address &= 0x00FFFFFE;
@@ -395,7 +404,7 @@ public final class GenesisMemory extends Memory {
         }
 
         /* A00000-A0FFFF : Z80 address space.
-           68K word writes to the Z80 bus only place the high byte. */
+        68K word writes to the Z80 bus only place the high byte. */
         if (address >= 0xA00000 && address <= 0xA0FFFF) {
             if (isZ80BusGranted()) {
                 writeZ80Area(address, (value >>> 8) & 0xFF);
@@ -449,18 +458,18 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       VDP ACCESS (from 68K side)
-       ══════════════════════════════════════════════════════════════ */
+    VDP ACCESS (from 68K side)
+    ══════════════════════════════════════════════════════════════ */
 
     private int readVDPWord(int address) {
         int port = address & 0x1E;
         if (port < 0x04) {
-                int val = vdp.readData();
+            int val = vdp.readData();
             dataReadLatch = val;
             return val;
         }
         if (port < 0x08) {
-                int val = vdp.readControl();
+            int val = vdp.readControl();
             controlReadLatch = val;
             return val;
         }
@@ -475,7 +484,7 @@ public final class GenesisMemory extends Memory {
     private void writeVDPWord(int address, int value) {
         int port = address & 0x1E;
         if (port < 0x04) {
-                vdp.writeData(value);
+            vdp.writeData(value);
             return;
         }
         if (port < 0x08) {
@@ -493,11 +502,11 @@ public final class GenesisMemory extends Memory {
     private int readVDPByte(int address) {
         int port = address & 0x1F;
         if (port < 0x04) {
-                dataReadLatch = vdp.readData();
+            dataReadLatch = vdp.readData();
             return ((address & 1) == 0) ? ((dataReadLatch >>> 8) & 0xFF) : (dataReadLatch & 0xFF);
         }
         if (port < 0x08) {
-                int value = vdp.readControl();
+            int value = vdp.readControl();
             return ((address & 1) == 0) ? ((value >>> 8) & 0xFF) : (value & 0xFF);
         }
         if (port < 0x10) {
@@ -541,13 +550,12 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       VDP DMA SOURCE READ
-       ══════════════════════════════════════════════════════════════ */
+    VDP DMA SOURCE READ
+    ══════════════════════════════════════════════════════════════ */
 
     /**
-     * Read a word from the 68K bus for VDP DMA transfers.
-     * DMA can read from BIOS, ROM, Work RAM, and cartridge SRAM.
-     * DMA cannot access Z80 area, I/O, or VDP itself.
+     * Read a word from the 68K bus for VDP DMA transfers. DMA can read from BIOS, ROM, Work RAM,
+     * and cartridge SRAM. DMA cannot access Z80 area, I/O, or VDP itself.
      */
     public int readWordForVDPDMA(int address) {
         address &= 0x00FFFFFE;
@@ -571,8 +579,8 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       Z80 STATE
-       ══════════════════════════════════════════════════════════════ */
+    Z80 STATE
+    ══════════════════════════════════════════════════════════════ */
 
     public boolean isZ80Running() {
         return !z80Reset && !z80BusAcknowledged;
@@ -598,8 +606,8 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       Z80 MEMORY MAP (accessed from both 68K and Z80 sides)
-       ══════════════════════════════════════════════════════════════ */
+    Z80 MEMORY MAP (accessed from both 68K and Z80 sides)
+    ══════════════════════════════════════════════════════════════ */
 
     private int readZ80Area(int address) {
         return readZ80Memory(address & 0xFFFF);
@@ -609,9 +617,7 @@ public final class GenesisMemory extends Memory {
         writeZ80Memory(address & 0xFFFF, value);
     }
 
-    /**
-     * Read from Z80 address space (0x0000-0xFFFF).
-     */
+    /** Read from Z80 address space (0x0000-0xFFFF). */
     public int readZ80Memory(int address) {
         address &= 0xFFFF;
 
@@ -644,9 +650,7 @@ public final class GenesisMemory extends Memory {
         return readByte(m68kAddress);
     }
 
-    /**
-     * Write to Z80 address space (0x0000-0xFFFF).
-     */
+    /** Write to Z80 address space (0x0000-0xFFFF). */
     public void writeZ80Memory(int address, int value) {
         address &= 0xFFFF;
         value &= 0xFF;
@@ -692,8 +696,8 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       I/O REGISTERS  (A10000-A1001F)
-       ══════════════════════════════════════════════════════════════ */
+    I/O REGISTERS  (A10000-A1001F)
+    ══════════════════════════════════════════════════════════════ */
 
     private int readIO(int address) {
         int reg = address & 0x1F;
@@ -704,39 +708,66 @@ public final class GenesisMemory extends Memory {
                 return versionRegister & 0xFF;
 
             case 0x02:
-            case 0x03: return controller != null ? controller.readData(0) : 0x7F;
+            case 0x03:
+                return controller != null ? controller.readData(0) : 0x7F;
             case 0x04:
-            case 0x05: return controller != null ? controller.readData(1) : 0x7F;
-            case 0x06: return 0x00;
-            case 0x07: return 0x7F;
+            case 0x05:
+                return controller != null ? controller.readData(1) : 0x7F;
+            case 0x06:
+                return 0x00;
+            case 0x07:
+                return 0x7F;
 
             case 0x08:
-            case 0x09: return controller != null ? controller.readControl(0) : 0x00;
+            case 0x09:
+                return controller != null ? controller.readControl(0) : 0x00;
             case 0x0A:
-            case 0x0B: return controller != null ? controller.readControl(1) : 0x00;
-            case 0x0C: return 0x00;
-            case 0x0D: return controller != null ? controller.readControl(2) : 0x00;
+            case 0x0B:
+                return controller != null ? controller.readControl(1) : 0x00;
+            case 0x0C:
+                return 0x00;
+            case 0x0D:
+                return controller != null ? controller.readControl(2) : 0x00;
 
-            case 0x0E: return 0x00;
-            case 0x0F: return 0xFF;
-            case 0x10: return 0x00;
-            case 0x11: return 0x00;
-            case 0x12: return 0x00;
-            case 0x13: return 0x00;
-            case 0x14: return 0x00;
-            case 0x15: return 0xFF;
-            case 0x16: return 0x00;
-            case 0x17: return 0x00;
-            case 0x18: return 0x00;
-            case 0x19: return 0x00;
-            case 0x1A: return 0x00;
-            case 0x1B: return 0xFF;
-            case 0x1C: return 0x00;
-            case 0x1D: return 0x00;
-            case 0x1E: return 0x00;
-            case 0x1F: return 0x00;
+            case 0x0E:
+                return 0x00;
+            case 0x0F:
+                return 0xFF;
+            case 0x10:
+                return 0x00;
+            case 0x11:
+                return 0x00;
+            case 0x12:
+                return 0x00;
+            case 0x13:
+                return 0x00;
+            case 0x14:
+                return 0x00;
+            case 0x15:
+                return 0xFF;
+            case 0x16:
+                return 0x00;
+            case 0x17:
+                return 0x00;
+            case 0x18:
+                return 0x00;
+            case 0x19:
+                return 0x00;
+            case 0x1A:
+                return 0x00;
+            case 0x1B:
+                return 0xFF;
+            case 0x1C:
+                return 0x00;
+            case 0x1D:
+                return 0x00;
+            case 0x1E:
+                return 0x00;
+            case 0x1F:
+                return 0x00;
 
-            default: return 0xFF;
+            default:
+                return 0xFF;
         }
     }
 
@@ -745,22 +776,35 @@ public final class GenesisMemory extends Memory {
 
         switch (reg) {
             case 0x02:
-            case 0x03: if (controller != null) controller.writeData(0, value); break;
+            case 0x03:
+                if (controller != null) controller.writeData(0, value);
+                break;
             case 0x04:
-            case 0x05: if (controller != null) controller.writeData(1, value); break;
-            case 0x07: if (controller != null) controller.writeData(2, value); break;
+            case 0x05:
+                if (controller != null) controller.writeData(1, value);
+                break;
+            case 0x07:
+                if (controller != null) controller.writeData(2, value);
+                break;
             case 0x08:
-            case 0x09: if (controller != null) controller.writeControl(0, value); break;
+            case 0x09:
+                if (controller != null) controller.writeControl(0, value);
+                break;
             case 0x0A:
-            case 0x0B: if (controller != null) controller.writeControl(1, value); break;
-            case 0x0D: if (controller != null) controller.writeControl(2, value); break;
-            default: break;
+            case 0x0B:
+                if (controller != null) controller.writeControl(1, value);
+                break;
+            case 0x0D:
+                if (controller != null) controller.writeControl(2, value);
+                break;
+            default:
+                break;
         }
     }
 
     /* ══════════════════════════════════════════════════════════════
-       TMSS (Trademark Security System)
-       ══════════════════════════════════════════════════════════════ */
+    TMSS (Trademark Security System)
+    ══════════════════════════════════════════════════════════════ */
 
     private void writeTMSS(int address, int value) {
         int offset = address - 0xA14000;
@@ -769,8 +813,10 @@ public final class GenesisMemory extends Memory {
             tmssWriteCount++;
 
             if (tmssWriteCount >= 4) {
-                if (tmssBuffer[0] == 'S' && tmssBuffer[1] == 'E'
-                 && tmssBuffer[2] == 'G' && tmssBuffer[3] == 'A') {
+                if (tmssBuffer[0] == 'S'
+                        && tmssBuffer[1] == 'E'
+                        && tmssBuffer[2] == 'G'
+                        && tmssBuffer[3] == 'A') {
                     tmssUnlocked = true;
                 }
             }
@@ -778,8 +824,8 @@ public final class GenesisMemory extends Memory {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       DIRECT RAM ACCESS (for debugging / state save)
-       ══════════════════════════════════════════════════════════════ */
+    DIRECT RAM ACCESS (for debugging / state save)
+    ══════════════════════════════════════════════════════════════ */
 
     public byte[] getWorkRam() {
         return wram;

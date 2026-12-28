@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      WD1773/WD1793-style Floppy Disk Controller used by the TRS-80 Color Computer
+ *               Disk Basic cartridge / CoCo 3 internal controller.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.coco;
 
 import jemu.core.device.Device;
@@ -5,10 +16,11 @@ import jemu.core.device.storage.floppy.Drive;
 import jemu.core.device.storage.floppy.DiscImage;
 
 /**
- * WD1773/WD1793-style Floppy Disk Controller used by the TRS-80 Color
- * Computer Disk Basic cartridge / CoCo 3 internal controller.
+ * WD1773/WD1793-style Floppy Disk Controller used by the TRS-80 Color Computer Disk Basic cartridge
+ * / CoCo 3 internal controller.
  *
  * <p>Registers (mapped to $FF4x on the CoCo):
+ *
  * <pre>
  *   $FF40-$FF47  DSKREG (write-only control latch)
  *   $FF48        COMMAND (write) / STATUS (read)
@@ -17,28 +29,27 @@ import jemu.core.device.storage.floppy.DiscImage;
  *   $FF4B        DATA
  * </pre>
  *
- * <p>Four possible drives are supported (0-3), single- or double-sided, with
- * sector sizes determined by the disc image (the CoCo mostly uses 256-byte
- * sectors).  Command timing is faked so Disk Basic ROM routines complete
- * almost immediately, which is sufficient for loading/booting .dsk images
- * via DLOADM, DIR, RUN, etc.
+ * <p>Four possible drives are supported (0-3), single- or double-sided, with sector sizes
+ * determined by the disc image (the CoCo mostly uses 256-byte sectors). Command timing is faked so
+ * Disk Basic ROM routines complete almost immediately, which is sufficient for loading/booting .dsk
+ * images via DLOADM, DIR, RUN, etc.
  */
 public class CocoFDC extends Device {
 
     // Status bits
-    public static final int S_BUSY          = 0x01;
-    public static final int S_DRQ           = 0x02;
-    public static final int S_INDEX         = 0x02; // Type I reuse
-    public static final int S_TRACK0        = 0x04;
-    public static final int S_LOST_DATA     = 0x04;
-    public static final int S_CRC_ERROR     = 0x08;
-    public static final int S_RNF           = 0x10;   // record not found / seek error
-    public static final int S_HEAD_LOADED   = 0x20;
+    public static final int S_BUSY = 0x01;
+    public static final int S_DRQ = 0x02;
+    public static final int S_INDEX = 0x02; // Type I reuse
+    public static final int S_TRACK0 = 0x04;
+    public static final int S_LOST_DATA = 0x04;
+    public static final int S_CRC_ERROR = 0x08;
+    public static final int S_RNF = 0x10; // record not found / seek error
+    public static final int S_HEAD_LOADED = 0x20;
     public static final int S_WRITE_PROTECT = 0x40;
-    public static final int S_NOT_READY     = 0x80;
+    public static final int S_NOT_READY = 0x80;
 
     // Type flags
-    protected static final int STATE_IDLE    = 0;
+    protected static final int STATE_IDLE = 0;
     protected static final int STATE_SEEKING = 1;
     protected static final int STATE_READING = 2;
     protected static final int STATE_WRITING = 3;
@@ -63,7 +74,7 @@ public class CocoFDC extends Device {
     protected Drive[] drives = new Drive[4];
     protected int selectedDrive = 0;
     protected boolean motorOn = false;
-    protected boolean sideSelect = false;     // false = side 0, true = side 1
+    protected boolean sideSelect = false; // false = side 0, true = side 1
     protected int dskreg = 0;
 
     protected boolean intrq;
@@ -86,11 +97,8 @@ public class CocoFDC extends Device {
     }
 
     /**
-     * Write to the DSKREG register ($FF48).
-     *   bit 0-1: drive select
-     *   bit 2:   side select (1 = side 1, 0 = side 0)
-     *   bit 3:   motor enable
-     *   (other bits control precomp / density; not emulated.)
+     * Write to the DSKREG register ($FF48). bit 0-1: drive select bit 2: side select (1 = side 1, 0
+     * = side 0) bit 3: motor enable (other bits control precomp / density; not emulated.)
      */
     public void writeDSKREG(int value) {
         dskreg = value & 0xFF;
@@ -138,8 +146,7 @@ public class CocoFDC extends Device {
     public void insertDisc(int driveNum, DiscImage disc) {
         Drive d = getDrive(driveNum);
         if (d == null) return;
-        if (disc instanceof CocoDiscImage)
-            d.setSides(((CocoDiscImage) disc).getSides());
+        if (disc instanceof CocoDiscImage) d.setSides(((CocoDiscImage) disc).getSides());
         d.setDisc(Drive.BOTH_HEADS, disc);
     }
 
@@ -156,11 +163,21 @@ public class CocoFDC extends Device {
         int reg = addr & 0x0F;
         int result;
         switch (reg) {
-            case 0x00:  result = readStatus(); break;
-            case 0x01:  result = trackReg & 0xFF; break;
-            case 0x02:  result = sectorReg & 0xFF; break;
-            case 0x03:  result = readData(); break;
-            default:    result = 0xFF; break;
+            case 0x00:
+                result = readStatus();
+                break;
+            case 0x01:
+                result = trackReg & 0xFF;
+                break;
+            case 0x02:
+                result = sectorReg & 0xFF;
+                break;
+            case 0x03:
+                result = readData();
+                break;
+            default:
+                result = 0xFF;
+                break;
         }
         if (debugTracer != null) debugTracer.trace(false, reg, result);
         return result;
@@ -170,17 +187,29 @@ public class CocoFDC extends Device {
         value &= 0xFF;
         int reg = addr & 0x0F;
         switch (reg) {
-            case 0x00:  writeCommand(value); break;
-            case 0x01:  trackReg = value; break;   // allow writes any time
-            case 0x02:  sectorReg = value; break;
-            case 0x03:  writeData(value); break;
-            default:    break;
+            case 0x00:
+                writeCommand(value);
+                break;
+            case 0x01:
+                trackReg = value;
+                break; // allow writes any time
+            case 0x02:
+                sectorReg = value;
+                break;
+            case 0x03:
+                writeData(value);
+                break;
+            default:
+                break;
         }
         if (debugTracer != null) debugTracer.trace(true, reg, value);
     }
 
     /** Debug hook — called on every FDC register read/write. */
-    public interface Tracer { void trace(boolean write, int reg, int value); }
+    public interface Tracer {
+        void trace(boolean write, int reg, int value);
+    }
+
     public Tracer debugTracer;
 
     protected int readStatus() {
@@ -213,7 +242,10 @@ public class CocoFDC extends Device {
 
     protected void writeCommand(int cmd) {
         commandReg = cmd;
-        if ((cmd & 0xF0) == 0xD0) { forceInterrupt(cmd); return; }
+        if ((cmd & 0xF0) == 0xD0) {
+            forceInterrupt(cmd);
+            return;
+        }
         if ((statusReg & S_BUSY) != 0) return;
 
         statusReg = S_BUSY;
@@ -221,19 +253,36 @@ public class CocoFDC extends Device {
         intrq = false;
 
         int high = cmd & 0xF0;
-        if (high <= 0x70)       execTypeI(cmd);
-        else if (high <= 0xB0)  execTypeII(cmd);
-        else                    execTypeIII(cmd);
+        if (high <= 0x70) execTypeI(cmd);
+        else if (high <= 0xB0) execTypeII(cmd);
+        else execTypeIII(cmd);
     }
 
     protected void execTypeI(int cmd) {
         int target = currentTrack;
         switch (cmd & 0xF0) {
-            case 0x00: target = 0; trackReg = 0; currentTrack = 0; break;     // RESTORE
-            case 0x10: target = dataReg; break;                               // SEEK
-            case 0x20: case 0x30: target = currentTrack + stepDirection; break; // STEP
-            case 0x40: case 0x50: stepDirection = +1; target = currentTrack+1; break; // STEP-IN
-            case 0x60: case 0x70: stepDirection = -1; target = currentTrack-1; break; // STEP-OUT
+            case 0x00:
+                target = 0;
+                trackReg = 0;
+                currentTrack = 0;
+                break; // RESTORE
+            case 0x10:
+                target = dataReg;
+                break; // SEEK
+            case 0x20:
+            case 0x30:
+                target = currentTrack + stepDirection;
+                break; // STEP
+            case 0x40:
+            case 0x50:
+                stepDirection = +1;
+                target = currentTrack + 1;
+                break; // STEP-IN
+            case 0x60:
+            case 0x70:
+                stepDirection = -1;
+                target = currentTrack - 1;
+                break; // STEP-OUT
         }
         if (target < 0) target = 0;
         if (target > 85) target = 85;
@@ -241,7 +290,10 @@ public class CocoFDC extends Device {
         if ((cmd & 0x10) != 0 || (cmd & 0xF0) == 0x00 || (cmd & 0xF0) == 0x10)
             trackReg = currentTrack;
         Drive d = getSelectedDrive();
-        if (d != null) { d.setCylinder(currentTrack); d.setActive(true); }
+        if (d != null) {
+            d.setCylinder(currentTrack);
+            d.setActive(true);
+        }
         // Update track register to match actual cylinder (per WD spec)
         trackReg = currentTrack;
         finishCommand();
@@ -249,7 +301,7 @@ public class CocoFDC extends Device {
 
     protected void execTypeII(int cmd) {
         isWrite = (cmd & 0x20) != 0;
-        multiSector = (cmd & 0x10) != 0;   // "spin multiple sectors" / E flag
+        multiSector = (cmd & 0x10) != 0; // "spin multiple sectors" / E flag
         Drive d = getSelectedDrive();
         if (d == null || !d.isReady() || !motorOn) {
             statusReg = S_NOT_READY;
@@ -276,13 +328,17 @@ public class CocoFDC extends Device {
 
     protected void startSectorTransfer() {
         Drive d = getSelectedDrive();
-        if (d == null) { statusReg |= S_RNF; finishCommand(); return; }
+        if (d == null) {
+            statusReg |= S_RNF;
+            finishCommand();
+            return;
+        }
         // Determine sector size: WD17xx uses N code 0=128,1=256,2=512,3=1024.
         // CoCo BASIC uses N=1 (256 bytes). If the disc image reports a
         // different size (e.g. 512) we use that instead.
         // Actually N is bit 4-3 in Type II/III: let's be practical - ask drive
         // for 256 bytes always (CoCo doesn't use other sizes).
-        int ncode = 1;  // 256 bytes
+        int ncode = 1; // 256 bytes
         if (!isWrite) {
             byte[] sec = d.getSector(trackReg, sideSelect ? 1 : 0, sectorReg, ncode);
             if (sec == null) {
@@ -334,8 +390,7 @@ public class CocoFDC extends Device {
                     // commit sector
                     Drive d = getSelectedDrive();
                     if (d != null) {
-                        d.writeSector(trackReg, sideSelect ? 1 : 0,
-                                sectorReg, 1, sectorBuffer);
+                        d.writeSector(trackReg, sideSelect ? 1 : 0, sectorReg, 1, sectorBuffer);
                     }
                     if (multiSector) {
                         sectorReg++;

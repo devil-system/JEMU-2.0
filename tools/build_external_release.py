@@ -435,10 +435,11 @@ Erneuter Release-Build aus dem vollstaendigen Entwicklungsprojekt:
 python tools/build_external_release.py --output release --jdk "Pfad zum JDK"
 Die portable Kopie allein ist kein eigenstaendiges Build-System.
 ''',encoding='utf-8')
-    for name in ('SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md', 'CASSETTE_EN.md', 'SHARP_MZ_EN.md', 'NKC_EN.md', 'AMSTRAD_NC_EN.md', 'PC386_EN.md', 'PLUS_VIDEO_EN.md', 'X86_DEBUG_EN.md', 'CBM2_EN.md', 'IEEE_DRIVES_EN.md', 'OSBORNE_EN.md', 'BASIC_WORKBENCH.md'):
+    for name in ('.editorconfig', 'SOURCE_STYLE_EN.md', 'SYSTEMS.md', 'CPC_SPEECH_EN.md', 'M4_NETWORK_EN.md', 'COMMAND_LINE_EN.md', 'ROM_SELECTOR_EN.md', 'ASSEMBLER_6502_EN.md', 'ASSEMBLER_Z80_EN.md', 'CASSETTE_EN.md', 'SHARP_MZ_EN.md', 'NKC_EN.md', 'AMSTRAD_NC_EN.md', 'PC386_EN.md', 'PLUS_VIDEO_EN.md', 'X86_DEBUG_EN.md', 'CBM2_EN.md', 'IEEE_DRIVES_EN.md', 'OSBORNE_EN.md', 'BASIC_WORKBENCH.md'):
         if (ROOT / name).is_file() and (ROOT / name).resolve() != (out / name).resolve():
             shutil.copy2(ROOT / name, out / name)
-    for name in ('CloantoRomTest.java', 'RELEASE_README.md'):
+    for name in ('CloantoRomTest.java', 'RELEASE_README.md', 'JavaSourceFormatter.java',
+                 'format_java_sources.py', 'java_file_descriptions.json'):
         source = ROOT / 'tools' / name
         target = out / 'tools' / name
         if source.is_file() and source.resolve() != target.resolve():

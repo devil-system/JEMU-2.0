@@ -1,14 +1,25 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulates Apple IIGS Disk II drive control and disk data access.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iigs;
 
 import java.io.*;
 
-/**
- * Apple IIGS Disk II Controller - DEBUG VERSION
- */
+/** Apple IIGS Disk II Controller - DEBUG VERSION */
 public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     protected static final int NUM_DRIVES = 2;
     protected static final int NUM_TRACKS = 35;
@@ -117,7 +128,7 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
         totalAccesses++;
         int reg = address & 0x0F;
         int result = accessRegister(reg, -1);
-        
+
         // Periodische Status-Ausgabe
         long now = System.currentTimeMillis();
         if (now - lastDebugTime > 2000) {
@@ -130,10 +141,11 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
             if (DEBUG) System.out.println("  Track: " + (halfTrack[currentDrive] / 2.0f));
             if (DEBUG) System.out.println("  Position: " + trackPosition[currentDrive]);
             if (DEBUG) System.out.println("  Q6=" + q6State + " Q7=" + q7State);
-            if (DEBUG) System.out.println("  Has track data: " + (currentTrackData[currentDrive] != null));
+            if (DEBUG)
+                System.out.println("  Has track data: " + (currentTrackData[currentDrive] != null));
             if (DEBUG) System.out.println("----------------------");
         }
-        
+
         return result;
     }
 
@@ -148,9 +160,17 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
 
         // Debug für jeden Zugriff (außer Q6L read, das ist zu häufig)
         if (reg != 0x0C || totalAccesses < 100) {
-            if (DEBUG) System.out.println("Disk II: reg=$" + Integer.toHexString(reg) 
-                + (writeValue >= 0 ? " WRITE=$" + Integer.toHexString(writeValue) : " READ")
-                + " motor=" + motorOn + " drive=" + currentDrive);
+            if (DEBUG)
+                System.out.println(
+                        "Disk II: reg=$"
+                                + Integer.toHexString(reg)
+                                + (writeValue >= 0
+                                        ? " WRITE=$" + Integer.toHexString(writeValue)
+                                        : " READ")
+                                + " motor="
+                                + motorOn
+                                + " drive="
+                                + currentDrive);
         }
 
         switch (reg) {
@@ -203,8 +223,12 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
 
             case 0x9:
                 if (!motorOn) {
-                    if (DEBUG) System.out.println("  >>> MOTOR ON <<< drive=" + currentDrive 
-                        + " diskLoaded=" + diskLoaded[currentDrive]);
+                    if (DEBUG)
+                        System.out.println(
+                                "  >>> MOTOR ON <<< drive="
+                                        + currentDrive
+                                        + " diskLoaded="
+                                        + diskLoaded[currentDrive]);
                 }
                 motorOn = true;
                 break;
@@ -237,9 +261,13 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
             case 0xD: // Q6H
                 q6State = true;
                 if (!q7State) {
-                    result = diskLoaded[currentDrive] ? 
-                        (writeProtect[currentDrive] ? 0x80 : 0x00) : 0x00;
-                    if (DEBUG) System.out.println("  Write protect sense: $" + Integer.toHexString(result));
+                    result =
+                            diskLoaded[currentDrive]
+                                    ? (writeProtect[currentDrive] ? 0x80 : 0x00)
+                                    : 0x00;
+                    if (DEBUG)
+                        System.out.println(
+                                "  Write protect sense: $" + Integer.toHexString(result));
                 } else {
                     if (writeValue >= 0) {
                         writeDataByte(writeValue);
@@ -287,8 +315,9 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
 
         if (currentTrackData[currentDrive] == null) {
             if (totalReads < 10) {
-                if (DEBUG) System.out.println("  READ: No track data for track " 
-                    + (halfTrack[currentDrive] / 2.0f));
+                if (DEBUG)
+                    System.out.println(
+                            "  READ: No track data for track " + (halfTrack[currentDrive] / 2.0f));
             }
             return 0x00;
         }
@@ -301,7 +330,9 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
 
         // Debug: Zeige Marker-Bytes
         if (data == 0xD5 || data == 0xAA || data == 0x96 || data == 0xAD || data == 0xDE) {
-            if (DEBUG) System.out.println("  READ @" + pos + ": $" + Integer.toHexString(data) + " (MARKER)");
+            if (DEBUG)
+                System.out.println(
+                        "  READ @" + pos + ": $" + Integer.toHexString(data) + " (MARKER)");
         } else if (totalReads <= 20) {
             if (DEBUG) System.out.println("  READ @" + pos + ": $" + Integer.toHexString(data));
         }
@@ -331,13 +362,27 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
         int delta;
 
         switch (diff) {
-            case 1: delta = 1; break;
-            case 3: delta = -1; break;
-            default: delta = 0; break;
+            case 1:
+                delta = 1;
+                break;
+            case 3:
+                delta = -1;
+                break;
+            default:
+                delta = 0;
+                break;
         }
 
-        if (DEBUG) System.out.println("  moveHead: phase=" + newPhase + " currentPhase=" + currentPhase 
-            + " diff=" + diff + " delta=" + delta);
+        if (DEBUG)
+            System.out.println(
+                    "  moveHead: phase="
+                            + newPhase
+                            + " currentPhase="
+                            + currentPhase
+                            + " diff="
+                            + diff
+                            + " delta="
+                            + delta);
 
         if (delta != 0) {
             int newHalfTrack = halfTrack[currentDrive] + delta;
@@ -347,26 +392,47 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
             halfTrack[currentDrive] = newHalfTrack;
             updateCurrentTrack(currentDrive);
 
-            if (DEBUG) System.out.println("  >>> HEAD MOVED to track " + (halfTrack[currentDrive] / 2.0f) 
-                + " (halfTrack=" + halfTrack[currentDrive] + ")");
+            if (DEBUG)
+                System.out.println(
+                        "  >>> HEAD MOVED to track "
+                                + (halfTrack[currentDrive] / 2.0f)
+                                + " (halfTrack="
+                                + halfTrack[currentDrive]
+                                + ")");
         }
     }
 
     protected void updateCurrentTrack(int drive) {
         int track = halfTrack[drive] / 2;
         boolean isHalfTrack = (halfTrack[drive] & 1) != 0;
-        
-        if (!isHalfTrack && track < NUM_TRACKS && diskLoaded[drive] 
-            && nibblizedData[drive][track] != null) {
+
+        if (!isHalfTrack
+                && track < NUM_TRACKS
+                && diskLoaded[drive]
+                && nibblizedData[drive][track] != null) {
             currentTrackData[drive] = nibblizedData[drive][track];
-            if (DEBUG) System.out.println("  updateCurrentTrack: drive=" + drive + " track=" + track 
-                + " -> DATA OK (" + currentTrackData[drive].length + " bytes)");
+            if (DEBUG)
+                System.out.println(
+                        "  updateCurrentTrack: drive="
+                                + drive
+                                + " track="
+                                + track
+                                + " -> DATA OK ("
+                                + currentTrackData[drive].length
+                                + " bytes)");
         } else {
             currentTrackData[drive] = null;
-            if (DEBUG) System.out.println("  updateCurrentTrack: drive=" + drive + " track=" + track 
-                + " isHalfTrack=" + isHalfTrack 
-                + " diskLoaded=" + diskLoaded[drive] 
-                + " -> NO DATA");
+            if (DEBUG)
+                System.out.println(
+                        "  updateCurrentTrack: drive="
+                                + drive
+                                + " track="
+                                + track
+                                + " isHalfTrack="
+                                + isHalfTrack
+                                + " diskLoaded="
+                                + diskLoaded[drive]
+                                + " -> NO DATA");
         }
     }
 
@@ -413,20 +479,31 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
         if (DEBUG) System.out.println("  loadDiskData: " + data.length + " bytes");
 
         // 2IMG Header?
-        if (data.length > 64 && data[0] == '2' && data[1] == 'I'
-            && data[2] == 'M' && data[3] == 'G') {
+        if (data.length > 64
+                && data[0] == '2'
+                && data[1] == 'I'
+                && data[2] == 'M'
+                && data[3] == 'G') {
             if (DEBUG) System.out.println("  Format: 2IMG");
             load2IMG(drive, data);
         } else if (data.length == DSK_SIZE) {
             boolean proDosOrder = name.toLowerCase().endsWith(".po");
-            if (DEBUG) System.out.println("  Format: DSK (" + (proDosOrder ? "ProDOS" : "DOS 3.3") + " order)");
+            if (DEBUG)
+                System.out.println(
+                        "  Format: DSK (" + (proDosOrder ? "ProDOS" : "DOS 3.3") + " order)");
             loadDSK(drive, data, proDosOrder);
         } else if (data.length == NIB_SIZE) {
             if (DEBUG) System.out.println("  Format: NIB");
             loadNIB(drive, data);
         } else {
-            throw new Exception("Unknown disk format. Size: " + data.length 
-                + " (expected " + DSK_SIZE + " or " + NIB_SIZE + ")");
+            throw new Exception(
+                    "Unknown disk format. Size: "
+                            + data.length
+                            + " (expected "
+                            + DSK_SIZE
+                            + " or "
+                            + NIB_SIZE
+                            + ")");
         }
 
         diskLoaded[drive] = true;
@@ -467,18 +544,26 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
         for (int i = 0; i < data.length - 2; i++) {
             int b = data[i] & 0xFF;
             if (b == 0xFF) syncBytes++;
-            
+
             if (b == 0xD5 && (data[i + 1] & 0xFF) == 0xAA) {
                 int b2 = data[i + 2] & 0xFF;
                 if (b2 == 0x96) {
                     addressMarkers++;
                     if (addressMarkers <= 3 && i + 10 < data.length) {
                         // Decode 4-and-4
-                        int vol = (((data[i+3] & 0xFF) << 1) | 1) & (data[i+4] & 0xFF);
-                        int trk = (((data[i+5] & 0xFF) << 1) | 1) & (data[i+6] & 0xFF);
-                        int sec = (((data[i+7] & 0xFF) << 1) | 1) & (data[i+8] & 0xFF);
-                        if (DEBUG) System.out.println("  Address marker @" + i + ": vol=" + vol 
-                            + " trk=" + trk + " sec=" + sec);
+                        int vol = (((data[i + 3] & 0xFF) << 1) | 1) & (data[i + 4] & 0xFF);
+                        int trk = (((data[i + 5] & 0xFF) << 1) | 1) & (data[i + 6] & 0xFF);
+                        int sec = (((data[i + 7] & 0xFF) << 1) | 1) & (data[i + 8] & 0xFF);
+                        if (DEBUG)
+                            System.out.println(
+                                    "  Address marker @"
+                                            + i
+                                            + ": vol="
+                                            + vol
+                                            + " trk="
+                                            + trk
+                                            + " sec="
+                                            + sec);
                     }
                 } else if (b2 == 0xAD) {
                     dataMarkers++;
@@ -499,12 +584,21 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
     }
 
     protected void load2IMG(int drive, byte[] data) throws Exception {
-        int format = (data[12] & 0xFF) | ((data[13] & 0xFF) << 8) |
-            ((data[14] & 0xFF) << 16) | ((data[15] & 0xFF) << 24);
-        int dataOffset = (data[24] & 0xFF) | ((data[25] & 0xFF) << 8) |
-            ((data[26] & 0xFF) << 16) | ((data[27] & 0xFF) << 24);
-        int dataLength = (data[28] & 0xFF) | ((data[29] & 0xFF) << 8) |
-            ((data[30] & 0xFF) << 16) | ((data[31] & 0xFF) << 24);
+        int format =
+                (data[12] & 0xFF)
+                        | ((data[13] & 0xFF) << 8)
+                        | ((data[14] & 0xFF) << 16)
+                        | ((data[15] & 0xFF) << 24);
+        int dataOffset =
+                (data[24] & 0xFF)
+                        | ((data[25] & 0xFF) << 8)
+                        | ((data[26] & 0xFF) << 16)
+                        | ((data[27] & 0xFF) << 24);
+        int dataLength =
+                (data[28] & 0xFF)
+                        | ((data[29] & 0xFF) << 8)
+                        | ((data[30] & 0xFF) << 16)
+                        | ((data[31] & 0xFF) << 24);
 
         if (DEBUG) System.out.println("  2IMG format: " + format);
         if (DEBUG) System.out.println("  2IMG dataOffset: " + dataOffset);
@@ -528,7 +622,7 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
 
     protected void loadDSK(int drive, byte[] data, boolean proDosOrder) {
         if (DEBUG) System.out.println("  loadDSK: proDosOrder=" + proDosOrder);
-        
+
         rawSectorData[drive] = new byte[NUM_TRACKS][];
 
         for (int track = 0; track < NUM_TRACKS; track++) {
@@ -538,7 +632,7 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
             rawSectorData[drive][track] = rawTrack;
             nibblizedData[drive][track] = nibblizeTrack(254, track, rawTrack, proDosOrder);
         }
-        
+
         if (DEBUG) System.out.println("  Nibblized " + NUM_TRACKS + " tracks");
     }
 
@@ -589,9 +683,14 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
         return output;
     }
 
-    public static int nibblizeSector(int volume, int track, int sector,
-                                      byte[] input, int inputOffset,
-                                      byte[] output, int pos) {
+    public static int nibblizeSector(
+            int volume,
+            int track,
+            int sector,
+            byte[] input,
+            int inputOffset,
+            byte[] output,
+            int pos) {
         // Inter-sector gap
         for (int i = 0; i < 6; i++) {
             output[pos++] = (byte) 0xFF;
@@ -637,9 +736,15 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
             int twoBits = ((val & 0x01) << 1) | ((val & 0x02) >> 1);
             int auxIdx = i % 86;
             switch (i / 86) {
-                case 0: nib[auxIdx] |= twoBits; break;
-                case 1: nib[auxIdx] |= twoBits << 2; break;
-                case 2: nib[auxIdx] |= twoBits << 4; break;
+                case 0:
+                    nib[auxIdx] |= twoBits;
+                    break;
+                case 1:
+                    nib[auxIdx] |= twoBits << 2;
+                    break;
+                case 2:
+                    nib[auxIdx] |= twoBits << 4;
+                    break;
             }
         }
 
@@ -673,8 +778,13 @@ public class IIGSDiskII implements jemu.core.device.RegisterBusActivity.Source {
         return drive >= 0 && drive < NUM_DRIVES ? diskFilename[drive] : null;
     }
 
-    public boolean isMotorOn() { return motorOn; }
-    public int getCurrentDrive() { return currentDrive; }
+    public boolean isMotorOn() {
+        return motorOn;
+    }
+
+    public int getCurrentDrive() {
+        return currentDrive;
+    }
 
     public float getCurrentTrack(int drive) {
         if (drive < 0 || drive >= NUM_DRIVES) return 0;

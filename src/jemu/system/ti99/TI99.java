@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      TI-99/4A console skeleton assembled from the real bus devices: TMS9900,
+ *               9901-style CRU, TMS9918A VDP, TMS9919 sound and keyboard matrix.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.ti99;
 
 import java.awt.Dimension;
@@ -14,11 +25,11 @@ import jemu.util.diss.Disassembler;
 import jemu.util.diss.DissTMS9900;
 
 /**
- * TI-99/4A console skeleton assembled from the real bus devices: TMS9900,
- * 9901-style CRU, TMS9918A VDP, TMS9919 sound and keyboard matrix.
+ * TI-99/4A console skeleton assembled from the real bus devices: TMS9900, 9901-style CRU, TMS9918A
+ * VDP, TMS9919 sound and keyboard matrix.
  *
- * The class is deliberately not added to Computer.COMPUTERS. Applications
- * that maintain a private machine registry can construct it directly.
+ * <p>The class is deliberately not added to Computer.COMPUTERS. Applications that maintain a
+ * private machine registry can construct it directly.
  */
 public class TI99 extends Computer implements TMS9900.CRU {
     public static final int CPU_CLOCK = 3000000;
@@ -31,9 +42,13 @@ public class TI99 extends Computer implements TMS9900.CRU {
     private final TI99Keyboard keyboard = new TI99Keyboard();
     private final TI99Sound sound = new TI99Sound();
     private final TI99Speech speech = new TI99Speech();
-    private final TI99Floppy floppy = new TI99Floppy(new Runnable() {
-        public void run() { TI99.this.cycle(); }
-    });
+    private final TI99Floppy floppy =
+            new TI99Floppy(
+                    new Runnable() {
+                        public void run() {
+                            TI99.this.cycle();
+                        }
+                    });
     private final TMS9900 cpu = new TMS9900(CPU_CLOCK);
     private final Disassembler disassembler = new DissTMS9900();
     private final boolean[] cruBits = new boolean[32];
@@ -49,24 +64,42 @@ public class TI99 extends Computer implements TMS9900.CRU {
 
     public TI99(String name) {
         super(name);
-        vdp=name.toUpperCase(java.util.Locale.ROOT).contains("F18A")?new TI99F18A():new TI99VDP();
+        vdp =
+                name.toUpperCase(java.util.Locale.ROOT).contains("F18A")
+                        ? new TI99F18A()
+                        : new TI99VDP();
         if (vdp instanceof TI99F18A) ((TI99F18A) vdp).setSound(sound);
-        configuredModule = "TI99XB".equalsIgnoreCase(name) ? "XB" :
-                "TI99EA".equalsIgnoreCase(name) ? "EA" : null;
+        configuredModule =
+                "TI99XB".equalsIgnoreCase(name)
+                        ? "XB"
+                        : "TI99EA".equalsIgnoreCase(name) ? "EA" : null;
         memory.connect(vdp, keyboard, sound);
         memory.connectFloppy(floppy);
-        memory.connectSpeech(speech, new Runnable() {
-            @Override public void run() { TI99.this.cycle(); }
-        });
+        memory.connectSpeech(
+                speech,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        TI99.this.cycle();
+                    }
+                });
         sound.setSpeech(speech);
         cpu.setMemoryDevice(memory);
         cpu.setCRU(this);
         cpu.setCycleDevice(this);
-        vdp.setInterruptCallbacks(new Runnable() {
-            @Override public void run() { updateVDPInterrupt(); }
-        }, new Runnable() {
-            @Override public void run() { clearVDPInterrupt(); }
-        });
+        vdp.setInterruptCallbacks(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        updateVDPInterrupt();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        clearVDPInterrupt();
+                    }
+                });
         addDevice(vdp, "VDP");
         addDevice(sound, "TMS9919");
         addDevice(speech, "TMS5220");
@@ -83,11 +116,15 @@ public class TI99 extends Computer implements TMS9900.CRU {
         // The freely redistributable console ROM pair lives next to the TI-99
         // system resources. External ROM loading remains available for other
         // console/GROM revisions.
-        loadROM(getRom(romPath + TI99RomLoader.CONSOLE_ROM),
+        loadROM(
+                getRom(romPath + TI99RomLoader.CONSOLE_ROM),
                 getRom(romPath + TI99RomLoader.CONSOLE_GROM));
-        try (java.io.InputStream speechResource = jemu.util.RomFiles.open(romPath + "SPCHROM.BIN")) {
+        try (java.io.InputStream speechResource =
+                jemu.util.RomFiles.open(romPath + "SPCHROM.BIN")) {
             if (speechResource != null) speech.loadROM(readAll(speechResource));
-        } catch (IOException ex) { throw new IllegalStateException("Cannot load speech ROM", ex); }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Cannot load speech ROM", ex);
+        }
         floppy.loadROM(readModuleResource("DISK.BIN", true));
         if (configuredModule != null) {
             memory.loadCartridge(readModuleResource(configuredModule + "C.BIN", false));
@@ -125,7 +162,11 @@ public class TI99 extends Computer implements TMS9900.CRU {
     @Override
     public void dispose() {
         stop();
-        try { floppy.close(); } catch(IOException ex) { System.err.println("TI disk close: "+ex); }
+        try {
+            floppy.close();
+        } catch (IOException ex) {
+            System.err.println("TI disk close: " + ex);
+        }
         sound.dispose();
         super.dispose();
     }
@@ -194,15 +235,31 @@ public class TI99 extends Computer implements TMS9900.CRU {
 
     /** Load a console ROM from a JEMU resource path. */
     public void loadConsoleROM(String resourceName) throws IOException {
-        java.io.InputStream stream = jemu.util.RomFiles.open(resourceName.startsWith("rom/") ? "system/ti99/" + resourceName : resourceName);
+        java.io.InputStream stream =
+                jemu.util.RomFiles.open(
+                        resourceName.startsWith("rom/")
+                                ? "system/ti99/" + resourceName
+                                : resourceName);
         if (stream == null) throw new IOException("TI-99 ROM resource not found: " + resourceName);
-        try { memory.loadROM(stream); } finally { stream.close(); }
+        try {
+            memory.loadROM(stream);
+        } finally {
+            stream.close();
+        }
     }
 
     /** Load both ROM resources without bundling Texas Instruments ROMs in JEMU. */
     public void loadROMResources(String consoleResource, String gromResource) throws IOException {
-        java.io.InputStream console = jemu.util.RomFiles.open(consoleResource.startsWith("rom/") ? "system/ti99/" + consoleResource : consoleResource);
-        java.io.InputStream grom = jemu.util.RomFiles.open(gromResource.startsWith("rom/") ? "system/ti99/" + gromResource : gromResource);
+        java.io.InputStream console =
+                jemu.util.RomFiles.open(
+                        consoleResource.startsWith("rom/")
+                                ? "system/ti99/" + consoleResource
+                                : consoleResource);
+        java.io.InputStream grom =
+                jemu.util.RomFiles.open(
+                        gromResource.startsWith("rom/")
+                                ? "system/ti99/" + gromResource
+                                : gromResource);
         if (console == null || grom == null) {
             if (console != null) console.close();
             if (grom != null) grom.close();
@@ -232,31 +289,57 @@ public class TI99 extends Computer implements TMS9900.CRU {
                 return null;
             }
             return readAll(stream);
-        } catch (IOException ex) { throw new IllegalStateException("Cannot load " + name, ex); }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Cannot load " + name, ex);
+        }
     }
 
-    public TI99Memory getTI99Memory() { return memory; }
-    public TI99VDP getVDP() { return vdp; }
-    public TI99Keyboard getKeyboard() { return keyboard; }
-    public TI99Sound getSound() { return sound; }
-    public TI99Speech getSpeech() { return speech; }
-    @Override public void loadFileImpl(int type, String name) throws Exception {
-        java.nio.file.Path path=java.nio.file.Paths.get(name);
-        if(!java.nio.file.Files.exists(path)) path=java.nio.file.Paths.get(filePath,name);
-        if(name.toLowerCase(java.util.Locale.ROOT).endsWith(".dsk")) {
-            boolean resume=isRunning(); stop();
-            try { floppy.mount(0,path,true); } finally { if(resume)start(); }
+    public TI99Memory getTI99Memory() {
+        return memory;
+    }
+
+    public TI99VDP getVDP() {
+        return vdp;
+    }
+
+    public TI99Keyboard getKeyboard() {
+        return keyboard;
+    }
+
+    public TI99Sound getSound() {
+        return sound;
+    }
+
+    public TI99Speech getSpeech() {
+        return speech;
+    }
+
+    @Override
+    public void loadFileImpl(int type, String name) throws Exception {
+        java.nio.file.Path path = java.nio.file.Paths.get(name);
+        if (!java.nio.file.Files.exists(path)) path = java.nio.file.Paths.get(filePath, name);
+        if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".dsk")) {
+            boolean resume = isRunning();
+            stop();
+            try {
+                floppy.mount(0, path, true);
+            } finally {
+                if (resume) start();
+            }
             return;
         }
-        TI99Cartridge image=TI99Cartridge.read(path);
-        boolean resume=isRunning();
+        TI99Cartridge image = TI99Cartridge.read(path);
+        boolean resume = isRunning();
         stop();
-        memory.loadCartridge(image.rom,image.inverted);
+        memory.loadCartridge(image.rom, image.inverted);
         memory.loadCartridgeGROM(image.grom);
         reset();
-        if(resume) start();
+        if (resume) start();
     }
-    public TMS9900 getTMS9900() { return cpu; }
+
+    public TMS9900 getTMS9900() {
+        return cpu;
+    }
 
     public void updateVDPInterrupt() {
         if ((cruBits[2] && (vdp.getRegister(1) & 0x20) != 0 && (vdp.getStatus() & 0x80) != 0)
@@ -270,7 +353,10 @@ public class TI99 extends Computer implements TMS9900.CRU {
 
     @Override
     public void write(int address, int value) {
-        if((address&0xf80)==0x880) { floppy.writeCRU(address&7,value); return; }
+        if ((address & 0xf80) == 0x880) {
+            floppy.writeCRU(address & 7, value);
+            return;
+        }
         int bit = address & 0x0fff;
         boolean state = (value & 1) != 0;
 
@@ -308,7 +394,7 @@ public class TI99 extends Computer implements TMS9900.CRU {
 
     @Override
     public int read(int address) {
-        if((address&0xf80)==0x880) return floppy.readCRU(address&0x7f);
+        if ((address & 0xf80) == 0x880) return floppy.readCRU(address & 0x7f);
         int bit = address & 0x0fff;
         if (timerMode) {
             if (bit == 0) return 1;
@@ -358,27 +444,44 @@ public class TI99 extends Computer implements TMS9900.CRU {
 
     @Override
     public void keyPressed(KeyEvent event) {
-        if(event.getKeyCode()==KeyEvent.VK_F11 && event.isControlDown()) {
-            TI99DiskManager.show(this);return;
+        if (event.getKeyCode() == KeyEvent.VK_F11 && event.isControlDown()) {
+            TI99DiskManager.show(this);
+            return;
         }
         keyboard.keyPressed(event);
     }
 
     @Override
-    public void keyReleased(KeyEvent event) { keyboard.keyReleased(event); }
+    public void keyReleased(KeyEvent event) {
+        keyboard.keyReleased(event);
+    }
 
     @Override
-    public void displayLostFocus() { keyboard.reset(); }
+    public void displayLostFocus() {
+        keyboard.reset();
+    }
 
     @Override
-    public Memory getMemory() { return memory; }
+    public Memory getMemory() {
+        return memory;
+    }
 
-    public TI99Floppy getFloppy() { return floppy; }
-    @Override public jemu.core.device.storage.floppy.Drive[] getFloppyDrives() { return floppy.getDrives(); }
+    public TI99Floppy getFloppy() {
+        return floppy;
+    }
 
     @Override
-    public Processor getProcessor() { return cpu; }
+    public jemu.core.device.storage.floppy.Drive[] getFloppyDrives() {
+        return floppy.getDrives();
+    }
 
     @Override
-    public Disassembler getDisassembler() { return disassembler; }
+    public Processor getProcessor() {
+        return cpu;
+    }
+
+    @Override
+    public Disassembler getDisassembler() {
+        return disassembler;
+    }
 }

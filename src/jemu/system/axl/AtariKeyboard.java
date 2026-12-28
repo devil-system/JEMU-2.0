@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Maps keyboard events to emulated key states for Atari XL/XE.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.axl;
 
 import java.awt.event.KeyEvent;
@@ -68,34 +78,58 @@ public class AtariKeyboard {
 
         switch (vk) {
             case KeyEvent.VK_UP:
-                if (e.isShiftDown()) { fireKey(atari, 54, true, false); return; }
+                if (e.isShiftDown()) {
+                    fireKey(atari, 54, true, false);
+                    return;
+                }
                 joystickMask |= 0x01;
                 ram[PIA.IO_PORTA] &= ~0x01;
                 return;
             case KeyEvent.VK_DOWN:
-                if (e.isShiftDown()) { fireKey(atari, 55, true, false); return; }
+                if (e.isShiftDown()) {
+                    fireKey(atari, 55, true, false);
+                    return;
+                }
                 joystickMask |= 0x02;
                 ram[PIA.IO_PORTA] &= ~0x02;
                 return;
             case KeyEvent.VK_LEFT:
-                if (e.isShiftDown()) { fireKey(atari, 6, true, false); return; }
+                if (e.isShiftDown()) {
+                    fireKey(atari, 6, true, false);
+                    return;
+                }
                 joystickMask |= 0x04;
                 ram[PIA.IO_PORTA] &= ~0x04;
                 return;
             case KeyEvent.VK_RIGHT:
-                if (e.isShiftDown()) { fireKey(atari, 7, true, false); return; }
+                if (e.isShiftDown()) {
+                    fireKey(atari, 7, true, false);
+                    return;
+                }
                 joystickMask |= 0x08;
                 ram[PIA.IO_PORTA] &= ~0x08;
                 return;
         }
 
         switch (vk) {
-            case KeyEvent.VK_F2: consolState &= ~0x04; updateConsol(atari); return;
-            case KeyEvent.VK_F3: consolState &= ~0x02; updateConsol(atari); return;
-            case KeyEvent.VK_F4: consolState &= ~0x01; updateConsol(atari); return;
-            case KeyEvent.VK_F5: atari.reset(); return;
-            case KeyEvent.VK_F11: atari.reset(true);
-            return;
+            case KeyEvent.VK_F2:
+                consolState &= ~0x04;
+                updateConsol(atari);
+                return;
+            case KeyEvent.VK_F3:
+                consolState &= ~0x02;
+                updateConsol(atari);
+                return;
+            case KeyEvent.VK_F4:
+                consolState &= ~0x01;
+                updateConsol(atari);
+                return;
+            case KeyEvent.VK_F5:
+                atari.reset();
+                return;
+            case KeyEvent.VK_F11:
+                atari.reset(true);
+                return;
         }
 
         if (vk == KeyEvent.VK_F8 || vk == KeyEvent.VK_PAUSE) {
@@ -110,7 +144,7 @@ public class AtariKeyboard {
             ram[POKEY.IO_SKSTAT] &= ~0x08;
             return;
         }
-        
+
         if (vk == KeyEvent.VK_CONTROL) {
             atari.getGTIA().setTrigger(0, true);
             return;
@@ -162,9 +196,18 @@ public class AtariKeyboard {
         }
 
         switch (vk) {
-            case KeyEvent.VK_F2: consolState |= 0x04; updateConsol(atari); return;
-            case KeyEvent.VK_F3: consolState |= 0x02; updateConsol(atari); return;
-            case KeyEvent.VK_F4: consolState |= 0x01; updateConsol(atari); return;
+            case KeyEvent.VK_F2:
+                consolState |= 0x04;
+                updateConsol(atari);
+                return;
+            case KeyEvent.VK_F3:
+                consolState |= 0x02;
+                updateConsol(atari);
+                return;
+            case KeyEvent.VK_F4:
+                consolState |= 0x01;
+                updateConsol(atari);
+                return;
         }
 
         if (vk == KeyEvent.VK_SHIFT) {
@@ -173,7 +216,7 @@ public class AtariKeyboard {
         }
 
         heldKeys.remove(vk);
-        
+
         if (heldKeys.isEmpty()) {
             ram[POKEY.IO_SKSTAT] |= 0x04;
         }
@@ -186,8 +229,8 @@ public class AtariKeyboard {
         byte[] ram = atari.getAtariMemory().getRam();
 
         ram[POKEY.IO_KBCODE] = (byte) (kc & 0xFF);
-        ram[POKEY.IO_SKSTAT] &= ~0x04;                    
-        ram[POKEY.IO_IRQST] &= ~Atari800XL.IRQ_OTHER_KEY; 
+        ram[POKEY.IO_SKSTAT] &= ~0x04;
+        ram[POKEY.IO_IRQST] &= ~Atari800XL.IRQ_OTHER_KEY;
 
         if ((atari.getPOKEY().getIrqen() & Atari800XL.IRQ_OTHER_KEY) != 0) {
             atari.getCPU().setIRQ(1);
@@ -214,7 +257,8 @@ public class AtariKeyboard {
     protected int mapKeyToAtari(KeyEvent e) {
         char c = e.getKeyChar();
         if (c >= 'A' && c <= 'Z') c = (char) (c + 32);
-        if (c > 0 && c < KEY_CODE_TABLE.length && KEY_CODE_TABLE[c] != 255) return KEY_CODE_TABLE[c];
+        if (c > 0 && c < KEY_CODE_TABLE.length && KEY_CODE_TABLE[c] != 255)
+            return KEY_CODE_TABLE[c];
 
         switch (e.getKeyCode()) {
             case KeyEvent.VK_BACK_SPACE:

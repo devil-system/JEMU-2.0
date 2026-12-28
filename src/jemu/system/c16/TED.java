@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      MOS 7360/8360 TED (Text Editing Device) Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 // =============================================================================
 // FILE: jemu/system/c16/TED.java
 // =============================================================================
@@ -10,13 +20,12 @@ import jemu.core.device.sound.*;
 /**
  * MOS 7360/8360 TED (Text Editing Device) Emulation.
  *
- * Registers $FF00-$FF3F, of which $FF00-$FF1F are the main set.
+ * <p>Registers $FF00-$FF3F, of which $FF00-$FF1F are the main set.
  *
- * Functions: - Video generation: 40×25 text, multicolor text, hires bitmap,
- * multicolor bitmap, extended color text - 128 colors (16 hues × 8 luminances),
- * color 0 = always black - Sound: 2 voices (square + noise), 10-bit frequency,
- * 4-bit volume, DA mode - 3 Timers (T1 = reloading, T2/T3 = free-running) with
- * IRQ - Raster compare IRQ - Keyboard scanning - ROM/RAM bank switching
+ * <p>Functions: - Video generation: 40×25 text, multicolor text, hires bitmap, multicolor bitmap,
+ * extended color text - 128 colors (16 hues × 8 luminances), color 0 = always black - Sound: 2
+ * voices (square + noise), 10-bit frequency, 4-bit volume, DA mode - 3 Timers (T1 = reloading,
+ * T2/T3 = free-running) with IRQ - Raster compare IRQ - Keyboard scanning - ROM/RAM bank switching
  */
 public class TED extends Renderer {
 
@@ -370,13 +379,14 @@ public class TED extends Renderer {
             case 0x1d:
                 return rasterCounter & 0xff;
 
-            case 0x1e: {
-                int xpos = ((cycleLine - 16) * 4);
-                if (xpos < 0) {
-                    xpos += CYCLES_PER_LINE * 4;
+            case 0x1e:
+                {
+                    int xpos = ((cycleLine - 16) * 4);
+                    if (xpos < 0) {
+                        xpos += CYCLES_PER_LINE * 4;
+                    }
+                    return (xpos / 2) & 0xfe;
                 }
-                return (xpos / 2) & 0xfe;
-            }
 
             case 0x1f:
                 return 0x80 | ((cursorPhase & 0x0f) << 3) | yCounter;
@@ -398,7 +408,7 @@ public class TED extends Renderer {
         value &= 0xff;
 
         switch (addr) {
-            // ---- Timers ----
+                // ---- Timers ----
             case 0x00: // T1 low
                 timer1Running = false;
                 timer1Latch = (timer1Latch & 0xff00) | value;
@@ -426,7 +436,7 @@ public class TED extends Renderer {
                 timer3Running = true;
                 return;
 
-            // ---- Control register 1 ----
+                // ---- Control register 1 ----
             case 0x06:
                 yScroll = value & 0x07;
                 is25Rows = (value & 0x08) != 0;
@@ -441,7 +451,7 @@ public class TED extends Renderer {
                 updateMemoryPointers();
                 return;
 
-            // ---- Control register 2 ----
+                // ---- Control register 2 ----
             case 0x07:
                 xScroll = value & 0x07;
                 is40Cols = (value & 0x08) != 0;
@@ -451,31 +461,31 @@ public class TED extends Renderer {
                 updateMemoryPointers();
                 return;
 
-            // ---- Keyboard latch ----
+                // ---- Keyboard latch ----
             case 0x08:
                 scanKeyboard(value);
                 return;
 
-            // ---- IRQ status (write 1 bits to acknowledge) ----
+                // ---- IRQ status (write 1 bits to acknowledge) ----
             case 0x09:
                 irqStatus &= ~((value & 0x5e) | 0x80);
                 updateIrqLine();
                 return;
 
-            // ---- IRQ mask + raster compare bit 8 ----
+                // ---- IRQ mask + raster compare bit 8 ----
             case 0x0a:
                 regs[0x0a] = value & 0x5f;
                 rasterIrqLine = (rasterIrqLine & 0xff) | ((value & 0x01) << 8);
                 updateIrqLine();
                 return;
 
-            // ---- Raster compare low ----
+                // ---- Raster compare low ----
             case 0x0b:
                 regs[0x0b] = value;
                 rasterIrqLine = (rasterIrqLine & 0x100) | value;
                 return;
 
-            // ---- Cursor position ----
+                // ---- Cursor position ----
             case 0x0c:
                 regs[0x0c] = value;
                 cursorPos = (cursorPos & 0xff) | ((value & 0x03) << 8);
@@ -485,7 +495,7 @@ public class TED extends Renderer {
                 cursorPos = (cursorPos & 0x300) | value;
                 return;
 
-            // ---- Sound registers ----
+                // ---- Sound registers ----
             case 0x0e:
             case 0x0f:
             case 0x10:
@@ -494,7 +504,7 @@ public class TED extends Renderer {
                 sound.writeRegister(addr, value);
                 return;
 
-            // ---- Sound + bitmap/charset address ----
+                // ---- Sound + bitmap/charset address ----
             case 0x12:
                 regs[0x12] = value & 0x3c;
                 videoRomSelect = (value & 0x04) != 0;
@@ -502,20 +512,20 @@ public class TED extends Renderer {
                 updateMemoryPointers();
                 return;
 
-            // ---- Character gen address + clock mode ----
+                // ---- Character gen address + clock mode ----
             case 0x13:
                 regs[0x13] = value;
                 fastMode = (value & 0x02) == 0;
                 updateMemoryPointers();
                 return;
 
-            // ---- Video matrix base ----
+                // ---- Video matrix base ----
             case 0x14:
                 regs[0x14] = value;
                 updateMemoryPointers();
                 return;
 
-            // ---- Colors ----
+                // ---- Colors ----
             case 0x15:
                 bgColor0 = value & 0x7f;
                 regs[addr] = value;
@@ -537,7 +547,7 @@ public class TED extends Renderer {
                 regs[addr] = value;
                 return;
 
-            // ---- Character position counter ----
+                // ---- Character position counter ----
             case 0x1a:
                 regs[addr] = value;
                 memCounter = ((value & 1) << 8) | (memCounter & 0xff);
@@ -547,7 +557,7 @@ public class TED extends Renderer {
                 memCounter = (memCounter & 0x100) | value;
                 return;
 
-            // ---- Raster counter (writable!) ----
+                // ---- Raster counter (writable!) ----
             case 0x1c:
                 regs[addr] = value;
                 rasterCounter = ((value & 1) << 8) | (rasterCounter & 0xff);
@@ -557,21 +567,22 @@ public class TED extends Renderer {
                 rasterCounter = (rasterCounter & 0x100) | value;
                 return;
 
-            // ---- Cursor blink / ycounter ----
-            case 0x1f: {
-                int newCount = (value >> 3) & 0x0f;
-                int phase = cursorPhase & 0x10;
-                if ((cursorPhase & 0x0f) == 0x0f && newCount != 0x0f) {
-                    phase ^= 0x10;
+                // ---- Cursor blink / ycounter ----
+            case 0x1f:
+                {
+                    int newCount = (value >> 3) & 0x0f;
+                    int phase = cursorPhase & 0x10;
+                    if ((cursorPhase & 0x0f) == 0x0f && newCount != 0x0f) {
+                        phase ^= 0x10;
+                    }
+                    cursorPhase = phase | newCount;
+                    cursorVisible = (cursorPhase & 0x10) != 0;
+                    yCounter = value & 0x07;
+                    regs[addr] = value;
+                    return;
                 }
-                cursorPhase = phase | newCount;
-                cursorVisible = (cursorPhase & 0x10) != 0;
-                yCounter = value & 0x07;
-                regs[addr] = value;
-                return;
-            }
 
-            // ---- ROM/RAM select ----
+                // ---- ROM/RAM select ----
             case 0x3e: // ROM on
                 regs[0x13] |= 0x01;
                 if (memory != null) {

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements NES mapper 71 cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -6,16 +16,13 @@ import jemu.system.nes.NESMapper;
 
 /**
  * NES Mapper 71 - Camerica/Codemasters
- * 
- * Used by: Fire Hawk, Micro Machines, Big Nose games, Quattro series, etc.
- * 
- * PRG ROM: 64KB - 256KB (4-16 x 16KB banks)
- * CHR: 8KB RAM (no CHR ROM)
- * 
- * Bank switching:
- * $8000-$9FFF: Mirroring control (some variants, bit 4)
- * $C000-$FFFF: 16KB PRG bank select at $8000-$BFFF
- *              Last 16KB bank fixed at $C000-$FFFF
+ *
+ * <p>Used by: Fire Hawk, Micro Machines, Big Nose games, Quattro series, etc.
+ *
+ * <p>PRG ROM: 64KB - 256KB (4-16 x 16KB banks) CHR: 8KB RAM (no CHR ROM)
+ *
+ * <p>Bank switching: $8000-$9FFF: Mirroring control (some variants, bit 4) $C000-$FFFF: 16KB PRG
+ * bank select at $8000-$BFFF Last 16KB bank fixed at $C000-$FFFF
  */
 public class NESMapperCamerica extends NESMapper {
 
@@ -31,11 +38,11 @@ public class NESMapperCamerica extends NESMapper {
     public void reset() {
         prgBank = 0;
         numPrgBanks = prgROMSize / 16384;
-        
+
         // Fire Hawk und einige andere verwenden Mirroring-Control
         // Die meisten Camerica-Spiele haben fest verdrahtetes Mirroring
         usesMirrorControl = false;
-        
+
         System.out.println("=== Mapper 71 (Camerica) Reset ===");
         System.out.println("PRG ROM: " + prgROMSize + " bytes (" + numPrgBanks + " x 16KB banks)");
         System.out.println("CHR RAM: " + (chrRAM != null ? chrRAM.length : 0) + " bytes");
@@ -51,12 +58,12 @@ public class NESMapperCamerica extends NESMapper {
             }
             return 0xFF; // Open bus
         }
-        
+
         // PRG ROM $8000-$FFFF
         if (address >= 0x8000) {
             int bank;
             int offset;
-            
+
             if (address < 0xC000) {
                 // $8000-$BFFF: Switchable 16KB bank
                 bank = prgBank % numPrgBanks;
@@ -66,10 +73,10 @@ public class NESMapperCamerica extends NESMapper {
                 bank = numPrgBanks - 1;
                 offset = (bank * 16384) + (address & 0x3FFF);
             }
-            
+
             return prgROM[offset] & 0xFF;
         }
-        
+
         return 0xFF;
     }
 
@@ -82,16 +89,18 @@ public class NESMapperCamerica extends NESMapper {
             }
             return;
         }
-        
+
         // Register writes $8000-$FFFF
         if (address >= 0x8000) {
             if (address < 0xA000) {
                 // $8000-$9FFF: Mirroring control (Fire Hawk variant)
                 // Bit 4: 0 = Single-screen (lower), 1 = Single-screen (upper)
                 if (usesMirrorControl) {
-                    int mirror = ((value >> 4) & 1) != 0 ? 
-                        NESCartridge.MIRROR_ONESCREEN_HI :   // <-- KORRIGIERT
-                        NESCartridge.MIRROR_ONESCREEN_LO;    // <-- KORRIGIERT
+                    int mirror =
+                            ((value >> 4) & 1) != 0
+                                    ? NESCartridge.MIRROR_ONESCREEN_HI
+                                    : // <-- KORRIGIERT
+                                    NESCartridge.MIRROR_ONESCREEN_LO; // <-- KORRIGIERT
                     setMirroring(mirror);
                 }
             } else if (address >= 0xC000) {

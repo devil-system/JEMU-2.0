@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      AY-3-8912 interface at ports A9h-AAh-ABh.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import java.awt.event.KeyEvent;
@@ -63,10 +73,18 @@ final class PCWDkSound extends AY_3_8910 {
     boolean setJoystickKey(int key, boolean pressed) {
         int bit;
         switch (key) {
-            case KeyEvent.VK_NUMPAD4: bit = 2; break;
-            case KeyEvent.VK_NUMPAD6: bit = 3; break;
-            case KeyEvent.VK_NUMPAD2: bit = 4; break;
-            case KeyEvent.VK_NUMPAD8: bit = 5; break;
+            case KeyEvent.VK_NUMPAD4:
+                bit = 2;
+                break;
+            case KeyEvent.VK_NUMPAD6:
+                bit = 3;
+                break;
+            case KeyEvent.VK_NUMPAD2:
+                bit = 4;
+                break;
+            case KeyEvent.VK_NUMPAD8:
+                bit = 5;
+                break;
             case KeyEvent.VK_NUMPAD0:
             case KeyEvent.VK_NUMPAD5:
                 int fireKey = key == KeyEvent.VK_NUMPAD0 ? 1 : 2;
@@ -74,7 +92,8 @@ final class PCWDkSound extends AY_3_8910 {
                 pressed = fireKeys != 0;
                 bit = 6;
                 break;
-            default: return false;
+            default:
+                return false;
         }
         if (pressed) {
             joystick &= ~(1 << bit);

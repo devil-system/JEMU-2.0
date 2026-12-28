@@ -1,22 +1,31 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Sam Saa hardware component for SAM Coupe.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.samcoupe;
 
 /**
- * Philips SAA1099, 1:1 port of zx84's src/cores/saa1099.ts (which itself
- * follows MAME sound/saa1099.cpp and the Philips datasheet): six tone
- * channels with independent L/R amplitude, two noise LFSRs and two envelope
- * generators, chip clock 8 MHz on the SAM (24/3).
+ * Philips SAA1099, 1:1 port of zx84's src/cores/saa1099.ts (which itself follows MAME
+ * sound/saa1099.cpp and the Philips datasheet): six tone channels with independent L/R amplitude,
+ * two noise LFSRs and two envelope generators, chip clock 8 MHz on the SAM (24/3).
  *
- * Register map:
- *   0x00-0x05 amplitude ch0-5 (bits 3-0 left, 7-4 right)
- *   0x08-0x0D frequency ch0-5
- *   0x10-0x12 octaves, two channels per byte
- *   0x14 tone enable, 0x15 noise enable, 0x16 noise rates
- *   0x18/0x19 envelope control, 0x1C enable(bit0)/sync(bit1)
+ * <p>Register map: 0x00-0x05 amplitude ch0-5 (bits 3-0 left, 7-4 right) 0x08-0x0D frequency ch0-5
+ * 0x10-0x12 octaves, two channels per byte 0x14 tone enable, 0x15 noise enable, 0x16 noise rates
+ * 0x18/0x19 envelope control, 0x1C enable(bit0)/sync(bit1)
  */
 final class SamSaa implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     static final int CHIP_CLOCK = 8_000_000;
 
@@ -27,8 +36,11 @@ final class SamSaa implements jemu.core.device.RegisterBusActivity.Source {
     private static final int[][] ENVELOPE_SHAPES = buildShapes();
 
     private static int[][] buildShapes() {
-        int[] down = new int[16], up = new int[16], zero = new int[16],
-                max = new int[16], tri = new int[16];
+        int[] down = new int[16],
+                up = new int[16],
+                zero = new int[16],
+                max = new int[16],
+                tri = new int[16];
         for (int i = 0; i < 16; i++) {
             down[i] = 15 - i;
             up[i] = i;
@@ -40,11 +52,12 @@ final class SamSaa implements jemu.core.device.RegisterBusActivity.Source {
         for (int i = 0; i < 16; i++) {
             tri[i] = ud[2 * i];
         }
-        return new int[][] { zero, max, down, down, tri, tri, up, up };
+        return new int[][] {zero, max, down, down, tri, tri, up, up};
     }
 
-    private static final boolean[] SINGLE_SHOT =
-        { false, false, true, false, true, false, true, false };
+    private static final boolean[] SINGLE_SHOT = {
+        false, false, true, false, true, false, true, false
+    };
 
     /* per-channel state */
     private final int[] frequency = new int[6];
@@ -58,9 +71,9 @@ final class SamSaa implements jemu.core.device.RegisterBusActivity.Source {
 
     /* noise generators */
     private final int[] nCounter = new int[2];
-    private final int[] nPeriod = { 256, 256 };
-    private final int[] nSlaved = { -1, -1 };
-    private final int[] lfsr = { 0xFFFFFFFF, 0xFFFFFFFF };
+    private final int[] nPeriod = {256, 256};
+    private final int[] nSlaved = {-1, -1};
+    private final int[] lfsr = {0xFFFFFFFF, 0xFFFFFFFF};
 
     /* envelopes */
     private final boolean[] envEnabled = new boolean[2];
@@ -133,21 +146,32 @@ final class SamSaa implements jemu.core.device.RegisterBusActivity.Source {
         boardRegisters.transfer(-1);
         int v = value & 0xff;
         switch (reg & 0x1f) {
-            case 0x00: case 0x01: case 0x02:
-            case 0x03: case 0x04: case 0x05:
+            case 0x00:
+            case 0x01:
+            case 0x02:
+            case 0x03:
+            case 0x04:
+            case 0x05:
                 ampL[reg] = v & 0x0f;
                 ampR[reg] = (v >> 4) & 0x0f;
                 return;
-            case 0x08: case 0x09: case 0x0a:
-            case 0x0b: case 0x0c: case 0x0d:
+            case 0x08:
+            case 0x09:
+            case 0x0a:
+            case 0x0b:
+            case 0x0c:
+            case 0x0d:
                 frequency[reg - 0x08] = v;
                 return;
-            case 0x10: case 0x11: case 0x12: {
-                int base = (reg - 0x10) * 2;
-                octave[base] = v & 0x07;
-                octave[base + 1] = (v >> 4) & 0x07;
-                return;
-            }
+            case 0x10:
+            case 0x11:
+            case 0x12:
+                {
+                    int base = (reg - 0x10) * 2;
+                    octave[base] = v & 0x07;
+                    octave[base + 1] = (v >> 4) & 0x07;
+                    return;
+                }
             case 0x14:
                 for (int i = 0; i < 6; i++) {
                     toneEnabled[i] = (v & (1 << i)) != 0;
@@ -162,20 +186,22 @@ final class SamSaa implements jemu.core.device.RegisterBusActivity.Source {
                 setNoiseRate(0, v & 0x03);
                 setNoiseRate(1, (v >> 4) & 0x03);
                 return;
-            case 0x18: case 0x19: {
-                int g = reg - 0x18;
-                boolean was = envEnabled[g];
-                envReverse[g] = (v & 0x01) != 0;
-                envShape[g] = (v >> 1) & 0x07;
-                env3Bit[g] = (v & 0x10) != 0;
-                envExternal[g] = (v & 0x20) != 0;
-                envEnabled[g] = (v & 0x80) != 0;
-                if (!was || !envExternal[g]) {
-                    envStep[g] = 0;
-                    envFinished[g] = false;
+            case 0x18:
+            case 0x19:
+                {
+                    int g = reg - 0x18;
+                    boolean was = envEnabled[g];
+                    envReverse[g] = (v & 0x01) != 0;
+                    envShape[g] = (v >> 1) & 0x07;
+                    env3Bit[g] = (v & 0x10) != 0;
+                    envExternal[g] = (v & 0x20) != 0;
+                    envEnabled[g] = (v & 0x80) != 0;
+                    if (!was || !envExternal[g]) {
+                        envStep[g] = 0;
+                        envFinished[g] = false;
+                    }
+                    return;
                 }
-                return;
-            }
             case 0x1c:
                 soundEnabled = (v & 0x01) != 0;
                 if ((v & 0x02) != 0) {
@@ -263,8 +289,7 @@ final class SamSaa implements jemu.core.device.RegisterBusActivity.Source {
             nCounter[g] -= ticks;
             while (nCounter[g] <= 0) {
                 nCounter[g] += period;
-                boolean feedback = ((lfsr[g] & NOISE_TAP_A) == 0)
-                        != ((lfsr[g] & NOISE_TAP_B) == 0);
+                boolean feedback = ((lfsr[g] & NOISE_TAP_A) == 0) != ((lfsr[g] & NOISE_TAP_B) == 0);
                 lfsr[g] = (lfsr[g] << 1) | (feedback ? 1 : 0);
             }
         }

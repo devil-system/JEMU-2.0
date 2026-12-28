@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Extracts conventional ProTracker compatible modules from the Amiga RAM.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 import java.io.BufferedOutputStream;
@@ -14,9 +24,9 @@ import java.util.Set;
 /**
  * Extracts conventional ProTracker compatible modules from the Amiga RAM.
  *
- * <p>The scanner intentionally works on the live Amiga address ranges instead
- * of looking for files on the mounted disks.  Demos and games often unpack
- * their music into Chip or Fast RAM and never keep a MOD file around.</p>
+ * <p>The scanner intentionally works on the live Amiga address ranges instead of looking for files
+ * on the mounted disks. Demos and games often unpack their music into Chip or Fast RAM and never
+ * keep a MOD file around.
  */
 final class ModuleRipper {
 
@@ -27,8 +37,7 @@ final class ModuleRipper {
     private static final int MAX_PATTERNS = 128;
     private static final int MAX_MODULE_SIZE = 8 * 1024 * 1024;
 
-    private ModuleRipper() {
-    }
+    private ModuleRipper() {}
 
     static Result scan(Amiga500 amiga) throws IOException {
         Gary gary = amiga.getGary();
@@ -43,15 +52,17 @@ final class ModuleRipper {
 
         int slowSize = gary.getSlowRamSize();
         if (slowSize > 0) {
-            ranges.add(new MemoryRange("Slow RAM", 0xC00000,
-                    new GaryMemory(gary, 0xC00000), slowSize));
+            ranges.add(
+                    new MemoryRange(
+                            "Slow RAM", 0xC00000, new GaryMemory(gary, 0xC00000), slowSize));
         }
 
         int fastSize = gary.getFastRamSize();
         int fastBase = gary.getFastRamBase();
         if (fastSize > 0 && fastBase != 0) {
-            ranges.add(new MemoryRange("Fast RAM", fastBase,
-                    new GaryMemory(gary, fastBase), fastSize));
+            ranges.add(
+                    new MemoryRange(
+                            "Fast RAM", fastBase, new GaryMemory(gary, fastBase), fastSize));
         }
 
         File outputDir = new File(OUTPUT_DIR);
@@ -69,10 +80,10 @@ final class ModuleRipper {
         return new Result(files, scannedBytes);
     }
 
-    private static void scanRange(MemoryRange range, File outputDir, List<File> files,
-            Set<Integer> seenStarts) throws IOException {
-        for (int signature = SIGNATURE_OFFSET;
-                signature <= range.length - 4; signature++) {
+    private static void scanRange(
+            MemoryRange range, File outputDir, List<File> files, Set<Integer> seenStarts)
+            throws IOException {
+        for (int signature = SIGNATURE_OFFSET; signature <= range.length - 4; signature++) {
             int channels = channelsForSignature(range, signature);
             if (channels == 0) {
                 continue;
@@ -131,7 +142,8 @@ final class ModuleRipper {
             int loopLength = range.word(sampleHeader + 28);
             // A loop length of 0 or 1 means "no loop".  Empty sample slots
             // commonly carry a one-word dummy loop, so do not reject those.
-            if (fineTune > 0x0F || volume > 64
+            if (fineTune > 0x0F
+                    || volume > 64
                     || (loopLength > 1 && loopStart + loopLength > lengthWords)) {
                 return null;
             }
@@ -160,8 +172,9 @@ final class ModuleRipper {
         // check filters random RAM that happens to contain a four-byte tag.
         int patternStart = start + HEADER_SIZE;
         for (int pos = 0; pos < patternBytes; pos += 4) {
-            int sample = (range.get(patternStart + pos) & 0xF0)
-                    | (range.get(patternStart + pos + 2) >>> 4);
+            int sample =
+                    (range.get(patternStart + pos) & 0xF0)
+                            | (range.get(patternStart + pos + 2) >>> 4);
             if (sample > 31) {
                 return null;
             }
@@ -169,14 +182,14 @@ final class ModuleRipper {
         return new ModuleInfo(start, (int) size, title(range, start), channels);
     }
 
-    private static File writeModule(MemoryRange range, ModuleInfo module, File outputDir,
-            int ordinal) throws IOException {
+    private static File writeModule(
+            MemoryRange range, ModuleInfo module, File outputDir, int ordinal) throws IOException {
         String name = sanitizeFileName(module.title);
         if (name.isEmpty()) {
             name = "module";
         }
-        String prefix = String.format(Locale.ROOT, "%02d_%06X_", ordinal,
-                range.baseAddress + module.start);
+        String prefix =
+                String.format(Locale.ROOT, "%02d_%06X_", ordinal, range.baseAddress + module.start);
         File target = new File(outputDir, prefix + name + ".mod");
         int duplicate = 1;
         while (target.exists()) {

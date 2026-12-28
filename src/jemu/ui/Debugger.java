@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Provides Debugger behavior in the emulator user interface.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui;
 
 import java.awt.*;
@@ -11,9 +21,7 @@ import jemu.core.device.*;
 import jemu.core.device.memory.*;
 import jemu.util.diss.*;
 
-/**
- * Debugger mit Breakpoint-Unterstützung
- */
+/** Debugger mit Breakpoint-Unterstützung */
 public class Debugger extends JFrame implements MouseListener, ActionListener {
 
     public static final Color navy = new Color(0, 0, 127);
@@ -22,18 +30,18 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
     protected long startCycles = 0;
 
     protected JFileChooser fileDlg;
-    
+
     // Breakpoint-Panel
     protected BreakpointPanel breakpointPanel;
     protected JTabbedPane rightTabbedPane;
-    
+
     /** Flag um rekursive updateDisplay-Aufrufe zu verhindern */
     private volatile boolean updating = false;
 
     /** Creates new form Debugger */
     public Debugger() {
         initComponents();
-        
+
         // ActionListener registrieren
         bRun.addActionListener(this);
         bStop.addActionListener(this);
@@ -43,111 +51,139 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
         mGoto.addActionListener(this);
         mToggleBreakpoint.addActionListener(this);
         mDeleteAllBreakpoints.addActionListener(this);
-        
-        jScrollPane1.getVerticalScrollBar().setUnitIncrement(
-            getFontMetrics(eMemory.getFont()).getHeight()
-        );
-        
+
+        jScrollPane1
+                .getVerticalScrollBar()
+                .setUnitIncrement(getFontMetrics(eMemory.getFont()).getHeight());
+
         // Breakpoint-Panel erstellen
         breakpointPanel = new BreakpointPanel();
         breakpointPanel.addActionListener(this);
-        
+
         // Rechte Seite: Tabs für Registers und Breakpoints
         rightTabbedPane = new JTabbedPane();
         rightTabbedPane.addTab("Registers", eRegisters);
         rightTabbedPane.addTab("Breakpoints", breakpointPanel);
         rightTabbedPane.setPreferredSize(new Dimension(200, 300));
-        
+
         // Layout anpassen: ERegisters entfernen und durch TabbedPane ersetzen
         getContentPane().remove(eRegisters);
         getContentPane().add(rightTabbedPane, BorderLayout.LINE_END);
-        
+
         // Keyboard Shortcuts
         setupKeyboardShortcuts();
         // Optional Board 3D: no compile-time dependency on the removable package.
         try {
             Class.forName("jemu.ui.board.BoardDebuggerTab")
-                .getMethod("install", Container.class, java.util.function.Supplier.class)
-                .invoke(null, getContentPane(), (java.util.function.Supplier<Computer>) () -> computer);
+                    .getMethod("install", Container.class, java.util.function.Supplier.class)
+                    .invoke(
+                            null,
+                            getContentPane(),
+                            (java.util.function.Supplier<Computer>) () -> computer);
         } catch (ClassNotFoundException ex) {
             // Board package intentionally absent.
         } catch (ReflectiveOperationException | LinkageError ex) {
             System.err.println("Optional Board 3D unavailable: " + ex);
         }
-        
+
         pack();
     }
-    
+
     protected void setupKeyboardShortcuts() {
         // F9 = Toggle Breakpoint
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-            .put(KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0), "toggleBreakpoint");
-        getRootPane().getActionMap().put("toggleBreakpoint", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                int addr = eDisassembler.getSelectionStart();
-                if (addr != -1 && computer != null) {
-                    toggleBreakpoint(addr);
-                }
-            }
-        });
-        
+        getRootPane()
+                .getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0), "toggleBreakpoint");
+        getRootPane()
+                .getActionMap()
+                .put(
+                        "toggleBreakpoint",
+                        new AbstractAction() {
+                            @Override
+                            public void actionPerformed(ActionEvent e) {
+                                int addr = eDisassembler.getSelectionStart();
+                                if (addr != -1 && computer != null) {
+                                    toggleBreakpoint(addr);
+                                }
+                            }
+                        });
+
         // F5 = Run
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-            .put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "run");
-        getRootPane().getActionMap().put("run", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.clearRunToAddress();
-                    computer.start();
-                }
-            }
-        });
-        
+        getRootPane()
+                .getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "run");
+        getRootPane()
+                .getActionMap()
+                .put(
+                        "run",
+                        new AbstractAction() {
+                            @Override
+                            public void actionPerformed(ActionEvent e) {
+                                if (computer != null) {
+                                    computer.clearRunToAddress();
+                                    computer.start();
+                                }
+                            }
+                        });
+
         // F10 = Step Over
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-            .put(KeyStroke.getKeyStroke(KeyEvent.VK_F10, 0), "stepOver");
-        getRootPane().getActionMap().put("stepOver", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.clearRunToAddress();
-                    computer.stepOver();
-                    updateDisplay();
-                    computer.setFrameSkip(0);
-                    computer.updateDisplay(false);
-                }
-            }
-        });
-        
+        getRootPane()
+                .getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_F10, 0), "stepOver");
+        getRootPane()
+                .getActionMap()
+                .put(
+                        "stepOver",
+                        new AbstractAction() {
+                            @Override
+                            public void actionPerformed(ActionEvent e) {
+                                if (computer != null) {
+                                    computer.clearRunToAddress();
+                                    computer.stepOver();
+                                    updateDisplay();
+                                    computer.setFrameSkip(0);
+                                    computer.updateDisplay(false);
+                                }
+                            }
+                        });
+
         // F11 = Step
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-            .put(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0), "step");
-        getRootPane().getActionMap().put("step", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.clearRunToAddress();
-                    computer.getProcessor().singleStep();
-                    updateDisplay();
-                    computer.setFrameSkip(0);
-                    computer.updateDisplay(false);
-                }
-            }
-        });
-        
+        getRootPane()
+                .getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0), "step");
+        getRootPane()
+                .getActionMap()
+                .put(
+                        "step",
+                        new AbstractAction() {
+                            @Override
+                            public void actionPerformed(ActionEvent e) {
+                                if (computer != null) {
+                                    computer.clearRunToAddress();
+                                    computer.getProcessor().singleStep();
+                                    updateDisplay();
+                                    computer.setFrameSkip(0);
+                                    computer.updateDisplay(false);
+                                }
+                            }
+                        });
+
         // Shift+F5 = Stop
-        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-            .put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), "stop");
-        getRootPane().getActionMap().put("stop", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (computer != null) {
-                    computer.stop();
-                }
-            }
-        });
+        getRootPane()
+                .getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, InputEvent.SHIFT_DOWN_MASK), "stop");
+        getRootPane()
+                .getActionMap()
+                .put(
+                        "stop",
+                        new AbstractAction() {
+                            @Override
+                            public void actionPerformed(ActionEvent e) {
+                                if (computer != null) {
+                                    computer.stop();
+                                }
+                            }
+                        });
     }
 
     public void setComputer(Computer value) {
@@ -158,7 +194,7 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
         eDisassembler.setComputer(computer);
         eMemory.setComputer(computer);
         breakpointPanel.setComputer(computer);
-        
+
         if (computer != null) {
             computer.addActionListener(this);
             eRegisters.setDevice(computer.getProcessor());
@@ -177,9 +213,8 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
         try {
             if (computer != null && computer.getProcessor() != null) {
                 eDisassembler.setPC(computer.getProcessor().getProgramCounter());
-                lCycleCount.setText(Long.toString(
-                    computer.getProcessor().getCycles() - startCycles
-                ));
+                lCycleCount.setText(
+                        Long.toString(computer.getProcessor().getCycles() - startCycles));
                 eRegisters.setValues();
                 breakpointPanel.refresh();
             }
@@ -188,30 +223,27 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
             updating = false;
         }
     }
-    
-    /**
-     * Breakpoint an Adresse umschalten
-     */
+
+    /** Breakpoint an Adresse umschalten */
     protected void toggleBreakpoint(int address) {
         if (computer == null || computer.getProcessor() == null) {
             return;
         }
-        
+
         Processor cpu = computer.getProcessor();
         Breakpoint[] breakpoints = cpu.getBreakpoints();
         Breakpoint existing = null;
-        
+
         // Prüfen ob Breakpoint bereits existiert
         if (breakpoints != null) {
             for (int i = 0; i < breakpoints.length; i++) {
-                if (breakpoints[i].address == address && 
-                    breakpoints[i].type == Breakpoint.USER) {
+                if (breakpoints[i].address == address && breakpoints[i].type == Breakpoint.USER) {
                     existing = breakpoints[i];
                     break;
                 }
             }
         }
-        
+
         if (existing != null) {
             // Breakpoint entfernen
             cpu.removeBreakpoint(existing);
@@ -220,32 +252,30 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
             Breakpoint bp = new Breakpoint(computer, address, Breakpoint.USER);
             cpu.addBreakpoint(bp);
         }
-        
+
         eDisassembler.repaint();
         breakpointPanel.refresh();
     }
-    
-    /**
-     * Alle Breakpoints löschen
-     */
+
+    /** Alle Breakpoints löschen */
     protected void deleteAllBreakpoints() {
         if (computer == null || computer.getProcessor() == null) {
             return;
         }
-        
+
         Processor cpu = computer.getProcessor();
         Breakpoint[] breakpoints = cpu.getBreakpoints();
-        
+
         if (breakpoints != null) {
             // Kopie erstellen, da wir während der Iteration löschen
             Breakpoint[] copy = new Breakpoint[breakpoints.length];
             System.arraycopy(breakpoints, 0, copy, 0, breakpoints.length);
-            
+
             for (Breakpoint bp : copy) {
                 cpu.removeBreakpoint(bp);
             }
         }
-        
+
         eDisassembler.repaint();
         breakpointPanel.refresh();
     }
@@ -270,8 +300,8 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
                     return Long.parseLong(address);
             }
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, 
-                "Invalid address format", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(
+                    this, "Invalid address format", "Error", JOptionPane.ERROR_MESSAGE);
             return -1;
         }
     }
@@ -279,9 +309,9 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         if (computer == null) return;
-        
+
         Object source = e.getSource();
-        
+
         // Computer-Events auf dem EDT behandeln ohne zu blockieren
         if (source == computer) {
             if (SwingUtilities.isEventDispatchThread()) {
@@ -291,9 +321,9 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
             }
             return;
         }
-        
+
         computer.clearRunToAddress();
-        
+
         if (source == bRun) {
             computer.start();
         } else if (source == bStop) {
@@ -318,9 +348,9 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
                 }
             }
         } else if (source == mDeleteAllBreakpoints) {
-            int result = JOptionPane.showConfirmDialog(this,
-                "Delete all breakpoints?", "Confirm",
-                JOptionPane.YES_NO_OPTION);
+            int result =
+                    JOptionPane.showConfirmDialog(
+                            this, "Delete all breakpoints?", "Confirm", JOptionPane.YES_NO_OPTION);
             if (result == JOptionPane.YES_OPTION) {
                 deleteAllBreakpoints();
             }
@@ -368,8 +398,9 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
             fileDlg = new JFileChooser();
         }
         fileDlg.setDialogTitle(title);
-        return fileDlg.showSaveDialog(this) == JFileChooser.APPROVE_OPTION 
-            ? fileDlg.getSelectedFile() : null;
+        return fileDlg.showSaveDialog(this) == JFileChooser.APPROVE_OPTION
+                ? fileDlg.getSelectedFile()
+                : null;
     }
 
     public void saveMemory() {
@@ -391,9 +422,11 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
                 }
             } catch (Exception e) {
                 e.printStackTrace();
-                JOptionPane.showMessageDialog(this, 
-                    "Error saving file: " + e.getMessage(), 
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Error saving file: " + e.getMessage(),
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -405,7 +438,7 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
     public void saveDisassembly(int start, int end) {
         File file = showSaveDialog("Save Disassembly");
         if (file != null) {
-            int[] addr = new int[]{start};
+            int[] addr = new int[] {start};
             try {
                 FileOutputStream io = new FileOutputStream(file);
                 try {
@@ -417,7 +450,7 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
                     if (maxInstructions == 0) {
                         maxInstructions = 0x10000; // Voller Adressraum
                     }
-                    
+
                     while (safetyCounter < maxInstructions) {
                         // Prüfe ob wir das Ende überschritten haben
                         // Berücksichtige Wrap-Around
@@ -436,18 +469,18 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
                                 break;
                             }
                         }
-                        
+
                         // Endlosschleifen-Erkennung
                         if (currentAddr == prevAddr) {
                             // Adresse hat sich nicht bewegt - Abbruch
                             break;
                         }
                         prevAddr = currentAddr;
-                        
+
                         String s = Util.hex((short) addr[0]) + ": ";
                         s += diss.disassemble(mem, addr) + "\r\n";
                         io.write(s.getBytes());
-                        
+
                         safetyCounter++;
                     }
                 } finally {
@@ -455,17 +488,18 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
                 }
             } catch (Exception e) {
                 e.printStackTrace();
-                JOptionPane.showMessageDialog(this, 
-                    "Error saving file: " + e.getMessage(), 
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Error saving file: " + e.getMessage(),
+                        "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
     /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
+     * This method is called from within the constructor to initialize the form. WARNING: Do NOT
+     * modify this code. The content of this method is always regenerated by the Form Editor.
      */
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -491,7 +525,8 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
         jScrollPane1 = new javax.swing.JScrollPane();
         eMemory = new jemu.ui.EMemory();
 
-        mToggleBreakpoint.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F9, 0));
+        mToggleBreakpoint.setAccelerator(
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F9, 0));
         mToggleBreakpoint.setText("Toggle Breakpoint");
         popupMenu.add(mToggleBreakpoint);
 
@@ -571,25 +606,22 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
     public void mouseClicked(java.awt.event.MouseEvent evt) {
         if (evt.getSource() == lCycleCount) {
             Debugger.this.lCycleCountMouseClicked(evt);
-        }
-        else if (evt.getSource() == eDisassembler) {
+        } else if (evt.getSource() == eDisassembler) {
             Debugger.this.eDisassemblerMouseClicked(evt);
         }
     }
 
-    public void mouseEntered(java.awt.event.MouseEvent evt) {
-    }
+    public void mouseEntered(java.awt.event.MouseEvent evt) {}
 
-    public void mouseExited(java.awt.event.MouseEvent evt) {
-    }
+    public void mouseExited(java.awt.event.MouseEvent evt) {}
 
-    public void mousePressed(java.awt.event.MouseEvent evt) {
-    }
+    public void mousePressed(java.awt.event.MouseEvent evt) {}
 
-    public void mouseReleased(java.awt.event.MouseEvent evt) {
-    }// </editor-fold>//GEN-END:initComponents
+    public void mouseReleased(
+            java.awt.event.MouseEvent evt) {} // </editor-fold>//GEN-END:initComponents
 
-    private void eDisassemblerMouseClicked(java.awt.event.MouseEvent e) {//GEN-FIRST:event_eDisassemblerMouseClicked
+    private void eDisassemblerMouseClicked(
+            java.awt.event.MouseEvent e) { // GEN-FIRST:event_eDisassemblerMouseClicked
         if (e.getClickCount() == 2 && computer != null) {
             int addr = eDisassembler.getAddress(e.getY());
             if (addr != -1) {
@@ -597,14 +629,15 @@ public class Debugger extends JFrame implements MouseListener, ActionListener {
                 computer.start();
             }
         }
-    }//GEN-LAST:event_eDisassemblerMouseClicked
+    } // GEN-LAST:event_eDisassemblerMouseClicked
 
-    private void lCycleCountMouseClicked(java.awt.event.MouseEvent e) {//GEN-FIRST:event_lCycleCountMouseClicked
+    private void lCycleCountMouseClicked(
+            java.awt.event.MouseEvent e) { // GEN-FIRST:event_lCycleCountMouseClicked
         if (e.getClickCount() == 2 && computer != null) {
             startCycles = computer.getProcessor().getCycles();
             lCycleCount.setText("0");
         }
-    }//GEN-LAST:event_lCycleCountMouseClicked
+    } // GEN-LAST:event_lCycleCountMouseClicked
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     protected javax.swing.JButton bRun;

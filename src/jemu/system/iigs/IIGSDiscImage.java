@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Reads and represents the supported media image for Apple IIGS.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iigs;
 
 import jemu.core.device.storage.floppy.*;
@@ -5,12 +15,9 @@ import java.io.*;
 
 /**
  * Apple IIGS Disc Image.
- * 
- * Supports:
- *   - DSK format (143,360 bytes, 5.25" disks)
- *   - NIB format (232,960 bytes, pre-nibblized 5.25" disks)
- *   - 2IMG format (with header, various types)
- *   - PO format (ProDOS order, 5.25" or 3.5")
+ *
+ * <p>Supports: - DSK format (143,360 bytes, 5.25" disks) - NIB format (232,960 bytes, pre-nibblized
+ * 5.25" disks) - 2IMG format (with header, various types) - PO format (ProDOS order, 5.25" or 3.5")
  */
 public class IIGSDiscImage extends DiscImage {
 
@@ -22,7 +29,7 @@ public class IIGSDiscImage extends DiscImage {
     public static final int DSK_SIZE = 143360;
     public static final int NIB_SIZE = 232960;
 
-    // 3.5" disk constants  
+    // 3.5" disk constants
     public static final int BLOCK_SIZE = 512;
     public static final int DISK_SIZE_800K = 819200;
     public static final int DISK_SIZE_400K = 409600;
@@ -81,8 +88,11 @@ public class IIGSDiscImage extends DiscImage {
         originalData = data.clone();
 
         // 2IMG Header?
-        if (data.length >= 64 && 
-            data[0] == '2' && data[1] == 'I' && data[2] == 'M' && data[3] == 'G') {
+        if (data.length >= 64
+                && data[0] == '2'
+                && data[1] == 'I'
+                && data[2] == 'M'
+                && data[3] == 'G') {
             load2IMG(data);
             return;
         }
@@ -98,7 +108,7 @@ public class IIGSDiscImage extends DiscImage {
         } else if (data.length == DISK_SIZE_800K) {
             rawData = data;
             diskType = TYPE_35_800K;
-            proDosOrder = true;  // .po files sind immer ProDOS order
+            proDosOrder = true; // .po files sind immer ProDOS order
         } else if (data.length == DISK_SIZE_400K) {
             rawData = data;
             diskType = TYPE_35_400K;
@@ -116,14 +126,26 @@ public class IIGSDiscImage extends DiscImage {
     protected void load2IMG(byte[] data) throws Exception {
         has2IMGHeader = true;
         headerSize = (data[8] & 0xFF) | ((data[9] & 0xFF) << 8);
-        imageFormat = (data[12] & 0xFF) | ((data[13] & 0xFF) << 8) |
-                     ((data[14] & 0xFF) << 16) | ((data[15] & 0xFF) << 24);
-        int blocks = (data[16] & 0xFF) | ((data[17] & 0xFF) << 8) |
-                    ((data[18] & 0xFF) << 16) | ((data[19] & 0xFF) << 24);
-        int dataOffset = (data[24] & 0xFF) | ((data[25] & 0xFF) << 8) |
-                        ((data[26] & 0xFF) << 16) | ((data[27] & 0xFF) << 24);
-        int dataLength = (data[28] & 0xFF) | ((data[29] & 0xFF) << 8) |
-                        ((data[30] & 0xFF) << 16) | ((data[31] & 0xFF) << 24);
+        imageFormat =
+                (data[12] & 0xFF)
+                        | ((data[13] & 0xFF) << 8)
+                        | ((data[14] & 0xFF) << 16)
+                        | ((data[15] & 0xFF) << 24);
+        int blocks =
+                (data[16] & 0xFF)
+                        | ((data[17] & 0xFF) << 8)
+                        | ((data[18] & 0xFF) << 16)
+                        | ((data[19] & 0xFF) << 24);
+        int dataOffset =
+                (data[24] & 0xFF)
+                        | ((data[25] & 0xFF) << 8)
+                        | ((data[26] & 0xFF) << 16)
+                        | ((data[27] & 0xFF) << 24);
+        int dataLength =
+                (data[28] & 0xFF)
+                        | ((data[29] & 0xFF) << 8)
+                        | ((data[30] & 0xFF) << 16)
+                        | ((data[31] & 0xFF) << 24);
 
         if (dataOffset + dataLength > data.length) {
             throw new Exception("Invalid 2IMG data bounds");
@@ -155,13 +177,13 @@ public class IIGSDiscImage extends DiscImage {
 
     protected boolean detectProDosOrder(byte[] data) {
         if (data.length < 512) return false;
-        
+
         // Prüfe auf ProDOS Boot Block Signatur
         // ProDOS: Byte 0 = $01, Byte 1 = $38 (SEC), Byte 2 = $B0 (BCS)
         if ((data[0] & 0xFF) == 0x01 && (data[1] & 0xFF) == 0x38) {
             return true;
         }
-        
+
         // Dateiname prüfen
         String name = getName().toLowerCase();
         return name.endsWith(".po");
@@ -169,12 +191,10 @@ public class IIGSDiscImage extends DiscImage {
 
     // ==================== Block-basierte Zugriffe (für 3.5" / SmartPort) ====================
 
-    /**
-     * Liest einen 512-Byte Block.
-     */
+    /** Liest einen 512-Byte Block. */
     public byte[] readBlock(int blockNum) {
         if (rawData == null) return null;
-        
+
         int offset = blockNum * BLOCK_SIZE;
         if (offset < 0 || offset + BLOCK_SIZE > rawData.length) {
             return null;
@@ -185,9 +205,7 @@ public class IIGSDiscImage extends DiscImage {
         return block;
     }
 
-    /**
-     * Schreibt einen 512-Byte Block.
-     */
+    /** Schreibt einen 512-Byte Block. */
     public boolean writeBlock(int blockNum, byte[] data) {
         if (rawData == null || data == null || data.length < BLOCK_SIZE) {
             return false;
@@ -203,9 +221,7 @@ public class IIGSDiscImage extends DiscImage {
         return true;
     }
 
-    /**
-     * Gibt die Anzahl der Blöcke zurück.
-     */
+    /** Gibt die Anzahl der Blöcke zurück. */
     public int getTotalBlocks() {
         if (rawData == null) return 0;
         return rawData.length / BLOCK_SIZE;
@@ -215,21 +231,46 @@ public class IIGSDiscImage extends DiscImage {
 
     public String getTypeString() {
         switch (diskType) {
-            case TYPE_525_DSK: return "5.25\" DSK" + (proDosOrder ? " (ProDOS)" : " (DOS)");
-            case TYPE_525_NIB: return "5.25\" NIB";
-            case TYPE_35_800K: return "3.5\" 800K";
-            case TYPE_35_400K: return "3.5\" 400K";
-            default: return "Unknown";
+            case TYPE_525_DSK:
+                return "5.25\" DSK" + (proDosOrder ? " (ProDOS)" : " (DOS)");
+            case TYPE_525_NIB:
+                return "5.25\" NIB";
+            case TYPE_35_800K:
+                return "3.5\" 800K";
+            case TYPE_35_400K:
+                return "3.5\" 400K";
+            default:
+                return "Unknown";
         }
     }
 
-    public byte[] getRawData() { return rawData; }
-    public int getDiskType() { return diskType; }
-    public boolean is525Disk() { return diskType == TYPE_525_DSK || diskType == TYPE_525_NIB; }
-    public boolean is35Disk() { return diskType == TYPE_35_800K || diskType == TYPE_35_400K; }
-    public boolean isNibblized() { return diskType == TYPE_525_NIB; }
-    public boolean isProDosOrder() { return proDosOrder; }
-    public boolean isModified() { return modified; }
+    public byte[] getRawData() {
+        return rawData;
+    }
+
+    public int getDiskType() {
+        return diskType;
+    }
+
+    public boolean is525Disk() {
+        return diskType == TYPE_525_DSK || diskType == TYPE_525_NIB;
+    }
+
+    public boolean is35Disk() {
+        return diskType == TYPE_35_800K || diskType == TYPE_35_400K;
+    }
+
+    public boolean isNibblized() {
+        return diskType == TYPE_525_NIB;
+    }
+
+    public boolean isProDosOrder() {
+        return proDosOrder;
+    }
+
+    public boolean isModified() {
+        return modified;
+    }
 
     // ==================== DiscImage Interface (für Kompatibilität) ====================
 
@@ -247,7 +288,7 @@ public class IIGSDiscImage extends DiscImage {
         if (head != 0) return null;
         int sectors = getSectorCount(cylinder, head);
         if (index < 0 || index >= sectors) return null;
-        return new int[] { cylinder, head, index, 1 };
+        return new int[] {cylinder, head, index, 1};
     }
 
     @Override
@@ -282,8 +323,11 @@ public class IIGSDiscImage extends DiscImage {
 
         if (has2IMGHeader && originalData != null) {
             dataToSave = originalData.clone();
-            int dataOffset = (originalData[24] & 0xFF) | ((originalData[25] & 0xFF) << 8) |
-                           ((originalData[26] & 0xFF) << 16) | ((originalData[27] & 0xFF) << 24);
+            int dataOffset =
+                    (originalData[24] & 0xFF)
+                            | ((originalData[25] & 0xFF) << 8)
+                            | ((originalData[26] & 0xFF) << 16)
+                            | ((originalData[27] & 0xFF) << 24);
             System.arraycopy(rawData, 0, dataToSave, dataOffset, rawData.length);
         } else {
             dataToSave = rawData;

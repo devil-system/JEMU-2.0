@@ -1,30 +1,42 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Enterprise Nick hardware component for Enterprise.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.enterprise;
 
 import jemu.core.renderer.Renderer;
 
 /**
- * NICK video chip, a 1:1 translation of the reference implementation
- * (istvan-v/ep128emu, nick.cpp): a 57-slot line engine that fetches the
- * 16-byte line parameter block in slots 0-7, renders the display area in
- * slots 8-53 into a token line buffer, and hands the buffer to the display
- * decoder in slot 55.  The line buffer is deliberately NOT cleared between
- * lines: unwritten leading bytes keep the previous line's content (visible
- * with left margin tricks) and the decoder fills the row to full width with
- * the trailing bytes, exactly like the reference.
+ * NICK video chip, a 1:1 translation of the reference implementation (istvan-v/ep128emu, nick.cpp):
+ * a 57-slot line engine that fetches the 16-byte line parameter block in slots 0-7, renders the
+ * display area in slots 8-53 into a token line buffer, and hands the buffer to the display decoder
+ * in slot 55. The line buffer is deliberately NOT cleared between lines: unwritten leading bytes
+ * keep the previous line's content (visible with left margin tricks) and the decoder fills the row
+ * to full width with the trailing bytes, exactly like the reference.
  */
 public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity videoBusActivity=new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getVideoBusActivity(){return videoBusActivity;}
+    private final transient jemu.core.device.VideoBusActivity videoBusActivity =
+            new jemu.core.device.VideoBusActivity();
+
+    public jemu.core.device.VideoBusActivity getVideoBusActivity() {
+        return videoBusActivity;
+    }
 
     private static final int[] RGB = new int[256];
+
     static {
         for (int c = 0; c < RGB.length; c++) {
             // NICK: G0 R0 B0 G1 R1 B1 G2 R2 (MSB to LSB).
             int r = ((c & 1) << 2) | ((c >> 2) & 2) | ((c >> 6) & 1);
             int g = ((c & 2) << 1) | ((c >> 3) & 2) | ((c >> 7) & 1);
             int b = ((c >> 1) & 2) | ((c >> 5) & 1);
-            RGB[c] = 0xff000000 | ((r * 255 / 7) << 16)
-                    | ((g * 255 / 7) << 8) | (b * 255 / 3);
+            RGB[c] = 0xff000000 | ((r * 255 / 7) << 16) | ((g * 255 / 7) << 8) | (b * 255 / 3);
         }
     }
 
@@ -59,7 +71,7 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
 
     private int linesRemaining;
     private boolean displayEnabled;
-    private int rendererIndex = 1;          /* blank */
+    private int rendererIndex = 1; /* blank */
     private int currentSlot;
 
     /* token line buffer: 57 slots fit in 513 bytes (57 * 9) */
@@ -83,7 +95,7 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
     private boolean frameWrapped;
 
     /* diagnostic hooks: receive the raw token stream / vsync edges exactly
-       as the reference implementation produces them */
+    as the reference implementation produces them */
     public static java.util.function.BiConsumer<byte[], Integer> tokenSink;
     public static java.util.function.BiConsumer<Boolean, Integer> vsyncSink;
     public static java.util.function.BiConsumer<Integer, int[]> rowSink;
@@ -100,10 +112,20 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
         for (int i = 0; i < 16; i++) {
             sb.append(String.format("%02X ", vread((lptCurrentAddr + i) & 0xffff)));
         }
-        System.out.printf("NICK lpt=%04X slot=%d line=%d mode=%d colormode=%d lm=%d rm=%d ld1=%04X ld2=%04X linesRem=%d border=%02X%nLPB: %s%n",
-                lptCurrentAddr, currentSlot, curLine, videoMode, colorMode,
-                leftMargin, rightMargin, ld1Addr, ld2Addr, linesRemaining,
-                borderColor, sb);
+        System.out.printf(
+                "NICK lpt=%04X slot=%d line=%d mode=%d colormode=%d lm=%d rm=%d ld1=%04X ld2=%04X linesRem=%d border=%02X%nLPB: %s%n",
+                lptCurrentAddr,
+                currentSlot,
+                curLine,
+                videoMode,
+                colorMode,
+                leftMargin,
+                rightMargin,
+                ld1Addr,
+                ld2Addr,
+                linesRemaining,
+                borderColor,
+                sb);
         if (Boolean.getBoolean("enterprise.lptDump")) {
             for (int b = 0; b < 80; b++) {
                 int addr = (lptBaseAddr + b * 0x10) & 0xffff;
@@ -114,8 +136,13 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
                     if (i == 1) mb = v;
                     lb.append(String.format("%02X ", v));
                 }
-                System.out.printf("LPT %04X: %s reload=%d mode=%d cm=%d lm=%d rm=%d%n",
-                        addr, lb, mb & 1, (mb >> 1) & 7, (mb >> 5) & 3,
+                System.out.printf(
+                        "LPT %04X: %s reload=%d mode=%d cm=%d lm=%d rm=%d%n",
+                        addr,
+                        lb,
+                        mb & 1,
+                        (mb >> 1) & 7,
+                        (mb >> 5) & 3,
                         vread((addr + 2) & 0xffff) & 0x3f,
                         vread((addr + 3) & 0xffff) & 0x3f);
                 if ((mb & 1) != 0) break;
@@ -181,24 +208,25 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
             case 2:
                 lptBaseAddr = (lptBaseAddr & 0xf000) | (value << 4);
                 break;
-            case 3: {
-                lptBaseAddr = (lptBaseAddr & 0x0ff0) | ((value & 0x0f) << 12);
-                int flagBitsChanged = (value ^ port3Value) & 0xc0;
-                port3Value = value;
-                if (flagBitsChanged != 0) {
-                    if ((value & 0x40) == 0) {
-                        lptFlags = 0;
-                    } else {
-                        if ((flagBitsChanged & 0x40) != 0) {
-                            lptFlags |= 0x80;
-                        }
-                        if ((value & 0x80) == 0) {
-                            lptFlags |= 0x40;
+            case 3:
+                {
+                    lptBaseAddr = (lptBaseAddr & 0x0ff0) | ((value & 0x0f) << 12);
+                    int flagBitsChanged = (value ^ port3Value) & 0xc0;
+                    port3Value = value;
+                    if (flagBitsChanged != 0) {
+                        if ((value & 0x40) == 0) {
+                            lptFlags = 0;
+                        } else {
+                            if ((flagBitsChanged & 0x40) != 0) {
+                                lptFlags |= 0x80;
+                            }
+                            if ((value & 0x80) == 0) {
+                                lptFlags |= 0x40;
+                            }
                         }
                     }
+                    break;
                 }
-                break;
-            }
             default:
                 break;
         }
@@ -305,10 +333,14 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
 
     static int fourColor(int i, int k) {
         switch (k) {
-            case 0: return ((i >> 2) & 2) | ((i >> 7) & 1);
-            case 1: return ((i >> 1) & 2) | ((i >> 6) & 1);
-            case 2: return (i & 2) | ((i >> 5) & 1);
-            default: return ((i << 1) & 2) | ((i >> 4) & 1);
+            case 0:
+                return ((i >> 2) & 2) | ((i >> 7) & 1);
+            case 1:
+                return ((i >> 1) & 2) | ((i >> 6) & 1);
+            case 2:
+                return (i & 2) | ((i >> 5) & 1);
+            default:
+                return ((i << 1) & 2) | ((i >> 4) & 1);
         }
     }
 
@@ -322,48 +354,49 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
     /* renderer selection (reference setRenderer + rendererIndexTable)     */
 
     private static final byte[] RENDERER_INDEX_TABLE = new byte[512];
+
     static {
         int[] row = {
             /* video mode 0 */
-            3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-            3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-            3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
-            3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
+            3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+            3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+            3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+            3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
             /* video mode 1 (PIXEL) */
-            4,0,0,0,5,0,0,0,6,0,0,0,7,0,0,0,
-            8,0,0,0,9,0,0,0,0,0,0,0,0,0,0,0,
-            10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            11,11,11,11,0,0,0,0,0,0,0,0,0,0,0,0,
+            4, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 7, 0, 0, 0,
+            8, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             /* video mode 2 (ATTRIBUTE) */
-            12,12,12,12,0,0,0,0,0,0,0,0,0,0,0,0,
-            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+            12, 12, 12, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             /* video mode 3 (CH256) */
-            13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            15,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            16,16,16,16,0,0,0,0,0,0,0,0,0,0,0,0,
+            13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            16, 16, 16, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             /* video mode 4 (CH128) */
-            17,0,18,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            19,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            21,21,21,21,0,0,0,0,0,0,0,0,0,0,0,0,
+            17, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            21, 21, 21, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             /* video mode 5 (CH64) */
-            22,23,24,25,0,0,0,0,0,0,0,0,0,0,0,0,
-            26,27,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            29,29,29,29,0,0,0,0,0,0,0,0,0,0,0,0,
+            22, 23, 24, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            26, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            29, 29, 29, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             /* video mode 6 (invalid) */
-            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             /* video mode 7 (LPIXEL) */
-            30,0,0,0,31,0,0,0,32,0,0,0,33,0,0,0,
-            34,0,0,0,35,0,0,0,0,0,0,0,0,0,0,0,
-            36,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-            37,37,37,37,0,0,0,0,0,0,0,0,0,0,0,0
+            30, 0, 0, 0, 31, 0, 0, 0, 32, 0, 0, 0, 33, 0, 0, 0,
+            34, 0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            37, 37, 37, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
         };
         for (int i = 0; i < 512; i++) {
             RENDERER_INDEX_TABLE[i] = (byte) row[i];
@@ -375,9 +408,13 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
             rendererIndex = (videoMode == 0) ? 1 : 2;
             return;
         }
-        int n = ((videoMode & 7) << 6) | ((colorMode & 3) << 4)
-                | (msbAlt ? 8 : 0) | (lsbAlt ? 4 : 0)
-                | (altInd1 ? 2 : 0) | (altInd0 ? 1 : 0);
+        int n =
+                ((videoMode & 7) << 6)
+                        | ((colorMode & 3) << 4)
+                        | (msbAlt ? 8 : 0)
+                        | (lsbAlt ? 4 : 0)
+                        | (altInd1 ? 2 : 0)
+                        | (altInd0 ? 1 : 0);
         rendererIndex = RENDERER_INDEX_TABLE[n];
     }
 
@@ -386,102 +423,163 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
 
     private void renderGeneric() {
         switch (videoMode) {
-            case 1: {                           /* PIXEL */
-                int b1 = vread(ld1Addr);
-                ld1Addr = (ld1Addr + 1) & 0xffff;
-                int m1 = 0;
-                if (altInd0) m1 |= (b1 & 0x40) >> 4;
-                if (altInd1 && (b1 & 0x80) != 0) m1 |= 0x02;
-                if (lsbAlt && (b1 & 0x01) != 0) { b1 &= 0xfe; m1 |= 0x04; }
-                if (msbAlt && (b1 & 0x80) != 0) { b1 &= 0x7f; m1 |= 0x02; }
-                int b2 = vread(ld1Addr);
-                dataBusState = b2;
-                int m2 = 0;
-                if (altInd0) m2 |= (b2 & 0x40) >> 4;
-                if (altInd1 && (b2 & 0x80) != 0) m2 |= 0x02;
-                if (lsbAlt && (b2 & 0x01) != 0) { b2 &= 0xfe; m2 |= 0x04; }
-                if (msbAlt && (b2 & 0x80) != 0) { b2 &= 0x7f; m2 |= 0x02; }
-                switch (colorMode) {
-                    case 0: renderBytes2Colors(b1, b2, m1, m2); break;
-                    case 1: renderBytes4Colors(b1, b2, m1, m2); break;
-                    case 2: renderBytes16Colors(b1, b2, m1, m2); break;
-                    default: renderBytes256Colors(b1, b2); break;
-                }
-                break;
-            }
-            case 2: {                           /* ATTRIBUTE */
-                int a = vread(ld1Addr);
-                int b = vread(ld2Addr);
-                ld2Addr = (ld2Addr + 1) & 0xffff;
-                dataBusState = b;
-                if (lsbAlt) b &= 0xfe;
-                if (msbAlt) b &= 0x7f;
-                switch (colorMode) {
-                    case 0:
-                        renderBytesAttribute(b, a);
-                        break;
-                    case 1: {
-                        int c0 = palette[a >> 4];
-                        int c1 = palette[a & 0x0f];
-                        emit(0x04);
-                        emit(c0 + ((b >> 7) & 1) * (c1 - c0));
-                        emit(c0 + ((b >> 6) & 1) * (c1 - c0));
-                        emit(c0 + ((b >> 5) & 1) * (c1 - c0));
-                        emit(c0 + ((b >> 4) & 1) * (c1 - c0));
-                        break;
+            case 1:
+                {
+                    /* PIXEL */
+                    int b1 = vread(ld1Addr);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    int m1 = 0;
+                    if (altInd0) m1 |= (b1 & 0x40) >> 4;
+                    if (altInd1 && (b1 & 0x80) != 0) m1 |= 0x02;
+                    if (lsbAlt && (b1 & 0x01) != 0) {
+                        b1 &= 0xfe;
+                        m1 |= 0x04;
                     }
-                    case 2: {
-                        int c0 = palette[a >> 4];
-                        int c1 = palette[a & 0x0f];
-                        emit(0x02);
-                        emit(c0 + ((b >> 7) & 1) * (c1 - c0));
-                        emit(c0 + ((b >> 6) & 1) * (c1 - c0));
-                        break;
+                    if (msbAlt && (b1 & 0x80) != 0) {
+                        b1 &= 0x7f;
+                        m1 |= 0x02;
                     }
-                    default:
-                        renderByte256ColorsL(b);
-                        break;
+                    int b2 = vread(ld1Addr);
+                    dataBusState = b2;
+                    int m2 = 0;
+                    if (altInd0) m2 |= (b2 & 0x40) >> 4;
+                    if (altInd1 && (b2 & 0x80) != 0) m2 |= 0x02;
+                    if (lsbAlt && (b2 & 0x01) != 0) {
+                        b2 &= 0xfe;
+                        m2 |= 0x04;
+                    }
+                    if (msbAlt && (b2 & 0x80) != 0) {
+                        b2 &= 0x7f;
+                        m2 |= 0x02;
+                    }
+                    switch (colorMode) {
+                        case 0:
+                            renderBytes2Colors(b1, b2, m1, m2);
+                            break;
+                        case 1:
+                            renderBytes4Colors(b1, b2, m1, m2);
+                            break;
+                        case 2:
+                            renderBytes16Colors(b1, b2, m1, m2);
+                            break;
+                        default:
+                            renderBytes256Colors(b1, b2);
+                            break;
+                    }
+                    break;
                 }
-                break;
-            }
-            case 3: case 4: case 5: case 6: {   /* CH256/CH128/CH64/invalid */
-                int c = vread(ld1Addr);
-                int a = 0xffff;
-                if (videoMode == 3) a = ((ld2Addr << 8) | c) & 0xffff;
-                else if (videoMode == 4) a = ((ld2Addr << 7) | (c & 0x7f)) & 0xffff;
-                else if (videoMode == 5) a = ((ld2Addr << 6) | (c & 0x3f)) & 0xffff;
-                int b = vread(a);
-                dataBusState = b;
-                int m = 0;
-                if (altInd0) m |= (c & 0x40) >> 4;
-                if (altInd1 && (c & 0x80) != 0) m |= 0x02;
-                if (lsbAlt && (b & 0x01) != 0) { b &= 0xfe; m |= 0x04; }
-                if (msbAlt && (b & 0x80) != 0) { b &= 0x7f; m |= 0x02; }
-                switch (colorMode) {
-                    case 0: renderByte2ColorsL(b, m); break;
-                    case 1: renderByte4ColorsL(b, m); break;
-                    case 2: renderByte16ColorsL(b, m); break;
-                    default: renderByte256ColorsL(b); break;
+            case 2:
+                {
+                    /* ATTRIBUTE */
+                    int a = vread(ld1Addr);
+                    int b = vread(ld2Addr);
+                    ld2Addr = (ld2Addr + 1) & 0xffff;
+                    dataBusState = b;
+                    if (lsbAlt) b &= 0xfe;
+                    if (msbAlt) b &= 0x7f;
+                    switch (colorMode) {
+                        case 0:
+                            renderBytesAttribute(b, a);
+                            break;
+                        case 1:
+                            {
+                                int c0 = palette[a >> 4];
+                                int c1 = palette[a & 0x0f];
+                                emit(0x04);
+                                emit(c0 + ((b >> 7) & 1) * (c1 - c0));
+                                emit(c0 + ((b >> 6) & 1) * (c1 - c0));
+                                emit(c0 + ((b >> 5) & 1) * (c1 - c0));
+                                emit(c0 + ((b >> 4) & 1) * (c1 - c0));
+                                break;
+                            }
+                        case 2:
+                            {
+                                int c0 = palette[a >> 4];
+                                int c1 = palette[a & 0x0f];
+                                emit(0x02);
+                                emit(c0 + ((b >> 7) & 1) * (c1 - c0));
+                                emit(c0 + ((b >> 6) & 1) * (c1 - c0));
+                                break;
+                            }
+                        default:
+                            renderByte256ColorsL(b);
+                            break;
+                    }
+                    break;
                 }
-                break;
-            }
-            case 7: {                           /* LPIXEL */
-                int b = vread(ld1Addr);
-                dataBusState = b;
-                int m = 0;
-                if (altInd0) m |= (b & 0x40) >> 4;
-                if (altInd1 && (b & 0x80) != 0) m |= 0x02;
-                if (lsbAlt && (b & 0x01) != 0) { b &= 0xfe; m |= 0x04; }
-                if (msbAlt && (b & 0x80) != 0) { b &= 0x7f; m |= 0x02; }
-                switch (colorMode) {
-                    case 0: renderByte2ColorsL(b, m); break;
-                    case 1: renderByte4ColorsL(b, m); break;
-                    case 2: renderByte16ColorsL(b, m); break;
-                    default: renderByte256ColorsL(b); break;
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+                {
+                    /* CH256/CH128/CH64/invalid */
+                    int c = vread(ld1Addr);
+                    int a = 0xffff;
+                    if (videoMode == 3) a = ((ld2Addr << 8) | c) & 0xffff;
+                    else if (videoMode == 4) a = ((ld2Addr << 7) | (c & 0x7f)) & 0xffff;
+                    else if (videoMode == 5) a = ((ld2Addr << 6) | (c & 0x3f)) & 0xffff;
+                    int b = vread(a);
+                    dataBusState = b;
+                    int m = 0;
+                    if (altInd0) m |= (c & 0x40) >> 4;
+                    if (altInd1 && (c & 0x80) != 0) m |= 0x02;
+                    if (lsbAlt && (b & 0x01) != 0) {
+                        b &= 0xfe;
+                        m |= 0x04;
+                    }
+                    if (msbAlt && (b & 0x80) != 0) {
+                        b &= 0x7f;
+                        m |= 0x02;
+                    }
+                    switch (colorMode) {
+                        case 0:
+                            renderByte2ColorsL(b, m);
+                            break;
+                        case 1:
+                            renderByte4ColorsL(b, m);
+                            break;
+                        case 2:
+                            renderByte16ColorsL(b, m);
+                            break;
+                        default:
+                            renderByte256ColorsL(b);
+                            break;
+                    }
+                    break;
                 }
-                break;
-            }
-            default:                            /* VSYNC */
+            case 7:
+                {
+                    /* LPIXEL */
+                    int b = vread(ld1Addr);
+                    dataBusState = b;
+                    int m = 0;
+                    if (altInd0) m |= (b & 0x40) >> 4;
+                    if (altInd1 && (b & 0x80) != 0) m |= 0x02;
+                    if (lsbAlt && (b & 0x01) != 0) {
+                        b &= 0xfe;
+                        m |= 0x04;
+                    }
+                    if (msbAlt && (b & 0x80) != 0) {
+                        b &= 0x7f;
+                        m |= 0x02;
+                    }
+                    switch (colorMode) {
+                        case 0:
+                            renderByte2ColorsL(b, m);
+                            break;
+                        case 1:
+                            renderByte4ColorsL(b, m);
+                            break;
+                        case 2:
+                            renderByte16ColorsL(b, m);
+                            break;
+                        default:
+                            renderByte256ColorsL(b);
+                            break;
+                    }
+                    break;
+                }
+            default: /* VSYNC */
                 dataBusState = vread(ld1Addr);
                 renderByte256ColorsL(0x00);
                 break;
@@ -491,102 +589,205 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
 
     private void renderByIndex() {
         switch (rendererIndex) {
-            case 0: renderGeneric(); return;
-            case 1: renderByte256ColorsL(0x00); return;                 /* blank */
-            case 2: renderByte256ColorsL(borderColor); return;          /* border */
-            case 3:                                                     /* sync */
+            case 0:
+                renderGeneric();
+                return;
+            case 1:
+                renderByte256ColorsL(0x00);
+                return; /* blank */
+            case 2:
+                renderByte256ColorsL(borderColor);
+                return; /* border */
+            case 3: /* sync */
                 dataBusState = vread(ld1Addr);
                 ld1Addr = (ld1Addr + 1) & 0xffff;
                 renderByte256ColorsL(0x00);
                 return;
-            case 4: pixel2(0, 0); return;
-            case 5: pixel2(((vreadPeek(0) & 0x01) << 2), ((vreadPeek(1) & 0x01) << 2), 0xfe, 0xfe); return;
-            case 6: pixel2(((vreadPeek(0) & 0x80) >> 6), ((vreadPeek(1) & 0x80) >> 6), 0x7f, 0x7f); return;
-            case 7: pixel2((((vreadPeek(0) & 0x80) >> 6) | ((vreadPeek(0) & 0x01) << 2)),
-                           (((vreadPeek(1) & 0x80) >> 6) | ((vreadPeek(1) & 0x01) << 2)), 0x7e, 0x7e); return;
-            case 8: pixel4(0, 0); return;
-            case 9: pixel4(((vreadPeek(0) & 0x01) << 2), ((vreadPeek(1) & 0x01) << 2)); return;
-            case 10: {
-                int b1 = vread(ld1Addr); ld1Addr = (ld1Addr + 1) & 0xffff;
-                int b2 = vread(ld1Addr); ld1Addr = (ld1Addr + 1) & 0xffff;
-                dataBusState = b2;
-                renderBytes16Colors(b1, b2, 0, 0);
+            case 4:
+                pixel2(0, 0);
                 return;
-            }
-            case 11: {
-                int b1 = vread(ld1Addr); ld1Addr = (ld1Addr + 1) & 0xffff;
-                int b2 = vread(ld1Addr); ld1Addr = (ld1Addr + 1) & 0xffff;
-                dataBusState = b2;
-                renderBytes256Colors(b1, b2);
+            case 5:
+                pixel2(((vreadPeek(0) & 0x01) << 2), ((vreadPeek(1) & 0x01) << 2), 0xfe, 0xfe);
                 return;
-            }
-            case 12: {
-                dataBusState = vread(ld2Addr);
-                renderBytesAttribute(dataBusState, vread(ld1Addr));
-                ld1Addr = (ld1Addr + 1) & 0xffff;
-                ld2Addr = (ld2Addr + 1) & 0xffff;
+            case 6:
+                pixel2(((vreadPeek(0) & 0x80) >> 6), ((vreadPeek(1) & 0x80) >> 6), 0x7f, 0x7f);
                 return;
-            }
-            case 13: case 14: case 15: case 16: {
-                int ch = vread(ld1Addr);
-                int b = vread(((ld2Addr << 8) | ch) & 0xffff);
-                ld1Addr = (ld1Addr + 1) & 0xffff;
-                dataBusState = b;
-                switch (rendererIndex) {
-                    case 13: renderByte2ColorsL(b, 0); break;
-                    case 14: renderByte4ColorsL(b, 0); break;
-                    case 15: renderByte16ColorsL(b); break;
-                    default: renderByte256ColorsL(b); break;
+            case 7:
+                pixel2(
+                        (((vreadPeek(0) & 0x80) >> 6) | ((vreadPeek(0) & 0x01) << 2)),
+                        (((vreadPeek(1) & 0x80) >> 6) | ((vreadPeek(1) & 0x01) << 2)),
+                        0x7e,
+                        0x7e);
+                return;
+            case 8:
+                pixel4(0, 0);
+                return;
+            case 9:
+                pixel4(((vreadPeek(0) & 0x01) << 2), ((vreadPeek(1) & 0x01) << 2));
+                return;
+            case 10:
+                {
+                    int b1 = vread(ld1Addr);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    int b2 = vread(ld1Addr);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    dataBusState = b2;
+                    renderBytes16Colors(b1, b2, 0, 0);
+                    return;
                 }
-                return;
-            }
-            case 17: case 18: case 19: case 20: case 21: {
-                int ch = vread(ld1Addr);
-                int b = vread(((ld2Addr << 7) | (ch & 0x7f)) & 0xffff);
-                ld1Addr = (ld1Addr + 1) & 0xffff;
-                dataBusState = b;
-                switch (rendererIndex) {
-                    case 17: renderByte2ColorsL(b, 0); break;
-                    case 18: renderByte2ColorsL(b, (ch & 0x80) >> 6); break;
-                    case 19: renderByte4ColorsL(b, 0); break;
-                    case 20: renderByte16ColorsL(b); break;
-                    default: renderByte256ColorsL(b); break;
+            case 11:
+                {
+                    int b1 = vread(ld1Addr);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    int b2 = vread(ld1Addr);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    dataBusState = b2;
+                    renderBytes256Colors(b1, b2);
+                    return;
                 }
-                return;
-            }
-            case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: {
-                int ch = vread(ld1Addr);
-                int b = vread(((ld2Addr << 6) | (ch & 0x3f)) & 0xffff);
-                ld1Addr = (ld1Addr + 1) & 0xffff;
-                dataBusState = b;
-                switch (rendererIndex) {
-                    case 22: renderByte2ColorsL(b, 0); break;
-                    case 23: renderByte2ColorsL(b, (ch & 0x40) >> 4); break;
-                    case 24: renderByte2ColorsL(b, (ch & 0x80) >> 6); break;
-                    case 25: renderByte2ColorsL(b, ((ch & 0x80) >> 6) + ((ch & 0x40) >> 4)); break;
-                    case 26: renderByte4ColorsL(b, 0); break;
-                    case 27: renderByte4ColorsL(b, (ch & 0x40) >> 4); break;
-                    case 28: renderByte16ColorsL(b); break;
-                    default: renderByte256ColorsL(b); break;
+            case 12:
+                {
+                    dataBusState = vread(ld2Addr);
+                    renderBytesAttribute(dataBusState, vread(ld1Addr));
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    ld2Addr = (ld2Addr + 1) & 0xffff;
+                    return;
                 }
-                return;
-            }
-            case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: {
-                int b = vread(ld1Addr);
-                ld1Addr = (ld1Addr + 1) & 0xffff;
-                dataBusState = b;
-                switch (rendererIndex) {
-                    case 30: renderByte2ColorsL(b, 0); break;
-                    case 31: renderByte2ColorsL(b & 0xfe, (b & 0x01) << 2); break;
-                    case 32: renderByte2ColorsL(b & 0x7f, (b & 0x80) >> 6); break;
-                    case 33: renderByte2ColorsL(b & 0x7e, ((b & 0x80) >> 6) | ((b & 0x01) << 2)); break;
-                    case 34: renderByte4ColorsL(b, 0); break;
-                    case 35: renderByte4ColorsL(b & 0xfe, (b & 0x01) << 2); break;
-                    case 36: renderByte16ColorsL(b); break;
-                    default: renderByte256ColorsL(b); break;
+            case 13:
+            case 14:
+            case 15:
+            case 16:
+                {
+                    int ch = vread(ld1Addr);
+                    int b = vread(((ld2Addr << 8) | ch) & 0xffff);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    dataBusState = b;
+                    switch (rendererIndex) {
+                        case 13:
+                            renderByte2ColorsL(b, 0);
+                            break;
+                        case 14:
+                            renderByte4ColorsL(b, 0);
+                            break;
+                        case 15:
+                            renderByte16ColorsL(b);
+                            break;
+                        default:
+                            renderByte256ColorsL(b);
+                            break;
+                    }
+                    return;
                 }
-                return;
-            }
+            case 17:
+            case 18:
+            case 19:
+            case 20:
+            case 21:
+                {
+                    int ch = vread(ld1Addr);
+                    int b = vread(((ld2Addr << 7) | (ch & 0x7f)) & 0xffff);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    dataBusState = b;
+                    switch (rendererIndex) {
+                        case 17:
+                            renderByte2ColorsL(b, 0);
+                            break;
+                        case 18:
+                            renderByte2ColorsL(b, (ch & 0x80) >> 6);
+                            break;
+                        case 19:
+                            renderByte4ColorsL(b, 0);
+                            break;
+                        case 20:
+                            renderByte16ColorsL(b);
+                            break;
+                        default:
+                            renderByte256ColorsL(b);
+                            break;
+                    }
+                    return;
+                }
+            case 22:
+            case 23:
+            case 24:
+            case 25:
+            case 26:
+            case 27:
+            case 28:
+            case 29:
+                {
+                    int ch = vread(ld1Addr);
+                    int b = vread(((ld2Addr << 6) | (ch & 0x3f)) & 0xffff);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    dataBusState = b;
+                    switch (rendererIndex) {
+                        case 22:
+                            renderByte2ColorsL(b, 0);
+                            break;
+                        case 23:
+                            renderByte2ColorsL(b, (ch & 0x40) >> 4);
+                            break;
+                        case 24:
+                            renderByte2ColorsL(b, (ch & 0x80) >> 6);
+                            break;
+                        case 25:
+                            renderByte2ColorsL(b, ((ch & 0x80) >> 6) + ((ch & 0x40) >> 4));
+                            break;
+                        case 26:
+                            renderByte4ColorsL(b, 0);
+                            break;
+                        case 27:
+                            renderByte4ColorsL(b, (ch & 0x40) >> 4);
+                            break;
+                        case 28:
+                            renderByte16ColorsL(b);
+                            break;
+                        default:
+                            renderByte256ColorsL(b);
+                            break;
+                    }
+                    return;
+                }
+            case 30:
+            case 31:
+            case 32:
+            case 33:
+            case 34:
+            case 35:
+            case 36:
+            case 37:
+                {
+                    int b = vread(ld1Addr);
+                    ld1Addr = (ld1Addr + 1) & 0xffff;
+                    dataBusState = b;
+                    switch (rendererIndex) {
+                        case 30:
+                            renderByte2ColorsL(b, 0);
+                            break;
+                        case 31:
+                            renderByte2ColorsL(b & 0xfe, (b & 0x01) << 2);
+                            break;
+                        case 32:
+                            renderByte2ColorsL(b & 0x7f, (b & 0x80) >> 6);
+                            break;
+                        case 33:
+                            renderByte2ColorsL(b & 0x7e, ((b & 0x80) >> 6) | ((b & 0x01) << 2));
+                            break;
+                        case 34:
+                            renderByte4ColorsL(b, 0);
+                            break;
+                        case 35:
+                            renderByte4ColorsL(b & 0xfe, (b & 0x01) << 2);
+                            break;
+                        case 36:
+                            renderByte16ColorsL(b);
+                            break;
+                        default:
+                            renderByte256ColorsL(b);
+                            break;
+                    }
+                    return;
+                }
             default:
                 renderGeneric();
         }
@@ -605,15 +806,19 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
     }
 
     private void pixel2(int m1, int m2, int mask1, int mask2) {
-        int b1 = vread(ld1Addr) & mask1; ld1Addr = (ld1Addr + 1) & 0xffff;
-        int b2 = vread(ld1Addr) & mask2; ld1Addr = (ld1Addr + 1) & 0xffff;
+        int b1 = vread(ld1Addr) & mask1;
+        ld1Addr = (ld1Addr + 1) & 0xffff;
+        int b2 = vread(ld1Addr) & mask2;
+        ld1Addr = (ld1Addr + 1) & 0xffff;
         dataBusState = b2;
         renderBytes2Colors(b1, b2, m1, m2);
     }
 
     private void pixel4(int m1, int m2) {
-        int b1 = vread(ld1Addr); ld1Addr = (ld1Addr + 1) & 0xffff;
-        int b2 = vread(ld1Addr); ld1Addr = (ld1Addr + 1) & 0xffff;
+        int b1 = vread(ld1Addr);
+        ld1Addr = (ld1Addr + 1) & 0xffff;
+        int b2 = vread(ld1Addr);
+        ld1Addr = (ld1Addr + 1) & 0xffff;
         dataBusState = b2;
         renderBytes4Colors(b1 & 0xff, b2 & 0xff, m1, m2);
     }
@@ -622,7 +827,7 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
     private void renderSlotNoData() {
         if (currentSlot < 8) {
             /* FIXME hack from the reference: slot 7 may not be border,
-               the real machine still shows HBLANK here */
+            the real machine still shows HBLANK here */
             emit(0x01);
             emit((colorMode != 3 && videoMode != 0) ? palette[0] : 0x00);
         } else {
@@ -637,7 +842,7 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
             vwrite(0xffff, dataBusState);
             if (videoMode >= 3 && videoMode < 6) {
                 /* replace character modes with invalid mode to force
-                   LD2 = 0xFFFF */
+                LD2 = 0xFFFF */
                 int savedMode = videoMode;
                 videoMode = 6;
                 renderGeneric();
@@ -674,56 +879,59 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
         }
         if (!(currentSlot >= 8 && currentSlot < 54)) {
             switch (currentSlot) {
-                case 0: {
-                    nLines = 256 - vread(lptCurrentAddr);
-                    int modeByte = vread(lptCurrentAddr + 1);
-                    boolean irq = (modeByte & 0x80) != 0;
-                    dataBusState = modeByte;
-                    if (irq != irqFlag) {
-                        irqFlag = irq;
-                        machine.dave().setVideoInterrupt(irq);
+                case 0:
+                    {
+                        nLines = 256 - vread(lptCurrentAddr);
+                        int modeByte = vread(lptCurrentAddr + 1);
+                        boolean irq = (modeByte & 0x80) != 0;
+                        dataBusState = modeByte;
+                        if (irq != irqFlag) {
+                            irqFlag = irq;
+                            machine.dave().setVideoInterrupt(irq);
+                        }
+                        colorMode = (modeByte >> 5) & 3;
+                        vresMode = (modeByte & 0x10) != 0;
+                        videoMode = (modeByte >> 1) & 7;
+                        reloadFlag = (modeByte & 0x01) != 0;
+                        if (vsyncState && videoMode != 0) {
+                            vsyncState = false;
+                            vsyncStateChange(false, currentSlot);
+                        }
+                        break;
                     }
-                    colorMode = (modeByte >> 5) & 3;
-                    vresMode = (modeByte & 0x10) != 0;
-                    videoMode = (modeByte >> 1) & 7;
-                    reloadFlag = (modeByte & 0x01) != 0;
-                    if (vsyncState && videoMode != 0) {
-                        vsyncState = false;
-                        vsyncStateChange(false, currentSlot);
+                case 1:
+                    {
+                        int lm = vread(lptCurrentAddr + 2);
+                        lsbAlt = (lm & 0x40) != 0;
+                        msbAlt = (lm & 0x80) != 0;
+                        leftMargin = lm & 0x3f;
+                        int rm = vread(lptCurrentAddr + 3);
+                        altInd1 = (rm & 0x40) != 0;
+                        altInd0 = (rm & 0x80) != 0;
+                        dataBusState = rm;
+                        rightMargin = rm & 0x3f;
+                        break;
                     }
-                    break;
-                }
-                case 1: {
-                    int lm = vread(lptCurrentAddr + 2);
-                    lsbAlt = (lm & 0x40) != 0;
-                    msbAlt = (lm & 0x80) != 0;
-                    leftMargin = lm & 0x3f;
-                    int rm = vread(lptCurrentAddr + 3);
-                    altInd1 = (rm & 0x40) != 0;
-                    altInd0 = (rm & 0x80) != 0;
-                    dataBusState = rm;
-                    rightMargin = rm & 0x3f;
-                    break;
-                }
                 case 2:
                     dataBusState = vread(lptCurrentAddr + 5);
                     if (linesRemaining <= 0 || !vresMode) {
                         ld1Addr = vread(lptCurrentAddr + 4) | (dataBusState << 8);
                     }
                     break;
-                case 3: {
-                    int ld2Base = vread(lptCurrentAddr + 6);
-                    dataBusState = vread(lptCurrentAddr + 7);
-                    ld2Base |= dataBusState << 8;
-                    if (videoMode >= 3 && videoMode <= 5) {
-                        ld2Addr = (ld2Addr + 1) & 0xffff;
+                case 3:
+                    {
+                        int ld2Base = vread(lptCurrentAddr + 6);
+                        dataBusState = vread(lptCurrentAddr + 7);
+                        ld2Base |= dataBusState << 8;
+                        if (videoMode >= 3 && videoMode <= 5) {
+                            ld2Addr = (ld2Addr + 1) & 0xffff;
+                        }
+                        if (linesRemaining <= 0) {
+                            ld2Addr = ld2Base;
+                            linesRemaining = nLines;
+                        }
+                        break;
                     }
-                    if (linesRemaining <= 0) {
-                        ld2Addr = ld2Base;
-                        linesRemaining = nLines;
-                    }
-                    break;
-                }
                 case 4:
                     palette[0] = vread(lptCurrentAddr + 8);
                     palette[1] = vread(lptCurrentAddr + 9);
@@ -743,8 +951,8 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
                     palette[6] = vread(lptCurrentAddr + 14);
                     palette[7] = vread(lptCurrentAddr + 15);
                     dataBusState = palette[7];
-                    lineBufPtr = 0;             /* begin display area */
-                    //$FALL-THROUGH$
+                    lineBufPtr = 0; /* begin display area */
+                    // $FALL-THROUGH$
                 case 54:
                     if (displayEnabled) {
                         renderSlotNoData();
@@ -752,7 +960,7 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
                         renderByIndex();
                     }
                     break;
-                case 55:                        /* end of display area */
+                case 55: /* end of display area */
                     drawLine(lineBuf, lineBufPtr);
                     break;
                 case 56:
@@ -806,8 +1014,10 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
         if (rowSink != null && curLine >= 0 && curLine < 578) {
             int row = (curLine + (oddFrame ? 1 : 0)) >> 1;
             if (row >= 0 && row < FB_HEIGHT) {
-                rowSink.accept(row, java.util.Arrays.copyOfRange(
-                        frame, row * FB_WIDTH, row * FB_WIDTH + FB_WIDTH));
+                rowSink.accept(
+                        row,
+                        java.util.Arrays.copyOfRange(
+                                frame, row * FB_WIDTH, row * FB_WIDTH + FB_WIDTH));
             }
         }
         if (vsyncCnt != 0) {
@@ -826,7 +1036,7 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
     }
 
     /* reference FLTKDisplay_::decodeLine: expand the token stream into a
-       768 pixel row and store it in the framebuffer */
+    768 pixel row and store it in the framebuffer */
     private void decodeLine(byte[] buf, int nBytes) {
         int row = curLine >= 0 ? (curLine + (oddFrame ? 1 : 0)) >> 1 : -1;
         if (curLine < 0 || curLine >= 578) {
@@ -883,8 +1093,8 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
                         if (row >= 0 && row < FB_HEIGHT) {
                             for (int k = 0; k < 8; k++) {
                                 frame[row * FB_WIDTH + p + 2 * k] =
-                                frame[row * FB_WIDTH + p + 2 * k + 1] =
-                                        ((b & (128 >> k)) != 0) ? c1 : c0;
+                                        frame[row * FB_WIDTH + p + 2 * k + 1] =
+                                                ((b & (128 >> k)) != 0) ? c1 : c0;
                             }
                         }
                         p += 16;
@@ -953,11 +1163,11 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
             }
         }
         /* mirror the row into the live display pixels.
-           The token row spans slots 7..54, but on the real machine slot 7
-           and slot 54 are HBLANK (see the reference's own FIXME) and the
-           stale leading bytes of slots 0..6 never reach the CRT.  The live
-           picture therefore shows border colour in those 16 px columns on
-           each side instead of the reference line-buffer residue. */
+        The token row spans slots 7..54, but on the real machine slot 7
+        and slot 54 are HBLANK (see the reference's own FIXME) and the
+        stale leading bytes of slots 0..6 never reach the CRT.  The live
+        picture therefore shows border colour in those 16 px columns on
+        each side instead of the reference line-buffer residue. */
         if (pixels != null && display != null && row >= 0) {
             int w = display.imageWidth;
             int h = display.imageHeight;
@@ -969,8 +1179,7 @@ public class EnterpriseNick extends Renderer implements jemu.core.device.VideoBu
                 for (int x = 0; x < w; x++) {
                     int fx = x * FB_WIDTH / w;
                     if (fx >= FB_WIDTH) fx = FB_WIDTH - 1;
-                    pixels[dy * w + x] =
-                            (fx < 16 || fx >= 752) ? brd : frame[row * FB_WIDTH + fx];
+                    pixels[dy * w + x] = (fx < 16 || fx >= 752) ? brd : frame[row * FB_WIDTH + fx];
                 }
             }
         }

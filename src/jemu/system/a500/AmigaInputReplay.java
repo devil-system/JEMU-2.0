@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Records host-key events relative to a loaded Amiga save state and replays them
+ *               deterministically on the next load of that state.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.a500;
 
 import java.io.BufferedInputStream;
@@ -13,14 +24,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Records host-key events relative to a loaded Amiga save state and replays
- * them deterministically on the next load of that state.
+ * Records host-key events relative to a loaded Amiga save state and replays them deterministically
+ * on the next load of that state.
  *
- * <p>The sidecar uses the save-state name with the extension {@code .a5r}.
- * The desktop UI asks whether to record or play after loading a state.  The
- * system property
- * {@code jemu.a500.inputReplayMode} accepts {@code auto}, {@code record},
- * {@code replay}, or {@code off}.</p>
+ * <p>The sidecar uses the save-state name with the extension {@code .a5r}. The desktop UI asks
+ * whether to record or play after loading a state. The system property {@code
+ * jemu.a500.inputReplayMode} accepts {@code auto}, {@code record}, {@code replay}, or {@code off}.
  */
 final class AmigaInputReplay {
 
@@ -31,7 +40,11 @@ final class AmigaInputReplay {
     private static final byte TIMELINE_MARKER = 2;
     private static final long MARKER_INTERVAL = Amiga500.CPU_CLOCK / 2L;
 
-    private enum State { IDLE, RECORDING, REPLAYING }
+    private enum State {
+        IDLE,
+        RECORDING,
+        REPLAYING
+    }
 
     private static final class Event {
         final long cycle;
@@ -61,34 +74,36 @@ final class AmigaInputReplay {
     }
 
     synchronized void startForState(String statePath) {
-        startForState(statePath,
-                System.getProperty("jemu.a500.inputReplayMode", "auto"));
+        startForState(statePath, System.getProperty("jemu.a500.inputReplayMode", "auto"));
     }
 
     synchronized void startForState(String statePath, String requestedMode) {
         stop();
         sidecar = sidecarFor(statePath);
 
-        String requested = requestedMode == null
-                ? "off" : requestedMode.trim().toLowerCase();
+        String requested = requestedMode == null ? "off" : requestedMode.trim().toLowerCase();
         if ("off".equals(requested)) {
             return;
         }
 
-        boolean replay = "replay".equals(requested)
-                || ("auto".equals(requested) && sidecar.isFile());
+        boolean replay =
+                "replay".equals(requested) || ("auto".equals(requested) && sidecar.isFile());
         if (replay) {
             try {
                 loadReplay(sidecar);
                 baseCycle = amiga.getProcessor().getCycles();
                 replayIndex = 0;
                 state = State.REPLAYING;
-                System.out.println("[A500 Replay] Playing " + sidecar.getPath()
-                        + " (" + events.size() + " events)");
+                System.out.println(
+                        "[A500 Replay] Playing "
+                                + sidecar.getPath()
+                                + " ("
+                                + events.size()
+                                + " events)");
                 return;
             } catch (IOException ex) {
-                System.err.println("[A500 Replay] Cannot read " + sidecar.getPath()
-                        + ": " + ex.getMessage());
+                System.err.println(
+                        "[A500 Replay] Cannot read " + sidecar.getPath() + ": " + ex.getMessage());
                 if ("replay".equals(requested)) {
                     return;
                 }
@@ -100,8 +115,9 @@ final class AmigaInputReplay {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            recording = new DataOutputStream(new BufferedOutputStream(
-                    new FileOutputStream(sidecar, false)));
+            recording =
+                    new DataOutputStream(
+                            new BufferedOutputStream(new FileOutputStream(sidecar, false)));
             recording.writeInt(MAGIC);
             recording.writeInt(VERSION);
             baseCycle = amiga.getProcessor().getCycles();
@@ -112,8 +128,8 @@ final class AmigaInputReplay {
         } catch (IOException ex) {
             state = State.IDLE;
             closeRecording();
-            System.err.println("[A500 Replay] Cannot create " + sidecar.getPath()
-                    + ": " + ex.getMessage());
+            System.err.println(
+                    "[A500 Replay] Cannot create " + sidecar.getPath() + ": " + ex.getMessage());
         }
     }
 
@@ -150,14 +166,13 @@ final class AmigaInputReplay {
         while (replayIndex < events.size() && events.get(replayIndex).cycle <= offset) {
             Event event = events.get(replayIndex++);
             if (event.action == KEY_DOWN || event.action == KEY_UP) {
-                amiga.dispatchReplayKey(event.keyCode, event.keyLocation,
-                        event.action == KEY_DOWN);
+                amiga.dispatchReplayKey(event.keyCode, event.keyLocation, event.action == KEY_DOWN);
             }
         }
         if (replayIndex >= events.size()) {
             state = State.IDLE;
-            System.out.println("[A500 Replay] Finished " + sidecar.getPath()
-                    + " at cycle +" + offset);
+            System.out.println(
+                    "[A500 Replay] Finished " + sidecar.getPath() + " at cycle +" + offset);
         }
     }
 
@@ -194,8 +209,8 @@ final class AmigaInputReplay {
 
     private void loadReplay(File file) throws IOException {
         events.clear();
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(
-                new FileInputStream(file)))) {
+        try (DataInputStream in =
+                new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
             if (in.readInt() != MAGIC) {
                 throw new IOException("invalid replay signature");
             }

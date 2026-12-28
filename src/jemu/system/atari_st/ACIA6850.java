@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the ACIA6850 hardware component for Atari ST.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari_st;
 
 import jemu.core.device.*;
@@ -5,18 +15,18 @@ import jemu.core.device.*;
 public class ACIA6850 extends Device {
     public static final int SR_RDRF = 0x01;
     public static final int SR_TDRE = 0x02;
-    public static final int SR_DCD  = 0x04;
-    public static final int SR_CTS  = 0x08;
-    public static final int SR_FE   = 0x10;
+    public static final int SR_DCD = 0x04;
+    public static final int SR_CTS = 0x08;
+    public static final int SR_FE = 0x10;
     public static final int SR_OVRN = 0x20;
-    public static final int SR_PE   = 0x40;
-    public static final int SR_IRQ  = 0x80;
+    public static final int SR_PE = 0x40;
+    public static final int SR_IRQ = 0x80;
 
-    protected String  name;
-    protected int     controlReg;
-    protected int     statusReg;
-    protected int     rxData;
-    protected int     txData;
+    protected String name;
+    protected int controlReg;
+    protected int statusReg;
+    protected int rxData;
+    protected int txData;
     protected boolean rxFull;
     protected boolean txEmpty;
 
@@ -44,12 +54,12 @@ public class ACIA6850 extends Device {
         // einen sinnvollen Default damit Interrupts funktionieren.
         // 0x95 = 7812.5 Baud, 8N1, Receive Interrupt enabled
         controlReg = 0x95;
-        
-        statusReg  = SR_TDRE;
-        rxData     = 0;
-        txData     = 0;
-        rxFull     = false;
-        txEmpty    = true;
+
+        statusReg = SR_TDRE;
+        rxData = 0;
+        txData = 0;
+        rxFull = false;
+        txEmpty = true;
         notifyIRQ();
     }
 
@@ -92,8 +102,8 @@ public class ACIA6850 extends Device {
     }
 
     /**
-     * IRQ ist aktiv wenn RDRF gesetzt ist UND
-     * Receive-Interrupts in Control-Reg aktiviert sind (Bit 7).
+     * IRQ ist aktiv wenn RDRF gesetzt ist UND Receive-Interrupts in Control-Reg aktiviert sind (Bit
+     * 7).
      */
     protected boolean isIrqActive() {
         return rxFull && (controlReg & 0x80) != 0;
@@ -111,7 +121,15 @@ public class ACIA6850 extends Device {
         notifyIRQ();
     }
 
-    public boolean isRxFull()  { return rxFull; }
-    public boolean isTxEmpty() { return true; }
-    public int     getTxData() { return txData; }
+    public boolean isRxFull() {
+        return rxFull;
+    }
+
+    public boolean isTxEmpty() {
+        return true;
+    }
+
+    public int getTxData() {
+        return txData;
+    }
 }

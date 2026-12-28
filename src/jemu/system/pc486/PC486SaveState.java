@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Reflection-backed PC486 save state.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pc486;
 
 import java.io.BufferedInputStream;
@@ -28,10 +38,10 @@ import jemu.core.device.storage.floppy.Drive;
 /**
  * Reflection-backed PC486 save state.
  *
- * The PC has many interacting devices, so this intentionally snapshots the
- * common primitive runtime state instead of hand-picking a few visible fields.
- * Host resources such as open image files, Swing display objects and sound
- * players are skipped and reconnected through the normal PC486 object graph.
+ * <p>The PC has many interacting devices, so this intentionally snapshots the common primitive
+ * runtime state instead of hand-picking a few visible fields. Host resources such as open image
+ * files, Swing display objects and sound players are skipped and reconnected through the normal
+ * PC486 object graph.
  */
 final class PC486SaveState {
 
@@ -42,36 +52,97 @@ final class PC486SaveState {
     private final Media media = new Media();
 
     void capture(PC486 pc) {
-        invoke(get(pc,"soundBlaster"),"synchronizeAudio",new Class[] {},new Object[] {});
+        invoke(get(pc, "soundBlaster"), "synchronizeAudio", new Class[] {}, new Object[] {});
         sections.clear();
         media.capture(pc);
         Section model = new Section("cpuFamily");
         model.values.add(new FieldValue("family", Integer.valueOf(pc.is386Model() ? 3 : 4)));
         sections.add(model);
 
-        addSection("pc486", pc, skip(
-                "applet", "thread", "display", "timer", "files", "devices",
-                "listeners", "cpu", "vga", "pic", "pit", "cmos", "keyboard",
-                "mouse", "pci", "dma", "floppy", "primaryIde", "secondaryIde",
-                "soundBlaster", "memory", "floppyDriveA", "floppyDriveB",
-                "primaryIdeMasterDrive", "primaryIdeSlaveDrive",
-                "secondaryIdeMasterDrive", "secondaryIdeSlaveDrive",
-                "cdromDrive", "storageDrives", "initialNvram", "disassembler",
-                "running", "stopped", "action", "mode", "runTo"));
+        addSection(
+                "pc486",
+                pc,
+                skip(
+                        "applet",
+                        "thread",
+                        "display",
+                        "timer",
+                        "files",
+                        "devices",
+                        "listeners",
+                        "cpu",
+                        "vga",
+                        "pic",
+                        "pit",
+                        "cmos",
+                        "keyboard",
+                        "mouse",
+                        "pci",
+                        "dma",
+                        "floppy",
+                        "primaryIde",
+                        "secondaryIde",
+                        "soundBlaster",
+                        "memory",
+                        "floppyDriveA",
+                        "floppyDriveB",
+                        "primaryIdeMasterDrive",
+                        "primaryIdeSlaveDrive",
+                        "secondaryIdeMasterDrive",
+                        "secondaryIdeSlaveDrive",
+                        "cdromDrive",
+                        "storageDrives",
+                        "initialNvram",
+                        "disassembler",
+                        "running",
+                        "stopped",
+                        "action",
+                        "mode",
+                        "runTo"));
 
-        addSection("cpu", get(pc, "cpu"), skip(
-                "memoryDevice", "cycleDevice", "interruptDevice",
-                "inputDevice", "outputDevice", "deviceTicker", "mouse",
-                "tlbVirtual", "tlbPhysical", "tlbValid", "tlbWritable",
-                "tlbUser", "experimentalEnabled", "blockDecoderEnabled", "lazySnapshotActive", "stepSnapshotValid"));
+        addSection(
+                "cpu",
+                get(pc, "cpu"),
+                skip(
+                        "memoryDevice",
+                        "cycleDevice",
+                        "interruptDevice",
+                        "inputDevice",
+                        "outputDevice",
+                        "deviceTicker",
+                        "mouse",
+                        "tlbVirtual",
+                        "tlbPhysical",
+                        "tlbValid",
+                        "tlbWritable",
+                        "tlbUser",
+                        "experimentalEnabled",
+                        "blockDecoderEnabled",
+                        "lazySnapshotActive",
+                        "stepSnapshotValid"));
         if (get(pc, "cpu") instanceof PC486TimedCPU) {
-            addSection("cpuCacheTiming", ((PC486TimedCPU)get(pc, "cpu")).cacheTiming(), skip());
+            addSection("cpuCacheTiming", ((PC486TimedCPU) get(pc, "cpu")).cacheTiming(), skip());
         }
 
-        addSection("memory", get(pc, "memory"), skip(
-                "bios", "videoBios", "vga", "pic", "pit", "cmos", "keyboard",
-                "mouse", "pci", "dma", "floppy", "primaryIde", "secondaryIde",
-                "soundBlaster", "cpu"));
+        addSection(
+                "memory",
+                get(pc, "memory"),
+                skip(
+                        "bios",
+                        "videoBios",
+                        "vga",
+                        "pic",
+                        "pit",
+                        "cmos",
+                        "keyboard",
+                        "mouse",
+                        "pci",
+                        "dma",
+                        "floppy",
+                        "primaryIde",
+                        "secondaryIde",
+                        "soundBlaster",
+                        "cpu"));
 
         addSection("vga", get(pc, "vga"), skip("display", "planes", "highColorFrame"));
         addSection("ega", get(get(pc, "vga"), "ega"), skip("rom"));
@@ -82,14 +153,27 @@ final class PC486SaveState {
         addSection("pit", get(pc, "pit"), skip("pic", "port61IoWaitEnabled"));
         addSection("cmos", get(pc, "cmos"), skip());
         addSection("keyboard", get(pc, "keyboard"), skip("pic", "cpu", "memory", "mouse"));
-        addSection("mouse", get(pc, "mouse"), skip(
-                "pic", "controller", "cpu", "display", "robot", "invisibleCursor"));
+        addSection(
+                "mouse",
+                get(pc, "mouse"),
+                skip("pic", "controller", "cpu", "display", "robot", "invisibleCursor"));
         addSection("pci", get(pc, "pci"), skip());
         addSection("dma", get(pc, "dma"), skip("memory"));
         addSection("floppy", get(pc, "floppy"), skip("pic", "dma", "activityDrives"));
-        addSection("soundBlaster", get(pc, "soundBlaster"), skip(
-                "pic", "dma", "pit", "player", "midiSynth", "midiChannels", "midiReceiver",
-                "audioWorker", "audioMixer", "audioOplRegisters"));
+        addSection(
+                "soundBlaster",
+                get(pc, "soundBlaster"),
+                skip(
+                        "pic",
+                        "dma",
+                        "pit",
+                        "player",
+                        "midiSynth",
+                        "midiChannels",
+                        "midiReceiver",
+                        "audioWorker",
+                        "audioMixer",
+                        "audioOplRegisters"));
 
         addIdeChannelSections("primaryIde", get(pc, "primaryIde"));
         addIdeChannelSections("secondaryIde", get(pc, "secondaryIde"));
@@ -98,11 +182,13 @@ final class PC486SaveState {
     void restore(PC486 pc) throws IOException {
         // Validate before mounting media or modifying any running-machine state.
         int family = 4; // States predating the 386 model describe a 486.
-        for (Section section : sections) if ("cpuFamily".equals(section.name))
-            for (FieldValue value : section.values) if ("family".equals(value.key))
-                family = ((Number)value.value).intValue();
+        for (Section section : sections)
+            if ("cpuFamily".equals(section.name))
+                for (FieldValue value : section.values)
+                    if ("family".equals(value.key)) family = ((Number) value.value).intValue();
         if (family != (pc.is386Model() ? 3 : 4))
-            throw new IOException("Save state CPU differs: select the matching 386 or 486 model first");
+            throw new IOException(
+                    "Save state CPU differs: select the matching 386 or 486 model first");
         media.restore(pc);
 
         Map<String, Section> byName = new HashMap<String, Section>();
@@ -113,14 +199,17 @@ final class PC486SaveState {
         restoreSection(byName, "pc486", pc);
         restoreSection(byName, "cpu", get(pc, "cpu"));
         if (get(pc, "cpu") instanceof PC486TimedCPU) {
-            restoreSection(byName, "cpuCacheTiming", ((PC486TimedCPU)get(pc, "cpu")).cacheTiming());
+            restoreSection(
+                    byName, "cpuCacheTiming", ((PC486TimedCPU) get(pc, "cpu")).cacheTiming());
         }
         restoreSection(byName, "memory", get(pc, "memory"));
         restoreSection(byName, "vga", get(pc, "vga"));
-        if(!byName.containsKey("ega"))invoke(get(pc,"vga"),"disableEgaForLegacyState",new Class[]{},new Object[]{});
+        if (!byName.containsKey("ega"))
+            invoke(get(pc, "vga"), "disableEgaForLegacyState", new Class[] {}, new Object[] {});
         restoreSection(byName, "ega", get(get(pc, "vga"), "ega"));
         restoreSection(byName, "cga", get(get(pc, "vga"), "cga"));
-        if(!byName.containsKey("cga"))invoke(get(pc,"vga"),"importLegacyCgaState",new Class[]{},new Object[]{});
+        if (!byName.containsKey("cga"))
+            invoke(get(pc, "vga"), "importLegacyCgaState", new Class[] {}, new Object[] {});
         restoreSection(byName, "s3Engine", get(get(pc, "vga"), "engine"));
         restoreSection(byName, "pic", get(pc, "pic"));
         restoreSection(byName, "parallel", get(get(pc, "memory"), "parallel"));
@@ -131,7 +220,7 @@ final class PC486SaveState {
         restoreSection(byName, "pci", get(pc, "pci"));
         restoreSection(byName, "dma", get(pc, "dma"));
         restoreSection(byName, "floppy", get(pc, "floppy"));
-        invoke(get(pc,"soundBlaster"),"synchronizeAudio",new Class[] {},new Object[] {});
+        invoke(get(pc, "soundBlaster"), "synchronizeAudio", new Class[] {}, new Object[] {});
         restoreSection(byName, "soundBlaster", get(pc, "soundBlaster"));
 
         restoreIdeChannelSections(byName, "primaryIde", get(pc, "primaryIde"));
@@ -146,8 +235,9 @@ final class PC486SaveState {
         if (parent != null && !parent.exists()) {
             parent.mkdirs();
         }
-        ObjectOutputStream out = new ObjectOutputStream(new GZIPOutputStream(
-                new BufferedOutputStream(new FileOutputStream(file))));
+        ObjectOutputStream out =
+                new ObjectOutputStream(
+                        new GZIPOutputStream(new BufferedOutputStream(new FileOutputStream(file))));
         try {
             out.writeInt(MAGIC);
             out.writeInt(VERSION);
@@ -160,8 +250,9 @@ final class PC486SaveState {
 
     @SuppressWarnings("unchecked")
     static PC486SaveState loadFromFile(String path) throws IOException {
-        ObjectInputStream in = new ObjectInputStream(new GZIPInputStream(
-                new BufferedInputStream(new FileInputStream(path))));
+        ObjectInputStream in =
+                new ObjectInputStream(
+                        new GZIPInputStream(new BufferedInputStream(new FileInputStream(path))));
         try {
             int magic = in.readInt();
             if (magic != MAGIC) {
@@ -186,20 +277,27 @@ final class PC486SaveState {
     }
 
     void printDebugSummary() {
-        System.out.println("media primary-master=" + media.primaryMasterPath
-                + " name=" + media.primaryMasterName);
-        System.out.println("media primary-slave=" + media.primarySlavePath
-                + " name=" + media.primarySlaveName);
-        System.out.println("media secondary-master=" + media.secondaryMasterPath
-                + " name=" + media.secondaryMasterName);
-        System.out.println("media cdrom=" + media.cdromPath
-                + " name=" + media.cdromName);
+        System.out.println(
+                "media primary-master="
+                        + media.primaryMasterPath
+                        + " name="
+                        + media.primaryMasterName);
+        System.out.println(
+                "media primary-slave="
+                        + media.primarySlavePath
+                        + " name="
+                        + media.primarySlaveName);
+        System.out.println(
+                "media secondary-master="
+                        + media.secondaryMasterPath
+                        + " name="
+                        + media.secondaryMasterName);
+        System.out.println("media cdrom=" + media.cdromPath + " name=" + media.cdromName);
         for (Section section : sections) {
             System.out.println(section.name + " values=" + section.values.size());
             for (FieldValue value : section.values) {
                 if (shouldPrintDebugValue(value.key)) {
-                    System.out.println("  " + value.key + " = "
-                            + describeDebugValue(value.value));
+                    System.out.println("  " + value.key + " = " + describeDebugValue(value.value));
                 }
             }
         }
@@ -255,20 +353,31 @@ final class PC486SaveState {
         Object[] ide = (Object[]) get(channel, "ideDevices");
         Object[] cd = (Object[]) get(channel, "cdromDevices");
         for (int i = 0; ide != null && i < ide.length; i++) {
-            addSection(prefix + ".ide." + i, ide[i], skip(
-                    "irqSink", "activityDrive", "image", "cmos"));
+            addSection(
+                    prefix + ".ide." + i,
+                    ide[i],
+                    skip("irqSink", "activityDrive", "image", "cmos"));
         }
         for (int i = 0; cd != null && i < cd.length; i++) {
-            addSection(prefix + ".cdrom." + i, cd[i], skip(
-                    "irqSink", "activityDrive", "imageFile", "imageFilePath",
-                    "tracks", "cdAudio"));
-            addSection(prefix + ".cdrom." + i + ".audio",
-                    cd[i] == null ? null : get(cd[i], "cdAudio"), skip("cdrom", "audioLine"));
+            addSection(
+                    prefix + ".cdrom." + i,
+                    cd[i],
+                    skip(
+                            "irqSink",
+                            "activityDrive",
+                            "imageFile",
+                            "imageFilePath",
+                            "tracks",
+                            "cdAudio"));
+            addSection(
+                    prefix + ".cdrom." + i + ".audio",
+                    cd[i] == null ? null : get(cd[i], "cdAudio"),
+                    skip("cdrom", "audioLine"));
         }
     }
 
-    private void restoreIdeChannelSections(Map<String, Section> byName,
-            String prefix, Object channel) throws IOException {
+    private void restoreIdeChannelSections(
+            Map<String, Section> byName, String prefix, Object channel) throws IOException {
         if (channel == null) {
             return;
         }
@@ -280,7 +389,9 @@ final class PC486SaveState {
         }
         for (int i = 0; cd != null && i < cd.length; i++) {
             restoreSection(byName, prefix + ".cdrom." + i, cd[i]);
-            restoreSection(byName, prefix + ".cdrom." + i + ".audio",
+            restoreSection(
+                    byName,
+                    prefix + ".cdrom." + i + ".audio",
                     cd[i] == null ? null : get(cd[i], "cdAudio"));
         }
     }
@@ -299,8 +410,8 @@ final class PC486SaveState {
         sections.add(section);
     }
 
-    private void restoreSection(Map<String, Section> byName,
-            String name, Object target) throws IOException {
+    private void restoreSection(Map<String, Section> byName, String name, Object target)
+            throws IOException {
         Section section = byName.get(name);
         if (section == null || target == null) {
             return;
@@ -406,22 +517,31 @@ final class PC486SaveState {
             }
             current = current.getSuperclass();
         }
-        Collections.sort(fields, new Comparator<Field>() {
-            public int compare(Field a, Field b) {
-                return fieldKey(a).compareTo(fieldKey(b));
-            }
-        });
+        Collections.sort(
+                fields,
+                new Comparator<Field>() {
+                    public int compare(Field a, Field b) {
+                        return fieldKey(a).compareTo(fieldKey(b));
+                    }
+                });
         return fields;
     }
 
     private static boolean isSupported(Class<?> type) {
-        return type == Integer.TYPE || type == Long.TYPE || type == Boolean.TYPE
-                || type == Float.TYPE || type == Double.TYPE || type == String.class
+        return type == Integer.TYPE
+                || type == Long.TYPE
+                || type == Boolean.TYPE
+                || type == Float.TYPE
+                || type == Double.TYPE
+                || type == String.class
                 || type == String[].class
-                || type == byte[].class || type == int[].class || type == long[].class
+                || type == byte[].class
+                || type == int[].class
+                || type == long[].class
                 || type == double[].class
                 || type == boolean[].class
-                || type == byte[][].class || type == int[][].class
+                || type == byte[][].class
+                || type == int[][].class
                 || type == boolean[][].class;
     }
 
@@ -463,62 +583,103 @@ final class PC486SaveState {
         Object cpu = get(pc, "cpu");
         Object memory = get(pc, "memory");
         Object mouse = get(pc, "mouse");
-        invoke(memory, "setCPU", new Class[] { jemu.core.cpu.I486.class }, new Object[] { cpu });
-        invoke(cpu, "setMemoryDevice",
-                new Class[] { jemu.core.device.Device.class }, new Object[] { memory });
-        invoke(cpu, "setCycleDevice",
-                new Class[] { jemu.core.device.Device.class }, new Object[] { pc });
-        invoke(cpu, "setInterruptDevice",
-                new Class[] { jemu.core.device.Device.class }, new Object[] { get(pc, "pic") });
-        invoke(cpu, "setDeviceTicker",
-                new Class[] { PC486CPU.DeviceTicker.class }, new Object[] { pc });
-        invoke(cpu, "setMouse", new Class[] { PC486Mouse.class },
-                new Object[] { mouse != null && ((PC486Mouse)mouse).isPs2() ? mouse : null });
+        invoke(memory, "setCPU", new Class[] {jemu.core.cpu.I486.class}, new Object[] {cpu});
+        invoke(
+                cpu,
+                "setMemoryDevice",
+                new Class[] {jemu.core.device.Device.class},
+                new Object[] {memory});
+        invoke(
+                cpu,
+                "setCycleDevice",
+                new Class[] {jemu.core.device.Device.class},
+                new Object[] {pc});
+        invoke(
+                cpu,
+                "setInterruptDevice",
+                new Class[] {jemu.core.device.Device.class},
+                new Object[] {get(pc, "pic")});
+        invoke(
+                cpu,
+                "setDeviceTicker",
+                new Class[] {PC486CPU.DeviceTicker.class},
+                new Object[] {pc});
+        invoke(
+                cpu,
+                "setMouse",
+                new Class[] {PC486Mouse.class},
+                new Object[] {mouse != null && ((PC486Mouse) mouse).isPs2() ? mouse : null});
         invoke(cpu, "afterStateRestore", new Class[] {}, new Object[] {});
-        if (mouse != null && ((PC486Mouse)mouse).isPs2()) {
-            invoke(mouse, "setCpu", new Class[] { PC486CPU.class }, new Object[] { cpu });
-            invoke(mouse, "setCpu", new Class[] { jemu.core.cpu.I486.class }, new Object[] { cpu });
-            invoke(get(pc, "keyboard"), "setMouse",
-                    new Class[] { PC486Mouse.class }, new Object[] { mouse });
+        if (mouse != null && ((PC486Mouse) mouse).isPs2()) {
+            invoke(mouse, "setCpu", new Class[] {PC486CPU.class}, new Object[] {cpu});
+            invoke(mouse, "setCpu", new Class[] {jemu.core.cpu.I486.class}, new Object[] {cpu});
+            invoke(
+                    get(pc, "keyboard"),
+                    "setMouse",
+                    new Class[] {PC486Mouse.class},
+                    new Object[] {mouse});
         } else {
-            invoke(get(pc, "keyboard"), "setMouse",
-                    new Class[] { PC486Mouse.class }, new Object[] { null });
+            invoke(
+                    get(pc, "keyboard"),
+                    "setMouse",
+                    new Class[] {PC486Mouse.class},
+                    new Object[] {null});
         }
-        invoke(get(pc, "keyboard"), "setMemory",
-                new Class[] { PC486Memory.class }, new Object[] { memory });
-        invoke(get(pc, "dma"), "setMemory",
-                new Class[] { PC486Memory.class }, new Object[] { memory });
-        invoke(get(pc, "floppy"), "setDMA",
-                new Class[] { PC486DMA.class }, new Object[] { get(pc, "dma") });
-        invoke(get(pc, "floppy"), "setActivityDrive",
-                new Class[] { Integer.TYPE, Drive.class },
-                new Object[] { Integer.valueOf(0), get(pc, "floppyDriveA") });
-        invoke(get(pc, "floppy"), "setActivityDrive",
-                new Class[] { Integer.TYPE, Drive.class },
-                new Object[] { Integer.valueOf(1), get(pc, "floppyDriveB") });
-        invoke(get(pc, "primaryIde"), "afterStateRestore",
-                new Class[] { Drive.class, Drive.class, PC486CMOS.class },
+        invoke(
+                get(pc, "keyboard"),
+                "setMemory",
+                new Class[] {PC486Memory.class},
+                new Object[] {memory});
+        invoke(get(pc, "dma"), "setMemory", new Class[] {PC486Memory.class}, new Object[] {memory});
+        invoke(
+                get(pc, "floppy"),
+                "setDMA",
+                new Class[] {PC486DMA.class},
+                new Object[] {get(pc, "dma")});
+        invoke(
+                get(pc, "floppy"),
+                "setActivityDrive",
+                new Class[] {Integer.TYPE, Drive.class},
+                new Object[] {Integer.valueOf(0), get(pc, "floppyDriveA")});
+        invoke(
+                get(pc, "floppy"),
+                "setActivityDrive",
+                new Class[] {Integer.TYPE, Drive.class},
+                new Object[] {Integer.valueOf(1), get(pc, "floppyDriveB")});
+        invoke(
+                get(pc, "primaryIde"),
+                "afterStateRestore",
+                new Class[] {Drive.class, Drive.class, PC486CMOS.class},
                 new Object[] {
                     get(pc, "primaryIdeMasterDrive"),
                     get(pc, "primaryIdeSlaveDrive"),
                     get(pc, "cmos")
                 });
-        invoke(get(pc, "secondaryIde"), "afterStateRestore",
-                new Class[] { Drive.class, Drive.class, PC486CMOS.class },
+        invoke(
+                get(pc, "secondaryIde"),
+                "afterStateRestore",
+                new Class[] {Drive.class, Drive.class, PC486CMOS.class},
                 new Object[] {
-                    get(pc, "secondaryIdeMasterDrive"),
-                    get(pc, "cdromDrive"),
-                    get(pc, "cmos")
+                    get(pc, "secondaryIdeMasterDrive"), get(pc, "cdromDrive"), get(pc, "cmos")
                 });
         invoke(get(pc, "pic"), "afterStateRestore", new Class[] {}, new Object[] {});
         invoke(get(pc, "vga"), "afterStateRestore", new Class[] {}, new Object[] {});
         invoke(get(pc, "soundBlaster"), "afterStateRestore", new Class[] {}, new Object[] {});
-        invoke(get(pc, "pit"), "setCpuClock",
-                new Class[] { Integer.TYPE }, new Object[] { Integer.valueOf(getInt(pc, "cpuClock")) });
-        invoke(get(pc, "pit"), "setPort61IoWaitEnabled",
-                new Class[] { Boolean.TYPE }, new Object[] { Boolean.TRUE });
-        invoke(get(pc, "soundBlaster"), "setCpuClock",
-                new Class[] { Integer.TYPE }, new Object[] { Integer.valueOf(getInt(pc, "cpuClock")) });
+        invoke(
+                get(pc, "pit"),
+                "setCpuClock",
+                new Class[] {Integer.TYPE},
+                new Object[] {Integer.valueOf(getInt(pc, "cpuClock"))});
+        invoke(
+                get(pc, "pit"),
+                "setPort61IoWaitEnabled",
+                new Class[] {Boolean.TYPE},
+                new Object[] {Boolean.TRUE});
+        invoke(
+                get(pc, "soundBlaster"),
+                "setCpuClock",
+                new Class[] {Integer.TYPE},
+                new Object[] {Integer.valueOf(getInt(pc, "cpuClock"))});
     }
 
     private static Object get(Object owner, String fieldName) {
@@ -553,8 +714,7 @@ final class PC486SaveState {
         }
     }
 
-    private static void invoke(Object target, String name,
-            Class[] types, Object[] args) {
+    private static void invoke(Object target, String name, Class[] types, Object[] args) {
         if (target == null) {
             return;
         }
@@ -793,13 +953,17 @@ final class PC486SaveState {
         private static final long serialVersionUID = 1L;
         final String name;
         final List<FieldValue> values = new ArrayList<FieldValue>();
-        Section(String name) { this.name = name; }
+
+        Section(String name) {
+            this.name = name;
+        }
     }
 
     private static final class FieldValue implements Serializable {
         private static final long serialVersionUID = 1L;
         final String key;
         final Object value;
+
         FieldValue(String key, Object value) {
             this.key = key;
             this.value = value;
@@ -889,46 +1053,57 @@ final class PC486SaveState {
                 return;
             }
             if (path == null) {
-                invoke(channel, "closeImage",
-                        new Class[] { Integer.TYPE }, new Object[] { Integer.valueOf(slot) });
+                invoke(
+                        channel,
+                        "closeImage",
+                        new Class[] {Integer.TYPE},
+                        new Object[] {Integer.valueOf(slot)});
                 return;
             }
             File file = resolvePortableMediaFile(path, name);
             if (file.isFile()) {
-                invoke(channel, "loadImage",
-                        new Class[] { Integer.TYPE, File.class, String.class },
-                        new Object[] { Integer.valueOf(slot), file, name });
+                invoke(
+                        channel,
+                        "loadImage",
+                        new Class[] {Integer.TYPE, File.class, String.class},
+                        new Object[] {Integer.valueOf(slot), file, name});
             }
         }
 
-        private static void loadCdrom(Object channel, int slot, String path,
-                String name, boolean cue) {
+        private static void loadCdrom(
+                Object channel, int slot, String path, String name, boolean cue) {
             if (channel == null) {
                 return;
             }
             if (path == null) {
-                invoke(channel, "closeImage",
-                        new Class[] { Integer.TYPE }, new Object[] { Integer.valueOf(slot) });
+                invoke(
+                        channel,
+                        "closeImage",
+                        new Class[] {Integer.TYPE},
+                        new Object[] {Integer.valueOf(slot)});
                 return;
             }
             File file = resolvePortableMediaFile(path, name);
             if (!file.isFile()) {
                 return;
             }
-            invoke(channel, cue ? "loadCdromCue" : "loadCdromIso",
-                    new Class[] { Integer.TYPE, File.class, String.class },
-                    new Object[] { Integer.valueOf(slot), file, name });
+            invoke(
+                    channel,
+                    cue ? "loadCdromCue" : "loadCdromIso",
+                    new Class[] {Integer.TYPE, File.class, String.class},
+                    new Object[] {Integer.valueOf(slot), file, name});
         }
 
         private static File resolvePortableMediaFile(String path, String name) {
             String fileName = new File(path).getName();
-            File[] preferred = new File[] {
-                name == null ? null : new File(name),
-                name == null ? null : new File("jemu", name),
-                new File("system/pc486/file", fileName),
-                new File("jemu/system/pc486/file", fileName),
-                new File(path)
-            };
+            File[] preferred =
+                    new File[] {
+                        name == null ? null : new File(name),
+                        name == null ? null : new File("jemu", name),
+                        new File("system/pc486/file", fileName),
+                        new File("jemu/system/pc486/file", fileName),
+                        new File(path)
+                    };
             for (int i = 0; i < preferred.length; i++) {
                 File file = preferred[i];
                 if (file != null && file.isFile()) {

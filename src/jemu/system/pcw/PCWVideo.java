@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Roller-RAM renderer for the native 720 by 256 one-bit PCW display.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import jemu.ui.Display;
@@ -11,7 +21,9 @@ public final class PCWVideo {
     private final PCWPlusVideo plus = new PCWPlusVideo();
     private volatile boolean plusEnabled;
 
-    public boolean isPlusEnabled() { return plusEnabled; }
+    public boolean isPlusEnabled() {
+        return plusEnabled;
+    }
 
     public void setPlusEnabled(boolean enabled) {
         if (plusEnabled != enabled) {
@@ -24,9 +36,14 @@ public final class PCWVideo {
         return plusEnabled && (port == 0x80 || port == 0x81);
     }
 
-    int readPlusPort(int port) { return plus.read(port); }
+    int readPlusPort(int port) {
+        return plus.read(port);
+    }
 
-    void writePlusPort(int port, int value) { plus.write(port, value); }
+    void writePlusPort(int port, int value) {
+        plus.write(port, value);
+    }
+
     protected int green = 0xffC5F7C6;
     protected int black = 0xff39513E;
     private Display display;
@@ -128,8 +145,7 @@ public final class PCWVideo {
                 continue;
             }
             int word = memory.readPhysical(table) | (memory.readPhysical(nextTable) << 8);
-            int rowAddress = ((word & 0xe000) << 1)
-                    | ((word & 0x1ff8) << 1) | (word & 7);
+            int rowAddress = ((word & 0xe000) << 1) | ((word & 0x1ff8) << 1) | (word & 7);
             if (plusEnabled && plus.mode() != 0) {
                 plus.drawRow(memory, rowAddress, pixels, rowOffset, inverse);
                 continue;
@@ -137,8 +153,8 @@ public final class PCWVideo {
             for (int col = 0; col < 90; col++) {
                 int source = (rowAddress + col * 8) & 0x3ffff;
                 if (!memory.wasWritten(source)) {
-                    java.util.Arrays.fill(pixels, rowOffset + col * 8,
-                            rowOffset + col * 8 + 8, green);
+                    java.util.Arrays.fill(
+                            pixels, rowOffset + col * 8, rowOffset + col * 8 + 8, green);
                     continue;
                 }
                 int data = memory.readPhysical(source);

@@ -1,23 +1,36 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the PETIEEE hardware component for Commodore PET.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pet;
 
 import jemu.system.c64.D64DiscImage;
 import java.io.ByteArrayOutputStream;
 
 /**
- * IEEE-488 (GPIB) Bus Emulation for PET 2001
- * Emulates a Commodore 2031/4040 IEEE-488 disk drive
- * 
- * Supports:
- * - LOAD"$",8 - Directory listing
- * - LOAD"*",8 - Load first program
- * - LOAD"FILENAME",8 - Load specific file
- * - SAVE"FILENAME",8 - Save file to disk
+ * IEEE-488 (GPIB) Bus Emulation for PET 2001 Emulates a Commodore 2031/4040 IEEE-488 disk drive
+ *
+ * <p>Supports: - LOAD"$",8 - Directory listing - LOAD"*",8 - Load first program - LOAD"FILENAME",8
+ * - Load specific file - SAVE"FILENAME",8 - Save file to disk
  */
 public class PETIEEE {
 
-    private boolean enabled=true;
-    public boolean isEnabled(){return enabled;}
-    public void setEnabled(boolean value){reset();enabled=value;}
+    private boolean enabled = true;
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean value) {
+        reset();
+        enabled = value;
+    }
 
     private static final int MY_ADDRESS = 8;
     private static final int SENDER_TIMEOUT = 64000;
@@ -67,7 +80,6 @@ public class PETIEEE {
     // D64 Disk Image
     private D64DiscImage disk = null;
 
-
     // Debug
     private boolean debug = false;
 
@@ -95,7 +107,7 @@ public class PETIEEE {
         eoi_o = true;
 
         loadData = new byte[0];
-        
+
         // Reset error channel
         errorCode = 0;
         errorMessage = "OK";
@@ -109,7 +121,8 @@ public class PETIEEE {
         this.disk = d64;
         setErrorChannel(0, "OK");
         if (debug) {
-            System.out.println("IEEE: Disk inserted: " + (d64 != null ? d64.getDiskName() : "none"));
+            System.out.println(
+                    "IEEE: Disk inserted: " + (d64 != null ? d64.getDiskName() : "none"));
         }
     }
 
@@ -147,8 +160,11 @@ public class PETIEEE {
         setErrorChannel(0, "OK");
 
         if (debug) {
-            System.out.println("IEEE: Direct load " + bytes.length + " bytes at $" +
-                    String.format("%04X", addr));
+            System.out.println(
+                    "IEEE: Direct load "
+                            + bytes.length
+                            + " bytes at $"
+                            + String.format("%04X", addr));
         }
     }
 
@@ -164,7 +180,7 @@ public class PETIEEE {
         this.errorMessage = message;
         this.errorTrack = 0;
         this.errorSector = 0;
-        
+
         if (debug && code != 0) {
             System.out.println("IEEE: Error " + code + ", " + message);
         }
@@ -175,19 +191,19 @@ public class PETIEEE {
         this.errorMessage = message;
         this.errorTrack = track;
         this.errorSector = sector;
-        
+
         if (debug && code != 0) {
             System.out.println("IEEE: Error " + code + ", " + message + "," + track + "," + sector);
         }
     }
 
     /**
-     * Returns error channel string (for Channel #15)
-     * Format: "CC, MESSAGE,TT,SS" e.g. "62, FILE NOT FOUND,00,00"
+     * Returns error channel string (for Channel #15) Format: "CC, MESSAGE,TT,SS" e.g. "62, FILE NOT
+     * FOUND,00,00"
      */
     public String getErrorChannelString() {
-        return String.format("%02d, %s,%02d,%02d", 
-            errorCode, errorMessage, errorTrack, errorSector);
+        return String.format(
+                "%02d, %s,%02d,%02d", errorCode, errorMessage, errorTrack, errorSector);
     }
 
     public int getErrorCode() {
@@ -197,7 +213,7 @@ public class PETIEEE {
     // ==================== Timeout ====================
 
     public void checkTimeout() {
-        if(!enabled)return;
+        if (!enabled) return;
         if (state == STATE_LOAD && senderTimeout > 0 && --senderTimeout == 0) {
             if (debug) {
                 System.out.println("IEEE: Sender timeout, resetting");
@@ -218,31 +234,36 @@ public class PETIEEE {
 
     private void handleCommand(int cmd) {
         if (debug) {
-            System.out.println("IEEE: CMD $" + String.format("%02X", cmd) + 
-                " (" + describeCommand(cmd) + ") state=" + stateName(state));
+            System.out.println(
+                    "IEEE: CMD $"
+                            + String.format("%02X", cmd)
+                            + " ("
+                            + describeCommand(cmd)
+                            + ") state="
+                            + stateName(state));
         }
 
         switch (state) {
             case STATE_IDLE:
-        switch (cmd) {
-            case 0x20 + MY_ADDRESS:
-                // LISTEN to device 8
-                state = STATE_LISTEN;
-                break;
-            case 0x40 + MY_ADDRESS:
-                // TALK from device 8
-                state = STATE_LOAD_READY;
-                dataIndex = 0;
-                break;
-        // UNLISTEN - ignore in idle
-            case 0x3F:
-                break;
-        // UNTALK - ignore in idle
-            case 0x5F:
-                break;
-            default:
-                break;
-        }
+                switch (cmd) {
+                    case 0x20 + MY_ADDRESS:
+                        // LISTEN to device 8
+                        state = STATE_LISTEN;
+                        break;
+                    case 0x40 + MY_ADDRESS:
+                        // TALK from device 8
+                        state = STATE_LOAD_READY;
+                        dataIndex = 0;
+                        break;
+                        // UNLISTEN - ignore in idle
+                    case 0x3F:
+                        break;
+                        // UNTALK - ignore in idle
+                    case 0x5F:
+                        break;
+                    default:
+                        break;
+                }
                 break;
 
             case STATE_LISTEN:
@@ -300,8 +321,12 @@ public class PETIEEE {
 
     private void handleData(int d8) {
         if (debug && state == STATE_FILENAME) {
-            System.out.println("IEEE: Data $" + String.format("%02X", d8) + 
-                " '" + (char)(d8 >= 32 && d8 < 127 ? d8 : '.') + "'");
+            System.out.println(
+                    "IEEE: Data $"
+                            + String.format("%02X", d8)
+                            + " '"
+                            + (char) (d8 >= 32 && d8 < 127 ? d8 : '.')
+                            + "'");
         }
 
         switch (state) {
@@ -321,7 +346,8 @@ public class PETIEEE {
 
     private void processFilename() {
         if (debug) {
-            System.out.println("IEEE: Process filename: \"" + filename + "\" SA=" + secondaryAddress);
+            System.out.println(
+                    "IEEE: Process filename: \"" + filename + "\" SA=" + secondaryAddress);
         }
 
         // Trim and normalize
@@ -439,17 +465,19 @@ public class PETIEEE {
         setErrorChannel(0, "OK");
 
         if (debug) {
-            System.out.println("IEEE: Loaded \"" + entry.filename + "\" " + 
-                fileData.length + " bytes at $" + String.format("%04X", loadAddress));
+            System.out.println(
+                    "IEEE: Loaded \""
+                            + entry.filename
+                            + "\" "
+                            + fileData.length
+                            + " bytes at $"
+                            + String.format("%04X", loadAddress));
         }
     }
 
     private D64DiscImage.DirEntry findFileWildcard(String pattern) {
         // Convert CBM wildcard to regex
-        String regex = pattern
-            .replace(".", "\\.")
-            .replace("*", ".*")
-            .replace("?", ".");
+        String regex = pattern.replace(".", "\\.").replace("*", ".*").replace("?", ".");
 
         D64DiscImage.DirEntry[] dir = disk.getDirectory();
         for (D64DiscImage.DirEntry entry : dir) {
@@ -512,23 +540,32 @@ public class PETIEEE {
         }
 
         boolean success = disk.saveFile(filename, data, D64DiscImage.FILE_PRG);
-        
+
         if (success) {
             setErrorChannel(0, "OK");
         } else {
             setErrorChannel(72, "DISK FULL");
         }
-        
+
         if (debug || !success) {
-            System.out.println("IEEE: Save \"" + filename + "\" " + 
-                (success ? "OK" : "FAILED") + " (" + data.length + " bytes)");
+            System.out.println(
+                    "IEEE: Save \""
+                            + filename
+                            + "\" "
+                            + (success ? "OK" : "FAILED")
+                            + " ("
+                            + data.length
+                            + " bytes)");
         }
     }
 
     // ==================== Directory Listing ====================
 
     protected int directoryLoadAddress = 0x0401;
-    public void setDirectoryLoadAddress(int address) { directoryLoadAddress=address&65535; }
+
+    public void setDirectoryLoadAddress(int address) {
+        directoryLoadAddress = address & 65535;
+    }
 
     private byte[] generateDirectoryListing() {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -564,9 +601,13 @@ public class PETIEEE {
         return baos.toByteArray();
     }
 
-    private int writeDirectoryLine(ByteArrayOutputStream baos, int currentAddr, 
-            int lineNum, boolean reverse, String content) {
-        
+    private int writeDirectoryLine(
+            ByteArrayOutputStream baos,
+            int currentAddr,
+            int lineNum,
+            boolean reverse,
+            String content) {
+
         ByteArrayOutputStream line = new ByteArrayOutputStream();
 
         // Placeholder for link address
@@ -579,7 +620,7 @@ public class PETIEEE {
 
         // Reverse video for header
         if (reverse) {
-            line.write(0x12);  // RVS ON
+            line.write(0x12); // RVS ON
         }
 
         // Content
@@ -601,7 +642,8 @@ public class PETIEEE {
         // Write to output
         try {
             baos.write(lineData);
-        } catch (Exception e) {}
+        } catch (Exception e) {
+        }
 
         return nextAddr;
     }
@@ -621,13 +663,15 @@ public class PETIEEE {
         if (bam != null && bam.length > 163) {
             char id1 = (char) (bam[162] & 0x7F);
             char id2 = (char) (bam[163] & 0x7F);
-            if (id1 >= 32 && id1 < 127) sb.append(id1); else sb.append('0');
-            if (id2 >= 32 && id2 < 127) sb.append(id2); else sb.append('0');
+            if (id1 >= 32 && id1 < 127) sb.append(id1);
+            else sb.append('0');
+            if (id2 >= 32 && id2 < 127) sb.append(id2);
+            else sb.append('0');
         } else {
             sb.append("00");
         }
 
-        sb.append(" 2A");  // DOS type
+        sb.append(" 2A"); // DOS type
 
         return sb.toString();
     }
@@ -666,21 +710,21 @@ public class PETIEEE {
     }
 
     /**
-     * Clean a PETSCII filename for display.
-     * Removes padding characters ($A0) and converts to printable ASCII.
+     * Clean a PETSCII filename for display. Removes padding characters ($A0) and converts to
+     * printable ASCII.
      */
     private String cleanFilename(String name) {
         if (name == null) return "";
-        
+
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < name.length(); i++) {
             int c = name.charAt(i) & 0xFF;
-            
+
             // $A0 (160) = shifted space = end of filename / padding
             if (c == 0xA0 || c == 160) {
                 break;
             }
-            
+
             // Convert PETSCII to ASCII
             if (c >= 0x41 && c <= 0x5A) {
                 // PETSCII uppercase A-Z -> ASCII A-Z
@@ -709,12 +753,18 @@ public class PETIEEE {
 
     private String getFileTypeString(int type) {
         switch (type) {
-            case D64DiscImage.FILE_DEL: return "DEL";
-            case D64DiscImage.FILE_SEQ: return "SEQ";
-            case D64DiscImage.FILE_PRG: return "PRG";
-            case D64DiscImage.FILE_USR: return "USR";
-            case D64DiscImage.FILE_REL: return "REL";
-            default: return "???";
+            case D64DiscImage.FILE_DEL:
+                return "DEL";
+            case D64DiscImage.FILE_SEQ:
+                return "SEQ";
+            case D64DiscImage.FILE_PRG:
+                return "PRG";
+            case D64DiscImage.FILE_USR:
+                return "USR";
+            case D64DiscImage.FILE_REL:
+                return "REL";
+            default:
+                return "???";
         }
     }
 
@@ -724,7 +774,7 @@ public class PETIEEE {
 
         int free = 0;
         for (int track = 1; track <= 35; track++) {
-            if (track == 18) continue;  // Skip directory track
+            if (track == 18) continue; // Skip directory track
             int offset = 4 * track;
             if (offset < bam.length) {
                 free += bam[offset] & 0xFF;
@@ -746,7 +796,9 @@ public class PETIEEE {
         hostDio = d8 & 0xFF;
     }
 
-    public boolean isTalking() { return state == STATE_LOAD; }
+    public boolean isTalking() {
+        return state == STATE_LOAD;
+    }
 
     public int DIOin() {
         return dio;
@@ -757,7 +809,10 @@ public class PETIEEE {
     }
 
     public void NDACout(boolean flag) {
-        if(!enabled){ndac_o=flag;return;}
+        if (!enabled) {
+            ndac_o = flag;
+            return;
+        }
         if (!ndac_o && flag) {
             // Rising edge of NDAC - data accepted
             if (state == STATE_LOAD) {
@@ -780,14 +835,17 @@ public class PETIEEE {
     }
 
     public void NRFDout(boolean flag) {
-        if(!enabled){nrfd_o=flag;return;}
+        if (!enabled) {
+            nrfd_o = flag;
+            return;
+        }
         if (!nrfd_o && flag) {
             // Rising edge of NRFD - ready for next byte
             if (state == STATE_LOAD && dataIndex < loadData.length) {
                 dio = (loadData[dataIndex] & 0xFF) ^ 0xFF;
                 dav_i = false;
                 if (dataIndex == loadData.length - 1) {
-                    eoi_i = false;  // Last byte
+                    eoi_i = false; // Last byte
                 }
             }
         }
@@ -803,7 +861,10 @@ public class PETIEEE {
     }
 
     public void ATNout(boolean flag) {
-        if(!enabled){atn=flag;return;}
+        if (!enabled) {
+            atn = flag;
+            return;
+        }
         if (atn && !flag) {
             // ATN asserted (active low)
             ndac_i = false;
@@ -834,7 +895,10 @@ public class PETIEEE {
     }
 
     public void DAVout(boolean flag) {
-        if(!enabled){dav_o=flag;return;}
+        if (!enabled) {
+            dav_o = flag;
+            return;
+        }
         if (dav_o && !flag) {
             // DAV asserted - data valid
             ndac_i = true;
@@ -870,13 +934,20 @@ public class PETIEEE {
 
     private String stateName(int state) {
         switch (state) {
-            case STATE_IDLE: return "IDLE";
-            case STATE_LISTEN: return "LISTEN";
-            case STATE_FILENAME: return "FILENAME";
-            case STATE_LOAD: return "LOAD";
-            case STATE_LOAD_READY: return "LOAD_READY";
-            case STATE_SAVE: return "SAVE";
-            default: return "?";
+            case STATE_IDLE:
+                return "IDLE";
+            case STATE_LISTEN:
+                return "LISTEN";
+            case STATE_FILENAME:
+                return "FILENAME";
+            case STATE_LOAD:
+                return "LOAD";
+            case STATE_LOAD_READY:
+                return "LOAD_READY";
+            case STATE_SAVE:
+                return "SAVE";
+            default:
+                return "?";
         }
     }
 

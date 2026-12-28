@@ -1,3 +1,14 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements mapper 3: CNROM Simple CHR bank switching. cartridge mapping and bank
+ *               selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -5,10 +16,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * Mapper 3: CNROM
- * 
- * Simple CHR bank switching.
- * - PRG-ROM: 16KB or 32KB
- * - CHR-ROM: Up to 32KB (4 x 8KB banks)
+ *
+ * <p>Simple CHR bank switching. - PRG-ROM: 16KB or 32KB - CHR-ROM: Up to 32KB (4 x 8KB banks)
  */
 public class NESMapperCNROM extends NESMapper {
 

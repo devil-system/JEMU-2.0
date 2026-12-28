@@ -1,12 +1,28 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the Amiga Chipset hardware component for Amiga.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.amiga;
 
 import java.util.Arrays;
 import jemu.core.device.Device;
 import jemu.core.device.sound.SoundPlayer;
 
-public final class AmigaChipset extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters=new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+public final class AmigaChipset extends Device
+        implements jemu.core.device.RegisterBusActivity.Source {
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
+
     private final int[] regs = new int[512];
     private final AmigaMachine amiga;
     private final Agnus agnus;
@@ -27,7 +43,10 @@ public final class AmigaChipset extends Device implements jemu.core.device.Regis
         paula = new Paula(amiga, agnus, floppies);
     }
 
-    void setFloppyDrives(AmigaFloppyDrive[] value){floppies=value;paula.setFloppyDrives(value);}
+    void setFloppyDrives(AmigaFloppyDrive[] value) {
+        floppies = value;
+        paula.setFloppyDrives(value);
+    }
 
     Agnus getAgnus() {
         return agnus;
@@ -93,8 +112,11 @@ public final class AmigaChipset extends Device implements jemu.core.device.Regis
         int reg = address & 0x1FE;
 
         if (reg == 0x000
-                || reg == 0x002 || reg == 0x004 || reg == 0x006
-                || reg == 0x01C || reg == 0x01E
+                || reg == 0x002
+                || reg == 0x004
+                || reg == 0x006
+                || reg == 0x01C
+                || reg == 0x01E
                 || (reg >= 0x0E0 && reg <= 0x0F6)) {
             return agnus.readRegister(reg);
         }
@@ -248,9 +270,12 @@ public final class AmigaChipset extends Device implements jemu.core.device.Regis
     }
 
     String getDebugState() {
-        return "Agnus " + agnus.debugState()
-                + "\nDenise " + denise.debugState()
-                + "\n" + paula.getAudioDebugState();
+        return "Agnus "
+                + agnus.debugState()
+                + "\nDenise "
+                + denise.debugState()
+                + "\n"
+                + paula.getAudioDebugState();
     }
 
     Denise getDenise() {
@@ -270,12 +295,18 @@ public final class AmigaChipset extends Device implements jemu.core.device.Regis
     }
 
     private boolean isDeniseRegister(int reg) {
-        return reg == 0x08E || reg == 0x090
-                || reg == 0x092 || reg == 0x094
+        return reg == 0x08E
+                || reg == 0x090
+                || reg == 0x092
+                || reg == 0x094
                 || reg == 0x098
                 || reg == 0x1E4
-                || reg == 0x100 || reg == 0x102 || reg == 0x104
-                || reg == 0x106 || reg == 0x10C || reg == 0x1FC
+                || reg == 0x100
+                || reg == 0x102
+                || reg == 0x104
+                || reg == 0x106
+                || reg == 0x10C
+                || reg == 0x1FC
                 || (reg >= 0x110 && reg <= 0x11A)
                 || (reg >= 0x120 && reg <= 0x17E)
                 || (reg >= 0x180 && reg < 0x1C0);

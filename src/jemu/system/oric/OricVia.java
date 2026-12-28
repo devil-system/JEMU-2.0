@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulation of the MOS 6522 VIA used by the Oric-1 and Oric Atmos.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.oric;
 
 import jemu.core.cpu.MC6502;
@@ -7,23 +17,26 @@ import jemu.core.device.sound.AY_3_8910;
 /**
  * Emulation of the MOS 6522 VIA used by the Oric-1 and Oric Atmos.
  *
- * <p>The Oric has a single 6522 at $0300-$030F.  On the Atmos it is also
- * mirrored across $031C-$03FF.  Two peripherals hang off it:</p>
+ * <p>The Oric has a single 6522 at $0300-$030F. On the Atmos it is also mirrored across
+ * $031C-$03FF. Two peripherals hang off it:
+ *
  * <ul>
- *   <li>the keyboard matrix is driven by port B (row select, PB0-PB2, with PB3
- *       signalling "a key is pressed") and read through the AY-3-8912 I/O port
- *       A (the column scanner);</li>
- *   <li>the AY-3-8912 sound chip is controlled through CA2/CB2 (bus control)
- *       with its data/register bus on port A.</li>
+ *   <li>the keyboard matrix is driven by port B (row select, PB0-PB2, with PB3 signalling "a key is
+ *       pressed") and read through the AY-3-8912 I/O port A (the column scanner);
+ *   <li>the AY-3-8912 sound chip is controlled through CA2/CB2 (bus control) with its data/register
+ *       bus on port A.
  * </ul>
  *
- * <p>This is a straight port of the reference JOric 6522 model (which itself is
- * based on JEMU), adapted to JEMU's {@link Device} model.</p>
+ * <p>This is a straight port of the reference JOric 6522 model (which itself is based on JEMU),
+ * adapted to JEMU's {@link Device} model.
  */
 public class OricVia extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     /** MC6502 IRQ source bit reserved for the VIA. */
     static final int IRQ_SOURCE = 0x02;
@@ -35,15 +48,19 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
     private static final int REG_PCR = 12, REG_IFR = 13, REG_IER = 14, REG_ORA_NH = 15;
 
     // Interrupt flag register bits.
-    private static final int IFR_CA2 = 0x01, IFR_CA1 = 0x02, IFR_SR = 0x04,
-            IFR_CB2 = 0x08, IFR_CB1 = 0x10, IFR_T2 = 0x20, IFR_T1 = 0x40, IFR_IRQ = 0x80;
+    private static final int IFR_CA2 = 0x01,
+            IFR_CA1 = 0x02,
+            IFR_SR = 0x04,
+            IFR_CB2 = 0x08,
+            IFR_CB1 = 0x10,
+            IFR_T2 = 0x20,
+            IFR_T1 = 0x40,
+            IFR_IRQ = 0x80;
 
     // PCR control modes.
     private static final int MODE_MANUAL_LOW = 6, MODE_MANUAL_HIGH = 7;
-
     protected int outputRegisterB, inputRegisterB, portBPins, dataDirectionRegisterB;
     protected int outputRegisterA, inputRegisterA, portAPins, dataDirectionRegisterA;
-
     protected int timer1Counter, timer1Latch;
     protected int timer2Counter, timer2Latch;
     protected int shiftRegister;
@@ -62,7 +79,7 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
     protected OricKeyboard keyboard;
     protected AY_3_8910 psg;
 
-    private int addressLatch;   // AY-3-8912 register select latch
+    private int addressLatch; // AY-3-8912 register select latch
 
     public OricVia(MC6502 cpu, OricKeyboard keyboard, AY_3_8910 psg) {
         super("6522 VIA");
@@ -98,22 +115,23 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
             case REG_ORB:
                 if ((auxiliaryControlRegister & 0x02) == 0)
                     value = getPortBPins() & (~dataDirectionRegisterB);
-                else
-                    value = inputRegisterB & (~dataDirectionRegisterB);
+                else value = inputRegisterB & (~dataDirectionRegisterB);
                 value = value | (outputRegisterB & dataDirectionRegisterB);
                 interruptFlagRegister &= ~(IFR_CB1 | IFR_CB2);
                 updateIFRTopBit();
                 break;
             case REG_ORA:
-                if ((auxiliaryControlRegister & 0x01) == 0)
-                    value = getPortAPins();
-                else
-                    value = inputRegisterA;
+                if ((auxiliaryControlRegister & 0x01) == 0) value = getPortAPins();
+                else value = inputRegisterA;
                 interruptFlagRegister &= ~(IFR_CA1 | IFR_CA2);
                 updateIFRTopBit();
                 break;
-            case REG_DDRB: value = dataDirectionRegisterB; break;
-            case REG_DDRA: value = dataDirectionRegisterA; break;
+            case REG_DDRB:
+                value = dataDirectionRegisterB;
+                break;
+            case REG_DDRA:
+                value = dataDirectionRegisterA;
+                break;
             case REG_T1C_L:
                 value = timer1Counter & 0xFF;
                 interruptFlagRegister &= ~IFR_T1;
@@ -122,8 +140,12 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
             case REG_T1C_H:
                 value = (timer1Counter >> 8) & 0xFF;
                 break;
-            case REG_T1L_L: value = timer1Latch & 0xFF; break;
-            case REG_T1L_H: value = (timer1Latch >> 8) & 0xFF; break;
+            case REG_T1L_L:
+                value = timer1Latch & 0xFF;
+                break;
+            case REG_T1L_H:
+                value = (timer1Latch >> 8) & 0xFF;
+                break;
             case REG_T2C_L:
                 value = timer2Counter & 0xFF;
                 interruptFlagRegister &= ~IFR_T2;
@@ -137,15 +159,21 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
                 interruptFlagRegister &= ~IFR_SR;
                 updateIFRTopBit();
                 break;
-            case REG_ACR: value = auxiliaryControlRegister; break;
-            case REG_PCR: value = peripheralControlRegister; break;
-            case REG_IFR: value = interruptFlagRegister; break;
-            case REG_IER: value = interruptEnableRegister | IFR_IRQ; break;
+            case REG_ACR:
+                value = auxiliaryControlRegister;
+                break;
+            case REG_PCR:
+                value = peripheralControlRegister;
+                break;
+            case REG_IFR:
+                value = interruptFlagRegister;
+                break;
+            case REG_IER:
+                value = interruptEnableRegister | IFR_IRQ;
+                break;
             case REG_ORA_NH:
-                if ((auxiliaryControlRegister & 0x01) == 0)
-                    value = getPortAPins();
-                else
-                    value = inputRegisterA;
+                if ((auxiliaryControlRegister & 0x01) == 0) value = getPortAPins();
+                else value = inputRegisterA;
                 break;
         }
         return value & 0xFF;
@@ -222,10 +250,8 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
                 updateIFRTopBit();
                 break;
             case REG_IER:
-                if ((value & 0x80) == 0)
-                    interruptEnableRegister &= ~(value & 0xFF);
-                else
-                    interruptEnableRegister |= (value & 0xFF);
+                if ((value & 0x80) == 0) interruptEnableRegister &= ~(value & 0xFF);
+                else interruptEnableRegister |= (value & 0xFF);
                 interruptEnableRegister &= 0x7F;
                 updateIFRTopBit();
                 break;
@@ -294,14 +320,13 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
     }
 
     /**
-     * Updates the AY-3-8912 bus control based on the current CA2/CB2 output
-     * levels and the data present on port A, exactly as the reference JOric
-     * model does.
+     * Updates the AY-3-8912 bus control based on the current CA2/CB2 output levels and the data
+     * present on port A, exactly as the reference JOric model does.
      */
     protected void driveAy() {
         if (psg == null) return;
-        boolean busControl1 = (ca2 == 1);       // BDIR
-        boolean busDirection = (cb2 == 1);      // BC1/BC2 tied together
+        boolean busControl1 = (ca2 == 1); // BDIR
+        boolean busDirection = (cb2 == 1); // BC1/BC2 tied together
 
         int data = getPortAPins();
         if (busDirection) {
@@ -354,26 +379,37 @@ public class OricVia extends Device implements jemu.core.device.RegisterBusActiv
         }
     }
 
-    public int getPortAPins() { return portAPins; }
+    public int getPortAPins() {
+        return portAPins;
+    }
 
-    public int getPortAPinsRaw() { return portAPins; }
+    public int getPortAPinsRaw() {
+        return portAPins;
+    }
 
     /**
-     * Returns the current VIA port B pins.  PB0-PB2 select the keyboard row and
-     * PB3 is the "key pressed" line: it is an <em>input</em> driven by the
-     * keyboard hardware, so it must reflect the scan result even though the ROM
-     * writes B8 (bit 3 set) into the output register.
+     * Returns the current VIA port B pins. PB0-PB2 select the keyboard row and PB3 is the "key
+     * pressed" line: it is an <em>input</em> driven by the keyboard hardware, so it must reflect
+     * the scan result even though the ROM writes B8 (bit 3 set) into the output register.
      */
     public int getPortBPins() {
-        if (keyboard != null && keyboard.isKeyPressed(outputRegisterB & 0x07, getPortAForKeyboard())) {
+        if (keyboard != null
+                && keyboard.isKeyPressed(outputRegisterB & 0x07, getPortAForKeyboard())) {
             return 0x08 | (portBPins & 0xF7);
         } else {
             return portBPins & 0xF7;
         }
     }
 
-    public int getPortBPinsRaw() { return portBPins; }
+    public int getPortBPinsRaw() {
+        return portBPins;
+    }
 
-    public int getCa2() { return ca2; }
-    public int getCb2() { return cb2; }
+    public int getCa2() {
+        return ca2;
+    }
+
+    public int getCb2() {
+        return cb2;
+    }
 }

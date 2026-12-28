@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Genesis Audio Processor - mixes YM2612 FM and SN76489 PSG output.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.genesis;
 
 import jemu.core.device.sound.SoundDevice;
@@ -7,15 +17,12 @@ import jemu.core.device.sound.SoundUtil;
 /**
  * Genesis Audio Processor - mixes YM2612 FM and SN76489 PSG output.
  *
- * The YM2612 is clocked at the 68K CPU rate (7.67 MHz NTSC).
- * The PSG is clocked at the Z80 rate (3.58 MHz NTSC) and internally
- * divides by 16.
+ * <p>The YM2612 is clocked at the 68K CPU rate (7.67 MHz NTSC). The PSG is clocked at the Z80 rate
+ * (3.58 MHz NTSC) and internally divides by 16.
  *
- * Audio output sample rate is determined by the SoundPlayer, typically
- * 44100 Hz or 48000 Hz.
+ * <p>Audio output sample rate is determined by the SoundPlayer, typically 44100 Hz or 48000 Hz.
  *
- * Mixing levels based on real hardware measurements:
- *   YM2612 : PSG ≈ 3:1 to 4:1
+ * <p>Mixing levels based on real hardware measurements: YM2612 : PSG ≈ 3:1 to 4:1
  */
 public final class GenesisAudioProcessor extends SoundDevice {
 
@@ -44,9 +51,7 @@ public final class GenesisAudioProcessor extends SoundDevice {
         this.cpuClock = Math.max(1, cpuClock);
         this.psgClock = Math.max(1, psgClock);
         SoundPlayer soundPlayer = getSoundPlayer();
-        audioAdd = soundPlayer != null
-                ? soundPlayer.getClockAdder(AUDIO_TEST, cpuClock)
-                : 0;
+        audioAdd = soundPlayer != null ? soundPlayer.getClockAdder(AUDIO_TEST, cpuClock) : 0;
     }
 
     void resetAudioTiming() {
@@ -77,35 +82,33 @@ public final class GenesisAudioProcessor extends SoundDevice {
     /**
      * Mix YM2612 and PSG outputs into a stereo 8-bit unsigned sample.
      *
-     * YM2612 output range: approximately -32768..32767 (sum of 6 channels,
-     * each up to ~8191 magnitude).
+     * <p>YM2612 output range: approximately -32768..32767 (sum of 6 channels, each up to ~8191
+     * magnitude).
      *
-     * PSG output (signedSample): range approximately -256..256.
+     * <p>PSG output (signedSample): range approximately -256..256.
      *
-     * We need to scale both down to fit in unsigned 8-bit (0..255).
+     * <p>We need to scale both down to fit in unsigned 8-bit (0..255).
      *
-     * YM2612 typical max with all 6 channels at full volume: ~6 * 8191 ≈ 49146.
-     * But in practice, rarely exceeds ~24000.
+     * <p>YM2612 typical max with all 6 channels at full volume: ~6 * 8191 ≈ 49146. But in practice,
+     * rarely exceeds ~24000.
      *
-     * Scaling strategy:
-     *   YM2612: divide by 256 to get roughly -128..127 range
-     *   PSG: divide by 4 to get roughly -64..64 range, then further by 4 for
-     *        the 4:1 mix ratio → divide by 16 total
+     * <p>Scaling strategy: YM2612: divide by 256 to get roughly -128..127 range PSG: divide by 4 to
+     * get roughly -64..64 range, then further by 4 for the 4:1 mix ratio → divide by 16 total
      */
     private void writeMixedSample() {
         // YM2612: 16-bit signed -> 8-bit signed range
-        int ymLeft  = ym.getSignedLeftOutput() >> 8;
+        int ymLeft = ym.getSignedLeftOutput() >> 8;
         int ymRight = ym.getSignedRightOutput() >> 8;
 
         // PSG: attenuate to match ~1/4 of YM level
         int psgSample = psg.signedSample() >> 4;
 
         // Mix and convert to unsigned 8-bit (centered at 128)
-        int left  = 128 + ymLeft + psgSample;
+        int left = 128 + ymLeft + psgSample;
         int right = 128 + ymRight + psgSample;
 
         // Clamp to valid unsigned 8-bit range
-        left  = clamp8u(left);
+        left = clamp8u(left);
         right = clamp8u(right);
 
         player.writeStereo(left, right);

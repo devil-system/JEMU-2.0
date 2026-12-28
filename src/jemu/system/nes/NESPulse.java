@@ -1,8 +1,16 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the NES Pulse hardware component for Nintendo Entertainment System.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes;
 
-/**
- * NES APU Pulse Channel
- */
+/** NES APU Pulse Channel */
 public class NESPulse {
 
     // Length counter lookup
@@ -86,7 +94,7 @@ public class NESPulse {
                 envelopeConstant = (value & 0x10) != 0;
                 envelopeVolume = value & 0x0F;
                 break;
-                
+
             case 1: // $4001/$4005
                 sweepEnabled = (value & 0x80) != 0;
                 sweepPeriod = (value >> 4) & 0x07;
@@ -94,11 +102,11 @@ public class NESPulse {
                 sweepShift = value & 0x07;
                 sweepReload = true;
                 break;
-                
+
             case 2: // $4002/$4006
                 timerPeriod = (timerPeriod & 0x700) | value;
                 break;
-                
+
             case 3: // $4003/$4007
                 timerPeriod = (timerPeriod & 0x0FF) | ((value & 0x07) << 8);
                 if (enabled) {
@@ -185,12 +193,13 @@ public class NESPulse {
         if (lengthCounter == 0) return 0;
         if (timerPeriod < 8) return 0;
         if (DUTY_TABLE[duty][dutyPosition] == 0) return 0;
-        
+
         // Check sweep muting
         int changeAmount = timerPeriod >> sweepShift;
-        int targetPeriod = sweepNegate ? 
-            timerPeriod - changeAmount - (isPulse1 ? 1 : 0) :
-            timerPeriod + changeAmount;
+        int targetPeriod =
+                sweepNegate
+                        ? timerPeriod - changeAmount - (isPulse1 ? 1 : 0)
+                        : timerPeriod + changeAmount;
         if (targetPeriod > 0x7FF) return 0;
 
         return envelopeConstant ? envelopeVolume : envelopeDecay;

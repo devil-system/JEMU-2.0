@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Processes emulated mouse input for Atari ST.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.atari_st;
 
 import java.awt.*;
@@ -16,17 +26,17 @@ public class STMouse extends Device implements MouseListener, MouseMotionListene
     private int accX = 0;
     private int accY = 0;
 
-    private boolean leftButton  = false;
+    private boolean leftButton = false;
     private boolean rightButton = false;
-    private boolean lastLeft    = false;
-    private boolean lastRight   = false;
-    private boolean enabled     = true;
+    private boolean lastLeft = false;
+    private boolean lastRight = false;
+    private boolean enabled = true;
     private boolean relativeMode = true;
 
-    private boolean captured             = false;
+    private boolean captured = false;
     private boolean pointerInsideDisplay = false;
-    private boolean escapeVisible        = false;
-    private boolean warping              = false;
+    private boolean escapeVisible = false;
+    private boolean warping = false;
 
     private int captureCenterX = 0;
     private int captureCenterY = 0;
@@ -52,8 +62,9 @@ public class STMouse extends Device implements MouseListener, MouseMotionListene
     private Cursor getInvisibleCursor() {
         if (invisibleCursor == null) {
             BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            invisibleCursor = Toolkit.getDefaultToolkit()
-                    .createCustomCursor(img, new Point(0, 0), "invisible");
+            invisibleCursor =
+                    Toolkit.getDefaultToolkit()
+                            .createCustomCursor(img, new Point(0, 0), "invisible");
         }
         return invisibleCursor;
     }
@@ -85,10 +96,10 @@ public class STMouse extends Device implements MouseListener, MouseMotionListene
         lastY = -1;
         accX = 0;
         accY = 0;
-        leftButton  = false;
+        leftButton = false;
         rightButton = false;
-        lastLeft    = false;
-        lastRight   = false;
+        lastLeft = false;
+        lastRight = false;
         enabled = true;
         relativeMode = true;
         captured = false;
@@ -121,8 +132,7 @@ public class STMouse extends Device implements MouseListener, MouseMotionListene
     }
 
     private synchronized void sendPendingPacket() {
-        boolean buttonsChanged = (leftButton != lastLeft)
-                              || (rightButton != lastRight);
+        boolean buttonsChanged = (leftButton != lastLeft) || (rightButton != lastRight);
         boolean moved = (accX != 0 || accY != 0);
         if (!moved && !buttonsChanged) return;
 
@@ -131,13 +141,11 @@ public class STMouse extends Device implements MouseListener, MouseMotionListene
         accX -= dx;
         accY -= dy;
 
-        int header = 0xF8
-                | (leftButton  ? 0x02 : 0x00)
-                | (rightButton ? 0x01 : 0x00);
+        int header = 0xF8 | (leftButton ? 0x02 : 0x00) | (rightButton ? 0x01 : 0x00);
 
         keyboard.queueMousePacket(header, dx, dy);
 
-        lastLeft  = leftButton;
+        lastLeft = leftButton;
         lastRight = rightButton;
     }
 
@@ -256,7 +264,7 @@ public class STMouse extends Device implements MouseListener, MouseMotionListene
             captureCenterY = e.getY();
             return;
         }
-        captureCenterX = Math.max(1, display.getWidth()  / 2);
+        captureCenterX = Math.max(1, display.getWidth() / 2);
         captureCenterY = Math.max(1, display.getHeight() / 2);
         lastX = captureCenterX;
         lastY = captureCenterY;

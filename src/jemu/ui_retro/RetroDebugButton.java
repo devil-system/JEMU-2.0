@@ -1,12 +1,20 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Kompakter Debug-Toolbar Button.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.ui_retro;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 
-/**
- * Kompakter Debug-Toolbar Button
- */
+/** Kompakter Debug-Toolbar Button */
 public class RetroDebugButton extends JComponent {
 
     private String text;
@@ -32,23 +40,40 @@ public class RetroDebugButton extends JComponent {
             setToolTipText(text + " (" + shortcut + ")");
         }
 
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) { hovered = true; repaint(); }
-            @Override
-            public void mouseExited(MouseEvent e) { hovered = false; pressed = false; repaint(); }
-            @Override
-            public void mousePressed(MouseEvent e) { pressed = true; repaint(); }
-            @Override
-            public void mouseReleased(MouseEvent e) {
-                if (pressed && hovered && actionListener != null) {
-                    actionListener.actionPerformed(
-                        new ActionEvent(RetroDebugButton.this, ActionEvent.ACTION_PERFORMED, text));
-                }
-                pressed = false;
-                repaint();
-            }
-        });
+        addMouseListener(
+                new MouseAdapter() {
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        hovered = true;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        hovered = false;
+                        pressed = false;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mousePressed(MouseEvent e) {
+                        pressed = true;
+                        repaint();
+                    }
+
+                    @Override
+                    public void mouseReleased(MouseEvent e) {
+                        if (pressed && hovered && actionListener != null) {
+                            actionListener.actionPerformed(
+                                    new ActionEvent(
+                                            RetroDebugButton.this,
+                                            ActionEvent.ACTION_PERFORMED,
+                                            text));
+                        }
+                        pressed = false;
+                        repaint();
+                    }
+                });
     }
 
     public void addActionListener(ActionListener l) {
@@ -59,7 +84,8 @@ public class RetroDebugButton extends JComponent {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
+        g2.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
 
         int w = getWidth();
         int h = getHeight();

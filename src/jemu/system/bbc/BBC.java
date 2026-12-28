@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Emulate the BBC Model B Computer.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.bbc;
 
 import jemu.core.device.WarpTiming;
@@ -35,7 +45,11 @@ public class BBC extends Computer {
     protected boolean isWarp = false;
     private boolean warpRenderFrame;
     private final WarpTiming warpTiming = new WarpTiming();
-    public double getWarpSpeedMultiplier() { return isWarp ? warpTiming.getSpeed() : 1.0; }
+
+    public double getWarpSpeedMultiplier() {
+        return isWarp ? warpTiming.getSpeed() : 1.0;
+    }
+
     protected static final int AUDIO_TEST = 0x40000000;
 
     protected static final int SYS_VIA_PORT_A = 0;
@@ -43,7 +57,7 @@ public class BBC extends Computer {
 
     protected static final int SYS_VIA_INT_MASK = 0x00001;
     protected static final int USER_VIA_INT_MASK = 0x00002;
-    protected static final int FDC_INT_MASK = 0x10000;  // NMI
+    protected static final int FDC_INT_MASK = 0x10000; // NMI
 
     protected static final int KEYBOARD_WRITE_ENABLE = 0x08;
     protected static final int SOUND_WRITE_ENABLE = 0x01;
@@ -106,25 +120,23 @@ public class BBC extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     public int getBorderColor() {
         display.setBorderColor(video.palette[0][0]);
         return video.palette[0][0];
     }
 
-    /**
-     * Creates a new instance of BBC
-     */
+    /** Creates a new instance of BBC */
     public BBC(String name) {
         super(name);
-        tape.connect(new BBCTape.BitReceiver() {
-            @Override
-            public void receiveBit(int bit) {
-                receiveCassetteBit(bit);
-            }
-        });
+        tape.connect(
+                new BBCTape.BitReceiver() {
+                    @Override
+                    public void receiveBit(int bit) {
+                        receiveCassetteBit(bit);
+                    }
+                });
     }
 
     /** Convenience constructor for focused, headless tests. */
@@ -178,28 +190,30 @@ public class BBC extends Computer {
         super.reset();
     }
 
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>=floppies.length||floppies[slot]==null)throw new java.io.IOException("Floppy not enabled: "+slot);
-        floppies[slot].setDisc(Drive.BOTH_HEADS,new BBCDiscImage(path,getFile(path)));
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot >= floppies.length || floppies[slot] == null)
+            throw new java.io.IOException("Floppy not enabled: " + slot);
+        floppies[slot].setDisc(Drive.BOTH_HEADS, new BBCDiscImage(path, getFile(path)));
     }
 
     @Override
     public void loadFileImpl(int type, String name) throws Exception {
         byte[] image = getFile(name);
         String lowerName = name.toLowerCase(java.util.Locale.ROOT);
-        boolean tapeImage = type == Computer.TYPE_TAPE_IMAGE
-                || lowerName.endsWith(".uef")
-                || lowerName.endsWith(".uef.gz")
-                || lowerName.endsWith(".csw")
-                || lowerName.endsWith(".csw.gz");
+        boolean tapeImage =
+                type == Computer.TYPE_TAPE_IMAGE
+                        || lowerName.endsWith(".uef")
+                        || lowerName.endsWith(".uef.gz")
+                        || lowerName.endsWith(".csw")
+                        || lowerName.endsWith(".csw.gz");
         if (tapeImage) {
             tape.load(image, name);
             resetAcia();
             serialControl = 0x64;
             tape.setMotor(false);
             tape.setCassetteEnabled(false);
-            System.out.println("BBC tape: " + name
-                    + " loaded (UEF/CSW; type *TAPE then CHAIN\"\")");
+            System.out.println(
+                    "BBC tape: " + name + " loaded (UEF/CSW; type *TAPE then CHAIN\"\")");
             return;
         }
         tape.eject();
@@ -264,8 +278,7 @@ public class BBC extends Computer {
         if (aciaFrameError) status |= 0x10;
         if (aciaOverrun) status |= 0x20;
         if (aciaParityError) status |= 0x40;
-        if ((aciaReceiveFull || aciaDcdInterrupt)
-                && (aciaControl & 0x80) != 0) status |= 0x80;
+        if ((aciaReceiveFull || aciaDcdInterrupt) && (aciaControl & 0x80) != 0) status |= 0x80;
         return status;
     }
 
@@ -298,9 +311,7 @@ public class BBC extends Computer {
     }
 
     private void updateAciaIRQ() {
-        if (cpu != null
-                && (aciaReceiveFull || aciaDcdInterrupt)
-                && (aciaControl & 0x80) != 0) {
+        if (cpu != null && (aciaReceiveFull || aciaDcdInterrupt) && (aciaControl & 0x80) != 0) {
             cpu.setIRQ(ACIA_INT_MASK);
         } else if (cpu != null) {
             cpu.clearIRQ(ACIA_INT_MASK);
@@ -352,9 +363,12 @@ public class BBC extends Computer {
 
     public void autoType() {
         try {
-            Transferable transferable = Toolkit.getDefaultToolkit().getSystemClipboard().getContents(null);
-            if (transferable != null && transferable.isDataFlavorSupported(DataFlavor.stringFlavor)) {
-                String clipboardText = (String) transferable.getTransferData(DataFlavor.stringFlavor);
+            Transferable transferable =
+                    Toolkit.getDefaultToolkit().getSystemClipboard().getContents(null);
+            if (transferable != null
+                    && transferable.isDataFlavorSupported(DataFlavor.stringFlavor)) {
+                String clipboardText =
+                        (String) transferable.getTransferData(DataFlavor.stringFlavor);
                 if (clipboardText != null) {
                     autoType(clipboardText);
                 }
@@ -365,15 +379,14 @@ public class BBC extends Computer {
     }
 
     /**
-     * Start auto-typing text into the emulator. Line breaks (\n) are sent as
-     * ENTER key.
+     * Start auto-typing text into the emulator. Line breaks (\n) are sent as ENTER key.
      *
      * @param text The text to type
      */
     public void autoType(String text) {
         text = text.replace("\r", "");
-        if (!text.endsWith("\n")){
-            text+="\n";
+        if (!text.endsWith("\n")) {
+            text += "\n";
         }
         autoTypeText = text;
         autoTypeIndex = 0;
@@ -383,106 +396,108 @@ public class BBC extends Computer {
     }
 
     /**
-     * Returns the KeyCode and whether Shift is needed for a character. Return:
-     * int[]{keyCode, needsShift (1=yes, 0=no)}
+     * Returns the KeyCode and whether Shift is needed for a character. Return: int[]{keyCode,
+     * needsShift (1=yes, 0=no)}
      */
     private int[] charToKeyCode(char c) {
         if (c >= 'a' && c <= 'z') {
-            return new int[]{KeyEvent.VK_A + (c - 'a'), 0};
+            return new int[] {KeyEvent.VK_A + (c - 'a'), 0};
         }
         if (c >= 'A' && c <= 'Z') {
-            return new int[]{KeyEvent.VK_A + (c - 'A'), 1};
+            return new int[] {KeyEvent.VK_A + (c - 'A'), 1};
         }
         if (c >= '0' && c <= '9') {
-            return new int[]{KeyEvent.VK_0 + (c - '0'), 0};
+            return new int[] {KeyEvent.VK_0 + (c - '0'), 0};
         }
 
         switch (c) {
             case '\n':
-                return new int[]{KeyEvent.VK_ENTER, 0};
+                return new int[] {KeyEvent.VK_ENTER, 0};
             case ' ':
-                return new int[]{KeyEvent.VK_SPACE, 0};
+                return new int[] {KeyEvent.VK_SPACE, 0};
             case '\t':
-                return new int[]{KeyEvent.VK_TAB, 0};
+                return new int[] {KeyEvent.VK_TAB, 0};
 
             case '!':
-                return new int[]{KeyEvent.VK_1, 1};
+                return new int[] {KeyEvent.VK_1, 1};
             case '"':
-                return new int[]{KeyEvent.VK_2, 1};
+                return new int[] {KeyEvent.VK_2, 1};
             case '#':
-                return new int[]{KeyEvent.VK_3, 1};
+                return new int[] {KeyEvent.VK_3, 1};
             case '$':
-                return new int[]{KeyEvent.VK_4, 1};
+                return new int[] {KeyEvent.VK_4, 1};
             case '%':
-                return new int[]{KeyEvent.VK_5, 1};
+                return new int[] {KeyEvent.VK_5, 1};
             case '&':
-                return new int[]{KeyEvent.VK_6, 1};
+                return new int[] {KeyEvent.VK_6, 1};
             case '\'':
-                return new int[]{KeyEvent.VK_7, 1};
+                return new int[] {KeyEvent.VK_7, 1};
             case '(':
-                return new int[]{KeyEvent.VK_8, 1};
+                return new int[] {KeyEvent.VK_8, 1};
             case ')':
-                return new int[]{KeyEvent.VK_9, 1};
+                return new int[] {KeyEvent.VK_9, 1};
             case '@':
-                return new int[]{KeyEvent.VK_0, 1};
+                return new int[] {KeyEvent.VK_0, 1};
 
             case '-':
-                return new int[]{KeyEvent.VK_MINUS, 0};
+                return new int[] {KeyEvent.VK_MINUS, 0};
             case '=':
-                return new int[]{KeyEvent.VK_MINUS, 1};
+                return new int[] {KeyEvent.VK_MINUS, 1};
 
             case ';':
-                return new int[]{KeyEvent.VK_SEMICOLON, 0};
+                return new int[] {KeyEvent.VK_SEMICOLON, 0};
             case '+':
-                return new int[]{KeyEvent.VK_SEMICOLON, 1};
+                return new int[] {KeyEvent.VK_SEMICOLON, 1};
 
             case ':':
-                return new int[]{KeyEvent.VK_QUOTE, 0};
+                return new int[] {KeyEvent.VK_QUOTE, 0};
             case '*':
-                return new int[]{KeyEvent.VK_QUOTE, 1};
+                return new int[] {KeyEvent.VK_QUOTE, 1};
 
             case '[':
-                return new int[]{KeyEvent.VK_OPEN_BRACKET, 0};
+                return new int[] {KeyEvent.VK_OPEN_BRACKET, 0};
             case '{':
-                return new int[]{KeyEvent.VK_OPEN_BRACKET, 1};
+                return new int[] {KeyEvent.VK_OPEN_BRACKET, 1};
             case ']':
-                return new int[]{KeyEvent.VK_CLOSE_BRACKET, 0};
+                return new int[] {KeyEvent.VK_CLOSE_BRACKET, 0};
             case '}':
-                return new int[]{KeyEvent.VK_CLOSE_BRACKET, 1};
+                return new int[] {KeyEvent.VK_CLOSE_BRACKET, 1};
 
             case '\\':
-                return new int[]{KeyEvent.VK_BACK_SLASH, 0};
+                return new int[] {KeyEvent.VK_BACK_SLASH, 0};
             case '|':
-                return new int[]{KeyEvent.VK_BACK_SLASH, 1};
+                return new int[] {KeyEvent.VK_BACK_SLASH, 1};
 
             case ',':
-                return new int[]{KeyEvent.VK_COMMA, 0};
+                return new int[] {KeyEvent.VK_COMMA, 0};
             case '<':
-                return new int[]{KeyEvent.VK_COMMA, 1};
+                return new int[] {KeyEvent.VK_COMMA, 1};
             case '.':
-                return new int[]{KeyEvent.VK_PERIOD, 0};
+                return new int[] {KeyEvent.VK_PERIOD, 0};
             case '>':
-                return new int[]{KeyEvent.VK_PERIOD, 1};
+                return new int[] {KeyEvent.VK_PERIOD, 1};
             case '/':
-                return new int[]{KeyEvent.VK_SLASH, 0};
+                return new int[] {KeyEvent.VK_SLASH, 0};
             case '?':
-                return new int[]{KeyEvent.VK_SLASH, 1};
+                return new int[] {KeyEvent.VK_SLASH, 1};
 
             case '^':
-                return new int[]{KeyEvent.VK_NUMBER_SIGN, 0};
+                return new int[] {KeyEvent.VK_NUMBER_SIGN, 0};
             case '~':
-                return new int[]{KeyEvent.VK_NUMBER_SIGN, 1};
+                return new int[] {KeyEvent.VK_NUMBER_SIGN, 1};
 
             default:
-                System.out.println("AutoType: Unknown character '" + c
-                        + "' (0x" + Integer.toHexString(c) + ")");
-                return new int[]{0, 0};
+                System.out.println(
+                        "AutoType: Unknown character '"
+                                + c
+                                + "' (0x"
+                                + Integer.toHexString(c)
+                                + ")");
+                return new int[] {0, 0};
         }
     }
 
-    /**
-     * Process one AutoType step per vSync.
-     */
+    /** Process one AutoType step per vSync. */
     private void processAutoType() {
         if (autoTypeText == null) {
             return;
@@ -522,7 +537,8 @@ public class BBC extends Computer {
     public void vSync() {
         if (isWarp) {
             if (warpRenderFrame) updateDisplay(false);
-            warpRenderFrame = warpTiming.frame(cpu.getCycles(), CYCLES_PER_SECOND, psg.getSoundPlayer());
+            warpRenderFrame =
+                    warpTiming.frame(cpu.getCycles(), CYCLES_PER_SECOND, psg.getSoundPlayer());
             video.setRendering(warpRenderFrame);
         } else {
             if (frameSkip == 0) updateDisplay(true);
@@ -555,19 +571,19 @@ public class BBC extends Computer {
                 }
                 cpu.cycle();
                 switch (addr & 0xe0) {
-                    case 0x00: {
-                        if (addr < 0xfe08) {
-                            return crtc.readPort(addr & 0x07);
-                        } else if (addr < 0xfe0a) {
-                            return (addr & 1) == 0
-                                    ? readAciaStatus() : readAciaData();
-                        } else if (addr < 0xfe10) {
-                            return 0x7f;
-                        } else {
-                            // The Serial ULA control register is write-only.
-                            return 0xff;
+                    case 0x00:
+                        {
+                            if (addr < 0xfe08) {
+                                return crtc.readPort(addr & 0x07);
+                            } else if (addr < 0xfe0a) {
+                                return (addr & 1) == 0 ? readAciaStatus() : readAciaData();
+                            } else if (addr < 0xfe10) {
+                                return 0x7f;
+                            } else {
+                                // The Serial ULA control register is write-only.
+                                return 0xff;
+                            }
                         }
-                    }
                     case 0x20:
                         return 0xff;
 
@@ -606,35 +622,37 @@ public class BBC extends Computer {
                 }
                 cpu.cycle();
                 switch (addr & 0xe0) {
-                    case 0x00: {
-                        if (addr < 0xfe08) {
-                            crtc.writePort(addr & 0x07, value);
-                        } else if (addr < 0xfe0a) {
-                            if ((addr & 1) == 0) {
-                                writeAciaControl(value);
+                    case 0x00:
+                        {
+                            if (addr < 0xfe08) {
+                                crtc.writePort(addr & 0x07, value);
+                            } else if (addr < 0xfe0a) {
+                                if ((addr & 1) == 0) {
+                                    writeAciaControl(value);
+                                } else {
+                                    writeAciaData(value);
+                                }
+                            } else if (addr < 0xfe10) {
+                                // Unused ACIA mirrors.
                             } else {
-                                writeAciaData(value);
+                                serialControl = value & 0xff;
+                                // b7 selects the cassette motor; b6 selects the
+                                // RS423 serial port when set, otherwise cassette.
+                                tape.setMotor((serialControl & 0x80) != 0);
+                                tape.setCassetteEnabled((serialControl & 0x40) == 0);
                             }
-                        } else if (addr < 0xfe10) {
-                            // Unused ACIA mirrors.
-                        } else {
-                            serialControl = value & 0xff;
-                            // b7 selects the cassette motor; b6 selects the
-                            // RS423 serial port when set, otherwise cassette.
-                            tape.setMotor((serialControl & 0x80) != 0);
-                            tape.setCassetteEnabled((serialControl & 0x40) == 0);
+                            break;
                         }
-                        break;
-                    }
 
-                    case 0x20: {
-                        if (addr < 0xfe30) {
-                            video.writePort(addr & 0x01, value);
-                        } else {
-                            memory.selectROM(value & 0x0f);
+                    case 0x20:
+                        {
+                            if (addr < 0xfe30) {
+                                video.writePort(addr & 0x01, value);
+                            } else {
+                                memory.selectROM(value & 0x0f);
+                            }
+                            break;
                         }
-                        break;
-                    }
 
                     case 0x40:
                         sysVIA.writePort(addr & 0x0f, value);
@@ -649,14 +667,22 @@ public class BBC extends Computer {
                         break;
 
                     case 0xa0:
-                        System.out.println("Econet write " + Util.hex((short) addr) + "=" + Util.hex((byte) value));
+                        System.out.println(
+                                "Econet write "
+                                        + Util.hex((short) addr)
+                                        + "="
+                                        + Util.hex((byte) value));
                         break;
 
                     case 0xc0:
                         break;
 
                     default:
-                        System.out.println("Tube write " + Util.hex((short) addr) + "=" + Util.hex((byte) value));
+                        System.out.println(
+                                "Tube write "
+                                        + Util.hex((short) addr)
+                                        + "="
+                                        + Util.hex((byte) value));
                         break;
                 }
             }
@@ -751,9 +777,9 @@ public class BBC extends Computer {
     boolean altKey = false;
 
     public void keyPressed(KeyEvent e) {
-        if (altKey && e.getKeyCode() == KeyEvent.VK_W){
+        if (altKey && e.getKeyCode() == KeyEvent.VK_W) {
             this.toggleWarp();
-            display.showMessage(10,10, "WARP MODE "+(isWarp?"ACTIVATED":"DEACTIVATED"));
+            display.showMessage(10, 10, "WARP MODE " + (isWarp ? "ACTIVATED" : "DEACTIVATED"));
             altKey = false;
             return;
         }
@@ -772,7 +798,7 @@ public class BBC extends Computer {
     }
 
     public void keyReleased(KeyEvent e) {
-        if (altKey && e.getKeyCode() == KeyEvent.VK_W){
+        if (altKey && e.getKeyCode() == KeyEvent.VK_W) {
             altKey = false;
             return;
         }
@@ -807,11 +833,23 @@ public class BBC extends Computer {
         return floppies;
     }
 
-
-    @Override protected jemu.core.device.tape.TapeDeck createTapeDeck(){
-        return new jemu.core.device.tape.TapeDeck(this,tape::isInserted,"uef","uef.gz","csw","csw.gz")
-            .transport(()->tape.setPaused(false),()->tape.setPaused(true),tape::rewind,tape::eject)
-            .name(tape::getImageName).progress(tape::getProgress)
-            .status(()->tape.isPaused()?"Paused":tape.isActive()?"Playing":"Ready / software-controlled motor");
+    @Override
+    protected jemu.core.device.tape.TapeDeck createTapeDeck() {
+        return new jemu.core.device.tape.TapeDeck(
+                        this, tape::isInserted, "uef", "uef.gz", "csw", "csw.gz")
+                .transport(
+                        () -> tape.setPaused(false),
+                        () -> tape.setPaused(true),
+                        tape::rewind,
+                        tape::eject)
+                .name(tape::getImageName)
+                .progress(tape::getProgress)
+                .status(
+                        () ->
+                                tape.isPaused()
+                                        ? "Paused"
+                                        : tape.isActive()
+                                                ? "Playing"
+                                                : "Ready / software-controlled motor");
     }
 }

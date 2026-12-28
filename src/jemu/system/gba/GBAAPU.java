@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Generates audio and sound-channel state for Game Boy Advance.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.gba;
 
 import jemu.core.device.Device;
@@ -5,17 +15,24 @@ import jemu.core.device.sound.SoundPlayer;
 import jemu.core.device.sound.SoundUtil;
 
 public class GBAAPU extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.VideoBusActivity boardFifo = new jemu.core.device.VideoBusActivity();
-    public jemu.core.device.VideoBusActivity getBoardFifoActivity(){return boardFifo;}
+    private final transient jemu.core.device.VideoBusActivity boardFifo =
+            new jemu.core.device.VideoBusActivity();
 
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity(){return boardRegisters;}
+    public jemu.core.device.VideoBusActivity getBoardFifoActivity() {
+        return boardFifo;
+    }
 
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
+
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     private static final double MASTER_VOLUME = 0.75;
     private static final int SAMPLE_RATE = 44100;
     private static final int FIFO_CAPACITY = 32;
-    private static final int[] PSG_VOLUME = { 1, 2, 4, 0 };
+    private static final int[] PSG_VOLUME = {1, 2, 4, 0};
 
     private byte[][] fifo = new byte[2][FIFO_CAPACITY];
     private int[] fifoRead = new int[2];
@@ -61,8 +78,7 @@ public class GBAAPU extends Device implements jemu.core.device.RegisterBusActivi
 
     @Override
     public void reset() {
-        for (int f = 0; f < 2; f++)
-            resetFifo(f);
+        for (int f = 0; f < 2; f++) resetFifo(f);
         ch1.reset();
         ch2.reset();
         ch3.reset();
@@ -81,8 +97,7 @@ public class GBAAPU extends Device implements jemu.core.device.RegisterBusActivi
         fifoWrite[ch] = 0;
         fifoSize[ch] = 0;
         fifoLatch[ch] = 0;
-        for (int i = 0; i < FIFO_CAPACITY; i++)
-            fifo[ch][i] = 0;
+        for (int i = 0; i < FIFO_CAPACITY; i++) fifo[ch][i] = 0;
     }
 
     private void pushFifo(int ch, int val) {
@@ -122,13 +137,11 @@ public class GBAAPU extends Device implements jemu.core.device.RegisterBusActivi
     }
 
     public void onTimerOverflow(int timerId, GBAMemory memory) {
-        if (!masterEnable)
-            return;
+        if (!masterEnable) return;
         for (int ch = 0; ch < 2; ch++) {
             int timerBit = (ch == 0) ? 10 : 14;
             int timerSel = (soundcntH >> timerBit) & 1;
-            if (timerSel != timerId)
-                continue;
+            if (timerSel != timerId) continue;
             if (fifoSize[ch] > 0) {
                 fifoLatch[ch] = fifo[ch][fifoRead[ch]] << 3;
                 fifoRead[ch] = (fifoRead[ch] + 1) % FIFO_CAPACITY;
@@ -248,14 +261,10 @@ public class GBAAPU extends Device implements jemu.core.device.RegisterBusActivi
     public int getChannelStatus() {
         boardRegisters.transfer(1);
         int s = 0;
-        if (ch1.isEnabled())
-            s |= 1;
-        if (ch2.isEnabled())
-            s |= 2;
-        if (ch3.isEnabled())
-            s |= 4;
-        if (ch4.isEnabled())
-            s |= 8;
+        if (ch1.isEnabled()) s |= 1;
+        if (ch2.isEnabled()) s |= 2;
+        if (ch3.isEnabled()) s |= 4;
+        if (ch4.isEnabled()) s |= 8;
         return s;
     }
 
@@ -267,8 +276,7 @@ public class GBAAPU extends Device implements jemu.core.device.RegisterBusActivi
 
     public void writeAudio() {
         if (player == null || !masterEnable) {
-            if (player != null)
-                player.writeStereo(128, 128);
+            if (player != null) player.writeStereo(128, 128);
             return;
         }
         int psgVolIdx = soundcntH & 3;
@@ -280,42 +288,32 @@ public class GBAAPU extends Device implements jemu.core.device.RegisterBusActivi
         int c3 = ch3.getOutput();
         int c4 = ch4.getOutput();
         int psgL = 0, psgR = 0;
-        if ((soundcntL & 0x0100) != 0)
-            psgR += c1;
-        if ((soundcntL & 0x0200) != 0)
-            psgR += c2;
-        if ((soundcntL & 0x0400) != 0)
-            psgR += c3;
-        if ((soundcntL & 0x0800) != 0)
-            psgR += c4;
-        if ((soundcntL & 0x1000) != 0)
-            psgL += c1;
-        if ((soundcntL & 0x2000) != 0)
-            psgL += c2;
-        if ((soundcntL & 0x4000) != 0)
-            psgL += c3;
-        if ((soundcntL & 0x8000) != 0)
-            psgL += c4;
+        if ((soundcntL & 0x0100) != 0) psgR += c1;
+        if ((soundcntL & 0x0200) != 0) psgR += c2;
+        if ((soundcntL & 0x0400) != 0) psgR += c3;
+        if ((soundcntL & 0x0800) != 0) psgR += c4;
+        if ((soundcntL & 0x1000) != 0) psgL += c1;
+        if ((soundcntL & 0x2000) != 0) psgL += c2;
+        if ((soundcntL & 0x4000) != 0) psgL += c3;
+        if ((soundcntL & 0x8000) != 0) psgL += c4;
         // FIX: match reference - multiply by volume THEN by psgScale
         psgL = psgL * psgScale * (leftVol + 1);
         psgR = psgR * psgScale * (rightVol + 1);
         int fifoAShift = (soundcntH >> 2) & 1;
         int fifoBShift = (soundcntH >> 3) & 1;
         int fifoAL = 0, fifoAR = 0, fifoBL = 0, fifoBR = 0;
-        if ((soundcntH & 0x0100) != 0)
-            fifoAR += fifoLatch[0] >> fifoAShift;
-        if ((soundcntH & 0x0200) != 0)
-            fifoAL += fifoLatch[0] >> fifoAShift;
-        if ((soundcntH & 0x1000) != 0)
-            fifoBR += fifoLatch[1] >> fifoBShift;
-        if ((soundcntH & 0x2000) != 0)
-            fifoBL += fifoLatch[1] >> fifoBShift;
+        if ((soundcntH & 0x0100) != 0) fifoAR += fifoLatch[0] >> fifoAShift;
+        if ((soundcntH & 0x0200) != 0) fifoAL += fifoLatch[0] >> fifoAShift;
+        if ((soundcntH & 0x1000) != 0) fifoBR += fifoLatch[1] >> fifoBShift;
+        if ((soundcntH & 0x2000) != 0) fifoBL += fifoLatch[1] >> fifoBShift;
         int sampleL = (psgL / 56) + fifoAL + fifoBL + soundbias;
         int sampleR = (psgR / 56) + fifoAR + fifoBR + soundbias;
         sampleL = Math.max(0, Math.min(0x3FF, sampleL)) - 0x200;
         sampleR = Math.max(0, Math.min(0x3FF, sampleR)) - 0x200;
-        int outL = Math.max(0, Math.min(255, (int) ((sampleL / 512.0) * 127 * MASTER_VOLUME + 128)));
-        int outR = Math.max(0, Math.min(255, (int) ((sampleR / 512.0) * 127 * MASTER_VOLUME + 128)));
+        int outL =
+                Math.max(0, Math.min(255, (int) ((sampleL / 512.0) * 127 * MASTER_VOLUME + 128)));
+        int outR =
+                Math.max(0, Math.min(255, (int) ((sampleR / 512.0) * 127 * MASTER_VOLUME + 128)));
         player.writeStereo(outL, outR);
     }
 }

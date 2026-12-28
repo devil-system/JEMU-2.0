@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Genesis/Mega Drive SN76489 PSG.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.genesis;
 
 import jemu.core.device.sound.SN76489;
@@ -5,9 +15,9 @@ import jemu.core.device.sound.SN76489;
 /**
  * Genesis/Mega Drive SN76489 PSG.
  *
- * The generic JEMU SN76489 is tuned for older machines and uses a different
- * channel mapping. The Mega Drive expects the standard TI latch layout:
- * tone0, volume0, tone1, volume1, tone2, volume2, noise, volume3.
+ * <p>The generic JEMU SN76489 is tuned for older machines and uses a different channel mapping. The
+ * Mega Drive expects the standard TI latch layout: tone0, volume0, tone1, volume1, tone2, volume2,
+ * noise, volume3.
  */
 final class GenesisPSG extends SN76489 {
 
@@ -38,8 +48,7 @@ final class GenesisPSG extends SN76489 {
 
     @Override
     public void reset() {
-        if (tone == null || toneCounter == null || toneOutput == null
-                || attenuation == null) {
+        if (tone == null || toneCounter == null || toneOutput == null || attenuation == null) {
             return;
         }
         for (int i = 0; i < 3; i++) {
@@ -122,11 +131,12 @@ final class GenesisPSG extends SN76489 {
         switch (latchedRegister) {
             case 0:
             case 2:
-            case 4: {
-                int channel = latchedRegister >>> 1;
-                tone[channel] = (tone[channel] & 0x3f0) | (value & 0x0f);
-                break;
-            }
+            case 4:
+                {
+                    int channel = latchedRegister >>> 1;
+                    tone[channel] = (tone[channel] & 0x3f0) | (value & 0x0f);
+                    break;
+                }
             case 1:
             case 3:
             case 5:
@@ -147,11 +157,12 @@ final class GenesisPSG extends SN76489 {
         switch (latchedRegister) {
             case 0:
             case 2:
-            case 4: {
-                int channel = latchedRegister >>> 1;
-                tone[channel] = (tone[channel] & 0x00f) | ((value & 0x3f) << 4);
-                break;
-            }
+            case 4:
+                {
+                    int channel = latchedRegister >>> 1;
+                    tone[channel] = (tone[channel] & 0x00f) | ((value & 0x3f) << 4);
+                    break;
+                }
             default:
                 writeLowBits(value & 0x0f);
                 break;

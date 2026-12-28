@@ -1,11 +1,24 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the PIA hardware component for Atari XL/XE.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.axl;
 
 import jemu.core.device.Device;
 
 public class PIA extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     public static final int IO_PORTA = 0xD300;
     public static final int IO_PORTB = 0xD301;
@@ -48,11 +61,11 @@ public class PIA extends Device implements jemu.core.device.RegisterBusActivity.
                     return ddrb & 0xFF;
                 }
                 return atari.getAtariMemory().getPortB();
-//            case 0x01:
-//                if ((pbctl & 0x04) == 0) {
-//                    return ddrb & 0xFF;
-//                }
-//                return portBOut & 0xFF;
+                //            case 0x01:
+                //                if ((pbctl & 0x04) == 0) {
+                //                    return ddrb & 0xFF;
+                //                }
+                //                return portBOut & 0xFF;
             case 0x02:
                 return pactl & 0xFF;
             case 0x03:

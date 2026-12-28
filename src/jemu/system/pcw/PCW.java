@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Amstrad PCW 8256/8512/9512 (Joyce) system.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.pcw;
 
 import java.awt.Dimension;
@@ -19,11 +29,10 @@ import jemu.util.diss.DissZ80;
 /**
  * Amstrad PCW 8256/8512/9512 (Joyce) system.
  *
- * The PCW has no ordinary Z80 boot ROM: its printer controller supplies a
- * short bootstrap program which reads the first disk sector to F000 and
- * enters it at F010.  The supplied 40027/40026/40103 dumps are therefore
- * kept as peripheral ROMs, while PCWBoot models the controller's power-on
- * transfer.  This is also how the original MAME driver represents the
+ * <p>The PCW has no ordinary Z80 boot ROM: its printer controller supplies a short bootstrap
+ * program which reads the first disk sector to F000 and enters it at F010. The supplied
+ * 40027/40026/40103 dumps are therefore kept as peripheral ROMs, while PCWBoot models the
+ * controller's power-on transfer. This is also how the original MAME driver represents the
  * machine's boot path.
  */
 public final class PCW extends Computer {
@@ -118,37 +127,47 @@ public final class PCW extends Computer {
         // (180K).  The 9512 drive is double-sided (720K total).  Optional
         // additional drives are not part of this machine profile.
         drives = new Drive[1];
-        drives[0] = new Drive(model9512 ? 2 : 1) {
-            @Override public boolean isReady() {
-                return fdcMotor && super.isReady();
-            }
-            @Override public boolean isWriteProtected() {
-                return readOnlyMedia || super.isWriteProtected();
-            }
-            @Override public boolean step(int direction) {
-                /* The 9512 mechanism is an 80-track drive. A 40-track
-                 * 8256/CF2 disk is double-stepped: one FDC cylinder
-                 * advances the physical head by two tracks. */
-                boolean atTrackZero = super.step(direction);
-                if (driveDoubleStep) {
-                    atTrackZero = super.step(direction);
-                }
-                return atTrackZero;
-            }
-        };
+        drives[0] =
+                new Drive(model9512 ? 2 : 1) {
+                    @Override
+                    public boolean isReady() {
+                        return fdcMotor && super.isReady();
+                    }
+
+                    @Override
+                    public boolean isWriteProtected() {
+                        return readOnlyMedia || super.isWriteProtected();
+                    }
+
+                    @Override
+                    public boolean step(int direction) {
+                        /* The 9512 mechanism is an 80-track drive. A 40-track
+                         * 8256/CF2 disk is double-stepped: one FDC cylinder
+                         * advances the physical head by two tracks. */
+                        boolean atTrackZero = super.step(direction);
+                        if (driveDoubleStep) {
+                            atTrackZero = super.step(direction);
+                        }
+                        return atTrackZero;
+                    }
+                };
         fdc.setDrive(0, drives[0]);
         audioAdd = beeper.getClockAdder(AUDIO_TEST, CLOCK_HZ);
-        daisy = model9512 ? new PCWDaisyController(new PCWDaisyController.InterruptSink() {
-            @Override
-            public void setDaisyInterrupt(boolean asserted) {
-                daisyInterruptPending = asserted;
-                if (asserted) {
-                    z80.setInterrupt(INTERRUPT_MASK);
-                } else if (!fdcInterruptLatched) {
-                    z80.clearInterrupt(INTERRUPT_MASK);
-                }
-            }
-        }) : null;
+        daisy =
+                model9512
+                        ? new PCWDaisyController(
+                                new PCWDaisyController.InterruptSink() {
+                                    @Override
+                                    public void setDaisyInterrupt(boolean asserted) {
+                                        daisyInterruptPending = asserted;
+                                        if (asserted) {
+                                            z80.setInterrupt(INTERRUPT_MASK);
+                                        } else if (!fdcInterruptLatched) {
+                                            z80.clearInterrupt(INTERRUPT_MASK);
+                                        }
+                                    }
+                                })
+                        : null;
 
         // Keep the two models' ROM and bundled-file namespaces separate.
         if (model9512) {
@@ -175,7 +194,7 @@ public final class PCW extends Computer {
             printerRom = getRom(romPath + "40026.ic701");
             daisywheelRom = null;
         }
-        video.set9512(model8512,model9512);
+        video.set9512(model8512, model9512);
         setTimer(beeper);
         super.initialise();
         beeper.play();
@@ -319,9 +338,11 @@ public final class PCW extends Computer {
         z80.clearInterrupt(mask);
     }
 
-    /** Status byte shared by the F4 and F8 input ports.  Bit 6 is the live
-     * vertical-blank level, so polling code may read F4 (counter acknowledge)
-     * and then still observe flyback on F8 within the same blanking interval. */
+    /**
+     * Status byte shared by the F4 and F8 input ports. Bit 6 is the live vertical-blank level, so
+     * polling code may read F4 (counter acknowledge) and then still observe flyback on F8 within
+     * the same blanking interval.
+     */
     private int systemStatus() {
         int status = interruptCounter & 0x0f;
         if (clock < VBLANK_CYCLES) {
@@ -353,7 +374,9 @@ public final class PCW extends Computer {
         return readPortInner(full);
     }
 
-    public boolean isDkSoundEnabled() { return dkSound != null; }
+    public boolean isDkSoundEnabled() {
+        return dkSound != null;
+    }
 
     public void setDkSoundEnabled(boolean enabled) {
         if (enabled != isDkSoundEnabled()) {
@@ -361,9 +384,13 @@ public final class PCW extends Computer {
         }
     }
 
-    public boolean isPcwPlusEnabled() { return video.isPlusEnabled(); }
+    public boolean isPcwPlusEnabled() {
+        return video.isPlusEnabled();
+    }
 
-    public void setPcwPlusEnabled(boolean enabled) { video.setPlusEnabled(enabled); }
+    public void setPcwPlusEnabled(boolean enabled) {
+        video.setPlusEnabled(enabled);
+    }
 
     private int readPortInner(int full) {
         PCWDkSound sound = dkSound;
@@ -373,10 +400,11 @@ public final class PCW extends Computer {
         if (video.handlesPlusPort(full & 255)) {
             return video.readPlusPort(full & 255);
         }
-        if (model9512 && (full == PCWDaisyController.PORT_DATA
-                || full == PCWDaisyController.PORT_COMMAND
-                || full == PCWDaisyController.PORT_STATUS
-                || full == PCWDaisyController.PORT_INTERRUPT_ACK)) {
+        if (model9512
+                && (full == PCWDaisyController.PORT_DATA
+                        || full == PCWDaisyController.PORT_COMMAND
+                        || full == PCWDaisyController.PORT_STATUS
+                        || full == PCWDaisyController.PORT_INTERRUPT_ACK)) {
             return daisy.readPort(full);
         }
         int low = full & 0xff;
@@ -387,7 +415,8 @@ public final class PCW extends Computer {
             int msr = fdc.readPort(0);
             int result = fdc.readPort(low);
             if (Boolean.getBoolean("pcw.trace") && low == 1 && (msr & 0xa0) == 0xa0) {
-                if (traceBytes++ < 16) System.out.printf("DATA %02X pc=%04X%n", result, z80.getPC());
+                if (traceBytes++ < 16)
+                    System.out.printf("DATA %02X pc=%04X%n", result, z80.getPC());
             }
             if (Boolean.getBoolean("pcw.trace") && low == 1 && (msr & 0x20) == 0)
                 System.out.printf("FDC result %02X pc=%04X%n", result, z80.getPC());
@@ -434,10 +463,11 @@ public final class PCW extends Computer {
             video.writePlusPort(full & 255, value);
             return;
         }
-        if (model9512 && (full == PCWDaisyController.PORT_DATA
-                || full == PCWDaisyController.PORT_COMMAND
-                || full == PCWDaisyController.PORT_STATUS
-                || full == PCWDaisyController.PORT_INTERRUPT_ACK)) {
+        if (model9512
+                && (full == PCWDaisyController.PORT_DATA
+                        || full == PCWDaisyController.PORT_COMMAND
+                        || full == PCWDaisyController.PORT_STATUS
+                        || full == PCWDaisyController.PORT_INTERRUPT_ACK)) {
             daisy.writePort(full, value);
             return;
         }
@@ -561,7 +591,9 @@ public final class PCW extends Computer {
         }
         int key = KeyEvent.VK_NUMPAD0 + digit;
         PCWDkSound sound = dkSound;
-        if (sound != null && !jemu.core.device.keyboard.HostKeypad.numLockEnabled(event) && sound.setJoystickKey(key, true)) {
+        if (sound != null
+                && !jemu.core.device.keyboard.HostKeypad.numLockEnabled(event)
+                && sound.setJoystickKey(key, true)) {
             joystickKeyDown[digit] = true;
         } else {
             keyboard.keyPressed(key);
@@ -598,8 +630,10 @@ public final class PCW extends Computer {
         keyboard.reset();
     }
 
-    /** Select the bootstrap checksum variant from the mounted disk when it is
-     * already available. This lets a 9512 boot a dot-matrix 8256 disk. */
+    /**
+     * Select the bootstrap checksum variant from the mounted disk when it is already available.
+     * This lets a 9512 boot a dot-matrix 8256 disk.
+     */
     private boolean isDaisyBootDisk() {
         // 8256 and 8512 always have the dot-matrix controller. Only the
         // 9512 can select the daisywheel bootstrap from disk metadata.
@@ -623,13 +657,23 @@ public final class PCW extends Computer {
         return model9512;
     }
 
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>=drives.length||drives[slot]==null)throw new java.io.IOException("Floppy not enabled: "+slot);
-        if(slot==0){loadFileImpl(TYPE_DISC_IMAGE,path);return;}
-        byte[] data=getFile(path);boolean td=TeleDisk.matches(data);if(td)data=TeleDisk.decode(data);
-        if(data.length<256||!(new String(data,0,8,"US-ASCII").equals("EXTENDED")||new String(data,0,8,"US-ASCII").equals("MV - CPC")))throw new java.io.IOException("Not a PCW DSK image");
-        drives[slot].setDisc(Drive.BOTH_HEADS,new CPCDiscImage(path,data,true,false));
-        drives[slot].setWriteProtected(td);fdc.diskChanged(slot);
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot >= drives.length || drives[slot] == null)
+            throw new java.io.IOException("Floppy not enabled: " + slot);
+        if (slot == 0) {
+            loadFileImpl(TYPE_DISC_IMAGE, path);
+            return;
+        }
+        byte[] data = getFile(path);
+        boolean td = TeleDisk.matches(data);
+        if (td) data = TeleDisk.decode(data);
+        if (data.length < 256
+                || !(new String(data, 0, 8, "US-ASCII").equals("EXTENDED")
+                        || new String(data, 0, 8, "US-ASCII").equals("MV - CPC")))
+            throw new java.io.IOException("Not a PCW DSK image");
+        drives[slot].setDisc(Drive.BOTH_HEADS, new CPCDiscImage(path, data, true, false));
+        drives[slot].setWriteProtected(td);
+        fdc.diskChanged(slot);
     }
 
     @Override
@@ -640,8 +684,9 @@ public final class PCW extends Computer {
         }
         boolean teleDisk = TeleDisk.matches(data);
         if (teleDisk) data = TeleDisk.decode(data);
-        if (data.length < 256 || !(new String(data, 0, 8, "US-ASCII").equals("EXTENDED")
-                || new String(data, 0, 8, "US-ASCII").equals("MV - CPC")))
+        if (data.length < 256
+                || !(new String(data, 0, 8, "US-ASCII").equals("EXTENDED")
+                        || new String(data, 0, 8, "US-ASCII").equals("MV - CPC")))
             throw new java.io.IOException("Unsupported PCW disk image (expected DSK or TD0)");
         /* Image tracks are media tracks; the reference PCW emulators present
          * them 1:1 even on the 9512.  Both CP/M and SymbOS address the media

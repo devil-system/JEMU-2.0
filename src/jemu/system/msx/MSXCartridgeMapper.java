@@ -1,30 +1,36 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements the MSX Cartridge Mapper hardware component for MSX.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.msx;
 
 /**
  * MSX Cartridge Mapper - supports various mapper types
  *
- * Supported mappers:
- * - NONE: Plain ROM (?64KB, linear mapping)
- * - KONAMI4: 8KB banks without SCC
- * - KONAMI5: 8KB banks with SCC (SCC sound not emulated)
- * - ASCII8: 8KB banks
- * - ASCII16: 16KB banks
+ * <p>Supported mappers: - NONE: Plain ROM (?64KB, linear mapping) - KONAMI4: 8KB banks without SCC
+ * - KONAMI5: 8KB banks with SCC (SCC sound not emulated) - ASCII8: 8KB banks - ASCII16: 16KB banks
  *
  * @author JEMU Team
  */
 public class MSXCartridgeMapper {
 
     public enum MapperType {
-        NONE,       // Plain ROM (?64KB, linear mapping)
-        KONAMI4,    // 8KB banks, no SCC
-        KONAMI5,    // 8KB banks, with SCC
-        ASCII8,     // 8KB banks
-        ASCII16     // 16KB banks
+        NONE, // Plain ROM (?64KB, linear mapping)
+        KONAMI4, // 8KB banks, no SCC
+        KONAMI5, // 8KB banks, with SCC
+        ASCII8, // 8KB banks
+        ASCII16 // 16KB banks
     }
 
     // Constants
-    private static final int BANK_8K = 0x2000;   // 8KB
-    private static final int BANK_16K = 0x4000;  // 16KB
+    private static final int BANK_8K = 0x2000; // 8KB
+    private static final int BANK_16K = 0x4000; // 16KB
 
     // ROM data
     private byte[] romData;
@@ -55,9 +61,7 @@ public class MSXCartridgeMapper {
         reset();
     }
 
-    /**
-     * Reset mapper to initial state
-     */
+    /** Reset mapper to initial state */
     public void reset() {
         selectedBank[0] = 0;
         selectedBank[1] = 1;
@@ -69,9 +73,7 @@ public class MSXCartridgeMapper {
         }
     }
 
-    /**
-     * Load cartridge and detect mapper type
-     */
+    /** Load cartridge and detect mapper type */
     public void loadCartridge(byte[] data, MSXMemory memory, int slot) {
         this.romData = data;
         this.romSize = data.length;
@@ -106,16 +108,21 @@ public class MSXCartridgeMapper {
         selectedBank[2] = 2;
         selectedBank[3] = 3;
 
-        System.out.println("Cartridge loaded: " + romSize + " bytes, "
-                + numBanks + " banks of " + bankSize + " bytes, mapper=" + mapperType);
+        System.out.println(
+                "Cartridge loaded: "
+                        + romSize
+                        + " bytes, "
+                        + numBanks
+                        + " banks of "
+                        + bankSize
+                        + " bytes, mapper="
+                        + mapperType);
 
         // Copy initial banks to slot memory
         updateAllBanks();
     }
 
-    /**
-     * Detect mapper type based on ROM content analysis
-     */
+    /** Detect mapper type based on ROM content analysis */
     private MapperType detectMapperType(byte[] data) {
         int size = data.length;
 
@@ -168,7 +175,7 @@ public class MSXCartridgeMapper {
         }
 
         // Additional heuristics
-        if (size >= 0x40000) {  // ?256KB
+        if (size >= 0x40000) { // ?256KB
             ascii16Score += 5;
         }
 
@@ -181,13 +188,20 @@ public class MSXCartridgeMapper {
         }
 
         if (debug) {
-            System.out.println("Mapper scores: K4=" + konami4Score
-                    + " K5=" + konami5Score + " A8=" + ascii8Score + " A16=" + ascii16Score);
+            System.out.println(
+                    "Mapper scores: K4="
+                            + konami4Score
+                            + " K5="
+                            + konami5Score
+                            + " A8="
+                            + ascii8Score
+                            + " A16="
+                            + ascii16Score);
         }
 
         // Decide based on scores
-        int maxScore = Math.max(Math.max(konami4Score, konami5Score),
-                Math.max(ascii8Score, ascii16Score));
+        int maxScore =
+                Math.max(Math.max(konami4Score, konami5Score), Math.max(ascii8Score, ascii16Score));
 
         if (maxScore == 0) {
             return size > 65536 ? MapperType.ASCII8 : MapperType.NONE;
@@ -256,10 +270,8 @@ public class MSXCartridgeMapper {
     }
 
     /**
-     * Konami4 mapper (without SCC)
-     * Bank 0: 0x4000-0x5FFF (switch via 0x4000-0x5FFF)
-     * Bank 1: 0x6000-0x7FFF (switch via 0x6000-0x7FFF)
-     * Bank 2: 0x8000-0x9FFF (switch via 0x8000-0x9FFF)
+     * Konami4 mapper (without SCC) Bank 0: 0x4000-0x5FFF (switch via 0x4000-0x5FFF) Bank 1:
+     * 0x6000-0x7FFF (switch via 0x6000-0x7FFF) Bank 2: 0x8000-0x9FFF (switch via 0x8000-0x9FFF)
      * Bank 3: 0xA000-0xBFFF (switch via 0xA000-0xBFFF)
      */
     private boolean handleKonami4Write(int address, int value) {
@@ -290,11 +302,9 @@ public class MSXCartridgeMapper {
     }
 
     /**
-     * Konami5/SCC mapper
-     * Bank 0: 0x4000-0x5FFF (switch via 0x5000-0x57FF)
-     * Bank 1: 0x6000-0x7FFF (switch via 0x7000-0x77FF)
-     * Bank 2: 0x8000-0x9FFF (switch via 0x9000-0x97FF)
-     * Bank 3: 0xA000-0xBFFF (switch via 0xB000-0xB7FF)
+     * Konami5/SCC mapper Bank 0: 0x4000-0x5FFF (switch via 0x5000-0x57FF) Bank 1: 0x6000-0x7FFF
+     * (switch via 0x7000-0x77FF) Bank 2: 0x8000-0x9FFF (switch via 0x9000-0x97FF) Bank 3:
+     * 0xA000-0xBFFF (switch via 0xB000-0xB7FF)
      */
     private boolean handleKonami5Write(int address, int value) {
         int bankSlot = -1;
@@ -324,11 +334,9 @@ public class MSXCartridgeMapper {
     }
 
     /**
-     * ASCII8 mapper
-     * Bank 0: 0x4000-0x5FFF (switch via 0x6000-0x67FF)
-     * Bank 1: 0x6000-0x7FFF (switch via 0x6800-0x6FFF)
-     * Bank 2: 0x8000-0x9FFF (switch via 0x7000-0x77FF)
-     * Bank 3: 0xA000-0xBFFF (switch via 0x7800-0x7FFF)
+     * ASCII8 mapper Bank 0: 0x4000-0x5FFF (switch via 0x6000-0x67FF) Bank 1: 0x6000-0x7FFF (switch
+     * via 0x6800-0x6FFF) Bank 2: 0x8000-0x9FFF (switch via 0x7000-0x77FF) Bank 3: 0xA000-0xBFFF
+     * (switch via 0x7800-0x7FFF)
      */
     private boolean handleAscii8Write(int address, int value) {
         int bankSlot = -1;
@@ -358,9 +366,8 @@ public class MSXCartridgeMapper {
     }
 
     /**
-     * ASCII16 mapper
-     * Bank 0: 0x4000-0x7FFF (switch via 0x6000-0x67FF)
-     * Bank 1: 0x8000-0xBFFF (switch via 0x7000-0x77FF)
+     * ASCII16 mapper Bank 0: 0x4000-0x7FFF (switch via 0x6000-0x67FF) Bank 1: 0x8000-0xBFFF (switch
+     * via 0x7000-0x77FF)
      */
     private boolean handleAscii16Write(int address, int value) {
         int bankSlot = -1;
@@ -385,9 +392,7 @@ public class MSXCartridgeMapper {
         return false;
     }
 
-    /**
-     * Update a single 8KB bank in slot memory
-     */
+    /** Update a single 8KB bank in slot memory */
     private void updateBank(int bankSlot) {
         if (memory == null || romData == null) {
             return;
@@ -409,9 +414,7 @@ public class MSXCartridgeMapper {
         }
     }
 
-    /**
-     * Update a 16KB bank in slot memory (for ASCII16)
-     */
+    /** Update a 16KB bank in slot memory (for ASCII16) */
     private void updateBank16K(int bankSlot) {
         if (memory == null || romData == null) {
             return;
@@ -432,9 +435,7 @@ public class MSXCartridgeMapper {
         }
     }
 
-    /**
-     * Update all banks (initial load or reset)
-     */
+    /** Update all banks (initial load or reset) */
     private void updateAllBanks() {
         if (mapperType == MapperType.NONE) {
             copyLinear();
@@ -448,9 +449,7 @@ public class MSXCartridgeMapper {
         }
     }
 
-    /**
-     * Copy ROM linearly (for ROMs without mapper)
-     */
+    /** Copy ROM linearly (for ROMs without mapper) */
     private void copyLinear() {
         if (memory == null || romData == null) {
             return;
@@ -459,14 +458,14 @@ public class MSXCartridgeMapper {
         byte[] slotMem = memory.getSlotMemory(slot);
 
         // Determine start offset based on ROM size and header
-        int startOffset = 0x4000;  // Default: Page 1
+        int startOffset = 0x4000; // Default: Page 1
 
         if (romData.length > 32768) {
-            startOffset = 0;  // Large ROMs start at Page 0
+            startOffset = 0; // Large ROMs start at Page 0
         } else if (romData.length >= 4 && romData[0] == 'A' && romData[1] == 'B') {
             int initAddr = (romData[2] & 0xFF) | ((romData[3] & 0xFF) << 8);
             if (initAddr >= 0x8000 && romData.length <= 16384) {
-                startOffset = 0x8000;  // Page 2
+                startOffset = 0x8000; // Page 2
             }
         }
 
@@ -477,14 +476,17 @@ public class MSXCartridgeMapper {
         System.arraycopy(romData, 0, slotMem, startOffset, copyLen);
 
         if (debug) {
-            System.out.println("Linear copy: " + copyLen + " bytes to offset 0x"
-                    + Integer.toHexString(startOffset));
+            System.out.println(
+                    "Linear copy: "
+                            + copyLen
+                            + " bytes to offset 0x"
+                            + Integer.toHexString(startOffset));
         }
     }
 
     /**
-     * Read byte from cartridge address
-     * This is the main read method that returns data from the correct bank
+     * Read byte from cartridge address This is the main read method that returns data from the
+     * correct bank
      */
     public int read(int address) {
         if (romData == null) {
@@ -507,9 +509,7 @@ public class MSXCartridgeMapper {
         }
     }
 
-    /**
-     * Read from linear (non-mapped) ROM
-     */
+    /** Read from linear (non-mapped) ROM */
     private int readLinear(int address) {
         // Convert address to ROM offset
         int romOffset = address - linearOffset;
@@ -520,9 +520,7 @@ public class MSXCartridgeMapper {
         return 0xFF;
     }
 
-    /**
-     * Read from 8KB banked ROM (Konami4, Konami5, ASCII8)
-     */
+    /** Read from 8KB banked ROM (Konami4, Konami5, ASCII8) */
     private int read8K(int address) {
         // Determine which 8KB bank slot (0-3)
         int bankSlot = (address - 0x4000) / BANK_8K;
@@ -540,9 +538,7 @@ public class MSXCartridgeMapper {
         return 0xFF;
     }
 
-    /**
-     * Read from 16KB banked ROM (ASCII16)
-     */
+    /** Read from 16KB banked ROM (ASCII16) */
     private int readAscii16(int address) {
         // Determine which 16KB bank slot (0 or 1)
         int bankSlot = (address - 0x4000) / BANK_16K;
@@ -574,9 +570,7 @@ public class MSXCartridgeMapper {
         this.debug = debug;
     }
 
-    /**
-     * Force a specific mapper type
-     */
+    /** Force a specific mapper type */
     public void setMapperType(MapperType type) {
         this.mapperType = type;
 
@@ -604,9 +598,7 @@ public class MSXCartridgeMapper {
         System.out.println("Mapper forced to: " + type);
     }
 
-    /**
-     * Get info string for debugging
-     */
+    /** Get info string for debugging */
     public String getInfo() {
         StringBuilder sb = new StringBuilder();
         sb.append("  ROM size: ").append(romSize).append(" bytes\n");

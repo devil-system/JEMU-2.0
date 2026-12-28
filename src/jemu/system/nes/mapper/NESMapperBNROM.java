@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Implements NES mapper 34 cartridge mapping and bank selection.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.nes.mapper;
 
 import jemu.system.nes.NES;
@@ -5,8 +15,8 @@ import jemu.system.nes.NESMapper;
 
 /**
  * NES Mapper 34 - BNROM / NINA-001
- * 
- * Used by: Deadly Towers, Impossible Mission II, etc.
+ *
+ * <p>Used by: Deadly Towers, Impossible Mission II, etc.
  */
 public class NESMapperBNROM extends NESMapper {
 
@@ -26,7 +36,7 @@ public class NESMapperBNROM extends NESMapper {
         chrBank1 = 0;
         // NINA-001 has CHR-ROM, BNROM has CHR-RAM
         isNINA = (chrROM != null && chrROMSize > 0);
-        
+
         System.out.println("=== Mapper 34 (" + (isNINA ? "NINA-001" : "BNROM") + ") Reset ===");
         System.out.println("PRG ROM: " + prgROMSize + " bytes");
         System.out.println("=============================================");
@@ -40,14 +50,14 @@ public class NESMapperBNROM extends NESMapper {
             }
             return 0xFF;
         }
-        
+
         if (address >= 0x8000) {
             int numBanks = prgROMSize / 32768;
             int bank = prgBank % numBanks;
             int offset = (bank * 32768) + (address & 0x7FFF);
             return prgROM[offset] & 0xFF;
         }
-        
+
         return 0xFF;
     }
 
@@ -70,7 +80,7 @@ public class NESMapperBNROM extends NESMapper {
             }
             return;
         }
-        
+
         if (address >= 0x8000) {
             // BNROM: simple bank switch
             prgBank = value & 0x03;

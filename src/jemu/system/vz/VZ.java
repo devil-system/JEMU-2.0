@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates VZ200/VZ300 hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.vz;
 
 import jemu.core.device.storage.floppy.DD20;
@@ -21,9 +31,7 @@ public class VZ extends Computer {
     protected static final int AUDIO_TEST = 0x40000000;
 
     protected static final int[] SOUND_LEVELS = {0, 0x20, 0x40, 0x80};
-    /**
-     * If true, modified DSK images are saved back to disk.
-     */
+    /** If true, modified DSK images are saved back to disk. */
     public static final boolean SAVE_BACK = true;
 
     protected boolean vz200;
@@ -58,18 +66,42 @@ public class VZ extends Computer {
         return renderer.border;
     }
 
-    private int driveCount=-1;
-    public boolean hasFloppyController(){return hasFDC;}
-    public int getDriveCount(){return driveCount<0?(hasFDC?2:0):driveCount;}
-    public void setDriveCount(int n){
-        if(n<0||n>2)throw new IllegalArgumentException("Drive count");
-        driveCount=n;hasFDC=n>0;floppyController.setDriveCount(n);choosenDrive=0;
-        if(hasFDC)loadVZDOS();else{memory.setVZDOS(null);vzdosLoaded=false;}
+    private int driveCount = -1;
+
+    public boolean hasFloppyController() {
+        return hasFDC;
+    }
+
+    public int getDriveCount() {
+        return driveCount < 0 ? (hasFDC ? 2 : 0) : driveCount;
+    }
+
+    public void setDriveCount(int n) {
+        if (n < 0 || n > 2) throw new IllegalArgumentException("Drive count");
+        driveCount = n;
+        hasFDC = n > 0;
+        floppyController.setDriveCount(n);
+        choosenDrive = 0;
+        if (hasFDC) loadVZDOS();
+        else {
+            memory.setVZDOS(null);
+            vzdosLoaded = false;
+        }
         reset();
     }
-    public boolean isSnowEnabled(){return renderer.isSnow();}
-    public void setSnowEnabled(boolean enabled){renderer.setSnow(enabled);}
-    @Override public Drive[] getFloppyDrives(){return java.util.Arrays.copyOf(floppyController.getDrives(),getDriveCount());}
+
+    public boolean isSnowEnabled() {
+        return renderer.isSnow();
+    }
+
+    public void setSnowEnabled(boolean enabled) {
+        renderer.setSnow(enabled);
+    }
+
+    @Override
+    public Drive[] getFloppyDrives() {
+        return java.util.Arrays.copyOf(floppyController.getDrives(), getDriveCount());
+    }
 
     public VZ(String name) {
         super(name);
@@ -102,8 +134,7 @@ public class VZ extends Computer {
     }
 
     @Override
-    public void setPalette(int index) {
-    }
+    public void setPalette(int index) {}
 
     @Override
     public void initialise() {
@@ -112,13 +143,12 @@ public class VZ extends Computer {
         floppyController.setDriveCount(getDriveCount());
         if (hasFDC) {
             loadVZDOS();
-            display.showMessage(10,10," F9 - Select disk drive\n"
-                    +                 "F10 - Disable Snow\n"
-                    +                 "F11 - Toggle Monitor");
+            display.showMessage(
+                    10,
+                    10,
+                    " F9 - Select disk drive\n" + "F10 - Disable Snow\n" + "F11 - Toggle Monitor");
         } else {
-            display.showMessage(10,10,"F10 - Disable Snow\n"
-                    +                 "F11 - Toggle Monitor");
-            
+            display.showMessage(10, 10, "F10 - Disable Snow\n" + "F11 - Toggle Monitor");
         }
         super.initialise();
     }
@@ -187,7 +217,8 @@ public class VZ extends Computer {
 
         byte[] decodedData = floppyController.decodeTrackData(driveIndex);
         if (decodedData == null || decodedData.length == 0) {
-            System.out.println("VZ: saveBackDisk failed, decoded data is empty for drive " + driveIndex);
+            System.out.println(
+                    "VZ: saveBackDisk failed, decoded data is empty for drive " + driveIndex);
             return;
         }
 
@@ -203,8 +234,12 @@ public class VZ extends Computer {
             floppyController.updateDiskImageData(driveIndex, decodedData);
             floppyController.clearModifiedFlag(driveIndex);
 
-            System.out.println("VZ: Disk image saved back to " + file.getAbsolutePath()
-                    + " (" + decodedData.length + " bytes)");
+            System.out.println(
+                    "VZ: Disk image saved back to "
+                            + file.getAbsolutePath()
+                            + " ("
+                            + decodedData.length
+                            + " bytes)");
         } catch (Exception e) {
             System.out.println("VZ: Error saving disk image: " + e.getMessage());
             e.printStackTrace();
@@ -239,7 +274,6 @@ public class VZ extends Computer {
         }
         return new File(name);
     }
-    
 
     public DD20 getFloppyController() {
         return floppyController;
@@ -277,12 +311,25 @@ public class VZ extends Computer {
             z80.clearInterrupt(1);
             if (frameSkip == 0) {
                 renderer.renderScreen(memory);
-                if (floppyController.getDrives()[0].isActive() || floppyController.getDrives()[1].isActive()){
+                if (floppyController.getDrives()[0].isActive()
+                        || floppyController.getDrives()[1].isActive()) {
                     String[] tr = floppyController.getTracks();
                     String[] sc = floppyController.getSectors();
-                    display.showText(20,200, "[DISK1: Cylinder:"+tr[0]+", Sector:"+sc[0]+"]"
-                            + "\n"
-                            + "[DISK2: Cylinder:"+tr[1]+", Sector:"+sc[1]+"]",100);
+                    display.showText(
+                            20,
+                            200,
+                            "[DISK1: Cylinder:"
+                                    + tr[0]
+                                    + ", Sector:"
+                                    + sc[0]
+                                    + "]"
+                                    + "\n"
+                                    + "[DISK2: Cylinder:"
+                                    + tr[1]
+                                    + ", Sector:"
+                                    + sc[1]
+                                    + "]",
+                            100);
                 }
             }
             syncProcessor();
@@ -329,7 +376,6 @@ public class VZ extends Computer {
         return value & 0xff;
     }
 
-    
     @Override
     public void keyPressed(KeyEvent e) {
         int keyCode = e.getKeyCode();
@@ -337,20 +383,28 @@ public class VZ extends Computer {
         // F10: Toggle snow effect (graphics artifacts)
         if (keyCode == KeyEvent.VK_F10) {
             setSnowEnabled(!isSnowEnabled());
-            Settings.setBoolean("EXTRAS_"+Computer.canonicalModelKey(getName())+"_VIDEOSNOW",isSnowEnabled());
-            if(display!=null)display.showMessage(10, 10, "VZ: Snow effect " + (isSnowEnabled() ? "enabled" : "disabled"));
+            Settings.setBoolean(
+                    "EXTRAS_" + Computer.canonicalModelKey(getName()) + "_VIDEOSNOW",
+                    isSnowEnabled());
+            if (display != null)
+                display.showMessage(
+                        10, 10, "VZ: Snow effect " + (isSnowEnabled() ? "enabled" : "disabled"));
             return;
         }
-        if (keyCode == KeyEvent.VK_F9 && getDriveCount()>1) {
-            choosenDrive = choosenDrive==0?1:0;
-            display.showMessage(10, 10, "VZ: Choosen Drive: DRIVE"+(choosenDrive+1));
+        if (keyCode == KeyEvent.VK_F9 && getDriveCount() > 1) {
+            choosenDrive = choosenDrive == 0 ? 1 : 0;
+            display.showMessage(10, 10, "VZ: Choosen Drive: DRIVE" + (choosenDrive + 1));
             return;
         }
 
         // F11: Toggle monochrome/color display
         if (keyCode == KeyEvent.VK_F11) {
             renderer.setMonochrome(!renderer.isMonochrome());
-            display.showMessage(10, 10, "VZ: Display mode set to " + (renderer.isMonochrome() ? "monochrome" : "color"));
+            display.showMessage(
+                    10,
+                    10,
+                    "VZ: Display mode set to "
+                            + (renderer.isMonochrome() ? "monochrome" : "color"));
             return;
         }
 
@@ -372,9 +426,10 @@ public class VZ extends Computer {
 
     int choosenDrive = 0;
 
-    public void mountFloppy(int slot,String path) throws Exception {
-        if(slot<0||slot>=getDriveCount())throw new java.io.IOException("Floppy not enabled: "+slot);
-        insertDisk(slot,path);
+    public void mountFloppy(int slot, String path) throws Exception {
+        if (slot < 0 || slot >= getDriveCount())
+            throw new java.io.IOException("Floppy not enabled: " + slot);
+        insertDisk(slot, path);
     }
 
     @Override

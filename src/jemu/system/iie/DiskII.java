@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Apple II Disk II Controller Emulation.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.iie;
 
 import jemu.core.*;
@@ -11,9 +21,12 @@ import java.io.*;
  * @author Markus
  */
 public class DiskII extends Device implements jemu.core.device.RegisterBusActivity.Source {
-    private final transient jemu.core.device.RegisterBusActivity boardRegisters = new jemu.core.device.RegisterBusActivity();
-    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() { return boardRegisters; }
+    private final transient jemu.core.device.RegisterBusActivity boardRegisters =
+            new jemu.core.device.RegisterBusActivity();
 
+    public jemu.core.device.RegisterBusActivity getRegisterBusActivity() {
+        return boardRegisters;
+    }
 
     protected static final int NUM_DRIVES = 2;
     protected static final int MAX_HALF_TRACKS = 70;
@@ -23,11 +36,16 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
     protected int[] trackIndex;
     protected boolean[] readMode;
     protected byte[][] currentTrackData;
-    private int driveCount=2;
-    public void setDriveCount(int n){driveCount=n;reset();}
+    private int driveCount = 2;
+
+    public void setDriveCount(int n) {
+        driveCount = n;
+        reset();
+    }
+
     protected int currentDrive;
     protected boolean motorOn;
-    
+
     // Track last half-track for sound direction detection
     protected int[] lastHalfTrack;
 
@@ -104,7 +122,7 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
     public void reset() {
         // Stop all sounds
         stopAllSounds();
-        
+
         currentDrive = 0;
         motorOn = false;
 
@@ -117,9 +135,7 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
         }
     }
 
-    /**
-     * Stop all disk-related sounds.
-     */
+    /** Stop all disk-related sounds. */
     protected void stopAllSounds() {
         Samples.MOTOR.stop();
         Samples.SEEK.stop();
@@ -138,17 +154,27 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
     }
 
     protected int doIO(int address, int value) {
-        if(driveCount==0)return 0xff;
-        int reg=address&15;
-        if(reg==11&&driveCount<2){drives[currentDrive].setActive(false);currentDrive=1;return 0xff;}
-        if(currentDrive>=driveCount&&reg!=10)return 0xff;
+        if (driveCount == 0) return 0xff;
+        int reg = address & 15;
+        if (reg == 11 && driveCount < 2) {
+            drives[currentDrive].setActive(false);
+            currentDrive = 1;
+            return 0xff;
+        }
+        if (currentDrive >= driveCount && reg != 10) return 0xff;
         switch (address & 0x0F) {
-            case 0x0: case 0x2: case 0x4: case 0x6:
+            case 0x0:
+            case 0x2:
+            case 0x4:
+            case 0x6:
                 // Phase off - stop seek sounds if head stopped moving
                 stopSeekSounds();
                 break;
 
-            case 0x1: case 0x3: case 0x5: case 0x7:
+            case 0x1:
+            case 0x3:
+            case 0x5:
+            case 0x7:
                 handlePhaseOn(address);
                 break;
 
@@ -201,7 +227,8 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
                 break;
 
             case 0xD:
-                if (value >= 0 && !readMode[currentDrive]
+                if (value >= 0
+                        && !readMode[currentDrive]
                         && !drives[currentDrive].isWriteProtected()) {
                     writeLatch(value);
                 }
@@ -219,9 +246,7 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
         return noise();
     }
 
-    /**
-     * Stop seek sounds (called when phase is turned off).
-     */
+    /** Stop seek sounds (called when phase is turned off). */
     protected void stopSeekSounds() {
         Samples.SEEK.stop();
         Samples.SEEKBACK.stop();
@@ -271,8 +296,7 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
             int wholeTrack = ht >> 1;
             DiscImage disc = drives[driveIndex].getDisc(Drive.HEAD_0);
             if (disc instanceof AppleDiscImage) {
-                currentTrackData[driveIndex] =
-                        ((AppleDiscImage) disc).getTrackData(wholeTrack);
+                currentTrackData[driveIndex] = ((AppleDiscImage) disc).getTrackData(wholeTrack);
             } else {
                 currentTrackData[driveIndex] = null;
             }
@@ -305,8 +329,7 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
     // ==================== Status Methods ====================
 
     public boolean isDiskLoaded(int drive) {
-        return drive >= 0 && drive < NUM_DRIVES
-                && drives[drive].getDisc(Drive.HEAD_0) != null;
+        return drive >= 0 && drive < NUM_DRIVES && drives[drive].getDisc(Drive.HEAD_0) != null;
     }
 
     public String getDiskFilename(int drive) {
@@ -344,8 +367,7 @@ public class DiskII extends Device implements jemu.core.device.RegisterBusActivi
     }
 
     public boolean isWriteProtected(int drive) {
-        return drive >= 0 && drive < NUM_DRIVES
-                && drives[drive].isWriteProtected();
+        return drive >= 0 && drive < NUM_DRIVES && drives[drive].isWriteProtected();
     }
 
     public void setWriteProtected(int drive, boolean protect) {

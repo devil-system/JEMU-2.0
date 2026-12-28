@@ -1,17 +1,24 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Reads and represents the supported media image for Thomson TO8.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.to8;
 
 import jemu.core.device.storage.floppy.DiscImage;
 
 /**
  * Thomson FD (raw) disc image format
- * 
- * Format: Raw sector data without headers or encoding
- * Layout: tracks × sectors × 256 bytes
- * 
- * Standard sizes:
- *   - Single-sided 80 tracks: 80 × 16 × 256 = 327680 bytes
- *   - Double-sided 80 tracks: 80 × 16 × 256 × 2 = 655360 bytes
- *   - Single-sided 40 tracks: 40 × 16 × 256 = 163840 bytes
+ *
+ * <p>Format: Raw sector data without headers or encoding Layout: tracks × sectors × 256 bytes
+ *
+ * <p>Standard sizes: - Single-sided 80 tracks: 80 × 16 × 256 = 327680 bytes - Double-sided 80
+ * tracks: 80 × 16 × 256 × 2 = 655360 bytes - Single-sided 40 tracks: 40 × 16 × 256 = 163840 bytes
  */
 public class TO8FdDiscImage extends DiscImage {
 
@@ -54,11 +61,18 @@ public class TO8FdDiscImage extends DiscImage {
             this.numTracks = 80;
         }
 
-        System.out.println("TO8FdDiscImage created: " + name +
-            " (" + data.length + " bytes, " +
-            numTracks + " tracks, " +
-            numHeads + " head(s), " +
-            SECTORS_PER_TRACK + " sectors/track)");
+        System.out.println(
+                "TO8FdDiscImage created: "
+                        + name
+                        + " ("
+                        + data.length
+                        + " bytes, "
+                        + numTracks
+                        + " tracks, "
+                        + numHeads
+                        + " head(s), "
+                        + SECTORS_PER_TRACK
+                        + " sectors/track)");
     }
 
     public byte[] getRawData() {
@@ -87,13 +101,24 @@ public class TO8FdDiscImage extends DiscImage {
             return null;
         }
         // Return C, H, R, N  (R is 1-based sector number)
-        return new int[] { cylinder, head, index + 1, 1 };
+        return new int[] {cylinder, head, index + 1, 1};
     }
 
     @Override
     public byte[] readSector(int cylinder, int head, int c, int h, int r, int n) {
-        System.out.println("TO8FdDiscImage.readSector: cylinder=" + cylinder +
-            " head=" + head + " c=" + c + " h=" + h + " r=" + r + " n=" + n);
+        System.out.println(
+                "TO8FdDiscImage.readSector: cylinder="
+                        + cylinder
+                        + " head="
+                        + head
+                        + " c="
+                        + c
+                        + " h="
+                        + h
+                        + " r="
+                        + r
+                        + " n="
+                        + n);
 
         if (rawData == null) {
             System.out.println("  -> ERROR: rawData is null");
@@ -105,16 +130,26 @@ public class TO8FdDiscImage extends DiscImage {
         int sector = r;
 
         if (track >= numTracks || sector < 1 || sector > SECTORS_PER_TRACK || side >= numHeads) {
-            System.out.println("  -> ERROR: track=" + track + " side=" + side +
-                " sector=" + sector + " out of range");
+            System.out.println(
+                    "  -> ERROR: track="
+                            + track
+                            + " side="
+                            + side
+                            + " sector="
+                            + sector
+                            + " out of range");
             return null;
         }
 
         int offset = calculateOffset(track, side, sector);
 
         if (offset + SECTOR_SIZE > rawData.length) {
-            System.out.println("  -> ERROR: offset " + offset + " out of bounds (length=" +
-                rawData.length + ")");
+            System.out.println(
+                    "  -> ERROR: offset "
+                            + offset
+                            + " out of bounds (length="
+                            + rawData.length
+                            + ")");
             return null;
         }
 
@@ -122,15 +157,25 @@ public class TO8FdDiscImage extends DiscImage {
         byte[] data = new byte[SECTOR_SIZE];
         System.arraycopy(rawData, offset, data, 0, SECTOR_SIZE);
 
-        System.out.println("  -> SUCCESS: read " + SECTOR_SIZE +
-            " bytes from offset " + offset);
+        System.out.println("  -> SUCCESS: read " + SECTOR_SIZE + " bytes from offset " + offset);
         return data;
     }
 
     @Override
     public void writeSector(int cylinder, int head, int c, int h, int r, int n, byte[] data) {
-        System.out.println("TO8FdDiscImage.writeSector: cylinder=" + cylinder +
-            " head=" + head + " c=" + c + " h=" + h + " r=" + r + " n=" + n);
+        System.out.println(
+                "TO8FdDiscImage.writeSector: cylinder="
+                        + cylinder
+                        + " head="
+                        + head
+                        + " c="
+                        + c
+                        + " h="
+                        + h
+                        + " r="
+                        + r
+                        + " n="
+                        + n);
 
         if (readOnly) {
             System.out.println("  -> ERROR: disc is read-only");
@@ -161,15 +206,14 @@ public class TO8FdDiscImage extends DiscImage {
         // Raw copy - no XOR encoding in FD format
         System.arraycopy(data, 0, rawData, offset, SECTOR_SIZE);
 
-        System.out.println("  -> SUCCESS: wrote " + SECTOR_SIZE +
-            " bytes at offset " + offset);
+        System.out.println("  -> SUCCESS: wrote " + SECTOR_SIZE + " bytes at offset " + offset);
     }
 
     /**
      * Calculate byte offset in raw image.
-     * 
-     * For single-sided:  offset = (track * 16 + (sector-1)) * 256
-     * For double-sided:  offset = ((track * 2 + side) * 16 + (sector-1)) * 256
+     *
+     * <p>For single-sided: offset = (track * 16 + (sector-1)) * 256 For double-sided: offset =
+     * ((track * 2 + side) * 16 + (sector-1)) * 256
      */
     private int calculateOffset(int track, int side, int sector) {
         if (numHeads > 1) {

@@ -1,3 +1,13 @@
+/**
+ * Title:        JEMU 2.0
+ * Description:  The Enhanced Java Emulation Platform
+ * Purpose:      Coordinates Sega Master System hardware, input and machine execution.
+ * Copyright:    Copyright (c) 2026
+ * Company:      Devil-System
+ * @author       Markus Hohmann / Richard Wilson
+ * @version      2.0
+ */
+
 package jemu.system.sega;
 
 import java.awt.*;
@@ -15,8 +25,7 @@ public class SMS extends Computer {
         return 0;
     }
 
-    public void setPalette(int p) {
-    }
+    public void setPalette(int p) {}
 
     protected boolean isSG1000 = false;
     protected static final int CYCLES_PER_SECOND_PAL = 3546893;
@@ -54,9 +63,8 @@ public class SMS extends Computer {
     protected boolean cartridgeLoaded = false;
 
     /**
-     * SG-1000/SC-3000 compatible cartridges do not execute through the SMS
-     * BIOS. Keep this flag so a reset does not re-enable the BIOS after such a
-     * cartridge has been selected.
+     * SG-1000/SC-3000 compatible cartridges do not execute through the SMS BIOS. Keep this flag so
+     * a reset does not re-enable the BIOS after such a cartridge has been selected.
      */
     protected boolean sg1000Cartridge = false;
 
@@ -73,7 +81,7 @@ public class SMS extends Computer {
         isSG1000 = false;
         if (name.toUpperCase().contains("SG1000")) {
             this.ntsc = true;
-        } 
+        }
         this.setNTSC(name.toUpperCase().contains("NTSC") || name.toUpperCase().contains("GEAR"));
         CYCLES_PER_SECOND = this.ntsc ? CYCLES_PER_SECOND_NTSC : CYCLES_PER_SECOND_PAL;
         z80 = new Z80(CYCLES_PER_SECOND);
@@ -99,9 +107,13 @@ public class SMS extends Computer {
 
         psg.setClockSpeed(this.ntsc ? CYCLES_PER_SECOND_NTSC : CYCLES_PER_SECOND_PAL);
 
-        audioAdd = psg.getSoundPlayer() != null
-                ? psg.getSoundPlayer().getClockAdder(AUDIO_TEST, this.ntsc ? CYCLES_PER_SECOND_NTSC : CYCLES_PER_SECOND_PAL)
-                : 0;
+        audioAdd =
+                psg.getSoundPlayer() != null
+                        ? psg.getSoundPlayer()
+                                .getClockAdder(
+                                        AUDIO_TEST,
+                                        this.ntsc ? CYCLES_PER_SECOND_NTSC : CYCLES_PER_SECOND_PAL)
+                        : 0;
     }
 
     @Override
@@ -367,10 +379,11 @@ public class SMS extends Computer {
         // .sg/.sg1000/.sc images are SG-1000-family cartridges.  They
         // start directly at cartridge address 0000 and must not enter the
         // optional SMS BIOS first.
-        sg1000Cartridge = !isGameGear
-                && (nameLower.endsWith(".sg")
-                || nameLower.endsWith(".sg1000")
-                || nameLower.endsWith(".sc"));
+        sg1000Cartridge =
+                !isGameGear
+                        && (nameLower.endsWith(".sg")
+                                || nameLower.endsWith(".sg1000")
+                                || nameLower.endsWith(".sc"));
 
         memory.loadCartridge(rom);
 
