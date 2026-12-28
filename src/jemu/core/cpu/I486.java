@@ -1563,6 +1563,18 @@ public class I486 extends I486FPU {
             int newEflags = peekStack32(8);
 
             if ((newEflags & FLAG_VM) != 0 && cpl == 0) {
+                if ((newEIP & 0xFFFF0000) != 0) {
+                    throw new CpuException(EXC_GENERAL_PROTECTION, 0);
+                }
+                // Read the complete monitor frame using the old protected-mode
+                // stack before changing VM, segment caches, or ESP. A page fault
+                // in the trailing segment words must leave the return restartable.
+                int tempESP = peekStack32(12);
+                int tempSS = peekStack32(16) & 0xFFFF;
+                int tempES = peekStack32(20) & 0xFFFF;
+                int tempDS = peekStack32(24) & 0xFFFF;
+                int tempFS = peekStack32(28) & 0xFFFF;
+                int tempGS = peekStack32(32) & 0xFFFF;
                 int returnFromCS = cs;
                 int returnFromEIP = eip;
                 int returnFromSS = ss;
@@ -1589,19 +1601,17 @@ public class I486 extends I486FPU {
                             newCS, newEflags, ss & 0xffff, esp);
                 }
                 // Return to V86 Mode
-                addStackPointer(12);
-                eip = newEIP & 0xFFFF;
-                eflags = (newEflags & (0x0025FFD5 | FLAG_VM)) | 0x02;
+                eip = newEIP;
+                int flagMask = 0x0003FFD5 | (supports486Extensions() ? FLAG_AC | FLAG_ID : 0);
+                eflags = (newEflags & flagMask) | 0x02;
                 cs = newCS;
                 csBase = newCS << 4;
                 csLimit = 0xFFFF;
                 csDesc = 0;
-                int tempESP = pop32();
-                int tempSS = pop32() & 0xFFFF;
-                es = pop32() & 0xFFFF; esBase = es << 4; esLimit = 0xFFFF; esDesc = 0;
-                ds = pop32() & 0xFFFF; dsBase = ds << 4; dsLimit = 0xFFFF; dsDesc = 0;
-                fs = pop32() & 0xFFFF; fsBase = fs << 4; fsLimit = 0xFFFF; fsDesc = 0;
-                gs = pop32() & 0xFFFF; gsBase = gs << 4; gsLimit = 0xFFFF; gsDesc = 0;
+                es = tempES; esBase = es << 4; esLimit = 0xFFFF; esDesc = 0;
+                ds = tempDS; dsBase = ds << 4; dsLimit = 0xFFFF; dsDesc = 0;
+                fs = tempFS; fsBase = fs << 4; fsLimit = 0xFFFF; fsDesc = 0;
+                gs = tempGS; gsBase = gs << 4; gsLimit = 0xFFFF; gsDesc = 0;
                 ss = tempSS; ssBase = tempSS << 4; ssLimit = 0xFFFF; ssDesc = 0;
                 esp = tempESP;
                 cpl = 3;
@@ -1693,18 +1703,25 @@ public class I486 extends I486FPU {
         }
 
         if (operandSize32) {
-            int newEIP = pop32();
-            int newCS = pop32() & 0xFFFF;
-            int newFlags = pop32();
+            int newEIP = peekStack32(0);
+            int newCS = peekStack32(4) & 0xFFFF;
+            int newFlags = peekStack32(8);
+            if ((newEIP & 0xFFFF0000) != 0) {
+                throw new CpuException(EXC_GENERAL_PROTECTION, 0);
+            }
+            addStackPointer(12);
             loadVirtual8086CodeSegment(newCS);
-            eip = newEIP & 0xFFFF;
+            eip = newEIP;
+            int flagMask = 0x0000CFD5 | FLAG_RF
+                    | (supports486Extensions() ? FLAG_AC | FLAG_ID : 0);
             eflags = (eflags & (FLAG_VM | FLAG_IOPL))
-                    | (newFlags & 0x0000CFD5)
+                    | (newFlags & flagMask)
                     | 0x02;
         } else {
-            int newIP = pop16();
-            int newCS = pop16();
-            int newFlags = pop16();
+            int newIP = peekStack16(0);
+            int newCS = peekStack16(2);
+            int newFlags = peekStack16(4);
+            addStackPointer(6);
             loadVirtual8086CodeSegment(newCS);
             eip = newIP & 0xFFFF;
             eflags = (eflags & 0xFFFF0000)

@@ -1,4 +1,11 @@
-JEMU public update checks - 2026-12-19
+JEMU 2.0.8 update checks
+PASS: 48 LY/STAT/frame assertions across GB, GBC and SGB; Tomb Raider startup and gameplay.
+PASS: 36 monitor-style IRET/IO bitmap assertions on both 386 and 486 models.
+PASS: x86 arithmetic/division, instruction decoding, paging, VM86, selectors, debug and TR6/TR7 regressions.
+PASS: 386 BIOS/CMOS/state regressions.
+PASS: Windows 3.1 Enhanced Mode cold boot, WINVER, state roundtrip, DOS session/VER and desktop return on 386/33 and 486/50.
+PASS: changed public-source compilation matches the deployed JAR payload.
+Prior 2.0.7 validation retained below; unrelated subsystems are unchanged in 2.0.8.
 PASS: fresh public export JAR entries exactly match the locally tested JAR.
 PASS: firmware allowlist; external ROM layout; no ROM/key in JAR or src.
 PASS: command-line --help without opening a window.

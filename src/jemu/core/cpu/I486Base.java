@@ -1719,7 +1719,8 @@ abstract class I486Base extends Processor {
     }
 
     private boolean ioBitmapAllows(int port, int sizeBytes) {
-        if (trBase == 0 || (trType != 9 && trType != 11) || trLimit < 0x67) {
+        // A valid 32-bit TSS can start at linear address zero.
+        if ((trType != 9 && trType != 11) || trLimit < 0x67) {
             return false;
         }
 
@@ -1729,7 +1730,9 @@ abstract class I486Base extends Processor {
         }
 
         for (int i = 0; i < sizeBytes; i++) {
-            int p = (port + i) & 0xFFFF;
+            // Permission bits continue past port FFFF into the bitmap's
+            // terminator byte; they do not wrap to permissions for port 0.
+            int p = port + i;
             int byteOffset = ioMapBase + (p >>> 3);
             if (byteOffset > trLimit) {
                 return false;

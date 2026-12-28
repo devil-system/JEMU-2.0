@@ -4,6 +4,11 @@ A Java platform for emulating classic computers and consoles, developed by **Mar
 
 **Initial public preview:** system compatibility varies. Several machines and expansion devices are still experimental. This release is not a claim that every supported title or hardware configuration has been verified.
 
+**Latest update: [2.0.8](https://github.com/devil-system/JEMU-2.0/releases/tag/v2.0.8)**
+corrects Game Boy Color palette timing used by Tomb Raider and improves shared
+386/486 VM86 interrupt returns and I/O permission checks. See the [changelog](CHANGELOG.md)
+and [Windows 3.1 Enhanced Mode notes](PC386_EN.md#windows-31-enhanced-mode).
+
 ## Run
 
 1. Download the **portable ZIP package** from [Releases](https://github.com/devil-system/JEMU-2.0/releases).

@@ -302,14 +302,22 @@ public class GBCPPU extends Renderer {
                 break;
 
             case MODE_VBLANK:
+                // LY reports zero from dot 4 of physical line 153, while the
+                // PPU stays in VBlank until that line's 456 dots have elapsed.
+                // Software can use this interval to prepare scanline palettes
+                // before Mode 2 begins (for example Tomb Raider's high-colour BG).
+                if (ly == 153 && lineCycles >= 4) {
+                    ly = 0;
+                    checkLYC();
+                }
                 if (lineCycles >= CYCLES_PER_LINE) {
                     lineCycles = 0;
-                    ly++;
-                    if (ly >= LINES_TOTAL) {
-                        ly = 0; windowLine = 0; windowTriggered = false;
+                    if (ly == 0) {
+                        windowLine = 0; windowTriggered = false;
                         checkLYC();
                         setMode(MODE_OAM);
                     } else {
+                        ly++;
                         checkLYC();
                     }
                 }

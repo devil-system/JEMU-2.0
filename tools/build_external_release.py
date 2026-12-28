@@ -42,6 +42,7 @@ def copy_bundled_media(out, root):
         ignore.write_text(existing.rstrip() + '\n# Explicitly permitted original distribution media.\n' + '\n'.join(missing) + '\n', encoding='utf-8')
 
 CHANGED = [
+    "jemu/system/gbc/GBCPPU.java",
     "jemu/system/cpc/CPCPlusASIC.java",
     "jemu/system/n64/N64State.java",
     "jemu/system/n64/N64SoundPlayer.java",

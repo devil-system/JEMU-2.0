@@ -76,6 +76,18 @@ for the 386 is not required. Tested with the S3 Trio driver and confirmed by
 WINVER displaying **386 Enhanced Mode Windows Version 3.10**, including keyboard
 interaction and a save/load-state roundtrip.
 
+The shared 386/486 core also checks the full nine-dword monitor return frame
+before entering VM86, rejects out-of-range VM86 return addresses instead of
+truncating them, and restores IRETD's resume flag and model-specific high flags.
+I/O permission checks accept a valid TSS at linear address zero and consult
+the bitmap terminator for word/dword accesses crossing port FFFFh, rather than
+wrapping the permission check to port zero. `tools/I486Win31MonitorTest.java`
+covers these cases without requiring Windows files or firmware.
+
+Cold boots to Enhanced Mode, WINVER, keyboard input in a Windows-managed DOS
+session (`COMMAND.COM`, `VER`), and the return to Program Manager were checked
+on both the 386DX/33 and 486/50 profiles using a private DOS/Windows disk copy.
+
 The DOS image used in testing has a FAT BPB with 32 logical heads, while the
 AMI firmware's native ATA geometry uses 16 physical heads. JEMU's existing
 INT 13h services already account for this translation. The 386 now applies the
